@@ -181,7 +181,9 @@ export async function decrocher() {
 }
 
 async function entrer(r: Reponse, nom: string, muette?: { carte: string; montre: boolean }) {
-  const room = new Room({ adaptiveStream: false, dynacast: false });
+  // Deux connexions (envoi, réception), le mode que comprend notre serveur LiveKit v1.8 (journal de Seb, 28/11 :
+  // « v1 RTC path not found », la connexion unique échouait puis LiveKit se rabattait).
+  const room = new Room({ adaptiveStream: false, dynacast: false, singlePeerConnection: false });
   salle = room;
   connectee = false;
   const voix = () => [...room.remoteParticipants.values()].map((p) => ({ id: p.identity, pseudo: p.name || '?' }));
@@ -215,8 +217,8 @@ async function entrer(r: Reponse, nom: string, muette?: { carte: string; montre:
     const montre = etat.jeMontre || (montrerDesQue && ensemble);
     if (montre) montrerDesQue = false;
     const suit = etat.suit && apres.has(etat.suit.id) ? etat.suit : null;
-    // Carte suivie depuis la messagerie : celui qui montrait est parti, on quitte la salle.
-    if (muette && etat.suit && !suit) { void raccrocher(); return; }
+    // Carte suivie depuis la messagerie : celui qui montrait est parti. On ne quitte plus tout de suite (Seb, 28/11) :
+    // son téléphone peut rentrer dans la salle après une connexion cassée ; on attend 30 s (ci-dessous).
     // J'attendais sa carte (silence) et il n'y a plus personne : on quitte si personne ne revient dans les 30 s.
     if (muette && !etat.jeMontre && pret && !ensemble) {
       clearTimeout(minuteur);
@@ -445,7 +447,32 @@ function publier(m: MsgCarte, reliable: boolean) {
   const bavard = k === 'carte' && (m.n ?? 0) % 4 !== 0;
   return salle.localParticipant.publishData(d, { reliable })
     .then(() => { if (!bavard) noterDetail('→', k, reliable ? 'sûr' : 'rapide', `${d.length}o`, `n${m.n ?? ''}`, `${Date.now() - t}ms`); })
-    .catch((err: Error) => noter('→ ÉCHEC', k, `${d.length}o`, err?.message));
+    .then(() => { echecs = 0; })
+    .catch((err: Error) => {
+      noter('→ ÉCHEC', k, `${d.length}o`, err?.message);
+      // Journal de Seb (28/11) : après une négociation ratée puis une reconnexion, plus aucun envoi ne passe
+      // (« PC manager is closed »). Une salle neuve marche toujours : je montre ma carte, j'y rentre de nouveau.
+      if (etat?.muette && etat.jeMontre && ++echecs >= 3) void rentrer();
+    });
+}
+let echecs = 0, rentrant = false;
+/** 🗺 Je montre ma carte hors appel et ma connexion est cassée : je quitte la salle et j'y rentre, sans rien arrêter. */
+async function rentrer() {
+  const e = etat;
+  if (rentrant || !e?.muette || !e.jeMontre || !e.carte) return;
+  rentrant = true; echecs = 0;
+  noter('je rentre dans la salle de ma carte');
+  const vieille = salle;
+  salle = null; connectee = false; // sa déconnexion ne termine pas la carte (fini seulement si c'est la salle en cours)
+  enAttente.clear(); enRoute.clear();
+  void vieille?.disconnect().catch(() => undefined);
+  try {
+    const r = await api<{ id: string; url: string; jeton: string }>('POST', `/cartes/${e.carte}`);
+    if (etat === e || (etat?.muette && etat.carte === e.carte && etat.jeMontre)) {
+      await entrer({ id: r.id, groupe: e.dest.groupe ?? null, sortie: e.dest.sortie ?? null, en_ligne: [], url: r.url, jeton: r.jeton }, e.nom, { carte: e.carte, montre: true });
+    }
+  } catch (err) { noter('impossible de rentrer dans la salle', (err as Error)?.message); }
+  finally { rentrant = false; }
 }
 function pousser(k: string) {
   const m = enAttente.get(k);
