@@ -15,7 +15,7 @@ vi.mock('livekit-client', () => {
     disconnect = vi.fn(async () => undefined);
     startAudio = vi.fn(async () => undefined);
   }
-  return { Room, RoomEvent: {}, Track: { Kind: {} } };
+  return { Room, RoomEvent: {}, Track: { Kind: {} }, LogLevel: { warn: 3 }, setLogExtension: () => undefined };
 });
 vi.mock('../src/compte/auth', () => ({ api: vi.fn(async () => ({ id: 'm1', url: 'wss://x', jeton: 'j' })) }));
 vi.mock('../src/buddies/store', () => ({ envoyerMessage: vi.fn(), synchroniser: vi.fn(async () => []) }));

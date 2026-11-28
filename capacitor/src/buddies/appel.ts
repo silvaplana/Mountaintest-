@@ -3,7 +3,7 @@
  * Le son passe par LiveKit (sur le VPS) ; le serveur des comptes donne le jeton d'entrée et fait sonner les autres.
  * Même rôle côté Kotlin (Appel.kt).
  */
-import { Room, RoomEvent, Track, type Participant, type RemoteTrack } from 'livekit-client';
+import { LogLevel, Room, RoomEvent, setLogExtension, Track, type Participant, type RemoteTrack } from 'livekit-client';
 import { enDiagnostic, envoyerAuServeur, noter, noterDetail, verifierDiagnostic } from './journal';
 import { api } from '../compte/auth';
 import { envoyerMessage, synchroniser } from './store';
@@ -48,6 +48,16 @@ export type MsgCarte = (
 
 /** Sans réponse au bout d'une minute, l'appel s'arrête seul. */
 export const ATTENTE_MS = 60_000;
+
+/**
+ * 📓 Les alertes de LiveKit vont dans le journal (Seb, 28/11 : son téléphone se « reconnectait » en plein partage, sans
+ * qu'on sache pourquoi) : la raison de la reconnexion y apparaît.
+ */
+setLogExtension((niveau, msg, ctx) => {
+  if (niveau < LogLevel.warn) return;
+  const c = ctx as { reason?: unknown; error?: unknown; event?: unknown } | undefined;
+  noter('livekit', LogLevel[niveau], msg, ...[c?.reason, c?.error, c?.event].filter((x) => x !== undefined).map((x) => String(x).slice(0, 200)));
+});
 
 let etat: EtatAppel | null = null;
 let salle: Room | null = null;
@@ -207,6 +217,11 @@ async function entrer(r: Reponse, nom: string, muette?: { carte: string; montre:
     const suit = etat.suit && apres.has(etat.suit.id) ? etat.suit : null;
     // Carte suivie depuis la messagerie : celui qui montrait est parti, on quitte la salle.
     if (muette && etat.suit && !suit) { void raccrocher(); return; }
+    // J'attendais sa carte (silence) et il n'y a plus personne : on quitte si personne ne revient dans les 30 s.
+    if (muette && !etat.jeMontre && pret && !ensemble) {
+      clearTimeout(minuteur);
+      minuteur = setTimeout(() => { if (salle === room && etat?.muette && !etat.suit && !room.remoteParticipants.size) void raccrocher(); }, 30_000);
+    }
     changer({ ...etat, voix: v, annonce, jeMontre: montre, suit, phase: ensemble || muette ? 'en_ligne' : etat.phase === 'en_ligne' ? 'en_ligne' : 'appel',
       debut: etat.debut ?? (ensemble ? Date.now() : undefined) });
   };
@@ -227,7 +242,7 @@ async function entrer(r: Reponse, nom: string, muette?: { carte: string; montre:
     })
     .on(RoomEvent.Disconnected, (r?: unknown) => { noter('salle déconnectée', String(r ?? '')); if (salle === room) fini(); })
     .on(RoomEvent.Reconnecting, () => noter('⚠ reconnexion…'))
-    .on(RoomEvent.Reconnected, () => noter('reconnecté'))
+    .on(RoomEvent.Reconnected, () => { noter('reconnecté'); arrivees.forEach((f) => f()); }) // tout repart aussitôt
     .on(RoomEvent.ConnectionQualityChanged, (q: unknown, p?: Participant) => noterDetail('qualité', String(q), p?.name));
   noter(muette ? (muette.montre ? 'salle carte : je montre' : 'salle carte : je suis') : 'salle appel', r.id);
   surveiller(room);
@@ -413,7 +428,10 @@ function garder(e: EtatAppel | null) {
   if (e?.suit && !chien) {
     dernierMessageCarte = Date.now();
     chien = setInterval(() => {
-      if (etat?.suit && Date.now() - dernierMessageCarte > SILENCE_CARTE_MS) recevoirCarte({ carteFin: true }, etat.suit);
+      if (!etat?.suit || Date.now() - dernierMessageCarte <= SILENCE_CARTE_MS) return;
+      // Hors appel (Seb, 28/11) : on ne quitte plus la salle, on attend sa carte ; son prochain message fait resuivre.
+      if (etat.muette) { noter('silence 15 s : j’attends sa carte', etat.suit.pseudo); changer({ ...etat, suit: null }); }
+      else recevoirCarte({ carteFin: true }, etat.suit);
     }, 3000);
   } else if (!e?.suit && chien) { clearInterval(chien); chien = undefined; }
 }
