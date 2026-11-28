@@ -797,6 +797,9 @@ Un bloc = une PR, dans les deux applis (Capacitor et Kotlin), chacun utilisable 
   celui qui montre, on ne quitte plus la salle : on cesse de suivre et on attend (icône carte seule). Sa carte suivante
   fait resuivre. On ne quitte que s'il n'y a plus personne dans la salle depuis 30 s. Après une reconnexion, toute ma
   carte repart aussitôt. Le journal note les alertes de la connexion et se renvoie toutes les 30 s s'il n'est pas parti.
+- **Connexion cassée** (journal de Seb, 28/11 : négociation LiveKit ratée en plein tracé, puis plus aucun envoi). Celui
+  qui montre sa carte hors appel, après 3 envois en échec, quitte la salle et y rentre seul, sans arrêter sa carte. Ceux
+  qui suivent l'attendent 30 s au lieu de partir. LiveKit en mode deux connexions (serveur v1.8).
 - **🗺 Partager ma carte : une icône sous la loupe** (Seb, 27 novembre ; remplace l'icône de la barre d'appel et du
   haut de la messagerie, et le « Suivre » du fil). Le partage est indépendant de l'appel et des messages. Un appui :
   « Partager ma carte avec qui ? » (groupes et sorties, puis buddies ; derniers choisis d'abord ; même feuille que
