@@ -14,7 +14,7 @@ vi.mock('livekit-client', () => {
     disconnect = deconnexion;
     startAudio = vi.fn(async () => undefined);
   }
-  return { Room, RoomEvent: {}, Track: { Kind: {} } };
+  return { Room, RoomEvent: {}, Track: { Kind: {} }, LogLevel: { warn: 3 }, setLogExtension: () => undefined };
 });
 const api = vi.fn(async (_m: string, chemin: string, _corps?: unknown) => (chemin === '/appels'
   ? { id: 'a1', groupe: 'g1', sortie: null, en_ligne: [], url: 'wss://x', jeton: 'j' } : {}));
