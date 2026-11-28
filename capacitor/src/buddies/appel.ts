@@ -51,6 +51,12 @@ export const ATTENTE_MS = 60_000;
 
 let etat: EtatAppel | null = null;
 let salle: Room | null = null;
+/**
+ * La salle est connectée (Seb, 28/11 : « Montrer ma carte » sans appel, l'autre carte ne bougeait pas). La salle muette
+ * passe « en ligne » avant la connexion : un envoi parti trop tôt restait accroché par LiveKit à une connexion abandonnée,
+ * et tous les envois suivants échouaient 15 s plus tard. Rien ne part avant ; le rattrapage des 4 s reprend ensuite.
+ */
+let connectee = false;
 let minuteur: ReturnType<typeof setTimeout> | undefined;
 const abonnes = new Set<(e: EtatAppel | null) => void>();
 /** 📍 Le repère d'un buddy (`pos` null : enlevé ; `id` '*' : tous enlevés, fin de l'appel). */
@@ -167,6 +173,7 @@ export async function decrocher() {
 async function entrer(r: Reponse, nom: string, muette?: { carte: string; montre: boolean }) {
   const room = new Room({ adaptiveStream: false, dynacast: false });
   salle = room;
+  connectee = false;
   const voix = () => [...room.remoteParticipants.values()].map((p) => ({ id: p.identity, pseudo: p.name || '?' }));
   let pret = false; // celui qui rejoint ne se fait pas annoncer ceux déjà là
   const annonces = new Set<string>(); // ceux dont l'arrivée a déjà été annoncée dans cet appel
@@ -229,8 +236,10 @@ async function entrer(r: Reponse, nom: string, muette?: { carte: string; montre:
       muette: true, carte: muette.carte, jeMontre: muette.montre });
     await room.connect(r.url, r.jeton);
     if (salle !== room) { void room.disconnect().catch(() => undefined); return; }
+    connectee = true;
     maj();
     pret = true;
+    if (muette.montre) arrivees.forEach((f) => f()); // ma carte part dès que la salle est prête
     // Je suis une carte et personne ne la montre (plus) : on quitte au bout de 8 s.
     if (!muette.montre) {
       clearTimeout(minuteur);
@@ -242,6 +251,7 @@ async function entrer(r: Reponse, nom: string, muette?: { carte: string; montre:
   await room.connect(r.url, r.jeton);
   // Raccroché pendant la connexion (« Appel pour… », Seb 27/11) : surtout ne pas allumer le micro après coup.
   if (salle !== room) { void room.disconnect().catch(() => undefined); return; }
+  connectee = true;
   await room.localParticipant.setMicrophoneEnabled(true);
   if (salle !== room) { void room.disconnect().catch(() => undefined); return; }
   void room.startAudio().catch(() => undefined);
@@ -298,6 +308,7 @@ function fini() {
   clearTimeout(minuteur);
   sons.splice(0).forEach((el) => el.remove());
   salle = null;
+  connectee = false;
   jAppelle = false;
   montrerDesQue = false;
   ignore = null;
@@ -410,7 +421,7 @@ const finies = new Map<string, number>();
 const recus = new Map<string, { s: number; n: number }>();
 const natureCarte = (m: MsgCarte) => Object.keys(m)[0];
 function publier(m: MsgCarte, reliable: boolean) {
-  if (!salle) return Promise.resolve();
+  if (!salle || !connectee) return Promise.resolve();
   const d = new TextEncoder().encode(JSON.stringify(m)), t = Date.now(), k = natureDe(m);
   // 📓 La vue part 4 fois par seconde : une ligne sur 4 suffit.
   const bavard = k === 'carte' && (m.n ?? 0) % 4 !== 0;
@@ -495,7 +506,7 @@ function recevoirCarte(m: MsgCarte, de: Voix) {
 let monDoigt: [number, number] | null = null, doigtN = 0;
 const doigtsRecus = new Map<string, number>();
 function envoyerDoigt(sur: boolean) {
-  if (!salle) return;
+  if (!salle || !connectee) return;
   doigtN = Math.max(Date.now(), doigtN + 1);
   void salle.localParticipant.publishData(new TextEncoder().encode(JSON.stringify({ doigt: monDoigt, dn: doigtN })), { reliable: sur }).catch(() => undefined);
 }
