@@ -56,8 +56,8 @@ docker run -d --name mb-livekit --network web --restart unless-stopped \
   -v "$M/livekit.yaml:/etc/livekit.yaml:ro" "$LIVEKIT_IMAGE" --config /etc/livekit.yaml >/dev/null
 
 # 3. Pare-feu de la machine (s'il est actif).
-if command -v ufw >/dev/null && ufw status | grep -q 'Status: active'; then
-  ufw allow 7881/tcp >/dev/null; ufw allow "$UDP_DEBUT:$UDP_FIN/udp" >/dev/null
+if command -v ufw >/dev/null && sudo ufw status | grep -q 'Status: active'; then
+  sudo ufw allow 7881/tcp >/dev/null; sudo ufw allow "$UDP_DEBUT:$UDP_FIN/udp" >/dev/null
 fi
 
 # 4. Clé Firebase (sonnerie appli fermée) : copiée à côté des données du serveur, jamais dans le dépôt.
