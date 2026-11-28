@@ -49,6 +49,13 @@ export async function envoyerAuServeur(raison: string, tout = false) {
   const n = Math.min(lignes.length, tout ? lignes.length : ecrites - envoyees);
   if (!n) return;
   const avant = ecrites;
-  await api('POST', '/journaux', { texte: lignes.slice(-n).join('\n').slice(-390_000), raison });
+  try {
+    await api('POST', '/journaux', { texte: lignes.slice(-n).join('\n').slice(-390_000), raison });
+  } catch (e) {
+    // Réseau coupé (Seb, 28/11 : son journal n'arrivait pas) : on réessaie dans 30 s, jusqu'à ce qu'il parte.
+    if (!tout && !relance) relance = setTimeout(() => { relance = undefined; void envoyerAuServeur(raison).catch(() => undefined); }, 30_000);
+    throw e;
+  }
   envoyees = avant;
 }
+let relance: ReturnType<typeof setTimeout> | undefined;

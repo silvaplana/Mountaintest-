@@ -793,6 +793,10 @@ Un bloc = une PR, dans les deux applis (Capacitor et Kotlin), chacun utilisable 
 - **Rien ne part avant que la salle soit connectée** (Seb, 28/11 : hors appel, la carte de l'autre ne bougeait pas).
   Un envoi parti pendant la connexion restait accroché à une connexion abandonnée et bloquait tous les suivants. Ma
   carte part dès la connexion, puis toutes les 4 s.
+- **Silence hors appel** (Seb, 28/11 : « ça a décroché sur le téléphone de Jacqueline »). Après 15 s sans rien de
+  celui qui montre, on ne quitte plus la salle : on cesse de suivre et on attend (icône carte seule). Sa carte suivante
+  fait resuivre. On ne quitte que s'il n'y a plus personne dans la salle depuis 30 s. Après une reconnexion, toute ma
+  carte repart aussitôt. Le journal note les alertes de la connexion et se renvoie toutes les 30 s s'il n'est pas parti.
 - **🗺 Partager ma carte : une icône sous la loupe** (Seb, 27 novembre ; remplace l'icône de la barre d'appel et du
   haut de la messagerie, et le « Suivre » du fil). Le partage est indépendant de l'appel et des messages. Un appui :
   « Partager ma carte avec qui ? » (groupes et sorties, puis buddies ; derniers choisis d'abord ; même feuille que
