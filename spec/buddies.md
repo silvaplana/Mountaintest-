@@ -790,6 +790,9 @@ Un bloc = une PR, dans les deux applis (Capacitor et Kotlin), chacun utilisable 
 - **Vocabulaire (Seb, 28/11)** : on « montre » sa carte, on ne la « partage » pas. Aide de l'icône : « Montrer
   interactivement ma carte à mes buddies » ; feuille « Montrer ma carte à qui ? » ; messages et notifications
   « Seb montre sa carte », « Seb a montré sa carte dans <groupe> », « … a arrêté de montrer sa carte ».
+- **Rien ne part avant que la salle soit connectée** (Seb, 28/11 : hors appel, la carte de l'autre ne bougeait pas).
+  Un envoi parti pendant la connexion restait accroché à une connexion abandonnée et bloquait tous les suivants. Ma
+  carte part dès la connexion, puis toutes les 4 s.
 - **🗺 Partager ma carte : une icône sous la loupe** (Seb, 27 novembre ; remplace l'icône de la barre d'appel et du
   haut de la messagerie, et le « Suivre » du fil). Le partage est indépendant de l'appel et des messages. Un appui :
   « Partager ma carte avec qui ? » (groupes et sorties, puis buddies ; derniers choisis d'abord ; même feuille que
