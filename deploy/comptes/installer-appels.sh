@@ -7,7 +7,9 @@
 set -euo pipefail
 M="$HOME/mountainbuddies"
 DOMAINE="${DOMAINE_APPELS:-appels.silvaplana.cloud}"
-LIVEKIT_IMAGE="livekit/livekit-server:v1.8.4"
+LIVEKIT_IMAGE="livekit/livekit-server:v1.13.11"
+# v1.8.4 → v1.13.11 (Seb, 29/11) : l'appli (livekit-client 2.23) signalait « v1 RTC path not found, consider upgrading
+# your LiveKit server » et des négociations ratées en plein partage de carte (journal du 28/11).
 PY_IMAGE="python:3.12-slim"
 UDP_DEBUT=50000
 UDP_FIN=50200
