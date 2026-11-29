@@ -7,6 +7,7 @@ import { LogLevel, Room, RoomEvent, setLogExtension, Track, type Participant, ty
 import { enDiagnostic, envoyerAuServeur, noter, noterDetail, verifierDiagnostic } from './journal';
 import { api } from '../compte/auth';
 import { envoyerMessage, synchroniser } from './store';
+import { ecouterFlux } from './evenements';
 
 export type Dest = { groupe?: string; sortie?: string };
 type Reponse = { id: string; groupe: string | null; sortie: string | null; en_ligne: string[]; url: string; jeton: string; nouveau?: boolean };
@@ -67,6 +68,22 @@ let salle: Room | null = null;
  * et tous les envois suivants échouaient 15 s plus tard. Rien ne part avant ; le rattrapage des 4 s reprend ensuite.
  */
 let connectee = false;
+/**
+ * 🗺 « Montrer ma carte » hors appel par REST + SSE (Seb, 29/11) : pas de salle LiveKit. Celui qui montre envoie
+ * chaque morceau par POST ; le serveur garde le dernier et le pousse à ceux qui suivent par le flux SSE ; ceux qui
+ * suivent relisent tout (GET) en arrivant et à chaque reconnexion du flux. Serveur : deploy/comptes/cartes_montrees.py.
+ */
+let parServeur: { carte: string; moi: Voix; finFlux: () => void } | null = null;
+/** Choix provisoire du Super User (Seb, 29/11) : par où passe la carte que je montre. Par défaut, le serveur. */
+export type TransportCarte = 'sse' | 'livekit';
+export function transportCarte(): TransportCarte {
+  try { return localStorage.getItem('carte-transport') === 'livekit' ? 'livekit' : 'sse'; } catch { return 'sse'; }
+}
+export function choisirTransportCarte(t: TransportCarte) { try { localStorage.setItem('carte-transport', t); } catch { /* rien */ } }
+/** Je suis dans une salle (LiveKit) ou sur une carte par le serveur. */
+const branche = () => !!salle || !!parServeur;
+/** Qui je suis dans la salle, ou sur la carte par le serveur. */
+const moi = (): Voix => parServeur?.moi ?? { id: String(salle?.localParticipant.identity ?? ''), pseudo: salle?.localParticipant.name || 'Moi' };
 let minuteur: ReturnType<typeof setTimeout> | undefined;
 const abonnes = new Set<(e: EtatAppel | null) => void>();
 /** 📍 Le repère d'un buddy (`pos` null : enlevé ; `id` '*' : tous enlevés, fin de l'appel). */
@@ -326,6 +343,11 @@ function fini() {
   sons.splice(0).forEach((el) => el.remove());
   salle = null;
   connectee = false;
+  if (parServeur) {
+    const { carte, finFlux } = parServeur;
+    parServeur = null; finFlux();
+    void api('POST', `/cartes/${carte}/quitter`).catch(() => undefined);
+  }
   jAppelle = false;
   montrerDesQue = false;
   ignore = null;
@@ -338,6 +360,7 @@ function fini() {
 
 export async function raccrocher() {
   const room = salle;
+  if (!room && parServeur) { fini(); return; } // carte par le serveur : pas de salle à quitter
   if (!room) { jAppelle = false; changer(null); return; } // raccroché avant la salle : la prochaine sonnerie reçue n'aura pas la tonalité
   fini(); // salle oubliée d'abord : la déconnexion qui suit ne refait pas fini()
   await room.disconnect().catch(() => undefined);
@@ -374,9 +397,46 @@ export async function proposerMaCarte(dest: Dest, nom: string, creer: () => Prom
   noter('je partage ma carte avec', nom, etat ? '(déjà dans une salle)' : '');
   if (etat) return;
   const carte = await creer();
-  const r = await api<{ id: string; url: string; jeton: string }>('POST', `/cartes/${carte}`);
+  const r = await api<ReponseCarte>('POST', `/cartes/${carte}`);
   if (etat) return;
-  await entrer({ id: r.id, groupe: dest.groupe ?? null, sortie: dest.sortie ?? null, en_ligne: [], url: r.url, jeton: r.jeton }, nom, { carte, montre: true });
+  if (r.mode === 'sse') { await entrerParServeur(r, dest, nom, { carte, montre: true }); return; }
+  await entrer({ id: r.id, groupe: dest.groupe ?? null, sortie: dest.sortie ?? null, en_ligne: [], url: r.url ?? '', jeton: r.jeton ?? '' }, nom, { carte, montre: true });
+}
+type ReponseCarte = { id: string; mode?: TransportCarte; url?: string; jeton?: string; moi?: Voix };
+type EtatCarte = { messages: MsgCarte[]; par: Voix | null; doigts: { de: Voix; doigt: [number, number] | null; dn: number }[] };
+
+/** 🗺 Montrer ou suivre une carte par le serveur (REST + SSE), sans salle LiveKit. */
+async function entrerParServeur(r: ReponseCarte, dest: Dest, nom: string, c: { carte: string; montre: boolean }) {
+  const carte = c.carte;
+  noter(c.montre ? 'carte par le serveur : je montre' : 'carte par le serveur : je suis', carte);
+  const relire = async () => {
+    if (parServeur?.carte !== carte || etat?.jeMontre) return;
+    try {
+      const e = await api<EtatCarte>('GET', `/cartes/${carte}/etat`);
+      if (parServeur?.carte !== carte) return;
+      noterDetail('état relu', e.messages.length, e.par?.pseudo);
+      if (e.par) for (const m of e.messages) recevoirCarte(m, e.par);
+      for (const d of e.doigts) if (d.de.id !== moi().id) recevoirDoigt(d.doigt, d.dn, d.de);
+    } catch (err) { noter('impossible de relire la carte', (err as Error)?.message); }
+  };
+  const finFlux = ecouterFlux({
+    ouvert: () => { noterDetail('flux rouvert : je relis la carte'); void relire(); },
+    evenement: (ev) => {
+      if (ev.carte !== carte || !parServeur) return;
+      const de = ev.de as Voix;
+      if (de?.id === moi().id) return;
+      if (ev.type === 'carte') { noterDetail('←', natureDe(ev.m as object), de.pseudo, `n${(ev.m as { n?: number }).n ?? ''}`); recevoirCarte(ev.m as MsgCarte, de); }
+      else if (ev.type === 'doigt') recevoirDoigt((ev.doigt as [number, number] | null) ?? null, Number(ev.dn) || 0, de);
+    },
+  });
+  parServeur = { carte, moi: r.moi ?? { id: '', pseudo: 'Moi' }, finFlux };
+  connectee = true;
+  changer({ id: r.id, nom, dest, phase: 'en_ligne', voix: [], parle: [], muet: true, muette: true, carte, jeMontre: c.montre });
+  if (c.montre) { arrivees.forEach((f) => f()); return; } // tout mon état part tout de suite
+  await relire();
+  // Personne ne montre (plus) cette carte : on arrête d'attendre au bout de 30 s.
+  clearTimeout(minuteur);
+  minuteur = setTimeout(() => { if (parServeur?.carte === carte && !etat?.suit) { void raccrocher(); carteAbsente.forEach((f) => f()); } }, 30_000);
 }
 /** 🗺 « Suivre » sur un message « carte » du fil. */
 export async function suivreUneCarte(carte: string, dest: Dest, nom: string) {
@@ -384,8 +444,9 @@ export async function suivreUneCarte(carte: string, dest: Dest, nom: string) {
   if (etat?.carte === carte) return;
   if (etat && !etat.muette) throw new Error('Tu es déjà en appel');
   if (etat) await raccrocher();
-  const r = await api<{ id: string; url: string; jeton: string }>('POST', `/cartes/${carte}`);
-  await entrer({ id: r.id, groupe: dest.groupe ?? null, sortie: dest.sortie ?? null, en_ligne: [], url: r.url, jeton: r.jeton }, nom, { carte, montre: false });
+  const r = await api<ReponseCarte>('POST', `/cartes/${carte}`);
+  if (r.mode === 'sse') { await entrerParServeur(r, dest, nom, { carte, montre: false }); return; }
+  await entrer({ id: r.id, groupe: dest.groupe ?? null, sortie: dest.sortie ?? null, en_ligne: [], url: r.url ?? '', jeton: r.jeton ?? '' }, nom, { carte, montre: false });
 }
 const carteAbsente = new Set<() => void>();
 /** Prévenu quand on a touché Suivre mais que personne ne montre plus cette carte. */
@@ -394,7 +455,7 @@ export function siCarteAbsente(f: () => void) { carteAbsente.add(f); return () =
 /** 🗺 J'allume ou j'éteins « Suis ma carte ». */
 export function montrerMaCarte(on: boolean) {
   noter(on ? 'je montre ma carte' : 'je ne montre plus ma carte', etat?.phase);
-  if (!salle || etat?.phase !== 'en_ligne') return;
+  if (!branche() || etat?.phase !== 'en_ligne') return;
   if (etat.muette && !on) { envoyerCarte({ carteFin: true }); void raccrocher(); return; }
   changer({ ...etat, jeMontre: on, suit: on ? null : etat.suit });
   if (!on) envoyerCarte({ carteFin: true });
@@ -432,7 +493,11 @@ function garder(e: EtatAppel | null) {
     chien = setInterval(() => {
       if (!etat?.suit || Date.now() - dernierMessageCarte <= SILENCE_CARTE_MS) return;
       // Hors appel (Seb, 28/11) : on ne quitte plus la salle, on attend sa carte ; son prochain message fait resuivre.
-      if (etat.muette) { noter('silence 15 s : j’attends sa carte', etat.suit.pseudo); changer({ ...etat, suit: null }); }
+      if (etat.muette) {
+        noter('silence 15 s : j’attends sa carte', etat.suit.pseudo); changer({ ...etat, suit: null });
+        // Par le serveur, rien ne dit qu'il est parti : sans nouvelles de lui pendant 60 s de plus, on arrête d'attendre.
+        if (parServeur) { const c = parServeur.carte; clearTimeout(minuteur); minuteur = setTimeout(() => { if (parServeur?.carte === c && !etat?.suit) void raccrocher(); }, 60_000); }
+      }
       else recevoirCarte({ carteFin: true }, etat.suit);
     }, 3000);
   } else if (!e?.suit && chien) { clearInterval(chien); chien = undefined; }
@@ -441,6 +506,14 @@ const finies = new Map<string, number>();
 const recus = new Map<string, { s: number; n: number }>();
 const natureCarte = (m: MsgCarte) => Object.keys(m)[0];
 function publier(m: MsgCarte, reliable: boolean) {
+  if (parServeur) {
+    // Par le serveur : un POST par morceau ; la file (pousser) n'en laisse qu'un en route par nature.
+    const corps = JSON.stringify(m), t = Date.now(), k = natureDe(m), carte = parServeur.carte;
+    const bavard = k === 'carte' && (m.n ?? 0) % 4 !== 0;
+    return api('POST', `/cartes/${carte}/etat`, m)
+      .then(() => { if (!bavard) noterDetail('→', k, 'serveur', `${corps.length}o`, `n${m.n ?? ''}`, `${Date.now() - t}ms`); })
+      .catch((err: Error) => noter('→ ÉCHEC', k, 'serveur', `${corps.length}o`, err?.message));
+  }
   if (!salle || !connectee) return Promise.resolve();
   const d = new TextEncoder().encode(JSON.stringify(m)), t = Date.now(), k = natureDe(m);
   // 📓 La vue part 4 fois par seconde : une ligne sur 4 suffit.
@@ -476,11 +549,11 @@ async function rentrer() {
 }
 function pousser(k: string) {
   const m = enAttente.get(k);
-  if (!m || enRoute.has(k) || !salle) return;
+  if (!m || enRoute.has(k) || !branche()) return;
   enAttente.delete(k);
   const debut = Date.now();
   enRoute.set(k, debut);
-  const bouchon = setTimeout(() => { noter('⚠ bloqué 6 s, repart en rapide', k); void publier(m, false); }, 6000);
+  const bouchon = parServeur ? undefined : setTimeout(() => { noter('⚠ bloqué 6 s, repart en rapide', k); void publier(m, false); }, 6000);
   void publier(m, true).finally(() => {
     clearTimeout(bouchon);
     if (enRoute.get(k) === debut) enRoute.delete(k);
@@ -488,13 +561,13 @@ function pousser(k: string) {
   });
 }
 export function envoyerCarte(m: MsgCarte) {
-  if (!salle || etat?.phase !== 'en_ligne') return;
+  if (!branche() || etat?.phase !== 'en_ligne') return;
   const k = natureCarte(m);
   // Ma carte est éteinte : un mouvement de carte encore en route (l'écran se met à jour un instant après) ne part plus.
   if (k !== 'carteFin' && !etat.jeMontre) return;
   if (k !== 'carteFin' && !epoque) epoque = Math.max(Date.now(), epoqueVue + 1);
   m = { ...m, s: epoque, n: ++numero };
-  if (k === 'carte') { void publier(m, false); return; }
+  if (k === 'carte' && !parServeur) { void publier(m, false); return; } // par le serveur, la vue passe aussi par la file
   if (k === 'carteFin') { enAttente.clear(); epoque = 0; } // rien de vieux ne doit arriver après la fin
   enAttente.set(k, m);
   pousser(k);
@@ -528,8 +601,7 @@ function recevoirCarte(m: MsgCarte, de: Voix) {
     if (s && n && d && d.s === s && n <= d.n) { if (natureCarte(m) !== 'carte') noterDetail('jeté (vieux)', natureCarte(m), `n${n}≤${d.n}`); return; } // doublon, ou plus vieux que le dernier reçu
     if (s && n) recus.set(k, { s, n });
     // J'ai allumé après lui : je garde la main, c'est lui qui s'éteindra en recevant la mienne.
-    const moi = String(salle?.localParticipant.identity ?? '');
-    if (etat.jeMontre && s && epoque && (s < epoque || (s === epoque && de.id < moi))) return;
+    if (etat.jeMontre && s && epoque && (s < epoque || (s === epoque && de.id < moi().id))) return;
     // Je suis déjà une carte allumée après la sienne : la sienne s'éteint.
     if (s && etat.suit && etat.suit.id !== de.id && s < suitEpoque) return;
     if (ignore !== de.id) {
@@ -548,11 +620,19 @@ function recevoirCarte(m: MsgCarte, de: Voix) {
  * numéro croissant `dn` ; celui qui reçoit jette un numéro dépassé (le glissé part en « rapide », sans ordre garanti,
  * la position lâchée en « sûr »). Il repart vers qui arrive, et tout s'efface à la fin de l'appel.
  */
-let monDoigt: [number, number] | null = null, doigtN = 0;
+let monDoigt: [number, number] | null = null, doigtN = 0, doigtPost = 0;
 const doigtsRecus = new Map<string, number>();
 function envoyerDoigt(sur: boolean) {
-  if (!salle || !connectee) return;
+  if (!branche() || !connectee) return;
   doigtN = Math.max(Date.now(), doigtN + 1);
+  if (parServeur) {
+    // En plein glissé, un POST tous les 250 ms au plus ; la position lâchée part toujours (le serveur jette les vieux `dn`).
+    if (!sur && Date.now() - doigtPost < 250) return;
+    doigtPost = Date.now();
+    void api('POST', `/cartes/${parServeur.carte}/doigt`, { doigt: monDoigt, dn: doigtN }).catch(() => undefined);
+    return;
+  }
+  if (!salle) return;
   void salle.localParticipant.publishData(new TextEncoder().encode(JSON.stringify({ doigt: monDoigt, dn: doigtN })), { reliable: sur }).catch(() => undefined);
 }
 function recevoirDoigt(pos: [number, number] | null, dn: number, de: Voix) {
@@ -566,16 +646,16 @@ function recevoirDoigt(pos: [number, number] | null, dn: number, de: Voix) {
 export function _recevoirDoigt(pos: [number, number] | null, dn: number, de: Voix) { recevoirDoigt(pos, dn, de); }
 /** Poser ou déplacer mon repère ; `lache` : position finale (envoi sûr), sinon en plein glissé (envoi rapide). */
 export function montrer(lon: number, lat: number, lache = true) {
-  if (!salle || etat?.phase !== 'en_ligne') return false;
+  if (!branche() || etat?.phase !== 'en_ligne') return false;
   monDoigt = [Math.round(lon * 1e5) / 1e5, Math.round(lat * 1e5) / 1e5];
   envoyerDoigt(lache);
-  doigts.forEach((f) => f({ id: String(salle!.localParticipant.identity), qui: salle!.localParticipant.name || 'Moi', pos: monDoigt, moi: true }));
+  doigts.forEach((f) => f({ id: moi().id, qui: moi().pseudo, pos: monDoigt, moi: true }));
   return true;
 }
 /** ✕ sur mon repère : il disparaît chez tout le monde. */
 export function effacerDoigt() {
-  if (!salle || !monDoigt) return;
+  if (!branche() || !monDoigt) return;
   monDoigt = null;
   envoyerDoigt(true);
-  doigts.forEach((f) => f({ id: String(salle!.localParticipant.identity), qui: '', pos: null, moi: true }));
+  doigts.forEach((f) => f({ id: moi().id, qui: '', pos: null, moi: true }));
 }

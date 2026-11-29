@@ -24,7 +24,7 @@ import { BandePositions, MaPosition, nombreVisibles, basculerVoiture, ciblesIci,
 import { Utilisateurs } from './Utilisateurs';
 import { Conversation, Conversations, NouvelleDiscussion, PointSurCarte, SousTitre, type PointCarte } from './Messages';
 import { apercu, fil } from './messages';
-import { appelEnCours, appeler, proposerMaCarte, siCarteAbsente, type Dest, type Sonnerie } from './appel';
+import { appelEnCours, appeler, proposerMaCarte, siCarteAbsente, transportCarte, type Dest, type Sonnerie } from './appel';
 import { useAppel } from './Appel';
 import { AppelerQui, noterAppel } from './AppelerQui';
 import { pendant } from './positions';
@@ -229,7 +229,8 @@ export function reduire(f: File): Promise<string> {
  */
 export function partagerMaCarteAvec(dest: Dest, nom: string, onToast: (m: string) => void) {
   void proposerMaCarte(dest, nom, async () => {
-    const m = envoyerMessage(dest, { nature: 'carte', texte: '' });
+    // Le texte dit par où passe la carte (choix provisoire du Super User, Seb 29/11) : ceux qui suivent prennent le même chemin.
+    const m = envoyerMessage(dest, { nature: 'carte', texte: transportCarte() === 'sse' ? 'sse' : '' });
     await synchroniser();
     return m;
   }).then(() => onToast(`Ta carte est montrée à ${nom}`)).catch((err: Error) => onToast(err.message || 'Impossible de montrer ta carte'));
