@@ -504,7 +504,8 @@ function garder(e: EtatAppel | null) {
 }
 const finies = new Map<string, number>();
 const recus = new Map<string, { s: number; n: number }>();
-const natureCarte = (m: MsgCarte) => Object.keys(m)[0];
+// La nature d'un morceau : sa clé autre que s et n, où qu'elle soit (le serveur les rend avec s et n en tête).
+const natureCarte = (m: MsgCarte) => natureDe(m);
 function publier(m: MsgCarte, reliable: boolean) {
   if (parServeur) {
     // Par le serveur : un POST par morceau ; la file (pousser) n'en laisse qu'un en route par nature.
