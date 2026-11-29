@@ -838,6 +838,14 @@ Un bloc = une PR, dans les deux applis (Capacitor et Kotlin), chacun utilisable 
   en cours), `POST /appels/{id}/rejoindre`, `POST /appels/{id}/presence`. Un appel finit quand plus personne n'est en
   ligne (ou au bout de 4 h) ; la synchro rend les appels en cours. Installation : `deploy/comptes/installer-appels.sh`.
 
+- **Montrer ma carte hors appel par le serveur (Seb, 29/11)** : hors appel, la carte montrée passe par REST + SSE,
+  plus par LiveKit (qui ne sert plus qu'aux appels, et à la carte montrée pendant un appel). Celui qui montre envoie
+  chaque morceau (vue, traces, trait, profil, fin) par `POST /cartes/{id}/etat` ; le serveur garde le dernier de chaque
+  nature en mémoire et le pousse, avec la donnée, par le flux d'événements ; celui qui suit lit tout
+  (`GET /cartes/{id}/etat`) en arrivant et à chaque réouverture du flux. Repères : `POST /cartes/{id}/doigt`. Choix
+  provisoire (Super User › Utilisateurs › Journaux) : « par le serveur » (par défaut) ou « par la salle des appels » ;
+  le mode choisi par celui qui montre est porté par le message (texte `sse`) et suivi par les autres.
+
 ### 7.11 Bloc 11 : ce qui est construit (23 novembre 2026)
 
 - **Bud parle seulement si on l'appelle** : un message qui contient « Bud, … » (ou « Bud : … », écrit ou dicté ; « Buds » aussi, souvent entendu par la dictée)
