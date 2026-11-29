@@ -19,6 +19,14 @@
 import { API_URL, connecte, jetonAcces, suivre as suivreCompte } from '../compte/auth';
 import { APPAREIL } from './store';
 
+/**
+ * 🗺 Les autres événements du flux (Seb, 29/11 : « Montrer ma carte » par REST + SSE) : ils portent leur donnée
+ * (`type` « carte » ou « doigt »). `ouvert` : chaque (re)connexion du flux, pour relire l'état complet.
+ */
+type Ecoute = { evenement: (ev: { type?: string } & Record<string, unknown>) => void; ouvert: () => void };
+const ecoutes = new Set<Ecoute>();
+export function ecouterFlux(e: Ecoute) { ecoutes.add(e); return () => { ecoutes.delete(e); }; }
+
 /** Ouvre le flux ; `synchro` est appelé à chaque événement et à chaque (re)connexion. Rend de quoi le fermer. */
 export function ouvrirFluxEvenements(synchro: () => void): () => void {
   let source: EventSource | null = null;
@@ -38,11 +46,11 @@ export function ouvrirFluxEvenements(synchro: () => void): () => void {
     source = s;
     // À chaque ouverture, la première aussi : ce qui a changé entre la dernière synchro et l'abonnement n'a pas
     // fait d'événement pour nous.
-    s.onopen = () => { delai = 5000; synchro(); };
+    s.onopen = () => { delai = 5000; synchro(); ecoutes.forEach((x) => x.ouvert()); };
     s.onmessage = (e) => {
       try {
-        const ev = JSON.parse(String(e.data)) as { type?: string; sauf?: string | null };
-        if (ev.type === 'synchro' && ev.sauf !== APPAREIL) synchro();
+        const ev = JSON.parse(String(e.data)) as { type?: string; sauf?: string | null } & Record<string, unknown>;
+        if (ev.type === 'synchro') { if (ev.sauf !== APPAREIL) synchro(); } else ecoutes.forEach((x) => x.evenement(ev));
       } catch { /* événement inconnu : ignoré */ }
     };
     s.onerror = () => { if (source === s && s.readyState === 2 /* CLOSED : il ne réessaiera plus */) plusTard(); };

@@ -64,6 +64,7 @@ from sqlalchemy.orm import Session, sessionmaker
 import appels
 import buddies
 from evenements import Evenements
+import cartes_montrees
 import droits
 import mails
 import powersync
@@ -792,6 +793,62 @@ def salle_carte(mid: str, j: dict = Depends(jeton_requis), s: Session = Depends(
     """🗺 Entrer dans la salle muette d'un message « carte » (montrer ou suivre une carte en s'écrivant)."""
     u = utilisateur(s, j)
     return refus(lambda: appels.salle_carte(s, u, mid))
+
+
+# 🗺 « Montrer ma carte » hors appel par REST + SSE (Seb, 29/11) : cartes_montrees.py.
+class MorceauCarte(BaseModel):
+    """Un morceau de l'état de celui qui montre, tel que l'appli l'envoie (appel.ts, MsgCarte) : une seule nature
+    (carte, traces, trait, profil ou carteFin), son époque `s` et son numéro `n`."""
+    model_config = {"extra": "allow"}
+    s: int = 0
+    n: int = 0
+
+
+class DoigtCarte(BaseModel):
+    doigt: list[float] | None = Field(None, min_length=2, max_length=2)
+    dn: int
+
+
+def auteur_carte(s: Session, m) -> dict[str, Any]:
+    a = s.get(Utilisateur, m.par)
+    return buddies.personne(a) if a else {"id": str(m.par), "pseudo": "?"}
+
+
+@app.post("/cartes/{mid}/etat")
+def carte_etat(mid: str, morceau: MorceauCarte, j: dict = Depends(jeton_requis), s: Session = Depends(db)):
+    """Celui qui montre envoie un morceau de son état ; il part aussitôt chez ceux qui suivent (flux SSE)."""
+    u = utilisateur(s, j)
+    c = refus(lambda: appels.carte_de(s, u, mid))
+    if c.par != u.id:
+        raise HTTPException(403, "Ce n'est pas ta carte")
+    m = morceau.model_dump()
+    return {"ok": refus(lambda: cartes_montrees.deposer(str(c.id), buddies.personne(u), m, flux.publier))}
+
+
+@app.get("/cartes/{mid}/etat")
+def carte_lire(mid: str, j: dict = Depends(jeton_requis), s: Session = Depends(db)):
+    """Celui qui suit : l'état complet, en arrivant et après chaque reconnexion du flux."""
+    u = utilisateur(s, j)
+    c = refus(lambda: appels.carte_de(s, u, mid))
+    cartes_montrees.suivre(str(c.id), str(u.id), auteur_carte(s, c))
+    return cartes_montrees.lire(str(c.id), str(u.id))
+
+
+@app.post("/cartes/{mid}/doigt")
+def carte_doigt(mid: str, d: DoigtCarte, j: dict = Depends(jeton_requis), s: Session = Depends(db)):
+    """📍 Mon repère sur la carte montrée (null : enlevé), chez tous les autres."""
+    u = utilisateur(s, j)
+    c = refus(lambda: appels.carte_de(s, u, mid))
+    de = buddies.personne(u)
+    cartes_montrees.doigt(str(c.id), {"id": de["id"], "pseudo": de["pseudo"]}, d.doigt, d.dn, flux.publier)
+    return {"ok": True}
+
+
+@app.post("/cartes/{mid}/quitter")
+def carte_quitter(mid: str, j: dict = Depends(jeton_requis), s: Session = Depends(db)):
+    u = utilisateur(s, j)
+    cartes_montrees.quitter(str(uuid.UUID(mid)), str(u.id))
+    return {"ok": True}
 
 
 class CarteAppel(BaseModel):
