@@ -51,7 +51,12 @@ describe('carte montrée par le serveur', () => {
     etatServeur = { messages: [vue(15, 9)], par: seb, doigts: [] };
     ecoutes.forEach((e) => e.ouvert());
     await vi.waitFor(() => expect(zooms).toEqual([12, 13, 15]));
-    ecoutes.forEach((e) => e.evenement({ type: 'carte', carte: 'm1', de: seb, m: { carteFin: true, s: 1000, n: 10 } }));
+    // Le serveur rend les morceaux avec `s` et `n` en tête (Pydantic) : chaque nature garde son propre numéro, une vue
+    // n'est pas jetée parce que des traces plus récentes sont passées avant (banc, 29/11).
+    ecoutes.forEach((e) => e.evenement({ type: 'carte', carte: 'm1', de: seb, m: { s: 1000, n: 12, traces: [] } }));
+    ecoutes.forEach((e) => e.evenement({ type: 'carte', carte: 'm1', de: seb, m: { s: 1000, n: 11, carte: vue(16, 11).carte } }));
+    expect(zooms).toEqual([12, 13, 15, 16]);
+    ecoutes.forEach((e) => e.evenement({ type: 'carte', carte: 'm1', de: seb, m: { carteFin: true, s: 1000, n: 20 } }));
     await vi.waitFor(() => expect(appelEnCours()).toBeNull());
     expect(ecoutes.size).toBe(0);
     stop();
