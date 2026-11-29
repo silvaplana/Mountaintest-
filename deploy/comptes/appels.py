@@ -44,11 +44,8 @@ def jeton_salle(salle: str, u: Utilisateur, duree: int = 6 * 3600, voix: bool = 
                       LIVEKIT_SECRET, algorithm="HS256")
 
 
-def salle_carte(s: Session, u: Utilisateur, mid: str) -> dict[str, Any]:
-    """🗺 « Suis ma carte » depuis la messagerie (spec/buddies.md §7.10) : la salle muette d'un message « carte ».
-    Pas d'appel ni de sonnerie : ceux de la conversation y entrent seulement s'ils touchent Suivre."""
-    if not (LIVEKIT_URL and LIVEKIT_CLE and LIVEKIT_SECRET):
-        raise Refus("Le partage de carte n'est pas encore installé sur le serveur")
+def carte_de(s: Session, u: Utilisateur, mid: str) -> MessageBuddy:
+    """Le message « carte » d'une de mes conversations, s'il est toujours montré."""
     try:
         m, _ = message_de(s, u, mid)
     except ValueError:
@@ -57,7 +54,21 @@ def salle_carte(s: Session, u: Utilisateur, mid: str) -> dict[str, Any]:
         raise Refus("Carte inconnue")
     if s.scalar(select(MessageBuddy.id).where(MessageBuddy.nature == "carte_fin", MessageBuddy.texte == str(m.id)).limit(1)):
         raise Refus("Sa carte n'est plus partagée")
-    return {"id": str(m.id), "par": str(m.par), "url": LIVEKIT_URL, "jeton": jeton_salle(f"carte-{m.id}", u, 4 * 3600, voix=False)}
+    return m
+
+
+def salle_carte(s: Session, u: Utilisateur, mid: str) -> dict[str, Any]:
+    """🗺 « Suis ma carte » depuis la messagerie (spec/buddies.md §7.10) : la salle muette d'un message « carte ».
+    Pas d'appel ni de sonnerie : ceux de la conversation y entrent seulement s'ils touchent Suivre.
+    Le texte du message dit par où passe la carte (Seb, 29/11, choix provisoire) : « sse » = par ce serveur
+    (cartes_montrees.py), sinon LiveKit."""
+    m = carte_de(s, u, mid)
+    if m.texte == "sse":
+        return {"id": str(m.id), "par": str(m.par), "mode": "sse", "moi": personne(u)}
+    if not (LIVEKIT_URL and LIVEKIT_CLE and LIVEKIT_SECRET):
+        raise Refus("Le partage de carte n'est pas encore installé sur le serveur")
+    return {"id": str(m.id), "par": str(m.par), "mode": "livekit", "url": LIVEKIT_URL,
+            "jeton": jeton_salle(f"carte-{m.id}", u, 4 * 3600, voix=False)}
 
 
 # ---------------------------------------------------------------- Firebase (sonnerie)
