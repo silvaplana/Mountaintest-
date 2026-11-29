@@ -12,7 +12,7 @@ const path = require('node:path');
 const B = require('./suite/banc.cjs');
 
 const filtre = process.argv[2] ? new RegExp(process.argv[2], 'i') : null;
-const FAMILLES = ['fonctions', 'reseau', 'droits', 'hasard', 'volume', 'lourd'];
+const FAMILLES = ['fonctions', 'reseau', 'droits', 'hasard', 'volume', 'carte', 'lourd'];
 const DELAI_CAS = 180_000;
 
 (async () => {

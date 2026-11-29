@@ -47,6 +47,8 @@ GRAINE=1234 MODE=powersync node suite.cjs hasard   # rejouer un tirage au hasard
 - `suite.cjs` : le lanceur. Écrit `resultats-<mode>.json` quand toute la batterie est jouée.
 - `suite/banc.cjs` : les téléphones, les pannes (`avion`, `couper`, `lent`, `instable`, `perdreReponse`, `panne`,
   `rouvrir`) et le juge (`converge`).
-- `suite/cas-fonctions.cjs`, `cas-reseau.cjs`, `cas-droits.cjs`, `cas-hasard.cjs`, `cas-lourd.cjs` : les cas.
+- `suite/cas-fonctions.cjs`, `cas-reseau.cjs`, `cas-droits.cjs`, `cas-hasard.cjs`, `cas-carte.cjs`, `cas-lourd.cjs` : les cas.
+  `cas-carte.cjs` : « Montrer ma carte » par le serveur (REST + SSE) ; Seb bouge vraiment la carte de l'appli, on compare
+  ce que Julie reçoit à ce que le serveur tient. Le chemin LiveKit (pendant un appel) n'y est pas.
 
 Après une modification du code de l'appli, relancer les deux `vite` avant de rejouer.
