@@ -1920,6 +1920,11 @@ body:has(.accueil-voile) .quick .arrow { outline: 3px solid var(--accent); outli
 .quick.help button.joystick { pointer-events: auto; }
 .quick.help button.joystick::before { right: 86px; white-space: pre-line; width: max-content; }
 .icones-gauche .quick.help button.joystick::before { right: auto; left: 86px; }
+/* Bas du joystick : Buddies et la pastille de ses nouveautés (Seb, 30/11). */
+.joystick { position: relative; }
+.joystick .joy-bas { position: absolute; left: 50%; bottom: 3px; transform: translateX(-50%); display: flex; pointer-events: none; }
+.joystick .joy-bas svg { width: 22px; height: 22px; filter: none; }
+.joystick .joy-bas .nb-dot { top: -6px; right: -14px; }
 /* Les icônes centrées sous le joystick. */
 .quick.joy .quick-reste > button, .quick.joy .quick-reste > .pair { margin-right: 18px; }
 .icones-gauche .quick.joy .quick-reste > button, .icones-gauche .quick.joy .quick-reste > .pair { margin-right: 0; margin-left: 18px; }

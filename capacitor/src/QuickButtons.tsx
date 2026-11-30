@@ -387,10 +387,13 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
     </div>}
     {help && <div className="help-close" onClick={() => setHelp(false)}><p className="help-haut">Touche n'importe où pour fermer l'aide</p></div>}
     <div className={`quick${help ? ' help' : ''}${facon === 'joystick' ? ' joy' : ''}`} onContextMenu={(e) => e.preventDefault()}>
-      {facon === 'joystick' ? <Joystick help={help} onFermerAide={() => setHelp(false)} onAide={() => setHelp(true)} onZone={(z: Zone) => {
+      {facon === 'joystick' ? <Joystick help={help} onFermerAide={() => setHelp(false)} onAide={() => setHelp(true)}
+        bas={<><BuddiesIcon />{nouveautes > 0 && <span className="nb-dot">{nouveautes}</span>}</>} onZone={(z: Zone) => {
+        if (z === 'haut') { fermer(); return; }
+        if (z === 'bas') { setPairOpen(null); onBuddies(); return; }
         // Le bord de l'écran range : à droite d'habitude, à gauche quand les icônes sont à gauche.
-        const vers = z === 'haut' ? 0 : (z === 'gauche') !== iconesAGauche() ? 1 : -1;
-        if (vers === 0) fermer(); else choisirNiveau(Math.max(0, Math.min(2, niveau + vers)) as Niveau);
+        const vers = (z === 'gauche') !== iconesAGauche() ? 1 : -1;
+        choisirNiveau(Math.max(0, Math.min(2, niveau + vers)) as Niveau);
       }} /> : <>
       <button className="toggle" aria-label={onFermer ? 'Fermer' : "Quitter l'appli"} data-help={onFermer ? 'Revenir à l’écran d’avant' : "Quitter l'appli"} {...lp('close')}
         onClick={fermer}>✕</button>
@@ -493,8 +496,9 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
       {(meteo || help) && <button aria-label="Météo montagne" data-help="Météo montagne" {...lp('weatherMountain')} onClick={() => openWeather(true)}>🏔</button>}
       </div>
       {/* Buddies tout en bas de la colonne, après la météo : c'est le bouton important (Seb, 26/11). */}
-      <button aria-label="Buddies" data-help="Mes « buddies »" {...lp('groups')} onClick={onBuddies}><BuddiesIcon /><span className="mot">Buddies</span>
-        {nouveautes > 0 && <span className="nb-dot">{nouveautes}</span>}</button>
+      {/* Avec le joystick, Buddies est en bas du joystick (Seb, 30/11) : un déplacement, pas une copie. */}
+      {facon !== 'joystick' && <button aria-label="Buddies" data-help="Mes « buddies »" {...lp('groups')} onClick={onBuddies}><BuddiesIcon /><span className="mot">Buddies</span>
+        {nouveautes > 0 && <span className="nb-dot">{nouveautes}</span>}</button>}
       </div>
     </div>
     </>
