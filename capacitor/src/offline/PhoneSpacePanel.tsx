@@ -17,10 +17,18 @@ const SRV_PARTS: { key: 'photos' | 'fichiers' | 'donnees'; label: string; color:
   { key: 'donnees', label: 'Mes traces et messages', color: '#9fb1c2' },
 ];
 
+const HandIcon = () => (
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M9 11V5a2 2 0 0 1 4 0v6M13 10a2 2 0 0 1 4 0v4a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-3l-2-4a1.6 1.6 0 0 1 2.6-1.8L9 14" />
+  </svg>
+);
+
 /** squares : tuiles téléchargées ; squaresBytes : leur poids, pour la moyenne. */
-export function PhoneSpacePanel({ cartes, squares, squaresBytes, onClose }: { cartes: number; squares: number; squaresBytes: number; onClose: () => void }) {
+export function PhoneSpacePanel({ cartes, squares, squaresBytes, onClose, zoneOuverte }: { cartes: number; squares: number; squaresBytes: number; onClose: () => void; zoneOuverte?: boolean }) {
   const [space, setSpace] = useState<PhoneSpace | null>(null);
-  const sheet = useSheet('placeTelephone', { defaut: 0, masque: false });
+  // Toujours fermé à l'allumage du calque, seulement la tirette (Seb, 30/11) : on le tire si on veut.
+  const sheet = useSheet('placeTelephone', { defaut: 0, masque: false, depart: 0 });
+  const ferme = sheet.cran === 0;
   const [srv, setSrv] = useState<ServerSpace | null>(null);
   useEffect(() => {
     void measurePhoneSpace(cartes).then((sp) => { setSpace(sp); return serverSpace(sp.total).then(setSrv); }).catch(() => {});
@@ -28,14 +36,14 @@ export function PhoneSpacePanel({ cartes, squares, squaresBytes, onClose }: { ca
   const total = (x: { photos: number; fichiers: number; donnees: number }) => x.photos + x.fichiers + x.donnees;
 
   return (
-    <div className={`travel phone-space${sheet.classe}`}>
+    <div className={`travel phone-space${sheet.classe}${ferme ? ' phone-space-ferme' : ''}`}>
+      {ferme && !zoneOuverte && <div className="phone-space-astuce"><HandIcon />Appui long pour créer des tuiles</div>}
       <div {...sheet.prise}><div className="handle" />
-        <div className="travel-head"><span><b>{space ? formatBytes(space.total) : '…'}</b> sur le téléphone</span>
-          <span className="head-btns"><button onClick={onClose} aria-label="Fermer">✕</button></span></div>
+        {!ferme && <div className="travel-head"><span><b>{space ? formatBytes(space.total) : '…'}</b> sur le téléphone</span>
+          <span className="head-btns"><button onClick={onClose} aria-label="Fermer">✕</button></span></div>}
       </div>
-      {/* Toujours visible, même panneau réduit (Seb, 26/11) : comment choisir les tuiles. */}
-      <p className="phone-space-free">Appui long sur la carte pour choisir des tuiles : une zone apparaît, ses flèches l'agrandissent, la croix du milieu la déplace.</p>
-      {sheet.cran > 0 && space && <>
+      {!ferme && <p className="phone-space-free">Appui long sur la carte pour créer des tuiles : une zone apparaît, ses flèches l'agrandissent, la croix du milieu la déplace.</p>}
+      {!ferme && space && <>
         <div className="phone-space-bar">
           {PARTS.map((p) => space[p.key] > 0 && (
             <div key={p.key} style={{ flexGrow: Math.max(space[p.key], space.total * 0.02), background: p.color }} />
