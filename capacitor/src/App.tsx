@@ -75,7 +75,7 @@ import { SelectBox, type Prise } from './SelectBox';
 import { cutSpurs, trimStrayEnds, type Pin } from './trails/edit';
 import { removeTraceFile, shareTrace, writeTraceFile } from './trails/traceShare';
 import { Profile, WayLegend } from './Profile';
-import { buildProfile, nearestD, pointAt, slopeLabels, type ProfileData } from './trails/profile';
+import { buildProfile, nearestD, pointAt, slopeLabels } from './trails/profile';
 import { drawnTrail, isMine, nextMine, bikeHours, lineLengthM, routeOnPaths, walkingHours, waypoints } from './trails/route';
 import { parseTraceFile } from './trails/traceFile';
 import { onTraceFileOpened, pickTraceFiles, pickTraceFolder } from './trails/pickFile';
@@ -541,29 +541,12 @@ export function App() {
   const [profCursor, setProfCursor] = useState<number | null>(null);
   const profile = useMemo(() => (elevated && typeof elevated === 'object' ? buildProfile(elevated.segments) : null), [elevated]);
   useEffect(() => setProfCursor(null), [elevated]);
-  // Pentes cochées + tracé affiché (rando ou tracé au doigt, GPX importé) : étiquettes de pente régulières.
-  const [importProfile, setImportProfile] = useState<{ prof: ProfileData; gps: boolean } | null>(null);
-  useEffect(() => {
-    setImportProfile(null);
-    if (!showSlopes || imported.length < 2) return;
-    const pts = imported.map((p) => ({ lon: p.lon, lat: p.lat, ele: p.ele }));
-    // Altitudes du GPX si elles y sont, sinon relief IGN (réseau).
-    if (pts.filter((p) => p.ele != null).length >= pts.length * 0.8) { setImportProfile({ prof: buildProfile([pts]), gps: true }); return; }
-    let live = true;
-    const t = drawnTrail(pts, false);
-    elevate(t).then((el) => { if (live) setImportProfile({ prof: buildProfile(el.segments), gps: false }); }).catch(() => {});
-    return () => { live = false; };
-  }, [imported, showSlopes]);
   // « Afficher la pente » du menu de la trace violette : étiquettes sur cette trace seule.
   const drawnSel = selected != null && isMine(selected.id);
-  const slopeTags = useMemo(() => {
-    const own = showSlopes || (drawnSel && drawnSlopes);
-    if (!own) return [];
-    return [
-      ...(profile ? slopeLabels(profile, undefined, undefined, vtt) : []),
-      ...(showSlopes && importProfile ? slopeLabels(importProfile.prof, importProfile.gps ? 100 : 50, undefined, vtt) : []),
-    ];
-  }, [showSlopes, profile, importProfile, drawnSel, drawnSlopes, vtt]);
+  // Le calque des pentes ne met plus d'étiquettes sur la trace (Seb, 30/11 : « Je ne veux pas les pentes sur la trace »).
+  const slopeTags = useMemo(
+    () => (drawnSel && drawnSlopes && profile ? slopeLabels(profile, undefined, undefined, vtt) : []),
+    [profile, drawnSel, drawnSlopes, vtt]);
   // Types de chemin de la trace choisie, en 🚵 🚴 🚲 🥾 (Seb : aussi gravel et marche, et pas seulement mes traces :
   // sentiers balisés et itinéraires touchés sur la carte aussi) : gardés sur le téléphone, sinon cherchés sur le réseau.
   const wantWays = activity !== 'ski' && wayTypesOn && selected != null;
