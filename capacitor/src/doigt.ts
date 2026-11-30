@@ -58,3 +58,20 @@ export function choisirApprentissage(oui: boolean) {
 export function appliquerApprentissage() {
   document.documentElement.classList.toggle('apprentissage', modeApprentissage());
 }
+
+/** Au bout de 50 appuis sur des boutons à mot (toute la colonne : certains boutons ne servent jamais), l'appli propose une
+ * fois de passer aux icônes seules ; « Plus tard » repousse de 50 appuis (Seb, 30/11). Vrai quand il faut proposer. */
+export const APPUIS_AVANT_PROPOSITION = 50;
+export function compterAppuiApprentissage(): boolean {
+  try {
+    const n = Number(localStorage.getItem('apprentissageAppuis') ?? '0') + 1;
+    localStorage.setItem('apprentissageAppuis', String(n));
+    return n >= Number(localStorage.getItem('apprentissageSeuil') ?? APPUIS_AVANT_PROPOSITION);
+  } catch { return false; }
+}
+export function repousserProposition() {
+  try {
+    const n = Number(localStorage.getItem('apprentissageAppuis') ?? '0');
+    localStorage.setItem('apprentissageSeuil', String(n + APPUIS_AVANT_PROPOSITION));
+  } catch { /* rien : on reproposera */ }
+}
