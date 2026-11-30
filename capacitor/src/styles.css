@@ -1549,6 +1549,11 @@ div.bd-rembourser { background: var(--card); border-radius: 16px; padding: 10px 
 /* ⬚ Rectangle de sélection (appui long sur la carte, Seb 25/11). */
 .sel-voile { position: absolute; inset: 0; z-index: 6; touch-action: none; }
 .sel-rect { position: absolute; border: 2px dashed #1565c0; background: rgba(21, 101, 192, 0.12); border-radius: 4px; pointer-events: none; }
+/* Zone du calque Hors ligne (Seb, 30/11) : rectangle bien visible, 8 flèches et une croix pour la déplacer. */
+.sel-rect.sel-zone { border: 3px dashed #1d2733; background: rgba(29, 39, 51, 0.1); border-radius: 0; }
+.sel-fleche { position: absolute; z-index: 6; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%; background: #fff; color: #1d2733;
+  box-shadow: 0 1px 5px rgba(0,0,0,.4); display: flex; align-items: center; justify-content: center; touch-action: none; }
+.sel-fleche.sel-milieu { background: rgba(255,255,255,.85); color: #3e5368; }
 .sel-barre { position: absolute; z-index: 7; left: 10px; right: 10px; bottom: calc(env(safe-area-inset-bottom) + 12px);
   display: flex; align-items: center; gap: 8px; background: var(--bg, #fff); border-radius: 16px; padding: 8px 8px 8px 14px;
   box-shadow: 0 2px 12px #0004; font-size: 17px; }
@@ -1710,8 +1715,9 @@ body:has(.accueil-voile) .quick .arrow { outline: 3px solid var(--accent); outli
   max-width: 130px; margin: 0; background: #1d2421; color: #fff; border-radius: 10px; padding: 8px 10px; font-size: 13px; text-align: left; }
 .icones-gauche .bd-aide-voile p, .icones-gauche .help-close p.help-haut { left: auto; right: 12px; }
 /* Encart de la sélection du calque Hors ligne : en haut, sous la barre d'état (Seb, 26/11). */
-.sel-panneau.sel-haut { position: absolute; z-index: 7; left: 8px; right: 8px; top: calc(env(safe-area-inset-top) + 8px);
+.sel-panneau.sel-haut { position: absolute; z-index: 7; left: 8px; right: 72px; top: calc(env(safe-area-inset-top) + 8px);
   background: var(--bg, #fff); border-radius: 14px; box-shadow: 0 2px 12px rgba(0,0,0,.25); padding: 4px 12px; display: flex; flex-direction: column; }
+.icones-gauche .sel-panneau.sel-haut { left: 72px; right: 8px; }
 .sel-barre.sel-haut { top: calc(env(safe-area-inset-top) + 8px); bottom: auto; }
 .bd-etat.bd-erreur { color: var(--danger); display: flex; align-items: center; }
 .bd-etat.bd-erreur .bd-lien { color: var(--danger); font-size: 15px; }

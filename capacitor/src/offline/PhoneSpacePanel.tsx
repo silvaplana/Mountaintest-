@@ -34,7 +34,7 @@ export function PhoneSpacePanel({ cartes, squares, squaresBytes, onClose }: { ca
           <span className="head-btns"><button onClick={onClose} aria-label="Fermer">✕</button></span></div>
       </div>
       {/* Toujours visible, même panneau réduit (Seb, 26/11) : comment choisir les tuiles. */}
-      <p className="phone-space-free">Appui long sur la carte, puis étire le rectangle : il prend les tuiles et les traces à supprimer ou à télécharger.</p>
+      <p className="phone-space-free">Appui long sur la carte pour choisir des tuiles : une zone apparaît, ses flèches l'agrandissent, la croix du milieu la déplace.</p>
       {sheet.cran > 0 && space && <>
         <div className="phone-space-bar">
           {PARTS.map((p) => space[p.key] > 0 && (

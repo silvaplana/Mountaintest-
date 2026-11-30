@@ -21,6 +21,21 @@ export interface OfflineSel {
 const boxPoly = ([w, s, e, n]: number[]) => [[[w, n], [e, n], [e, s], [w, s], [w, n]]];
 
 type Pt = { x: number; y: number };
+
+/** Les 8 flèches de la zone (coins, milieux des côtés) et la croix du milieu : direction en x et en y. */
+const POIGNEES: [number, number][] = [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [0, 0]];
+const MIN_ZONE = 60;
+
+const ArrowIcon = ({ angle }: { angle: number }) => (
+  <svg viewBox="0 0 24 24" width="26" height="26" style={{ transform: `rotate(${angle}deg)` }} aria-hidden="true">
+    <path d="M4 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+const MoveIcon = () => (
+  <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+    <path d="M12 3v18M3 12h18M12 3 9 6M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
 /** Ce que le rectangle attrape : des traces entières et des épingles (trace, numéro). */
 export interface Prise { traces: number[]; pins: { id: number; i: number }[] }
 
@@ -34,9 +49,18 @@ export function SelectBox({ map, depart, trails, onFin, onEffacer, offline }: {
   /** Efface la prise ; rend de quoi annuler. */
   onEffacer: (p: Prise) => () => void;
 }) {
-  const [a, setA] = useState<Pt>(depart);
-  const [b, setB] = useState<Pt>(depart);
-  const [tire, setTire] = useState(true);
+  // Calque Hors ligne (Seb, 30/11) : plus d'étirement du doigt, la zone apparaît déjà posée autour du doigt,
+  // avec 8 flèches pour l'agrandir (coins en diagonale, milieux d'un côté) et une croix au milieu pour la déplacer.
+  const zoneDepart = (): [Pt, Pt] => {
+    const { clientWidth: w, clientHeight: h } = map.getContainer();
+    const c = Math.min(200, w - 80, h - 80) / 2;
+    const cx = Math.max(c + 30, Math.min(w - c - 30, depart.x)), cy = Math.max(c + 30, Math.min(h - c - 30, depart.y));
+    return [{ x: cx - c, y: cy - c }, { x: cx + c, y: cy + c }];
+  };
+  const [a, setA] = useState<Pt>(() => offline ? zoneDepart()[0] : depart);
+  const [b, setB] = useState<Pt>(() => offline ? zoneDepart()[1] : depart);
+  const [tire, setTire] = useState(!offline);
+  const prisePoignee = useRef<{ dx: number; dy: number; x: number; y: number; r: [number, number, number, number] } | null>(null);
   const [annuler, setAnnuler] = useState<(() => void) | null>(null);
   const box = useRef<HTMLDivElement>(null);
 
@@ -132,10 +156,42 @@ export function SelectBox({ map, depart, trails, onFin, onEffacer, offline }: {
   return (
     <>
       <div ref={box} className="sel-voile"
-        onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); const p = local(e); setA(p); setB(p); }}
-        onPointerMove={(e) => { if (e.buttons || e.pointerType === 'touch') setB(local(e)); }}>
-        <div className="sel-rect" style={{ left: x0, top: y0, width: x1 - x0, height: y1 - y0 }} />
+        onPointerDown={(e) => { if (offline) return; e.currentTarget.setPointerCapture(e.pointerId); const p = local(e); setA(p); setB(p); }}
+        onPointerMove={(e) => { if (!offline && (e.buttons || e.pointerType === 'touch')) setB(local(e)); }}>
+        <div className={`sel-rect${offline ? ' sel-zone' : ''}`} style={{ left: x0, top: y0, width: x1 - x0, height: y1 - y0 }} />
       </div>
+      {offline && POIGNEES.map(([dx, dy]) => (
+        <div key={`${dx}${dy}`} className={`sel-fleche${dx === 0 && dy === 0 ? ' sel-milieu' : ''}`}
+          style={{ left: x0 + (x1 - x0) * (dx + 1) / 2, top: y0 + (y1 - y0) * (dy + 1) / 2 }}
+          aria-label={dx === 0 && dy === 0 ? 'Déplacer la zone' : 'Agrandir la zone'}
+          onPointerDown={(e) => {
+            e.stopPropagation();
+            e.currentTarget.setPointerCapture(e.pointerId);
+            const p = local(e);
+            prisePoignee.current = { dx, dy, x: p.x, y: p.y, r: [x0, y0, x1, y1] };
+          }}
+          onPointerMove={(e) => {
+            const g = prisePoignee.current;
+            if (!g) return;
+            const p = local(e), mx = p.x - g.x, my = p.y - g.y;
+            let [l, t, r, bo] = g.r;
+            if (g.dx === 0 && g.dy === 0) { l += mx; r += mx; t += my; bo += my; }
+            else {
+              if (g.dx < 0) l = Math.min(l + mx, r - MIN_ZONE); else if (g.dx > 0) r = Math.max(r + mx, l + MIN_ZONE);
+              if (g.dy < 0) t = Math.min(t + my, bo - MIN_ZONE); else if (g.dy > 0) bo = Math.max(bo + my, t + MIN_ZONE);
+            }
+            // La zone et ses flèches restent dans l'écran.
+            const { clientWidth: w, clientHeight: h } = map.getContainer();
+            if (g.dx === 0 && g.dy === 0) {
+              const sx = Math.max(24 - l, Math.min(0, w - 24 - r)), sy = Math.max(24 - t, Math.min(0, h - 24 - bo));
+              l += sx; r += sx; t += sy; bo += sy;
+            } else { l = Math.max(24, l); t = Math.max(24, t); r = Math.min(w - 24, r); bo = Math.min(h - 24, bo); }
+            setA({ x: l, y: t }); setB({ x: r, y: bo });
+          }}
+          onPointerUp={() => { prisePoignee.current = null; }} onPointerCancel={() => { prisePoignee.current = null; }}>
+          {dx === 0 && dy === 0 ? <MoveIcon /> : <ArrowIcon angle={Math.atan2(dy, dx) * 180 / Math.PI} />}
+        </div>
+      ))}
       {/* Calque Hors ligne : petit encart en haut de l'écran, pour ne pas gêner le panneau du bas (Seb, 26/11). */}
       {offline ? (
         <div className="sel-panneau sel-haut">
