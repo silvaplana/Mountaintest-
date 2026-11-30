@@ -30,13 +30,75 @@
   .f img { width: 100%; max-width: 240px; aspect-ratio: 9/16; object-fit: cover; object-position: top; border-radius: 16px; border: 1px solid var(--line); }
   .f h2 { font-size: 21px; margin: 14px 0 4px; }
   .f p { margin: 0; color: var(--muted); font-size: 17px; }
-  a.f { display: block; color: inherit; text-decoration: none; }
-  .f .plus { display: inline-flex; align-items: center; min-height: 48px; color: var(--accent); font-weight: 700; font-size: 17px; }
-  .f .plus::after { content: ""; width: 9px; height: 9px; margin-left: 8px; border: solid currentColor; border-width: 2px 2px 0 0; transform: rotate(45deg); }
   .bande { background: var(--card); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 32px 0; text-align: center; }
   .bande p { max-width: 680px; margin: 0 auto; color: var(--muted); }
   footer { padding: 28px 0 40px; text-align: center; color: var(--muted); font-size: 16px; }
   footer a { color: var(--accent); margin: 0 10px; display: inline-block; min-height: 48px; line-height: 48px; }
+
+  /* Carte « Préparer à plusieurs » (Seb, 30/11) : deux téléphones, celui de Seb pilote celui de Julie,
+     pentes et messagerie comprises. Écrans dessinés sur une vraie capture (img/carte-partagee.jpg) ;
+     le calque des pentes (img/pentes-maquette.png) est une imitation aux couleurs de l'appli. */
+  @media (min-width: 640px) { .f-duo { grid-column: span 2; } }
+  .duo { display: flex; justify-content: center; gap: 6%; }
+  .tel { width: 44%; max-width: 230px; }
+  .coque { background: #10161d; border-radius: 13% / 6.5%; padding: 4%; box-shadow: 0 6px 18px #0004; }
+  .ecran { position: relative; aspect-ratio: 1 / 2; border-radius: 10% / 5%; overflow: hidden; background: #cfd8c4; container-type: inline-size; }
+  .f-duo .chat { text-align: left; }
+  .f .monde img { max-width: none; aspect-ratio: auto; border: 0; border-radius: 0; object-fit: fill; }
+  /* La carte : un même « monde » qui glisse en même temps sur les deux écrans */
+  .monde { position: absolute; top: 0; left: 0; height: 100%; aspect-ratio: 326 / 464; animation: glisse 9s ease-in-out infinite; }
+  .monde img { width: 100%; height: 100%; display: block; }
+  .monde svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  @keyframes glisse { 0%, 8% { transform: translateX(0); } 40%, 62% { transform: translateX(-22%); } 92%, 100% { transform: translateX(0); } }
+  .trait { fill: none; stroke: #d6332b; stroke-width: 5; stroke-linecap: round; stroke-dasharray: 260; stroke-dashoffset: 260; animation: dessine 9s linear infinite; }
+  .trait.halo { stroke: #fff; stroke-width: 9; }
+  .monde img.pentes { position: absolute; inset: 0; }
+  @keyframes dessine { 0%, 42% { stroke-dashoffset: 260; } 60%, 88% { stroke-dashoffset: 0; } 96%, 100% { stroke-dashoffset: 260; } }
+  .repere { animation: parait 9s linear infinite; }
+  @keyframes parait { 0%, 60% { opacity: 0; } 64%, 88% { opacity: 1; } 94%, 100% { opacity: 0; } }
+
+  /* Bandeau vert en haut de l'écran */
+  .bandeau { position: absolute; top: 4cqw; left: 4cqw; right: 4cqw; display: flex; align-items: center; gap: 3cqw; background: #1f9d55; color: #fff;
+             border-radius: 99px; padding: 2.4cqw 4cqw; font: 700 5.6cqw/1.2 system-ui, sans-serif; box-shadow: 0 1cqw 3cqw #0004; }
+  .bandeau svg { width: 8cqw; height: 8cqw; flex: none; }
+
+  /* Le doigt de celui qui montre */
+  .doigt { position: absolute; width: 22cqw; left: 60%; top: 52%; color: #16222f; animation: doigt 9s ease-in-out infinite; filter: drop-shadow(0 0.6cqw 1cqw #0006); }
+  @keyframes doigt { 0%, 8% { transform: translate(0, 0); opacity: 1; } 40% { transform: translate(-31cqw, 0); opacity: 1; } 42% { transform: translate(-31cqw, 0); opacity: 0; }
+                     44% { transform: translate(-35cqw, 38cqw); opacity: 1; } 60% { transform: translate(-44cqw, -52cqw); opacity: 1; } 64%, 100% { transform: translate(-44cqw, -52cqw); opacity: 0; } }
+
+  /* Version avec la messagerie en bas */
+  .chat { position: absolute; left: 0; right: 0; bottom: 0; height: 46%; background: #eef2f6; color: #16222f; border-radius: 6cqw 6cqw 0 0; padding: 3cqw 4cqw;
+          display: flex; flex-direction: column; gap: 2.4cqw; font: 5.2cqw/1.3 system-ui, sans-serif; box-shadow: 0 -1cqw 4cqw #0003; }
+  .chat .poignee { width: 14cqw; height: 1.4cqw; border-radius: 1cqw; background: #b3c2cf; margin: 0 auto 1cqw; }
+  .chat .titre { font-weight: 800; font-size: 6.2cqw; }
+  .bulle { max-width: 82%; padding: 2cqw 3.4cqw; border-radius: 4cqw; background: #fff; }
+  .bulle.moi { align-self: flex-end; background: #d3dbe4; }
+  .bulle .qui { display: block; font-weight: 700; color: #7b3fb5; font-size: 4.6cqw; }
+  .bulle { animation: 9s linear infinite; }
+  .m1 { animation-name: m1; } .m2 { animation-name: m2; } .m3 { animation-name: m3; }
+  @keyframes m1 { 0%, 4% { opacity: 0; transform: translateY(3cqw); } 7%, 92% { opacity: 1; transform: none; } 97%, 100% { opacity: 0; } }
+  @keyframes m2 { 0%, 27% { opacity: 0; transform: translateY(3cqw); } 30%, 92% { opacity: 1; transform: none; } 97%, 100% { opacity: 0; } }
+  @keyframes m3 { 0%, 67% { opacity: 0; transform: translateY(3cqw); } 70%, 92% { opacity: 1; transform: none; } 97%, 100% { opacity: 0; } }
+  .saisie { position: relative; }
+  .saisie .tape { position: absolute; left: 4cqw; top: 2cqw; color: #16222f; white-space: nowrap; background: #fff; clip-path: inset(0 100% 0 0); animation: 9s infinite; }
+  .saisie .ta { animation-name: ta; animation-timing-function: steps(15, end); } .saisie .tb { animation-name: tb; animation-timing-function: steps(20, end); }
+  @keyframes ta { 0%, 12% { clip-path: inset(0 100% 0 0); } 25%, 27% { clip-path: inset(0 0 0 0); } 27.1%, 100% { clip-path: inset(0 100% 0 0); } }
+  @keyframes tb { 0%, 52% { clip-path: inset(0 100% 0 0); } 65%, 67% { clip-path: inset(0 0 0 0); } 67.1%, 100% { clip-path: inset(0 100% 0 0); } }
+  /* Avec la messagerie, la carte tient dans le haut de l'écran. */
+  .avec-chat .monde { height: 80%; animation-name: glisse-peu; }
+  @keyframes glisse-peu { 0%, 8% { transform: translate(0, -15%); } 40%, 62% { transform: translate(-10%, 0); } 92%, 100% { transform: translate(0, -15%); } }
+  .doigt.haut { top: 30%; animation-name: doigt-haut; }
+  @keyframes doigt-haut { 0%, 8% { transform: translate(0, 0); opacity: 1; } 40% { transform: translate(-11cqw, 24cqw); opacity: 1; } 42% { transform: translate(-11cqw, 24cqw); opacity: 0; }
+                     44% { transform: translate(-27cqw, 40cqw); opacity: 1; } 60% { transform: translate(-35cqw, -19cqw); opacity: 1; } 64%, 100% { transform: translate(-35cqw, -19cqw); opacity: 0; } }
+  .saisie { margin-top: auto; border: 0.4cqw solid #b3c2cf; border-radius: 99px; padding: 2cqw 4cqw; color: #6b7c8d; background: #fff; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .monde, .doigt, .bulle, .saisie .tape { animation: none; }
+    .trait { animation: none; stroke-dashoffset: 0; }
+    .repere { animation: none; opacity: 1; }
+  }
+
 
   .b svg { width: 26px; height: 26px; margin-right: 10px; flex: none; }
   .b { cursor: pointer; font-family: inherit; }
@@ -149,7 +211,63 @@
 
 <main class="wrap">
   <section class="fonctions">
-    <a class="f" href="preparer/"><img src="img/preparer.jpg?v=2" alt=""><h2>Préparer ta sortie</h2><p>Les dernières sorties et les topos du coin, sur la carte ou en liste.</p><span class="plus">Préparer à plusieurs, carte partagée</span></a>
+    <div class="f"><img src="img/preparer.jpg?v=2" alt=""><h2>Préparer ta sortie</h2><p>Les dernières sorties et les topos du coin, sur la carte ou en liste.</p></div>
+    <div class="f f-duo">
+      <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+    <symbol id="icCarte" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 6.5 8.5 4l7 2.5L21 4v13.5L15.5 20l-7-2.5L3 20z"/><path d="M8.5 4v13.5M15.5 6.5V20"/></g></symbol>
+    <symbol id="icDoigt" viewBox="0 0 48 60"><path d="M17 30V8a4 4 0 0 1 8 0v16l2-.4a4 4 0 0 1 4.6 3l.2.8 1.7-.3a4 4 0 0 1 4.5 3.3l1.4-.2A4 4 0 0 1 44 34v10c0 8-6 14-14 14h-4c-5 0-8-2.5-11-6.5L6 40a4 4 0 0 1 6-5.2z" fill="#fff" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/></symbol>
+      </defs></svg>
+    <div class="duo avec-chat avec-pentes">
+      <figure class="tel" style="margin:0">
+        <div class="coque"><div class="ecran">
+          <div class="monde"><img src="img/carte-partagee.jpg" alt=""><img class="pentes" src="img/pentes-maquette.png" alt=""><svg viewBox="0 0 326 464">
+        <path class="trait halo" d="M150 330 C 120 300, 175 250, 150 205 S 105 150, 130 120"/>
+        <path class="trait" d="M150 330 C 120 300, 175 250, 150 205 S 105 150, 130 120"/>
+        <g class="repere" transform="translate(130 120)">
+          <path d="M0 0 V-34" stroke="#d6332b" stroke-width="3" stroke-linecap="round"/>
+          <circle cy="-38" r="7" fill="#d6332b" stroke="#fff" stroke-width="2.5"/>
+          <rect x="12" y="-56" width="98" height="26" rx="13" fill="#fff" stroke="#d6332b" stroke-width="2"/>
+          <text x="61" y="-38" text-anchor="middle" font-family="system-ui, sans-serif" font-size="15" font-weight="700" fill="#16222f">Seb montre</text>
+        </g>
+          </svg></div>
+          <div class="bandeau"><svg><use href="#icCarte"/></svg>Tu montres ta carte</div>
+          <svg class="doigt haut" viewBox="0 0 48 60"><use href="#icDoigt"/></svg>
+          <div class="chat">
+            <div class="poignee"></div>
+            <div class="titre">Week-end Écrins</div>
+            <div class="bulle m1"><span class="qui">Julie</span>Par où on monte ?</div>
+            <div class="bulle moi m2">Par là, regarde</div>
+            <div class="bulle m3"><span class="qui">Julie</span>Vu ! Plus court par le refuge</div>
+            <div class="saisie">Message<span class="tape ta">Par là, regarde</span></div>
+          </div>
+        </div></div>
+      </figure>
+      <figure class="tel" style="margin:0">
+        <div class="coque"><div class="ecran">
+          <div class="monde"><img src="img/carte-partagee.jpg" alt=""><img class="pentes" src="img/pentes-maquette.png" alt=""><svg viewBox="0 0 326 464">
+        <path class="trait halo" d="M150 330 C 120 300, 175 250, 150 205 S 105 150, 130 120"/>
+        <path class="trait" d="M150 330 C 120 300, 175 250, 150 205 S 105 150, 130 120"/>
+        <g class="repere" transform="translate(130 120)">
+          <path d="M0 0 V-34" stroke="#d6332b" stroke-width="3" stroke-linecap="round"/>
+          <circle cy="-38" r="7" fill="#d6332b" stroke="#fff" stroke-width="2.5"/>
+          <rect x="12" y="-56" width="98" height="26" rx="13" fill="#fff" stroke="#d6332b" stroke-width="2"/>
+          <text x="61" y="-38" text-anchor="middle" font-family="system-ui, sans-serif" font-size="15" font-weight="700" fill="#16222f">Seb montre</text>
+        </g>
+          </svg></div>
+          <div class="bandeau"><svg><use href="#icCarte"/></svg>Seb te montre sa carte</div>
+          <div class="chat">
+            <div class="poignee"></div>
+            <div class="titre">Week-end Écrins</div>
+            <div class="bulle moi m1">Par où on monte ?</div>
+            <div class="bulle m2"><span class="qui">Seb</span>Par là, regarde</div>
+            <div class="bulle moi m3">Vu ! Plus court par le refuge</div>
+            <div class="saisie">Message<span class="tape tb">Vu ! Plus court par le refuge</span></div>
+          </div>
+        </div></div>
+      </figure>
+    </div>
+      <h2>Préparer ta sortie à plusieurs</h2><p>Tu bouges ta carte : celle de tes buddies suit, avec tes traces, les pentes et le trait que tu dessines. Et on discute en même temps.</p>
+    </div>
     <div class="f"><img src="img/sortie.jpg?v=2" alt=""><h2>Vivre ta sortie</h2><p>La carte IGN même sans réseau, ta trace à suivre, les pentes, les ombres et le relief en 3D.</p></div>
     <div class="f"><img src="img/survol.jpg?v=2" alt=""><h2>Revivre ta sortie</h2><p>Le film 3D de ta trace en survol, les photos et le carnet de la sortie.</p></div>
     <div class="f"><img src="img/buddies.jpg?v=2" alt=""><h2>Tes groupes et tes sorties</h2><p>Planning, hébergement, voiture garée : tout le monde voit la même chose.</p></div>
