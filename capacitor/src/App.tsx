@@ -17,7 +17,7 @@ import { ScaleBar } from './map/ScaleBar';
 import { TravelPanel } from './TravelPanel';
 import { Expenses } from './Expenses';
 import { Account, ecouterCompte, suppressionDemandee } from './Account';
-import { appliquerApprentissage, appliquerIcones } from './doigt';
+import { appliquerApprentissage, appliquerIcones, choisirApprentissage, compterAppuiApprentissage, repousserProposition } from './doigt';
 import { connecte } from './compte/auth';
 import { BandeauSortie, Buddies, ecouterBuddies, PartagePanel, useBuddies, type CarteBuddies, type DepartBuddies } from './buddies/Buddies';
 import { PointSurCarte } from './buddies/Messages';
@@ -469,6 +469,17 @@ export function App() {
   // Connexion réussie : on ferme l'écran pour arriver sur la carte, pas sur le profil (Seb, 27/11).
   useEffect(() => ecouterCompte(setToast, () => setAccount(true), () => setAccount(false)), []);
   useEffect(() => { appliquerIcones(); appliquerApprentissage(); }, []);
+  // Mode apprentissage : on compte les appuis sur les boutons à mot ; assez d'appuis, on propose les icônes seules (Seb, 30/11).
+  const [proposerIcones, setProposerIcones] = useState(false);
+  useEffect(() => {
+    const f = (e: MouseEvent) => {
+      if (!document.documentElement.classList.contains('apprentissage')) return;
+      const b = (e.target as Element | null)?.closest?.('button');
+      if (b?.querySelector(':scope > .mot') && compterAppuiApprentissage()) setProposerIcones(true);
+    };
+    document.addEventListener('click', f, true);
+    return () => document.removeEventListener('click', f, true);
+  }, []);
   // 👥 Liens d'invitation (fr.assomoutain.rando://rejoindre?c=…) et synchro des Buddies.
   useEffect(() => ecouterBuddies(setToast, (planning) => {
     if (planning) { setCarteSortie(null); setBuddiesDepart({ ecran: 'planning', id: planning }); }
@@ -1679,6 +1690,16 @@ export function App() {
             <span>Version {maj.build} prête à installer.</span>
             <button className="primary" onClick={maj.installer}>Installer</button>
             <button className="maj-plus-tard" onClick={maj.plusTard}>Plus tard</button>
+          </div>
+        </div>
+      )}
+      {proposerIcones && !maj.build && navId == null && !recording && !survol && !filmTrail && (
+        <div className="maj-voile">
+          <div className="maj-fenetre" role="dialog" aria-label="Icônes seules">
+            <b>Tu connais les icônes&nbsp;?</b>
+            <span>Les mots disparaissent, il reste les icônes. Tu peux les remettre dans Mon compte.</span>
+            <button className="primary" onClick={() => { choisirApprentissage(false); setProposerIcones(false); }}>Icônes seules</button>
+            <button className="maj-plus-tard" onClick={() => { repousserProposition(); setProposerIcones(false); }}>Plus tard</button>
           </div>
         </div>
       )}

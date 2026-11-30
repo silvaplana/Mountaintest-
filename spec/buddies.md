@@ -94,6 +94,9 @@ gardée sur le téléphone, décochée par défaut. Cochée : un mot à côté d
 VTT, Vélo, Gravel, Rando), Météo, Buddies ; ✕, la flèche, la loupe et l'appareil photo restent seuls. Buddies : Appeler,
 Messages, Planning, Album, Dépenses, Logement, Voiture, Moi (Super User : Support, Outils) ; la colonne passe à 160 px et
 l'écran d'à côté se resserre d'autant. Pas de mot dans les lignes qui se déplient (calques, avion, météo) ni en aide.
+Au bout de 50 appuis sur des boutons à mot (toute la colonne compte, certains boutons ne servent jamais), l'appli
+propose une fois « Tu connais les icônes ? » : « Icônes seules » décoche le mode, « Plus tard » repousse de 50 appuis.
+Les mots ne disparaissent jamais bouton par bouton (Seb, 30 novembre : un écran qui change tout seul déroute).
 
 **Anciennes ou nouvelles icônes (Seb, 26 novembre)** : case « Nouvelles icônes dans Buddies » dans 👤 Mon compte
 (Paramètres), gardée sur le téléphone. Décochée (par défaut) : les anciennes, émojis en couleur 📞 💬 📅 📸 🚗 👤
