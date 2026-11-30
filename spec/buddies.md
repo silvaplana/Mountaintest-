@@ -98,8 +98,9 @@ bouge en animation (mots, colonne, boule du joystick).
 Deux façons de passer d'une marche à l'autre, au choix dans 👤 Mon compte (« Bouton des icônes ») ; sans choix, celle
 que le Super User a mise pour tout le monde (onglet Actus, GET /reglages, PUT /super/reglages), flèche au départ :
 - **Flèche** : ✕ au-dessus ; chaque appui passe à la marche suivante, rien → icônes → icônes + mots → rien.
-- **Joystick** (80 px, remplace ✕ et la flèche) : trois zones, haut = la croix, gauche = une marche de plus, droite = une
-  de moins (côté gauche de l'écran : inversé, le bord range). Appui simple sur une zone, ou appui long puis glisser (la
+- **Joystick** (80 px, remplace ✕ et la flèche) : quatre zones, haut = la croix, bas = Buddies (avec la pastille des
+  nouveautés ; Buddies quitte alors le bas de la colonne), gauche = une marche de plus, droite = une de moins (côté
+  gauche de l'écran : inversé, le bord range). Appui simple sur une zone, ou appui long puis glisser (la
   boule suit le doigt) ; appui long sans bouger = l'aide.
 
 **Anciennes ou nouvelles icônes (Seb, 26 novembre)** : case « Nouvelles icônes dans Buddies » dans 👤 Mon compte
