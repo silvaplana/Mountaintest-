@@ -1407,3 +1407,37 @@ Maquette : `maquettes/mes-dispos-autres/` (validée par Seb) ; captures `capture
   Un nouveau venu voit ainsi tout de suite ce qui a été dit.
 - Une seule grande case par date (au lieu de trois boutons) : un toucher = ✓, deux = ?, trois = ✗, quatre = vide
   (même ordre que la grille du planning). L'appui long garde le petit mot.
+
+### 7.31 Actus du Super User (Seb, 30 novembre 2026)
+
+Reprise des actus d'AppBase (spec/modules/actualites.md de contretemps), en plus simple : un texte, sans niveaux, photos
+ni réactions. Deux choses séparées (Seb) :
+
+- **L'accueil** : le panneau de la première ouverture (§ Accueil et aide). Le Super User peut en changer le texte ; le
+  plus récent publié fait foi, « Remettre l'accueil précédent » le retire (sans texte publié : celui de Seb, écrit dans
+  l'appli). L'aide (appui long sur la flèche) reste dessous. Il revient **à chaque ouverture** tant que la personne n'a
+  pas touché **« Ne plus me la montrer »** (sous « C'est parti ») ; la case « Afficher l'aide à l'ouverture » de Mon
+  compte dit la même chose. Un nouveau texte publié revient chez tout le monde. Qui avait décoché la case avant le 30/11
+  ne revoit pas l'accueil d'origine.
+- **Les actus** de temps à autre : un texte et une date « Montrée jusqu'au » (J+7 proposé). Une fenêtre à chaque
+  ouverture de l'appli (après la connexion et l'accueil), jusqu'à cette date incluse : « OK » la ferme pour cette fois,
+  « Ne plus me la montrer » pour toujours. Plusieurs actus : l'une après l'autre.
+- **Super User › onglet Actus** (à côté de Support et Utilisateurs) : le texte d'accueil à modifier, « Nouvelle actu »,
+  la liste des actus publiées (terminées en grisé) avec « Retirer ».
+- « Ne plus me la montrer » est gardé sur le téléphone (`actusMasquees`), pas sur le serveur : un deuxième appareil
+  la remontre. Les actus sont gardées sur le téléphone : l'appli les montre aussi sans réseau.
+- Serveur : table `actus` (texte, accueil, jusqu_au, par, publiee_le). `GET /actus` sans connexion (l'accueil s'ouvre
+  avant la connexion) : le dernier accueil et les actus en cours. `GET/POST /super/actus`, `DELETE /super/actus/{id}` :
+  Super User seul.
+
+### 7.32 Le Super User écrit à tout le monde ou à une personne (Seb, 30 novembre 2026)
+
+Pas une actu (Seb) : un message dans la messagerie, avec la notification habituelle (titre « Mountain Buddies »).
+- Il arrive dans la discussion à deux de chacun avec le Super User, la même que « Écrire au support » (§7.22),
+  renommée **« Mountain Buddies »** chez l'utilisateur, avec le logo. Chacun peut y répondre ; seul le Super User voit
+  la réponse (rangée dans Support).
+- **Super User › Support** : « Écrire à tout le monde » en haut (tous les comptes sauf les Super Users et les comptes
+  supprimés). **Super User › Utilisateurs › une personne** : « Lui écrire ».
+- Mail : pas pour l'instant, seulement en secours plus tard (un mail d'information à tous demande le consentement et
+  un lien de désinscription).
+- Serveur : `POST /super/message {texte, a?}` (Super User seul, `buddies.annoncer`) ; crée la discussion si besoin.

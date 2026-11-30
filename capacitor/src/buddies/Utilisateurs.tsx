@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../compte/auth';
 import { Visage } from './Buddies';
 import { choisirTransportCarte, transportCarte } from './appel';
+import { SuperMessage } from './SuperMessage';
 
 /** Ce que renvoie GET /super/utilisateurs (deploy/comptes/serveur.py). */
 type Compte = {
@@ -53,13 +54,13 @@ function Journal({ lignes, avecNom }: { lignes: Ligne[]; avecNom: boolean }) {
 const date = (iso: string | null) => iso ? new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
 
 /** Onglet Utilisateurs de l'espace Super User (Seb, 27/11) : téléchargements, comptes, et l'usage de chacun. */
-export function Utilisateurs() {
+export function Utilisateurs({ onToast }: { onToast: (m: string) => void }) {
   const [r, setR] = useState<Reponse | null | 'erreur'>(null);
   const [choisi, setChoisi] = useState<Compte | null>(null);
   useEffect(() => { api<Reponse>('GET', '/super/utilisateurs').then(setR).catch(() => setR('erreur')); }, []);
   if (r === 'erreur') return <p className="bd-vide">Pas de réseau : la liste revient avec la connexion.</p>;
   if (!r) return <p className="bd-vide">Chargement…</p>;
-  if (choisi) return <UnUtilisateur c={choisi} journal={r.journal.filter((l) => l.qui === choisi.id)} onRetour={() => setChoisi(null)} />;
+  if (choisi) return <UnUtilisateur c={choisi} onToast={onToast} journal={r.journal.filter((l) => l.qui === choisi.id)} onRetour={() => setChoisi(null)} />;
   return <>
     <div className="su-cases">
       <div className="su-case"><b>{r.telechargements.total}</b><small>{r.telechargements.total > 1 ? 'téléchargements' : 'téléchargement'}<br />dont {r.telechargements.semaine} cette semaine</small></div>
@@ -109,7 +110,7 @@ function JetonJournaux() {
   </>;
 }
 
-function UnUtilisateur({ c, journal, onRetour }: { c: Compte; journal: Ligne[]; onRetour: () => void }) {
+function UnUtilisateur({ c, journal, onRetour, onToast }: { c: Compte; journal: Ligne[]; onRetour: () => void; onToast: (m: string) => void }) {
   const jours = Array.from({ length: 30 }, (_, i) => {
     const d = new Date(); d.setDate(d.getDate() - 29 + i);
     return c.par_jour[d.toISOString().slice(0, 10)] ?? 0;
@@ -126,6 +127,9 @@ function UnUtilisateur({ c, journal, onRetour }: { c: Compte; journal: Ligne[]; 
     <div className="su-ligne"><span>Groupes</span><b>{c.groupes.join(', ') || 'aucun'}</b></div>
     <small className="su-legende">Ouvertures des 30 derniers jours ({pluriel(jours.reduce((a, b) => a + b, 0), 'ouverture')})</small>
     <div className="su-barres" aria-hidden="true">{jours.map((n, i) => <i key={i} style={{ height: `${(n / max) * 100}%` }} />)}</div>
+    {/* ✉ Lui écrire (Seb, 30/11) : dans sa discussion « Mountain Buddies ». */}
+    <h3 className="bd-section">Lui écrire</h3>
+    <SuperMessage a={c.id} nom={c.pseudo || c.email || '?'} onToast={onToast} />
     <h3 className="bd-section">Journal</h3>
     <Journal lignes={journal} avecNom={false} />
   </div>;

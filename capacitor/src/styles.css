@@ -1684,6 +1684,10 @@ div.bd-rembourser { background: var(--card); border-radius: 16px; padding: 10px 
 .accueil-aide b { color: var(--fg); }
 .accueil-fleche { flex: none; width: 52px; height: 52px; border-radius: 50%; background: #fff; color: #16222f; display: grid; place-items: center; font-size: 22px; box-shadow: 0 2px 6px #0002; }
 .accueil button.primary { width: 100%; min-height: 52px; border-radius: 26px; font-size: 19px; font-weight: 800; }
+/* « Ne plus me la montrer » (Seb, 30/11) : sous le bouton principal, discret. */
+.accueil .accueil-plus { width: 100%; min-height: 48px; margin-top: 4px; border: 0; background: none; color: var(--muted); font-size: 17px; }
+.accueil.actu p { color: var(--fg); font-size: 18px; text-align: left; white-space: pre-wrap; }
+.accueil.actu .actu-date { display: block; color: var(--muted); font-size: 15px; text-align: left; }
 body:has(.accueil-voile) .quick .arrow { outline: 3px solid var(--accent); outline-offset: 3px; animation: accueil-pulse 1.4s infinite; }
 @keyframes accueil-pulse { 50% { outline-offset: 8px; } }
 
@@ -1742,6 +1746,18 @@ body:has(.accueil-voile) .quick .arrow { outline: 3px solid var(--accent); outli
 .su-case small { color: var(--muted); font-size: 15px; }
 .su-jours { display: flex; flex-direction: column; align-items: flex-end; color: var(--muted); font-size: 15px; }
 .su-jours b { font-size: 19px; color: var(--text, inherit); }
+.su-actus { display: flex; flex-direction: column; gap: 8px; }
+.su-actus textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 17px; padding: 10px; border-radius: 12px; border: 1px solid var(--line, #d8dee5); background: var(--card, #fff); color: inherit; }
+.su-actus button.primary { min-height: 52px; border-radius: 26px; font-size: 18px; font-weight: 700; }
+.su-actus .su-secondaire { min-height: 52px; border-radius: 26px; font-size: 18px; font-weight: 700; background: none; border: 2px solid var(--line, #d8dee5); color: inherit; }
+.su-actus .su-secondaire:disabled { opacity: .45; }
+.su-aide { margin: 0; color: var(--muted); font-size: 15px; }
+.su-fin { display: flex; align-items: center; gap: 10px; font-size: 17px; white-space: nowrap; }
+.su-fin input { font: inherit; min-height: 44px; }
+.su-lien { border: 0; background: none; font-size: 17px; min-height: 48px; color: var(--accent, inherit); flex: none; }
+.su-actu { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line, #eef1f4); }
+.su-actu b { font-weight: 500; white-space: pre-wrap; }
+.su-actu.finie { opacity: .55; }
 .su-retour { border: 0; background: none; font-size: 17px; min-height: 48px; padding: 0; text-align: left; color: var(--accent, inherit); }
 .su-tete { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 4px 0 12px; }
 .su-tete small, .su-legende { color: var(--muted); font-size: 15px; }

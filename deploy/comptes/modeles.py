@@ -609,3 +609,19 @@ class Journal(Base):
     utilisateur_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("utilisateurs.id", ondelete="CASCADE"), index=True, nullable=False)
     quoi: Mapped[str] = mapped_column(String(12), nullable=False)
     detail: Mapped[str] = mapped_column(String(120), nullable=False, default="")
+
+
+class Actu(Base):
+    """📰 Une actu publiée par le Super User (Seb, 30/11, reprise des actus d'AppBase en plus simple : un texte).
+    Deux natures : `accueil`, le panneau de la première ouverture (la plus récente remplace les autres) ; sinon une
+    actu de temps à autre, montrée à chaque ouverture jusqu'au `jusqu_au` inclus. « Ne plus me la montrer » est gardé
+    sur le téléphone, pas ici."""
+
+    __tablename__ = "actus"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    texte: Mapped[str] = mapped_column(Text, nullable=False)
+    accueil: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    jusqu_au: Mapped[date | None] = mapped_column(Date)
+    par: Mapped[uuid.UUID] = mapped_column(ForeignKey("utilisateurs.id", ondelete="CASCADE"), nullable=False)
+    publiee_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=maintenant, index=True)
