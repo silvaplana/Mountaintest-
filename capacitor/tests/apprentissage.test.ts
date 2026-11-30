@@ -32,11 +32,11 @@ describe('Flèche ou joystick', () => {
     faconParDefaut('n’importe quoi');
     expect(faconIcones()).toBe('fleche');
   });
-  it('trouve la zone : haut, gauche, droite, rien au centre', () => {
+  it('trouve la zone : haut, bas, gauche, droite, rien au centre', () => {
     expect(zoneDe(0, -20)).toBe('haut');
     expect(zoneDe(-20, -5)).toBe('gauche');
     expect(zoneDe(20, 10)).toBe('droite');
-    expect(zoneDe(0, 20)).toBe('droite');
+    expect(zoneDe(0, 20)).toBe('bas');
     expect(zoneDe(2, 2)).toBe(null);
   });
 });
