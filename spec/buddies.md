@@ -88,15 +88,19 @@ encore les anciens noms (§7.12).
 - Une icône ouvre un panneau par-dessus la carte ; le panneau se tire vers le haut ou se
   baisse. L'icône active est verte.
 
-**Mode apprentissage (Seb, 30 novembre)** : case « Mode apprentissage : un mot à côté des icônes » dans 👤 Mon compte,
-gardée sur le téléphone, décochée par défaut. Cochée : un mot à côté de l'icône, dans une pastille de la même hauteur
-(la colonne ne s'allonge pas, elle s'élargit). Carte : Ici, Position, Montrer, Avion, Tracer, Calques, l'activité (Ski,
-VTT, Vélo, Gravel, Rando), Météo, Buddies ; ✕, la flèche, la loupe et l'appareil photo restent seuls. Buddies : Appeler,
+**Icônes en trois marches, flèche ou joystick (Seb, 30 novembre)** : les icônes de la carte ont trois marches : tout
+rangé, icônes seules, icônes + mot (le mot à côté de l'icône, dans une pastille de la même hauteur : la colonne ne
+s'allonge pas, elle s'élargit). Mots de la carte : Ici, Position, Montrer, Avion, Tracer, Calques, l'activité (Ski, VTT,
+Vélo, Gravel, Rando), Météo, Buddies ; ✕, la flèche, la loupe et l'appareil photo restent seuls. Buddies : Appeler,
 Messages, Planning, Album, Dépenses, Logement, Voiture, Moi (Super User : Support, Outils) ; la colonne passe à 160 px et
-l'écran d'à côté se resserre d'autant. Pas de mot dans les lignes qui se déplient (calques, avion, météo) ni en aide.
-Au bout de 50 appuis sur des boutons à mot (toute la colonne compte, certains boutons ne servent jamais), l'appli
-propose une fois « Tu connais les icônes ? » : « Icônes seules » décoche le mode, « Plus tard » repousse de 50 appuis.
-Les mots ne disparaissent jamais bouton par bouton (Seb, 30 novembre : un écran qui change tout seul déroute).
+l'écran d'à côté se resserre d'autant. Pas de mot dans les lignes qui se déplient (calques, avion, météo) ni en aide. Tout
+bouge en animation (mots, colonne, boule du joystick).
+Deux façons de passer d'une marche à l'autre, au choix dans 👤 Mon compte (« Bouton des icônes ») ; sans choix, celle
+que le Super User a mise pour tout le monde (onglet Actus, GET /reglages, PUT /super/reglages), flèche au départ :
+- **Flèche** : ✕ au-dessus ; chaque appui passe à la marche suivante, rien → icônes → icônes + mots → rien.
+- **Joystick** (80 px, remplace ✕ et la flèche) : trois zones, haut = la croix, gauche = une marche de plus, droite = une
+  de moins (côté gauche de l'écran : inversé, le bord range). Appui simple sur une zone, ou appui long puis glisser (la
+  boule suit le doigt) ; appui long sans bouger = l'aide.
 
 **Anciennes ou nouvelles icônes (Seb, 26 novembre)** : case « Nouvelles icônes dans Buddies » dans 👤 Mon compte
 (Paramètres), gardée sur le téléphone. Décochée (par défaut) : les anciennes, émojis en couleur 📞 💬 📅 📸 🚗 👤

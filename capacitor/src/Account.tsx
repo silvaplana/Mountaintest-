@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { LigneMaVoiture } from './compte/MaVoiture';
-import { choisirApprentissage, choisirIcones, choisirMain, choisirNouvellesIcones, iconesAGauche, main, modeApprentissage, nouvellesIcones, type Main } from './doigt';
+import { choisirFacon, choisirIcones, choisirMain, choisirNouvellesIcones, faconIcones, iconesAGauche, main, nouvellesIcones, type Facon, type Main } from './doigt';
 import { aideAOuverture, choisirAideAOuverture } from './Accueil';
 import { App as CapApp } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
@@ -108,7 +108,7 @@ function ChoixMain() {
   const icones = (v: boolean) => { choisirIcones(v); setG(v); };
   const [n, setN] = useState(nouvellesIcones);
   const [aide, setAide] = useState(aideAOuverture);
-  const [mots, setMots] = useState(modeApprentissage);
+  const [facon, setFacon] = useState(faconIcones);
   return (
     <div className="acc-main">
       <p className="acc-main-titre">Point décalé du doigt</p>
@@ -123,8 +123,14 @@ function ChoixMain() {
         <button className={g ? 'on' : ''} onClick={() => icones(true)}>À gauche</button>
         <button className={!g ? 'on' : ''} onClick={() => icones(false)}>À droite</button>
       </div>
+      <p className="acc-main-titre">Bouton des icônes</p>
+      <div className="acc-main-choix">
+        {([['fleche', 'Flèche'], ['joystick', 'Joystick']] as [Facon, string][]).map(([v, t]) => (
+          <button key={v} className={facon === v ? 'on' : ''} onClick={() => { choisirFacon(v); setFacon(v); }}>{t}</button>))}
+      </div>
+      <p className="hint">{facon === 'fleche' ? 'Chaque appui : rien, puis les icônes, puis les icônes avec leur mot.'
+        : 'À gauche : plus d’icônes, puis leur mot. À droite : moins. En haut : la croix.'}</p>
       <label className="acc-case"><input type="checkbox" checked={n} onChange={(ev) => { choisirNouvellesIcones(ev.target.checked); setN(ev.target.checked); }} />Nouvelles icônes dans Buddies</label>
-      <label className="acc-case"><input type="checkbox" checked={mots} onChange={(ev) => { choisirApprentissage(ev.target.checked); setMots(ev.target.checked); }} />Mode apprentissage : un mot à côté des icônes</label>
       <label className="acc-case"><input type="checkbox" checked={aide} onChange={(ev) => { choisirAideAOuverture(ev.target.checked); setAide(ev.target.checked); }} />Afficher l'aide à l'ouverture</label>
     </div>
   );
