@@ -30,6 +30,9 @@
   .f img { width: 100%; max-width: 240px; aspect-ratio: 9/16; object-fit: cover; object-position: top; border-radius: 16px; border: 1px solid var(--line); }
   .f h2 { font-size: 21px; margin: 14px 0 4px; }
   .f p { margin: 0; color: var(--muted); font-size: 17px; }
+  a.f { display: block; color: inherit; text-decoration: none; }
+  .f .plus { display: inline-flex; align-items: center; min-height: 48px; color: var(--accent); font-weight: 700; font-size: 17px; }
+  .f .plus::after { content: ""; width: 9px; height: 9px; margin-left: 8px; border: solid currentColor; border-width: 2px 2px 0 0; transform: rotate(45deg); }
   .bande { background: var(--card); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 32px 0; text-align: center; }
   .bande p { max-width: 680px; margin: 0 auto; color: var(--muted); }
   footer { padding: 28px 0 40px; text-align: center; color: var(--muted); font-size: 16px; }
@@ -146,7 +149,7 @@
 
 <main class="wrap">
   <section class="fonctions">
-    <div class="f"><img src="img/preparer.jpg?v=2" alt=""><h2>Préparer ta sortie</h2><p>Les dernières sorties et les topos du coin, sur la carte ou en liste.</p></div>
+    <a class="f" href="preparer/"><img src="img/preparer.jpg?v=2" alt=""><h2>Préparer ta sortie</h2><p>Les dernières sorties et les topos du coin, sur la carte ou en liste.</p><span class="plus">Préparer à plusieurs, carte partagée</span></a>
     <div class="f"><img src="img/sortie.jpg?v=2" alt=""><h2>Vivre ta sortie</h2><p>La carte IGN même sans réseau, ta trace à suivre, les pentes, les ombres et le relief en 3D.</p></div>
     <div class="f"><img src="img/survol.jpg?v=2" alt=""><h2>Revivre ta sortie</h2><p>Le film 3D de ta trace en survol, les photos et le carnet de la sortie.</p></div>
     <div class="f"><img src="img/buddies.jpg?v=2" alt=""><h2>Tes groupes et tes sorties</h2><p>Planning, hébergement, voiture garée : tout le monde voit la même chose.</p></div>
