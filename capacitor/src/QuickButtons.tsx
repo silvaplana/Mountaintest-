@@ -5,7 +5,8 @@ import type { GeolocateControl } from 'maplibre-gl';
 import { App as CapApp } from '@capacitor/app';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { DRONE_HELP, DRONE_LEGEND, ICON_HELP, SLOPE_LEGEND, SLOPE_TAGS_HELP, type IconKey } from './iconHelp';
-import { iconesAGauche } from './doigt';
+import { choisirNiveau, faconIcones, iconesAGauche, niveauIcones, type Niveau } from './doigt';
+import { Joystick, type Zone } from './Joystick';
 
 /** Plugins natifs (android/.../PocketMode.java et BatterySettings.java, identiques côté Kotlin). */
 const PocketMode = registerPlugin<{
@@ -177,17 +178,19 @@ const LocateIcon = () => (
   </svg>
 );
 
-const WIDE_KEY = 'iconesEtendu';
 const ACTIVITIES = Object.keys(ACTIVITY_ICON) as Activity[];
 const LAYER_SHORT: Record<BaseMode, string> = { auto: 'Auto', scan25: 'SCAN 25', planign: 'Plan IGN' };
 
 export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte, carteOn, positionOn, onPosition, onPositionLong, onBaseLayer, fonds, baseLayer, onPickBaseLayer, slopes, onSlopes, shade, onShade, tilted, onTilt3d, onFlat, forests, onForests, drones, onDrones, offline, onOffline, onBuddies, nouveautes, onSkiText, activity, onActivity, onTopos, weather, onWeather, junctionWake, onJunctionWake, offVibrate, onOffVibrate, traceState }: QuickProps) {
-  // Flèche : barre réduite (✕, flèche, ◎, 📷) ou étendue, tout sur une colonne (demande de Seb, 24/11). Choix gardé.
-  const [wide, setWideState] = useState(() => { try { return localStorage.getItem(WIDE_KEY) === '1'; } catch { return false; } });
-  const toggleWide = () => {
-    setWideState(!wide);
-    try { localStorage.setItem(WIDE_KEY, wide ? '0' : '1'); } catch { /* ignoré */ }
-  };
+  // Trois marches (Seb, 30/11) : rangé, icônes seules, icônes + mots ; flèche ou joystick, voir doigt.ts. Choix gardé.
+  const [niveau, setNiveau] = useState<Niveau>(niveauIcones);
+  const [facon, setFacon] = useState(faconIcones);
+  useEffect(() => {
+    const n = () => setNiveau(niveauIcones()), f = () => setFacon(faconIcones());
+    window.addEventListener('iconesNiveau', n); window.addEventListener('faconIcones', f);
+    return () => { window.removeEventListener('iconesNiveau', n); window.removeEventListener('faconIcones', f); };
+  }, []);
+  const wide = niveau > 0;
   const native = Capacitor.isNativePlatform();
   const [watch, setWatch] = useState<WatchState>('OFF');
   const [airplane, setAirplane] = useState(false);
@@ -295,6 +298,7 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
   };
   // Appui long sur la flèche : aide (une étiquette à gauche de chaque icône) ; toucher n'importe où la ferme.
   const [help, setHelp] = useState(false);
+  const fermer = () => { if (onFermer) onFermer(); else if (native) void CapApp.exitApp(); else onToast('Quitter : seulement dans l’appli'); };
   const press = useRef<{ timer: ReturnType<typeof setTimeout> | null; long: boolean }>({ timer: null, long: false });
   const posPress = useRef<{ t?: number; long?: boolean }>({});
   const all = help || wide;
@@ -382,15 +386,20 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
       </div>
     </div>}
     {help && <div className="help-close" onClick={() => setHelp(false)}><p className="help-haut">Touche n'importe où pour fermer l'aide</p></div>}
-    <div className={help ? 'quick help' : 'quick'} onContextMenu={(e) => e.preventDefault()}>
+    <div className={`quick${help ? ' help' : ''}${facon === 'joystick' ? ' joy' : ''}`} onContextMenu={(e) => e.preventDefault()}>
+      {facon === 'joystick' ? <Joystick help={help} onFermerAide={() => setHelp(false)} onAide={() => setHelp(true)} onZone={(z: Zone) => {
+        // Le bord de l'écran range : à droite d'habitude, à gauche quand les icônes sont à gauche.
+        const vers = z === 'haut' ? 0 : (z === 'gauche') !== iconesAGauche() ? 1 : -1;
+        if (vers === 0) fermer(); else choisirNiveau(Math.max(0, Math.min(2, niveau + vers)) as Niveau);
+      }} /> : <>
       <button className="toggle" aria-label={onFermer ? 'Fermer' : "Quitter l'appli"} data-help={onFermer ? 'Revenir à l’écran d’avant' : "Quitter l'appli"} {...lp('close')}
-        onClick={() => { if (onFermer) onFermer(); else if (native) void CapApp.exitApp(); else onToast('Quitter : seulement dans l’appli'); }}>✕</button>
-      <button className="toggle arrow" aria-label={wide ? 'Moins d’icônes' : 'Toutes les icônes'} data-help={help ? "Plus ou moins d'icônes" : "Appui : plus ou moins d'icônes · appui long : aide"}
+        onClick={fermer}>✕</button>
+      <button className="toggle arrow" aria-label={niveau === 2 ? 'Ranger les icônes' : niveau === 1 ? 'Ajouter les mots' : 'Toutes les icônes'} data-help={help ? "Rien, icônes, icônes et mots" : "Appui : rien, icônes, icônes et mots · appui long : aide"}
         onPointerDown={() => { press.current.long = false; press.current.timer = setTimeout(() => { press.current.long = true; setHelp(true); }, 550); }}
         onPointerUp={() => { if (press.current.timer) clearTimeout(press.current.timer); }}
         onPointerLeave={() => { if (press.current.timer) clearTimeout(press.current.timer); }}
         onContextMenu={(e) => e.preventDefault()}
-        onClick={() => { if (press.current.long) { press.current.long = false; return; } if (help) { setHelp(false); return; } toggleWide(); }}>{wide ? '◂' : '▸'}</button>
+        onClick={() => { if (press.current.long) { press.current.long = false; return; } if (help) { setHelp(false); return; } choisirNiveau(((niveau + 1) % 3) as Niveau); }}>{niveau === 2 ? '◂' : '▸'}</button></>}
       {/* Rangée : seuls ✕ et la flèche ; la flèche fait glisser toutes les autres icônes d'un bloc (Seb, 26/11). */}
       <div className={`quick-reste${all ? ' ouverte' : ''}`} inert={!all}>
       {(tilted || help) && <button aria-label="Remettre la carte à plat, nord en haut" data-help="À plat, nord en haut" {...lp('compass')} onClick={onFlat}>🧭</button>}

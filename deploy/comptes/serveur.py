@@ -71,7 +71,7 @@ import cartes_montrees
 import droits
 import mails
 import powersync
-from modeles import Actu, Base, Groupe, Journal, MaTrace, Membre, Telechargement, Usage, Utilisateur, maintenant
+from modeles import Actu, Base, Groupe, Reglage, Journal, MaTrace, Membre, Telechargement, Usage, Utilisateur, maintenant
 # Adresse publique de Logto (émetteur des jetons) et adresse interne (réseau Docker « web »).
 LOGTO = os.environ.get("LOGTO_ENDPOINT", "https://auth.silvaplana.cloud").rstrip("/")
 LOGTO_INTERNE = os.environ.get("LOGTO_INTERNE", LOGTO).rstrip("/")
@@ -991,6 +991,28 @@ def retirer_actu(aid: uuid.UUID, _u: Utilisateur = Depends(super_user_requis), s
         s.delete(a)
         s.commit()
     return {"ok": True}
+
+
+# ⚙ Réglages de l'appli pour tout le monde, choisis par le Super User (Seb, 30/11). Lus sans connexion, comme les actus.
+@app.get("/reglages")
+def reglages(s: Session = Depends(db)):
+    r = s.get(Reglage, "facon_icones")
+    return {"facon_icones": r.valeur if r else "fleche"}
+
+
+class NouveauxReglages(BaseModel):
+    facon_icones: str = Field(pattern="^(fleche|joystick)$")
+
+
+@app.put("/super/reglages")
+def changer_reglages(n: NouveauxReglages, _u: Utilisateur = Depends(super_user_requis), s: Session = Depends(db)):
+    r = s.get(Reglage, "facon_icones")
+    if r:
+        r.valeur = n.facon_icones
+    else:
+        s.add(Reglage(cle="facon_icones", valeur=n.facon_icones))
+    s.commit()
+    return reglages(s)
 
 
 class Annonce(BaseModel):
