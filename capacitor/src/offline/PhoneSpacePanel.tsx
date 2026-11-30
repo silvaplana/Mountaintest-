@@ -42,9 +42,10 @@ export function PhoneSpacePanel({ cartes, squares, squaresBytes, ouvert, onOuvri
 
   // Fermé : la consigne et le compteur, tant que le sélectionneur n'est pas ouvert (il a son propre compteur).
   if (!ouvert) return zoneOuverte ? null : (
+    // Une légende sur deux lignes (Seb, 30/11) : l'icône de chaque geste, puis ce qu'il fait.
     <div className="hl-consigne">
-      <HandIcon /><span>Appui long pour faire apparaître le sélectionneur de tuiles</span>
-      <button onClick={onOuvrir} aria-label="Stockage téléphone" title="Stockage téléphone"><GaugeIcon /></button>
+      <div className="hl-ligne"><HandIcon /><span>Appui long pour faire apparaître le sélectionneur de tuiles</span></div>
+      <button className="hl-ligne" onClick={onOuvrir}><GaugeIcon /><span>Stockage téléphone</span></button>
     </div>
   );
 
