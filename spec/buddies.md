@@ -100,7 +100,10 @@ que le Super User a mise pour tout le monde (onglet Actus, GET /reglages, PUT /s
 - **Flèche** : ✕ au-dessus ; chaque appui passe à la marche suivante, rien → icônes → icônes + mots → rien.
 - **Joystick** (80 px, remplace ✕ et la flèche) : quatre zones, haut = la croix, bas = Buddies (avec la pastille des
   nouveautés ; Buddies quitte alors le bas de la colonne), gauche = une marche de plus, droite = une de moins (côté
-  gauche de l'écran : inversé, le bord range). Appui simple sur une zone, ou appui long puis glisser (la
+  gauche de l'écran : inversé, le bord range).
+  Dans la colonne de Buddies aussi (Seb, 30 novembre) : haut = fermer Buddies, bas = Messages (avec les messages non
+  lus ; Messages quitte alors la colonne), gauche = sortir les icônes puis leurs mots, droite = l'inverse ; les mots
+  sont la même marche que sur la carte. Appui simple sur une zone, ou appui long puis glisser (la
   boule suit le doigt) ; appui long sans bouger = l'aide.
 
 **Anciennes ou nouvelles icônes (Seb, 26 novembre)** : case « Nouvelles icônes dans Buddies » dans 👤 Mon compte
