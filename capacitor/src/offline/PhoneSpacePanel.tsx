@@ -1,8 +1,7 @@
-// Panneau remontable en bas quand le calque « Hors ligne » est allumé (Seb, 26/11) : la place prise sur le téléphone,
-// le nombre de tuiles gardées et leur poids moyen. La poignée le remonte, la croix à droite le ferme.
+// Calque « Hors ligne » (Seb, 30/11, maquette 14) : plus de panneau en bas. En haut, la consigne de l'appui long
+// et le compteur « Stockage téléphone », qui ouvre ici la place prise sur le téléphone ; la croix à droite la referme.
 import { useEffect, useState } from 'react';
 import { formatBytes } from '../Usage';
-import { useSheet } from '../useSheet';
 import { measurePhoneSpace, serverSpace, type PhoneSpace, type ServerSpace } from './phoneSpace';
 
 const PARTS: { key: 'cartes' | 'photos' | 'donnees'; label: string; color: string }[] = [
@@ -23,27 +22,37 @@ const HandIcon = () => (
   </svg>
 );
 
+/** Compteur à aiguille, au trait (Seb, 30/11) : le stockage du téléphone. */
+export const GaugeIcon = ({ size = 26 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+    <path d="M3.5 17a8.5 8.5 0 1 1 17 0M12 17l4.5-5.5M6 13l1.3.6M12 8.5v1.4M18 13l-1.3.6" /><circle cx="12" cy="17" r="1.6" />
+  </svg>
+);
+
 /** squares : tuiles téléchargées ; squaresBytes : leur poids, pour la moyenne. */
-export function PhoneSpacePanel({ cartes, squares, squaresBytes, onClose, zoneOuverte }: { cartes: number; squares: number; squaresBytes: number; onClose: () => void; zoneOuverte?: boolean }) {
+export function PhoneSpacePanel({ cartes, squares, squaresBytes, ouvert, onOuvrir, onFermer, zoneOuverte }: {
+  cartes: number; squares: number; squaresBytes: number; ouvert: boolean; onOuvrir: () => void; onFermer: () => void; zoneOuverte: boolean;
+}) {
   const [space, setSpace] = useState<PhoneSpace | null>(null);
-  // Toujours fermé à l'allumage du calque, seulement la tirette (Seb, 30/11) : on le tire si on veut.
-  const sheet = useSheet('placeTelephone', { defaut: 0, masque: false, depart: 0 });
-  const ferme = sheet.cran === 0;
   const [srv, setSrv] = useState<ServerSpace | null>(null);
   useEffect(() => {
     void measurePhoneSpace(cartes).then((sp) => { setSpace(sp); return serverSpace(sp.total).then(setSrv); }).catch(() => {});
   }, [cartes]);
   const total = (x: { photos: number; fichiers: number; donnees: number }) => x.photos + x.fichiers + x.donnees;
 
+  // Fermé : la consigne et le compteur, tant que le sélectionneur n'est pas ouvert (il a son propre compteur).
+  if (!ouvert) return zoneOuverte ? null : (
+    <div className="hl-consigne">
+      <HandIcon /><span>Appui long pour faire apparaître le sélectionneur de tuiles</span>
+      <button onClick={onOuvrir} aria-label="Stockage téléphone" title="Stockage téléphone"><GaugeIcon /></button>
+    </div>
+  );
+
   return (
-    <div className={`travel phone-space${sheet.classe}${ferme ? ' phone-space-ferme' : ''}`}>
-      {ferme && !zoneOuverte && <div className="phone-space-astuce"><HandIcon />Appui long pour créer des tuiles</div>}
-      <div {...sheet.prise}><div className="handle" />
-        {!ferme && <div className="travel-head"><span><b>{space ? formatBytes(space.total) : '…'}</b> sur le téléphone</span>
-          <span className="head-btns"><button onClick={onClose} aria-label="Fermer">✕</button></span></div>}
-      </div>
-      {!ferme && <p className="phone-space-free">Appui long sur la carte pour créer des tuiles : une zone apparaît, ses flèches l'agrandissent, la croix du milieu la déplace.</p>}
-      {!ferme && space && <>
+    <div className="sel-panneau sel-haut phone-space hl-place">
+      <div className="travel-head"><span className="hl-titre"><GaugeIcon size={24} /><span>Stockage téléphone<br /><b>{space ? formatBytes(space.total) : '…'}</b></span></span>
+        <span className="head-btns"><button onClick={onFermer} aria-label="Fermer">✕</button></span></div>
+      {space && <>
         <div className="phone-space-bar">
           {PARTS.map((p) => space[p.key] > 0 && (
             <div key={p.key} style={{ flexGrow: Math.max(space[p.key], space.total * 0.02), background: p.color }} />

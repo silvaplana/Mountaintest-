@@ -211,16 +211,15 @@ Calques (trois strates, Seb 26/11 ; avant ⛰) déplie la ligne des calques : pe
 s'allume à part et on peut les mélanger ; seul 🗺 change de fond. Icônes au trait, « 3D » et « pente » écrits dedans
 (maquettes maquettes/icones-calques/ du dossier du projet).
 Calque « Hors ligne » (quadrillage + trace, Seb 26/11, avant 🗺) : la vraie carte, sans voile (Seb 30/11), les zones
-téléchargées juste bordées de vert (un carré du zoom 14 gardé = tout son territoire, 0 ou 1), et
-toutes les traces de Mes traces sont dessinées dans le même vert. Rien n'y est touchable. En bas, une petite fenêtre
-« place sur le téléphone » : le panneau remontable habituel (poignée), réduit à sa barre de titre ; remonté : cartes,
-photos et vidéos, données, nombre de tuiles gardées et poids moyen d'une tuile, place libre. La croix à droite le ferme
-jusqu'au prochain allumage. Une tuile (on ne dit pas « carré ») = un carré du zoom 14 ; verte = SCAN 25 gardé, bleue =
-Plan IGN seulement. Calque allumé, en bas seulement la tirette du panneau (fermé à chaque allumage) et la bulle « Appui long pour créer des
-tuiles » (Seb 30/11). L'appui long pose une zone accrochée à la carte (plus d'étirement du doigt) avec 8 flèches pour
+téléchargées remplies d'un vert franc (un carré du zoom 14 gardé = tout son territoire, 0 ou 1), et
+toutes les traces de Mes traces sont dessinées dans le même vert. Rien n'y est touchable.
+« Stockage téléphone » (Seb 30/11, maquette 14) : plus de panneau en bas ; un compteur à aiguille, en haut, l'ouvre en
+haut de l'écran : cartes, photos et vidéos, données, nombre de tuiles téléchargées et poids moyen d'une tuile, place libre. La croix à droite le referme. Une tuile (on ne dit pas « carré ») = un carré du zoom 14 ; vert franc = SCAN 25 téléchargé, bleue =
+Plan IGN seulement. Calque allumé, en haut avant la colonne d'icônes : la consigne « Appui long pour faire apparaître le sélectionneur
+de tuiles » et le compteur « Stockage téléphone » (Seb 30/11). L'appui long pose une petite zone (≈ 150 × 110 px) centrée sur le doigt, accrochée à la carte (plus d'étirement du doigt), avec 8 petites flèches pour
 l'agrandir (coins en diagonale, milieux d'un seul côté) et une croix au milieu pour la déplacer ; ailleurs, la carte se
 déplace et se zoome normalement. On voit chaque tuile prise (cadre aligné sur les tuiles entières) : vertes = déjà là,
-pointillés = à ajouter. Encart en haut, avant la colonne d'icônes : « Zone · N tuiles », deux boutons de même taille,
+pointillés = à ajouter. Encart en haut, à la place de la consigne : « N tuiles », le compteur, la croix, deux boutons de même taille,
 « Ajouter M tuiles » (toutes celles qui manquent dans la zone ; Plan IGN de loin, SCAN 25 de près, relief) et
 « Supprimer K tuiles » (toutes celles déjà téléchargées dans la zone). Les traces ne sont plus dans cet encart. Supprimer = « Annuler » pendant 6 s, puis effacé du téléphone (maquettes maquettes/calque-hors-ligne/).
 Le même panneau montre aussi ma place sur le serveur des comptes (mes photos et films, mes fichiers joints, mes traces et
