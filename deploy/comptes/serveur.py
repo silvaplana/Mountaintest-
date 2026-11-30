@@ -20,6 +20,8 @@ Routes (préfixe /api, ou l ancien /mountaintest-api, retiré par le gateway Cad
   POST /ouverture            l'appli vient d'être ouverte (jours et ouvertures, plateforme, version)
   GET  /telecharger           compte un téléchargement puis renvoie vers l'APK (page publique)
   GET  /super/utilisateurs    Super User : téléchargements, comptes et leur usage
+  GET  /actus                 📰 le texte d'accueil et les actus en cours (sans connexion)
+  GET  /super/actus           Super User : toutes les actus ; POST : publier ; DELETE /super/actus/{id} : retirer
   GET  /invitations/{code}    aperçu d'une invitation pour la page du lien (sans connexion)
   GET  /i?c=CODE              le lien d'invitation : aperçu pour WhatsApp, puis la page principale
   PUT  /buddies/photos/{id}/{petite|grande}   envoyer le JPEG d'une photo de l'album (annoncée par la synchro)
@@ -50,7 +52,7 @@ import urllib.request
 from html import escape
 from urllib.parse import quote
 from contextlib import asynccontextmanager
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
 import jwt
@@ -68,7 +70,7 @@ import cartes_montrees
 import droits
 import mails
 import powersync
-from modeles import Base, Groupe, Journal, MaTrace, Membre, Telechargement, Usage, Utilisateur, maintenant
+from modeles import Actu, Base, Groupe, Journal, MaTrace, Membre, Telechargement, Usage, Utilisateur, maintenant
 # Adresse publique de Logto (émetteur des jetons) et adresse interne (réseau Docker « web »).
 LOGTO = os.environ.get("LOGTO_ENDPOINT", "https://auth.silvaplana.cloud").rstrip("/")
 LOGTO_INTERNE = os.environ.get("LOGTO_INTERNE", LOGTO).rstrip("/")
@@ -936,6 +938,58 @@ def super_utilisateurs(u: Utilisateur = Depends(moi_requis), s: Session = Depend
                for x in s.scalars(select(Journal).order_by(Journal.quand.desc(), Journal.id.desc()).limit(500))]
     return {"telechargements": tel, "comptes": comptes, "journal": journal,
             "semaine": sum(1 for c in comptes if c["vu_le"] and c["vu_le"][:10] >= semaine.isoformat())}
+
+
+# 📰 Actus du Super User (Seb, 30/11, spec/buddies.md §7.31) : le texte d'accueil (première ouverture) et des actus
+# de temps à autre. Lues sans connexion : le panneau d'accueil s'ouvre avant qu'on se connecte.
+def actu(a: Actu) -> dict[str, Any]:
+    return {"id": str(a.id), "texte": a.texte, "accueil": a.accueil, "publiee_le": iso(a.publiee_le),
+            "jusqu_au": a.jusqu_au.isoformat() if a.jusqu_au else None}
+
+
+@app.get("/actus")
+def actus(s: Session = Depends(db)):
+    accueil = s.scalar(select(Actu).where(Actu.accueil).order_by(Actu.publiee_le.desc()).limit(1))
+    en_cours = s.scalars(select(Actu).where(~Actu.accueil, Actu.jusqu_au >= maintenant().date())
+                         .order_by(Actu.publiee_le.desc())).all()
+    return {"accueil": actu(accueil) if accueil else None, "actus": [actu(a) for a in en_cours]}
+
+
+def super_user_requis(u: Utilisateur = Depends(moi_requis)) -> Utilisateur:
+    if not droits.est_super_user(u):
+        raise HTTPException(403, "Réservé au Super User")
+    return u
+
+
+class NouvelleActu(BaseModel):
+    texte: str = Field(min_length=1, max_length=4000)
+    accueil: bool = False
+    jusqu_au: date | None = None
+
+
+@app.get("/super/actus")
+def super_actus(_u: Utilisateur = Depends(super_user_requis), s: Session = Depends(db)):
+    return [actu(a) for a in s.scalars(select(Actu).order_by(Actu.publiee_le.desc()).limit(100))]
+
+
+@app.post("/super/actus")
+def publier_actu(n: NouvelleActu, u: Utilisateur = Depends(super_user_requis), s: Session = Depends(db)):
+    if not n.accueil and (n.jusqu_au is None or n.jusqu_au < maintenant().date()):
+        raise HTTPException(422, "Une actu a besoin d'une date de fin, aujourd'hui ou plus tard")
+    a = Actu(texte=n.texte.strip(), accueil=n.accueil, jusqu_au=None if n.accueil else n.jusqu_au, par=u.id)
+    s.add(a)
+    s.commit()
+    return actu(a)
+
+
+@app.delete("/super/actus/{aid}")
+def retirer_actu(aid: uuid.UUID, _u: Utilisateur = Depends(super_user_requis), s: Session = Depends(db)):
+    """Retirer une actu ; retirer l'accueil remet le précédent (ou le texte d'origine de l'appli)."""
+    a = s.get(Actu, aid)
+    if a:
+        s.delete(a)
+        s.commit()
+    return {"ok": True}
 
 
 # 📓 Journaux de diagnostic des téléphones (Seb, 27/11 : « que tu puisses toi-même voir les logs »). Les téléphones

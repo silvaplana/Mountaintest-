@@ -22,6 +22,7 @@ import { HebergementsSurCarte, OuOnDort, prixHebergement, proposer } from './Heb
 import type { Lodging } from '../Lodging';
 import { BandePositions, MaPosition, nombreVisibles, basculerVoiture, ciblesIci, PositionsSurCarte, useReperes } from './Positions';
 import { Utilisateurs } from './Utilisateurs';
+import { SuperActus } from './SuperActus';
 import { Conversation, Conversations, NouvelleDiscussion, PointSurCarte, SousTitre, type PointCarte } from './Messages';
 import { apercu, fil } from './messages';
 import { appelEnCours, appeler, proposerMaCarte, siCarteAbsente, transportCarte, type Dest, type Sonnerie } from './appel';
@@ -348,23 +349,24 @@ function CleIcon() {
 const supportNonLus = (e: Etat) => { const v = vueSorties(e); return demandesSupport(e).reduce((n, g) => n + nonLus(e, g.id, v.messages), 0)
   + (e.signalements ?? []).filter((x) => !x.suite).length; };
 
-/** Espace du Super User (Seb, 26/11) : onglet Support (demandes, signalements) et onglet Utilisateurs (27/11). */
-function EspaceSuperUser({ e, onOuvrir, onRetour, onClose }: { e: Etat; onOuvrir: (id: string) => void; onRetour: () => void; onClose: () => void }) {
+/** Espace du Super User (Seb, 26/11) : onglets Support (demandes, signalements), Utilisateurs (27/11) et Actus (30/11). */
+function EspaceSuperUser({ e, onOuvrir, onRetour, onClose, onToast }: { e: Etat; onOuvrir: (id: string) => void; onRetour: () => void; onClose: () => void; onToast: (m: string) => void }) {
   const v = vueSorties(e);
   const l = demandesSupport(e).map((g) => {
     const f = v.messages.filter((m) => m.groupe === g.id && !m.supprime);
     return { g, dernier: f.at(-1), n: nonLus(e, g.id, v.messages) };
   }).sort((a, b) => (b.dernier?.cree_le ?? b.g.modifie_le).localeCompare(a.dernier?.cree_le ?? a.g.modifie_le));
   const moi = e.moi ?? 'moi';
-  const [onglet, setOnglet] = useState<'support' | 'utilisateurs'>('support');
+  const [onglet, setOnglet] = useState<'support' | 'utilisateurs' | 'actus'>('support');
   return <div className="bd-corps">
     <div className="xp-head"><button onClick={onRetour} aria-label="Retour">‹</button><h2>Super User</h2><button onClick={onClose} aria-label="Fermer">✕</button></div>
     {/* Deux onglets (Seb, 27/11) : Support, et Utilisateurs (téléchargements, comptes, usage de chacun). */}
     <div className="su-onglets" role="tablist">
       <button role="tab" aria-selected={onglet === 'support'} className={onglet === 'support' ? 'on' : ''} onClick={() => setOnglet('support')}>Support</button>
       <button role="tab" aria-selected={onglet === 'utilisateurs'} className={onglet === 'utilisateurs' ? 'on' : ''} onClick={() => setOnglet('utilisateurs')}>Utilisateurs</button>
+      <button role="tab" aria-selected={onglet === 'actus'} className={onglet === 'actus' ? 'on' : ''} onClick={() => setOnglet('actus')}>Actus</button>
     </div>
-    {onglet === 'utilisateurs' ? <Utilisateurs /> : <>
+    {onglet === 'utilisateurs' ? <Utilisateurs /> : onglet === 'actus' ? <SuperActus onToast={onToast} /> : <>
     <h3 className="bd-section">Support</h3>
     {l.length ? l.map(({ g, dernier, n }) => {
       const qui = autreDuDuo(g, e);
@@ -896,7 +898,7 @@ export function Buddies({ onClose, onToast, onAccount, onExpenses, onLodging, on
           onRetour={() => setVue({ ecran: 'comptes', groupe: vue.groupe || undefined })}
           onChoix={(x) => { changerCount(x.id, counts.some((c) => c.sortie === x.id && c.supprime) ? { supprime: false } : {}); onToast('Buddy count de sortie créé', 2000); setVue({ ecran: 'count', id: x.id, groupe: vue.groupe || undefined }); }} />;
       })()
-      : vue.ecran === 'superUser' ? <EspaceSuperUser e={e} onClose={onClose} onRetour={() => setVue({ ecran: 'liste' })}
+      : vue.ecran === 'superUser' ? <EspaceSuperUser e={e} onClose={onClose} onToast={onToast} onRetour={() => setVue({ ecran: 'liste' })}
         onOuvrir={(id) => setVue({ ecran: 'conv', id, retour: 'superUser' })} />
       : vue.ecran === 'messages' ? <Conversations groupes={groupes} sorties={sorties} onClose={onClose}
         onGroupe={(x) => setVue({ ecran: 'conv', id: x.id })} onSortie={(x) => ouvrir(x, true)} onContact={parlerA}

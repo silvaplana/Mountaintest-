@@ -104,7 +104,8 @@ import { BDFORET_ATTRIBUTION, fetchForests, forestZoneTooBig, formatHa, groupByE
 import { computeStats, formatDuration, formatKm } from './track/stats';
 import { useSheet } from './useSheet';
 import { useMiseAJour } from './miseAJour';
-import Accueil, { accueilAOuvrir } from './Accueil';
+import Accueil, { accueilAOuvrir, FenetreActus } from './Accueil';
+import { actusGardees, chargerActus } from './actus';
 
 type Tab = 'sortie' | 'randos' | 'forets' | 'horsligne' | 'mesures' | 'versions' | 'usage';
 type SourceKind = 'gps' | 'sim10' | 'sim60';
@@ -247,6 +248,9 @@ export function App() {
   const [account, setAccount] = useState(() => !connecte() || suppressionDemandee());
   // « Je récupère tes affaires » attend que l'écran de connexion et le panneau d'accueil soient fermés (Seb, 27/11).
   const [accueilOuvert, setAccueilOuvert] = useState(accueilAOuvrir);
+  // 📰 Texte d'accueil et actus du Super User (Seb, 30/11) : les derniers connus, puis ceux du serveur.
+  const [actus, setActus] = useState(actusGardees);
+  useEffect(() => { void chargerActus().then(setActus); }, []);
   /** 👥 Buddies (spec/buddies.md) : copie locale, marche hors ligne. */
   const [buddies, setBuddies] = useState(false);
   /** ‹ depuis la carte d'une sortie : on revient sur son groupe. */
@@ -1684,11 +1688,13 @@ export function App() {
       )}
       {/* Panneau d'accueil : une seule fois, à la première ouverture (Seb, 26/11), après l'écran de connexion (Seb, 27/11) ;
           « C'est parti » la 1re fois mène à la carte vue de haut, centrée sur ma position. */}
-      {!account && <Accueil onFerme={() => setAccueilOuvert(false)} onPremiereFois={() => {
+      {!account && <Accueil texte={actus.accueil?.texte} onFerme={() => setAccueilOuvert(false)} onPremiereFois={() => {
         map?.easeTo({ zoom: VUE_DE_HAUT, duration: 800 });
         navigator.geolocation?.getCurrentPosition((p) => map?.easeTo({ center: [p.coords.longitude, p.coords.latitude], zoom: VUE_DE_HAUT, duration: 800 }),
           () => undefined, { enableHighAccuracy: false, timeout: 20_000, maximumAge: 600_000 });
       }} />}
+      {/* 📰 Les actus du Super User, après la connexion et l'accueil (Seb, 30/11). */}
+      {!account && !accueilOuvert && !maj.build && !arrivees.length && <FenetreActus actus={actus.actus} />}
       {arrivees.length > 0 && !maj.build && (
         <div className="maj-voile" onClick={vuArrivees}>
           <div className="maj-fenetre notifs-fenetre" role="dialog" aria-label="Pendant ton absence" onClick={(ev) => ev.stopPropagation()}>
