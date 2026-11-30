@@ -44,3 +44,17 @@ export function choisirNouvellesIcones(oui: boolean) {
   try { localStorage.setItem('nouvellesIcones', oui ? '1' : '0'); } catch { /* rien : anciennes */ }
   window.dispatchEvent(new Event('nouvellesIcones'));
 }
+
+/** Mode apprentissage, case de 👤 Mon compte (Seb, 30/11) : un mot à côté des icônes de la carte et de Buddies, pour les
+ * apprendre ; la hauteur des boutons ne change pas, ils s'élargissent seulement. Icônes seules par défaut. Classe
+ * `apprentissage` sur la page, voir styles.css. */
+export function modeApprentissage(): boolean {
+  try { return localStorage.getItem('apprentissage') === '1'; } catch { return false; }
+}
+export function choisirApprentissage(oui: boolean) {
+  try { localStorage.setItem('apprentissage', oui ? '1' : '0'); } catch { /* rien : icônes seules */ }
+  appliquerApprentissage();
+}
+export function appliquerApprentissage() {
+  document.documentElement.classList.toggle('apprentissage', modeApprentissage());
+}

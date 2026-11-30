@@ -305,25 +305,25 @@ function Colonne({ onClose, onToast, onExpenses, onLodging, onTravel, onAccount,
       aria-label={ouverte ? 'Ranger les icônes' : 'Montrer les icônes'} aria-expanded={ouverte}><ChevronIcon /></button>
     </div>
     <div className={`bd-col-icones${ouverte || aide ? ' ouverte' : ''}${neuves ? ' pastilles' : ''}`} inert={!ouverte && !aide}>
-    <button aria-label="Appel" data-help="Appeler mes buddies" {...c('#2e9a5b')} onClick={onAppel ?? (() => onToast('Connecte-toi (👤) pour appeler tes buddies'))}>{ic(TEL, '📞')}</button>
-    <button aria-label="Messagerie" data-help="Messages" {...c('#3a78c9')} onClick={onMessages ?? (() => onToast('Connecte-toi (👤) pour écrire à tes buddies'))}>{ic(BULLE, '💬')}</button>
-    <button aria-label="Planning" data-help="Planning des sorties" {...c('#d2473f')} onClick={onPlanning ?? (() => onToast('Connecte-toi (👤) pour les plannings de saison'))}>{ic(CALENDRIER, '📅')}</button>
-    <button aria-label="Album photo" data-help="Albums des sorties" {...c('#e0892b')} onClick={onAlbum ?? (() => onToast('Connecte-toi (👤) pour les albums'))}>{ic(PHOTO, '📸')}</button>
-    <button aria-label="Buddy count" data-help="Buddy count : dépenses communes" {...c('#c9862b')} onClick={onExpenses}><BuddyCountIcon /></button>
-    <button aria-label="Hébergement" data-help="Recherche d'hébergement" {...c('#9b5e34')} onClick={onLodging}><LitMaisonIcon /></button>
+    <button aria-label="Appel" data-help="Appeler mes buddies" {...c('#2e9a5b')} onClick={onAppel ?? (() => onToast('Connecte-toi (👤) pour appeler tes buddies'))}>{ic(TEL, '📞')}<span className="mot">Appeler</span></button>
+    <button aria-label="Messagerie" data-help="Messages" {...c('#3a78c9')} onClick={onMessages ?? (() => onToast('Connecte-toi (👤) pour écrire à tes buddies'))}>{ic(BULLE, '💬')}<span className="mot">Messages</span></button>
+    <button aria-label="Planning" data-help="Planning des sorties" {...c('#d2473f')} onClick={onPlanning ?? (() => onToast('Connecte-toi (👤) pour les plannings de saison'))}>{ic(CALENDRIER, '📅')}<span className="mot">Planning</span></button>
+    <button aria-label="Album photo" data-help="Albums des sorties" {...c('#e0892b')} onClick={onAlbum ?? (() => onToast('Connecte-toi (👤) pour les albums'))}>{ic(PHOTO, '📸')}<span className="mot">Album</span></button>
+    <button aria-label="Buddy count" data-help="Buddy count : dépenses communes" {...c('#c9862b')} onClick={onExpenses}><BuddyCountIcon /><span className="mot">Dépenses</span></button>
+    <button aria-label="Hébergement" data-help="Recherche d'hébergement" {...c('#9b5e34')} onClick={onLodging}><LitMaisonIcon /><span className="mot">Logement</span></button>
     {/* 🚗 : le voyage en voiture (km, coût, péages), venu de la barre de la carte (Seb, 24/11) ; appui long : garer ma
         voiture ici, ou l'enlever (Seb, 26/11). */}
     <button aria-label={garee ? 'Voyage en voiture · appui long : enlever ma voiture' : 'Voyage en voiture · appui long : garer ma voiture ici'}
       data-help="Calcul des frais de transport · appui long : signaler où est garée ma voiture"
       className={garee ? 'bd-col-voiture actif aide-long' : 'aide-long'} {...c('#c94141')} {...appuiLong(() => void basculerVoiture(onToast))}
-      onClick={() => { if (!appui.current.long) onTravel(); }}>{neuves ? <VoitureIcon garee={garee} /> : <span className="bd-col-auto">🚗{garee && <i>📍</i>}</span>}</button>
+      onClick={() => { if (!appui.current.long) onTravel(); }}>{neuves ? <VoitureIcon garee={garee} /> : <span className="bd-col-auto">🚗{garee && <i>📍</i>}</span>}<span className="mot">Voiture</span></button>
     {/* 👤 Moi, en dernier : venu de la barre de la carte (Seb, 24/11). */}
-    <button aria-label="Moi : mon compte" data-help="Mon compte et le support" {...c('#7a5bc4')} onClick={onAccount}>{ic(MOI, '👤')}</button>
+    <button aria-label="Moi : mon compte" data-help="Mon compte et le support" {...c('#7a5bc4')} onClick={onAccount}>{ic(MOI, '👤')}<span className="mot">Moi</span></button>
     {/* 🔑 Le Super User seul (Seb, 26/11 : « comme je suis modeste, mettons la clé ») : ses demandes de support. */}
-    {onSuperUser && superUser() && <button aria-label="Super User" className="bd-col-cle" onClick={onSuperUser}><CleIcon />
+    {onSuperUser && superUser() && <button aria-label="Super User" className="bd-col-cle" onClick={onSuperUser}><CleIcon /><span className="mot">Support</span>
       {supportNonLus(e) > 0 && <i className="bd-col-n">{supportNonLus(e)}</i>}</button>}
     {/* ☰ Le bandeau du bas (Sortie, Randos, Forêts…), Super User seul : sous la dernière icône (Seb, 28/11). */}
-    {onBandeau && superUser() && <button aria-label="Afficher le bandeau" data-help="Bandeau des outils" onClick={onBandeau}><MenuIcon /></button>}
+    {onBandeau && superUser() && <button aria-label="Afficher le bandeau" data-help="Bandeau des outils" onClick={onBandeau}><MenuIcon /><span className="mot">Outils</span></button>}
     </div>
   </div>
   </>;

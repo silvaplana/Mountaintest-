@@ -88,6 +88,13 @@ encore les anciens noms (§7.12).
 - Une icône ouvre un panneau par-dessus la carte ; le panneau se tire vers le haut ou se
   baisse. L'icône active est verte.
 
+**Mode apprentissage (Seb, 30 novembre)** : case « Mode apprentissage : un mot à côté des icônes » dans 👤 Mon compte,
+gardée sur le téléphone, décochée par défaut. Cochée : un mot à côté de l'icône, dans une pastille de la même hauteur
+(la colonne ne s'allonge pas, elle s'élargit). Carte : Ici, Position, Montrer, Avion, Tracer, Calques, l'activité (Ski,
+VTT, Vélo, Gravel, Rando), Météo, Buddies ; ✕, la flèche, la loupe et l'appareil photo restent seuls. Buddies : Appeler,
+Messages, Planning, Album, Dépenses, Logement, Voiture, Moi (Super User : Support, Outils) ; la colonne passe à 160 px et
+l'écran d'à côté se resserre d'autant. Pas de mot dans les lignes qui se déplient (calques, avion, météo) ni en aide.
+
 **Anciennes ou nouvelles icônes (Seb, 26 novembre)** : case « Nouvelles icônes dans Buddies » dans 👤 Mon compte
 (Paramètres), gardée sur le téléphone. Décochée (par défaut) : les anciennes, émojis en couleur 📞 💬 📅 📸 🚗 👤
 (voiture garée : 🚗 avec une petite 📍) ; cochée : des pastilles de couleur, dessin blanc (Seb, 26 novembre, version D : appel vert, position bleue, messages bleu, planning rouge, photos orange, Buddy count ocre, hébergement brun, voiture rouge, moi violet). Buddy count (B1), hébergement (lit dans la maison)

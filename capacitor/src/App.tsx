@@ -17,7 +17,7 @@ import { ScaleBar } from './map/ScaleBar';
 import { TravelPanel } from './TravelPanel';
 import { Expenses } from './Expenses';
 import { Account, ecouterCompte, suppressionDemandee } from './Account';
-import { appliquerIcones } from './doigt';
+import { appliquerApprentissage, appliquerIcones } from './doigt';
 import { connecte } from './compte/auth';
 import { BandeauSortie, Buddies, ecouterBuddies, PartagePanel, useBuddies, type CarteBuddies, type DepartBuddies } from './buddies/Buddies';
 import { PointSurCarte } from './buddies/Messages';
@@ -468,7 +468,7 @@ export function App() {
   // 👥 Retour de la page de connexion (fr.assomoutain.rando://callback) et synchro du compte au retour du réseau.
   // Connexion réussie : on ferme l'écran pour arriver sur la carte, pas sur le profil (Seb, 27/11).
   useEffect(() => ecouterCompte(setToast, () => setAccount(true), () => setAccount(false)), []);
-  useEffect(() => appliquerIcones(), []);
+  useEffect(() => { appliquerIcones(); appliquerApprentissage(); }, []);
   // 👥 Liens d'invitation (fr.assomoutain.rando://rejoindre?c=…) et synchro des Buddies.
   useEffect(() => ecouterBuddies(setToast, (planning) => {
     if (planning) { setCarteSortie(null); setBuddiesDepart({ ecran: 'planning', id: planning }); }
