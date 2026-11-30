@@ -1,4 +1,4 @@
-import type { GeoJSONSource, Map as MlMap } from 'maplibre-gl';
+import type { GeoJSONSource, LngLat, Map as MlMap } from 'maplibre-gl';
 import { useEffect, useRef, useState } from 'react';
 import { TrashIcon } from './icones';
 import type { Trail } from './trails/osmTrails';
@@ -60,6 +60,22 @@ export function SelectBox({ map, depart, trails, onFin, onEffacer, offline }: {
   const [a, setA] = useState<Pt>(() => offline ? zoneDepart()[0] : depart);
   const [b, setB] = useState<Pt>(() => offline ? zoneDepart()[1] : depart);
   const [tire, setTire] = useState(!offline);
+  // La zone est accrochée à la carte (Seb, 30/11) : hors des flèches, on déplace et on zoome la carte, la zone suit.
+  const geo = useRef<[LngLat, LngLat] | null>(null);
+  const poser = (l: Pt, r: Pt) => { setA(l); setB(r); geo.current = [map.unproject([l.x, l.y]), map.unproject([r.x, r.y])]; };
+  useEffect(() => {
+    if (!offline) return;
+    if (!geo.current) poser(a, b);
+    const suivre = () => {
+      const g = geo.current;
+      if (!g) return;
+      const p = map.project(g[0]), q = map.project(g[1]);
+      setA({ x: p.x, y: p.y }); setB({ x: q.x, y: q.y });
+    };
+    map.on('move', suivre);
+    return () => { map.off('move', suivre); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map]);
   const prisePoignee = useRef<{ dx: number; dy: number; x: number; y: number; r: [number, number, number, number] } | null>(null);
   const [annuler, setAnnuler] = useState<(() => void) | null>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -155,7 +171,7 @@ export function SelectBox({ map, depart, trails, onFin, onEffacer, offline }: {
 
   return (
     <>
-      <div ref={box} className="sel-voile"
+      <div ref={box} className={offline ? 'sel-voile sel-voile-libre' : 'sel-voile'}
         onPointerDown={(e) => { if (offline) return; e.currentTarget.setPointerCapture(e.pointerId); const p = local(e); setA(p); setB(p); }}
         onPointerMove={(e) => { if (!offline && (e.buttons || e.pointerType === 'touch')) setB(local(e)); }}>
         <div className={`sel-rect${offline ? ' sel-zone' : ''}`} style={{ left: x0, top: y0, width: x1 - x0, height: y1 - y0 }} />
@@ -186,7 +202,7 @@ export function SelectBox({ map, depart, trails, onFin, onEffacer, offline }: {
               const sx = Math.max(24 - l, Math.min(0, w - 24 - r)), sy = Math.max(24 - t, Math.min(0, h - 24 - bo));
               l += sx; r += sx; t += sy; bo += sy;
             } else { l = Math.max(24, l); t = Math.max(24, t); r = Math.min(w - 24, r); bo = Math.min(h - 24, bo); }
-            setA({ x: l, y: t }); setB({ x: r, y: bo });
+            poser({ x: l, y: t }, { x: r, y: bo });
           }}
           onPointerUp={() => { prisePoignee.current = null; }} onPointerCancel={() => { prisePoignee.current = null; }}>
           {dx === 0 && dy === 0 ? <MoveIcon /> : <ArrowIcon angle={Math.atan2(dy, dx) * 180 / Math.PI} />}
@@ -195,22 +211,17 @@ export function SelectBox({ map, depart, trails, onFin, onEffacer, offline }: {
       {/* Calque Hors ligne : petit encart en haut de l'écran, pour ne pas gêner le panneau du bas (Seb, 26/11). */}
       {offline ? (
         <div className="sel-panneau sel-haut">
-          <div className="travel-head"><b>{sel ? 'Sélection' : 'Étire le rectangle'}</b>
-            <span className="head-btns"><button onClick={onFin} aria-label="Fermer la sélection">✕</button></span></div>
-          {sel && sel.traces.length > 0 && <div className="sel-ligne">
-            <span><b>{sel.traces.length} trace{sel.traces.length > 1 ? 's' : ''}</b><small>retirée{sel.traces.length > 1 ? 's' : ''} du téléphone</small></span>
-            <button className="sel-effacer" aria-label="Supprimer ces traces" onClick={() => { setEffaceCadre(true); setAnnuler(() => offline.onDeleteTraces(sel.traces)); }}><TrashIcon size={28} /></button>
-          </div>}
-          {/* Deux lignes pour les tuiles (Seb, 26/11) : celles gardées avec la poubelle, puis celles à télécharger. */}
-          {sel && <div className="sel-ligne">
-            <span><b>{sel.own.length} tuile{sel.own.length > 1 ? 's' : ''} téléchargée{sel.own.length > 1 ? 's' : ''}</b>
-              <small>{sel.own.length ? formatBytes(ownBytes) : 'rien à enlever'}</small></span>
-            {sel.own.length > 0 && <button className="sel-effacer" aria-label="Supprimer ces tuiles" onClick={() => { setEffaceCadre(true); setAnnuler(() => offline.onDeleteSquares(sel.own)); }}><TrashIcon size={28} /></button>}
-          </div>}
-          {sel && <div className="sel-ligne">
-            <span><b>{sel.miss.length} tuile{sel.miss.length > 1 ? 's' : ''} à ajouter</b>
-              <small>{sel.miss.length ? `≈ ${formatBytes(sel.miss.length * offline.avg)}` : 'tout est déjà là'}</small></span>
-            {sel.miss.length > 0 && <button className="primary sel-telecharger" onClick={() => { offline.onDownload(sel.miss); onFin(); }}>Télécharger</button>}
+          <div className="travel-head"><b>Zone{sel ? ` · ${sel.own.length + sel.miss.length} tuile${sel.own.length + sel.miss.length > 1 ? 's' : ''}` : ''}</b>
+            <span className="head-btns"><button onClick={onFin} aria-label="Fermer la zone">✕</button></span></div>
+          {/* Deux boutons de même taille (maquette 11, Seb 30/11) : ajouter tout ce qui manque, ou supprimer tout ce qui est là. */}
+          {sel && <div className="sel-deux">
+            <button className="primary" disabled={!sel.miss.length} onClick={() => { offline.onDownload(sel.miss); onFin(); }}>
+              {sel.miss.length ? `Ajouter ${sel.miss.length} tuile${sel.miss.length > 1 ? 's' : ''}` : 'Tout est déjà là'}
+              {sel.miss.length > 0 && <small>≈ {formatBytes(sel.miss.length * offline.avg)}</small>}</button>
+            <button className="sel-supprimer" disabled={!sel.own.length} aria-label="Supprimer ces tuiles"
+              onClick={() => { setEffaceCadre(true); setAnnuler(() => offline.onDeleteSquares(sel.own)); }}>
+              <TrashIcon size={22} />{sel.own.length ? `Supprimer ${sel.own.length} tuile${sel.own.length > 1 ? 's' : ''}` : 'Aucune à supprimer'}
+              {sel.own.length > 0 && <small>libère {formatBytes(ownBytes)}</small>}</button>
           </div>}
         </div>
       ) : <div className="sel-barre">
