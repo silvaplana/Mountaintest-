@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- Page « Préparer sa sortie » de https://mountainbuddies.silvaplana.cloud/preparer/ (Seb, 30/11) :
-     deux téléphones, celui qui montre sa carte pilote celui qui suit.
+     deux téléphones, celui qui montre sa carte pilote celui qui suit ; Version gardée : pentes + messagerie en bas.
      Écrans dessinés en HTML sur une vraie capture de carte (img/carte-partagee.jpg, tirée de img/sortie.jpg). -->
 <html lang="fr">
 <head>
@@ -8,7 +8,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta property="og:title" content="Préparer sa sortie · Mountain Buddies">
 <meta property="og:image" content="https://mountainbuddies.silvaplana.cloud/img/logo.png">
-<meta name="description" content="Montre ta carte à tes buddies : ils la voient bouger en même temps que toi, avec tes traces.">
+<meta name="description" content="Montre ta carte à tes buddies : ils la voient bouger en même temps que toi, avec tes traces et les pentes, et vous discutez en même temps.">
 <title>Préparer sa sortie · Mountain Buddies</title>
 <link rel="icon" href="../img/logo.svg">
 <style>
@@ -42,6 +42,7 @@
   @keyframes glisse { 0%, 8% { transform: translateX(0); } 40%, 62% { transform: translateX(-22%); } 92%, 100% { transform: translateX(0); } }
   .trait { fill: none; stroke: var(--rouge); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 260; stroke-dashoffset: 260; animation: dessine 9s linear infinite; }
   .trait.halo { stroke: #fff; stroke-width: 9; }
+  .monde img.pentes { position: absolute; inset: 0; }
   @keyframes dessine { 0%, 42% { stroke-dashoffset: 260; } 60%, 88% { stroke-dashoffset: 0; } 96%, 100% { stroke-dashoffset: 260; } }
   .repere { animation: parait 9s linear infinite; }
   @keyframes parait { 0%, 60% { opacity: 0; } 64%, 88% { opacity: 1; } 94%, 100% { opacity: 0; } }
@@ -56,8 +57,34 @@
   @keyframes doigt { 0%, 8% { transform: translate(0, 0); opacity: 1; } 40% { transform: translate(-31cqw, 0); opacity: 1; } 42% { transform: translate(-31cqw, 0); opacity: 0; }
                      44% { transform: translate(-35cqw, 38cqw); opacity: 1; } 60% { transform: translate(-44cqw, -52cqw); opacity: 1; } 64%, 100% { transform: translate(-44cqw, -52cqw); opacity: 0; } }
 
+  /* Version avec la messagerie en bas */
+  .chat { position: absolute; left: 0; right: 0; bottom: 0; height: 46%; background: #eef2f6; color: #16222f; border-radius: 6cqw 6cqw 0 0; padding: 3cqw 4cqw;
+          display: flex; flex-direction: column; gap: 2.4cqw; font: 5.2cqw/1.3 system-ui, sans-serif; box-shadow: 0 -1cqw 4cqw #0003; }
+  .chat .poignee { width: 14cqw; height: 1.4cqw; border-radius: 1cqw; background: #b3c2cf; margin: 0 auto 1cqw; }
+  .chat .titre { font-weight: 800; font-size: 6.2cqw; }
+  .bulle { max-width: 82%; padding: 2cqw 3.4cqw; border-radius: 4cqw; background: #fff; }
+  .bulle.moi { align-self: flex-end; background: #d3dbe4; }
+  .bulle .qui { display: block; font-weight: 700; color: #7b3fb5; font-size: 4.6cqw; }
+  .bulle { animation: 9s linear infinite; }
+  .m1 { animation-name: m1; } .m2 { animation-name: m2; } .m3 { animation-name: m3; }
+  @keyframes m1 { 0%, 4% { opacity: 0; transform: translateY(3cqw); } 7%, 92% { opacity: 1; transform: none; } 97%, 100% { opacity: 0; } }
+  @keyframes m2 { 0%, 27% { opacity: 0; transform: translateY(3cqw); } 30%, 92% { opacity: 1; transform: none; } 97%, 100% { opacity: 0; } }
+  @keyframes m3 { 0%, 67% { opacity: 0; transform: translateY(3cqw); } 70%, 92% { opacity: 1; transform: none; } 97%, 100% { opacity: 0; } }
+  .saisie { position: relative; }
+  .saisie .tape { position: absolute; left: 4cqw; top: 2cqw; color: #16222f; white-space: nowrap; background: #fff; clip-path: inset(0 100% 0 0); animation: 9s infinite; }
+  .saisie .ta { animation-name: ta; animation-timing-function: steps(15, end); } .saisie .tb { animation-name: tb; animation-timing-function: steps(20, end); }
+  @keyframes ta { 0%, 12% { clip-path: inset(0 100% 0 0); } 25%, 27% { clip-path: inset(0 0 0 0); } 27.1%, 100% { clip-path: inset(0 100% 0 0); } }
+  @keyframes tb { 0%, 52% { clip-path: inset(0 100% 0 0); } 65%, 67% { clip-path: inset(0 0 0 0); } 67.1%, 100% { clip-path: inset(0 100% 0 0); } }
+  /* Avec la messagerie, la carte tient dans le haut de l'écran. */
+  .avec-chat .monde { height: 80%; animation-name: glisse-peu; }
+  @keyframes glisse-peu { 0%, 8% { transform: translate(0, -15%); } 40%, 62% { transform: translate(-10%, 0); } 92%, 100% { transform: translate(0, -15%); } }
+  .doigt.haut { top: 30%; animation-name: doigt-haut; }
+  @keyframes doigt-haut { 0%, 8% { transform: translate(0, 0); opacity: 1; } 40% { transform: translate(-11cqw, 24cqw); opacity: 1; } 42% { transform: translate(-11cqw, 24cqw); opacity: 0; }
+                     44% { transform: translate(-27cqw, 40cqw); opacity: 1; } 60% { transform: translate(-35cqw, -19cqw); opacity: 1; } 64%, 100% { transform: translate(-35cqw, -19cqw); opacity: 0; } }
+  .saisie { margin-top: auto; border: 0.4cqw solid #b3c2cf; border-radius: 99px; padding: 2cqw 4cqw; color: #6b7c8d; background: #fff; }
+
   @media (prefers-reduced-motion: reduce) {
-    .monde, .doigt { animation: none; }
+    .monde, .doigt, .bulle, .saisie .tape { animation: none; }
     .trait { animation: none; stroke-dashoffset: 0; }
     .repere { animation: none; opacity: 1; }
   }
@@ -92,16 +119,16 @@
 <header class="wrap">
   <img class="logo" src="../img/logo.svg" alt="">
   <h1>Préparer sa sortie</h1>
-  <p class="accroche">Montre ta carte à tes buddies : quand tu la bouges, la leur bouge aussi. Ils voient tes traces et ce que tu dessines, en direct.</p>
+  <p class="accroche">Montre ta carte à tes buddies : quand tu la bouges, la leur bouge aussi. Ils voient tes traces, les pentes et ce que tu dessines, en direct, et vous discutez en même temps.</p>
 </header>
 
 <main class="wrap">
-  <h2>Tu montres, ils suivent</h2>
-  <p class="sous">Seb fait glisser sa carte et dessine le passage. Sur le téléphone de Julie, tout se fait tout seul.</p>
-  <div class="duo">
+  <h2>Tu montres, ils suivent, on discute</h2>
+  <p class="sous">Seb fait glisser sa carte et dessine le passage : sur le téléphone de Julie, la carte et les pentes suivent toutes seules. En bas, la messagerie reste ouverte pour s'écrire en même temps.</p>
+  <div class="duo avec-chat avec-pentes">
     <figure class="tel" style="margin:0">
       <div class="coque"><div class="ecran">
-        <div class="monde"><img src="../img/carte-partagee.jpg" alt=""><svg viewBox="0 0 326 464">
+        <div class="monde"><img src="../img/carte-partagee.jpg" alt=""><img class="pentes" src="../img/pentes-maquette.png" alt=""><svg viewBox="0 0 326 464">
       <path class="trait halo" d="M150 330 C 120 300, 175 250, 150 205 S 105 150, 130 120"/>
       <path class="trait" d="M150 330 C 120 300, 175 250, 150 205 S 105 150, 130 120"/>
       <g class="repere" transform="translate(130 120)">
@@ -112,14 +139,22 @@
       </g>
         </svg></div>
         <div class="bandeau"><svg><use href="#icCarte"/></svg>Tu montres ta carte</div>
-        <svg class="doigt" viewBox="0 0 48 60"><use href="#icDoigt"/></svg>
+        <svg class="doigt haut" viewBox="0 0 48 60"><use href="#icDoigt"/></svg>
+        <div class="chat">
+          <div class="poignee"></div>
+          <div class="titre">Week-end Écrins</div>
+          <div class="bulle m1"><span class="qui">Julie</span>Par où on monte ?</div>
+          <div class="bulle moi m2">Par là, regarde</div>
+          <div class="bulle m3"><span class="qui">Julie</span>Vu ! Plus court par le refuge</div>
+          <div class="saisie">Message<span class="tape ta">Par là, regarde</span></div>
+        </div>
       </div></div>
-      <figcaption class="legende"><b>Le téléphone de Seb</b>Il bouge la carte et dessine</figcaption>
+      <figcaption class="legende"><b>Le téléphone de Seb</b>Il montre et il écrit</figcaption>
     </figure>
     <svg class="lien" viewBox="0 0 48 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h38M34 5l8 7-8 7"/></svg>
     <figure class="tel" style="margin:0">
       <div class="coque"><div class="ecran">
-        <div class="monde"><img src="../img/carte-partagee.jpg" alt=""><svg viewBox="0 0 326 464">
+        <div class="monde"><img src="../img/carte-partagee.jpg" alt=""><img class="pentes" src="../img/pentes-maquette.png" alt=""><svg viewBox="0 0 326 464">
       <path class="trait halo" d="M150 330 C 120 300, 175 250, 150 205 S 105 150, 130 120"/>
       <path class="trait" d="M150 330 C 120 300, 175 250, 150 205 S 105 150, 130 120"/>
       <g class="repere" transform="translate(130 120)">
@@ -130,8 +165,16 @@
       </g>
         </svg></div>
         <div class="bandeau"><svg><use href="#icCarte"/></svg>Seb te montre sa carte</div>
+        <div class="chat">
+          <div class="poignee"></div>
+          <div class="titre">Week-end Écrins</div>
+          <div class="bulle moi m1">Par où on monte ?</div>
+          <div class="bulle m2"><span class="qui">Seb</span>Par là, regarde</div>
+          <div class="bulle moi m3">Vu ! Plus court par le refuge</div>
+          <div class="saisie">Message<span class="tape tb">Vu ! Plus court par le refuge</span></div>
+        </div>
       </div></div>
-      <figcaption class="legende"><b>Le téléphone de Julie</b>Sa carte suit celle de Seb</figcaption>
+      <figcaption class="legende"><b>Le téléphone de Julie</b>Elle suit et elle répond</figcaption>
     </figure>
   </div>
 
