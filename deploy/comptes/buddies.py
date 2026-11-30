@@ -121,20 +121,50 @@ def duo(s: Session, u: Utilisateur, op: dict) -> None:
 def support(s: Session, u: Utilisateur, op: dict) -> None:
     """Écrire au support (Seb, 26 novembre) : une discussion à deux avec le ou les Super Users, toujours la même ;
     `infos` (version de l'appli, téléphone) devient son nom, que le Super User voit sous le pseudo."""
-    gid = uuid.uuid5(ESPACE_DUO, f"support:{u.id}")
     sus = set(s.scalars(select(Utilisateur.id).where(Utilisateur.super_user.is_(True))))
     if not sus - {u.id}:
         raise Refus("Le support n'est pas encore ouvert")
-    g = s.get(Groupe, gid)
-    if g is None:
-        g = Groupe(id=gid, nom="", nature="support", cree_par=u.id)
-        s.add(g)
-        s.flush()
+    g = groupe_support(s, u.id, sus)
     if op.get("infos"):
         g.nom = propre(op["infos"], 120)
-    for x in {u.id, *sus}:
+
+
+def groupe_support(s: Session, qui: uuid.UUID, sus: set[uuid.UUID]) -> Groupe:
+    """La discussion « Mountain Buddies » d'une personne avec les Super Users (support, et messages du Super User)."""
+    gid = uuid.uuid5(ESPACE_DUO, f"support:{qui}")
+    g = s.get(Groupe, gid)
+    if g is None:
+        g = Groupe(id=gid, nom="", nature="support", cree_par=qui)
+        s.add(g)
+        s.flush()
+    for x in {qui, *sus}:
         if membre(s, gid, x) is None:
             s.add(Membre(groupe_id=gid, utilisateur_id=x, role="membre"))
+    return g
+
+
+def annoncer(s: Session, u: Utilisateur, texte: str, a: uuid.UUID | None) -> list[uuid.UUID]:
+    """✉ Le Super User écrit à une personne, ou à tout le monde (Seb, 30/11) : un message dans la discussion
+    « Mountain Buddies » de chacun, où il peut répondre (seul le Super User voit sa réponse). Les identifiants des
+    messages créés, pour les notifications."""
+    if not u.super_user:
+        raise Refus("Réservé au Super User")
+    texte = texte.strip()[:2000]
+    if not texte:
+        raise Refus("Message vide")
+    sus = set(s.scalars(select(Utilisateur.id).where(Utilisateur.super_user.is_(True))))
+    q = select(Utilisateur.id).where(Utilisateur.supprime_le.is_(None), Utilisateur.super_user.is_(False))
+    qui = list(s.scalars(q.where(Utilisateur.id == a) if a else q))
+    if a and not qui:
+        raise Refus("Personne inconnue")
+    mids = []
+    for x in qui:
+        g = groupe_support(s, x, sus)
+        m = MessageBuddy(id=uuid.uuid4(), groupe_id=g.id, par=u.id, nature="texte", texte=texte)
+        s.add(m)
+        mids.append(m.id)
+    s.commit()
+    return mids
 
 
 def groupe_perso(s: Session, u: Utilisateur) -> Groupe:
@@ -1204,7 +1234,7 @@ def a_prevenir(s: Session, u: Utilisateur, mids: list[uuid.UUID]) -> list[tuple[
             g = s.get(Groupe, m.groupe_id)
             qui = set(s.scalars(select(Membre.utilisateur_id).where(Membre.groupe_id == g.id)))
             a_deux = g.nature in ("duo", "support")
-            titre = personne(u)["pseudo"] if a_deux else g.nom
+            titre = "Mountain Buddies" if g.nature == "support" and u.super_user else personne(u)["pseudo"] if a_deux else g.nom
         de = "🐻 Bud" if m.bud else personne(u)["pseudo"]
         texte = resume_message(m, s.get(FichierBuddy, m.fichier_id) if m.fichier_id else None)
         # 🗺 Carte partagée (Seb, 27/11) : une phrase entière, « Seb a partagé sa carte dans <groupe> ».

@@ -935,9 +935,13 @@ export const superUser = () => !!lireCompte().profil?.super_user;
 export function demandesSupport(e: Etat = lire()): Groupe[] {
   return superUser() ? appliquer(e).filter((g) => g.nature === 'support') : [];
 }
-/** Le nom d'une discussion à deux : l'autre buddy ; « Support » pour celui qui écrit au support. */
+/** Le nom d'une discussion à deux : l'autre buddy ; « Mountain Buddies » pour la discussion avec le Super User
+ * (support, et ses messages à tous ou à une personne, Seb 30/11). */
+export const NOM_EQUIPE = 'Mountain Buddies';
+/** Le visage de cette discussion : le logo de l'appli. */
+export const visageEquipe = (g: Groupe) => ({ id: g.id, nom: NOM_EQUIPE, photo: 'logo.svg' });
 export function nomDiscussion(g: Groupe, e: Etat = lire()): string {
-  if (g.nature === 'support' && !superUser()) return 'Support';
+  if (g.nature === 'support' && !superUser()) return NOM_EQUIPE;
   return autreDuDuo(g, e)?.pseudo ?? g.nom;
 }
 /** « en ligne » (synchro il y a moins de 30 s), sinon « vu aujourd'hui à 10 h 42 » (comme AppBase). */

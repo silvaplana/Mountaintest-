@@ -1429,3 +1429,15 @@ ni réactions. Deux choses séparées (Seb) :
 - Serveur : table `actus` (texte, accueil, jusqu_au, par, publiee_le). `GET /actus` sans connexion (l'accueil s'ouvre
   avant la connexion) : le dernier accueil et les actus en cours. `GET/POST /super/actus`, `DELETE /super/actus/{id}` :
   Super User seul.
+
+### 7.32 Le Super User écrit à tout le monde ou à une personne (Seb, 30 novembre 2026)
+
+Pas une actu (Seb) : un message dans la messagerie, avec la notification habituelle (titre « Mountain Buddies »).
+- Il arrive dans la discussion à deux de chacun avec le Super User, la même que « Écrire au support » (§7.22),
+  renommée **« Mountain Buddies »** chez l'utilisateur, avec le logo. Chacun peut y répondre ; seul le Super User voit
+  la réponse (rangée dans Support).
+- **Super User › Support** : « Écrire à tout le monde » en haut (tous les comptes sauf les Super Users et les comptes
+  supprimés). **Super User › Utilisateurs › une personne** : « Lui écrire ».
+- Mail : pas pour l'instant, seulement en secours plus tard (un mail d'information à tous demande le consentement et
+  un lien de désinscription).
+- Serveur : `POST /super/message {texte, a?}` (Super User seul, `buddies.annoncer`) ; crée la discussion si besoin.

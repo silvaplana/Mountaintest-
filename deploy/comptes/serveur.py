@@ -20,6 +20,7 @@ Routes (préfixe /api, ou l ancien /mountaintest-api, retiré par le gateway Cad
   POST /ouverture            l'appli vient d'être ouverte (jours et ouvertures, plateforme, version)
   GET  /telecharger           compte un téléchargement puis renvoie vers l'APK (page publique)
   GET  /super/utilisateurs    Super User : téléchargements, comptes et leur usage
+  POST /super/message         ✉ Super User : écrire à une personne ou à tout le monde (discussion « Mountain Buddies »)
   GET  /actus                 📰 le texte d'accueil et les actus en cours (sans connexion)
   GET  /super/actus           Super User : toutes les actus ; POST : publier ; DELETE /super/actus/{id} : retirer
   GET  /invitations/{code}    aperçu d'une invitation pour la page du lien (sans connexion)
@@ -928,6 +929,25 @@ def retirer_actu(aid: uuid.UUID, _u: Utilisateur = Depends(super_user_requis), s
         s.delete(a)
         s.commit()
     return {"ok": True}
+
+
+class Annonce(BaseModel):
+    texte: str = Field(min_length=1, max_length=2000)
+    a: uuid.UUID | None = None  # vide : tout le monde
+
+
+@app.post("/super/message")
+def super_message(n: Annonce, u: Utilisateur = Depends(super_user_requis), s: Session = Depends(db)):
+    """✉ Le Super User écrit à une personne ou à tout le monde (Seb, 30/11) : pas une actu, un message dans la
+    discussion « Mountain Buddies » de chacun, avec la notification habituelle ; chacun peut répondre en privé."""
+    try:
+        mids = buddies.annoncer(s, u, n.texte, n.a)
+    except buddies.Refus as e:
+        raise HTTPException(409, str(e)) from e
+    for qui, data in buddies.a_prevenir(s, u, mids):
+        appels.sonner(Sessions, qui, data, ttl="86400s")
+    secouer(s, u)
+    return {"envoyes": len(mids)}
 
 
 # 📓 Journaux de diagnostic des téléphones (Seb, 27/11 : « que tu puisses toi-même voir les logs »). Les téléphones
