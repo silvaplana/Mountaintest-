@@ -69,18 +69,26 @@
   .bulle { max-width: 82%; padding: 2cqw 3.4cqw; border-radius: 4cqw; background: #fff; }
   .bulle.moi { align-self: flex-end; background: #d3dbe4; }
   .bulle .qui { display: block; font-weight: 700; color: #7b3fb5; font-size: 4.6cqw; }
-  .bulle.nouvelle { animation: arrive 9s linear infinite; }
-  @keyframes arrive { 0%, 66% { opacity: 0; transform: translateY(3cqw); } 70%, 92% { opacity: 1; transform: none; } 97%, 100% { opacity: 0; } }
+  .bulle { animation: 9s linear infinite; }
+  .m1 { animation-name: m1; } .m2 { animation-name: m2; } .m3 { animation-name: m3; }
+  @keyframes m1 { 0%, 4% { opacity: 0; transform: translateY(3cqw); } 7%, 92% { opacity: 1; transform: none; } 97%, 100% { opacity: 0; } }
+  @keyframes m2 { 0%, 27% { opacity: 0; transform: translateY(3cqw); } 30%, 92% { opacity: 1; transform: none; } 97%, 100% { opacity: 0; } }
+  @keyframes m3 { 0%, 67% { opacity: 0; transform: translateY(3cqw); } 70%, 92% { opacity: 1; transform: none; } 97%, 100% { opacity: 0; } }
+  .saisie { position: relative; }
+  .saisie .tape { position: absolute; left: 4cqw; top: 2cqw; color: #16222f; white-space: nowrap; background: #fff; clip-path: inset(0 100% 0 0); animation: 9s infinite; }
+  .saisie .ta { animation-name: ta; animation-timing-function: steps(15, end); } .saisie .tb { animation-name: tb; animation-timing-function: steps(20, end); }
+  @keyframes ta { 0%, 12% { clip-path: inset(0 100% 0 0); } 25%, 27% { clip-path: inset(0 0 0 0); } 27.1%, 100% { clip-path: inset(0 100% 0 0); } }
+  @keyframes tb { 0%, 52% { clip-path: inset(0 100% 0 0); } 65%, 67% { clip-path: inset(0 0 0 0); } 67.1%, 100% { clip-path: inset(0 100% 0 0); } }
   /* Avec la messagerie, la carte tient dans le haut de l'écran. */
   .avec-chat .monde { height: 80%; animation-name: glisse-peu; }
-  @keyframes glisse-peu { 0%, 8% { transform: translateX(0); } 40%, 62% { transform: translateX(-8%); } 92%, 100% { transform: translateX(0); } }
+  @keyframes glisse-peu { 0%, 8% { transform: translate(0, -15%); } 40%, 62% { transform: translate(-10%, 0); } 92%, 100% { transform: translate(0, -15%); } }
   .doigt.haut { top: 30%; animation-name: doigt-haut; }
-  @keyframes doigt-haut { 0%, 8% { transform: translate(0, 0); opacity: 1; } 40% { transform: translate(-9cqw, 0); opacity: 1; } 42% { transform: translate(-9cqw, 0); opacity: 0; }
-                     44% { transform: translate(-25cqw, 40cqw); opacity: 1; } 60% { transform: translate(-33cqw, -19cqw); opacity: 1; } 64%, 100% { transform: translate(-33cqw, -19cqw); opacity: 0; } }
+  @keyframes doigt-haut { 0%, 8% { transform: translate(0, 0); opacity: 1; } 40% { transform: translate(-11cqw, 24cqw); opacity: 1; } 42% { transform: translate(-11cqw, 24cqw); opacity: 0; }
+                     44% { transform: translate(-27cqw, 40cqw); opacity: 1; } 60% { transform: translate(-35cqw, -19cqw); opacity: 1; } 64%, 100% { transform: translate(-35cqw, -19cqw); opacity: 0; } }
   .saisie { margin-top: auto; border: 0.4cqw solid #b3c2cf; border-radius: 99px; padding: 2cqw 4cqw; color: #6b7c8d; background: #fff; }
 
   @media (prefers-reduced-motion: reduce) {
-    .monde, .doigt, .bulle.nouvelle { animation: none; }
+    .monde, .doigt, .bulle, .saisie .tape { animation: none; }
     .trait { animation: none; stroke-dashoffset: 0; }
     .repere { animation: none; opacity: 1; }
   }
@@ -178,10 +186,10 @@
         <div class="chat">
           <div class="poignee"></div>
           <div class="titre">Week-end Écrins</div>
-          <div class="bulle"><span class="qui">Julie</span>Par où on monte ?</div>
-          <div class="bulle moi">Par là, regarde</div>
-          <div class="bulle nouvelle"><span class="qui">Julie</span>Vu ! Plus court par le refuge</div>
-          <div class="saisie">Message</div>
+          <div class="bulle m1"><span class="qui">Julie</span>Par où on monte ?</div>
+          <div class="bulle moi m2">Par là, regarde</div>
+          <div class="bulle m3"><span class="qui">Julie</span>Vu ! Plus court par le refuge</div>
+          <div class="saisie">Message<span class="tape ta">Par là, regarde</span></div>
         </div>
       </div></div>
       <figcaption class="legende"><b>Le téléphone de Seb</b>Il montre et il écrit</figcaption>
@@ -203,10 +211,10 @@
         <div class="chat">
           <div class="poignee"></div>
           <div class="titre">Week-end Écrins</div>
-          <div class="bulle moi">Par où on monte ?</div>
-          <div class="bulle"><span class="qui">Seb</span>Par là, regarde</div>
-          <div class="bulle moi nouvelle">Vu ! Plus court par le refuge</div>
-          <div class="saisie">Message</div>
+          <div class="bulle moi m1">Par où on monte ?</div>
+          <div class="bulle m2"><span class="qui">Seb</span>Par là, regarde</div>
+          <div class="bulle moi m3">Vu ! Plus court par le refuge</div>
+          <div class="saisie">Message<span class="tape tb">Vu ! Plus court par le refuge</span></div>
         </div>
       </div></div>
       <figcaption class="legende"><b>Le téléphone de Julie</b>Elle suit et elle répond</figcaption>
@@ -275,10 +283,10 @@
         <div class="chat">
           <div class="poignee"></div>
           <div class="titre">Week-end Écrins</div>
-          <div class="bulle"><span class="qui">Julie</span>Par où on monte ?</div>
-          <div class="bulle moi">Par là, regarde</div>
-          <div class="bulle nouvelle"><span class="qui">Julie</span>Vu ! Plus court par le refuge</div>
-          <div class="saisie">Message</div>
+          <div class="bulle m1"><span class="qui">Julie</span>Par où on monte ?</div>
+          <div class="bulle moi m2">Par là, regarde</div>
+          <div class="bulle m3"><span class="qui">Julie</span>Vu ! Plus court par le refuge</div>
+          <div class="saisie">Message<span class="tape ta">Par là, regarde</span></div>
         </div>
       </div></div>
       <figcaption class="legende"><b>Le téléphone de Seb</b>Il montre et il écrit</figcaption>
@@ -300,10 +308,10 @@
         <div class="chat">
           <div class="poignee"></div>
           <div class="titre">Week-end Écrins</div>
-          <div class="bulle moi">Par où on monte ?</div>
-          <div class="bulle"><span class="qui">Seb</span>Par là, regarde</div>
-          <div class="bulle moi nouvelle">Vu ! Plus court par le refuge</div>
-          <div class="saisie">Message</div>
+          <div class="bulle moi m1">Par où on monte ?</div>
+          <div class="bulle m2"><span class="qui">Seb</span>Par là, regarde</div>
+          <div class="bulle moi m3">Vu ! Plus court par le refuge</div>
+          <div class="saisie">Message<span class="tape tb">Vu ! Plus court par le refuge</span></div>
         </div>
       </div></div>
       <figcaption class="legende"><b>Le téléphone de Julie</b>Elle suit et elle répond</figcaption>
