@@ -182,7 +182,7 @@ export function MapView(props: MapViewProps) {
           { id: 'forests', type: 'fill', source: 'forests', paint: { 'fill-color': ['get', 'color'], 'fill-opacity': 0.45 } },
           { id: 'forests-line', type: 'line', source: 'forests', paint: { 'line-color': ['get', 'color'], 'line-width': 1.2 } },
           // Calque « Hors ligne » (maquette « Voile ») : ce qu'on n'a pas est voilé de blanc, ce qu'on a reste net, bordé de vert.
-          { id: 'offline-veil', type: 'fill', source: 'offlineVeil', paint: { 'fill-color': '#eef2f5', 'fill-opacity': 0.72 } },
+          // Plus de voile blanc sur la carte (Seb, 30/11) : la vraie carte, les tuiles téléchargées juste entourées.
           { id: 'offline-edge', type: 'line', source: 'offlineEdge', paint: { 'line-color': OFFLINE_GREEN, 'line-width': 2.5 } },
           // Carrés qui n'ont que le Plan IGN (pas le SCAN 25) : entourés de bleu (Seb, 26/11).
           { id: 'offline-plan', type: 'line', source: 'offlinePlan', paint: { 'line-color': OFFLINE_BLUE, 'line-width': 2.5, 'line-offset': 1.5 } },

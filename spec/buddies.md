@@ -205,15 +205,16 @@ voir sur la carte » pour ses hébergements. Bud reçoit le centre de la carte. 
 Calques (trois strates, Seb 26/11 ; avant ⛰) déplie la ligne des calques : pente, 3D, 🌗, 🌲, drone, 🗺. Chaque calque
 s'allume à part et on peut les mélanger ; seul 🗺 change de fond. Icônes au trait, « 3D » et « pente » écrits dedans
 (maquettes maquettes/icones-calques/ du dossier du projet).
-Calque « Hors ligne » (quadrillage + trace, Seb 26/11, avant 🗺) : ce qui n'est pas gardé sur le téléphone est voilé de
-blanc, les zones gardées restent nettes, bordées de vert (un carré du zoom 14 gardé = tout son territoire, 0 ou 1), et
+Calque « Hors ligne » (quadrillage + trace, Seb 26/11, avant 🗺) : la vraie carte, sans voile (Seb 30/11), les zones
+téléchargées juste bordées de vert (un carré du zoom 14 gardé = tout son territoire, 0 ou 1), et
 toutes les traces de Mes traces sont dessinées dans le même vert. Rien n'y est touchable. En bas, une petite fenêtre
 « place sur le téléphone » : le panneau remontable habituel (poignée), réduit à sa barre de titre ; remonté : cartes,
 photos et vidéos, données, nombre de tuiles gardées et poids moyen d'une tuile, place libre. La croix à droite le ferme
 jusqu'au prochain allumage. Une tuile (on ne dit pas « carré ») = un carré du zoom 14 ; verte = SCAN 25 gardé, bleue =
-Plan IGN seulement. Calque allumé, l'appui long ouvre le rectangle de sélection, qui prend aussi les tuiles (cadre aligné
+Plan IGN seulement. Calque allumé, l'appui long pose une zone (Seb 30/11 : plus d'étirement du doigt) avec 8 flèches pour l'agrandir (coins en
+diagonale, milieux d'un seul côté) et une croix au milieu pour la déplacer ; elle prend aussi les tuiles (cadre aligné
 sur les tuiles entières, toujours un rectangle) et les traces de Mes traces. Ses lignes vont dans un petit encart en haut de l'écran, pour ne pas gêner le panneau du bas (Seb 26/11) : « N traces » + poubelle, « N tuiles téléchargées » (leur poids) +
-poubelle, « M tuiles à ajouter » (poids estimé) + « Télécharger » (tout : Plan IGN de loin, SCAN 25 de près, relief). Le panneau du bas rappelle toujours le geste (appui long puis étirer le rectangle). Supprimer = « Annuler » pendant 6 s, puis effacé du téléphone (maquettes maquettes/calque-hors-ligne/).
+poubelle, « M tuiles à ajouter » (poids estimé) + « Télécharger » (tout : Plan IGN de loin, SCAN 25 de près, relief). Le panneau du bas rappelle toujours le geste (appui long, flèches, croix). Supprimer = « Annuler » pendant 6 s, puis effacé du téléphone (maquettes maquettes/calque-hors-ligne/).
 Le même panneau montre aussi ma place sur le serveur des comptes (mes photos et films, mes fichiers joints, mes traces et
 messages), pas celle des autres. Le Super User voit en plus, pour chacun, sa place sur le serveur et sur son téléphone
 (chaque appli l'envoie une fois par jour : PUT /stockage/telephone ; GET /stockage).
