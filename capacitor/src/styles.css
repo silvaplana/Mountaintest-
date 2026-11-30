@@ -1551,9 +1551,13 @@ div.bd-rembourser { background: var(--card); border-radius: 16px; padding: 10px 
 .sel-rect { position: absolute; border: 2px dashed #1565c0; background: rgba(21, 101, 192, 0.12); border-radius: 4px; pointer-events: none; }
 /* Zone du calque Hors ligne (Seb, 30/11) : rectangle bien visible, 8 flèches et une croix pour la déplacer. */
 .sel-rect.sel-zone { border: 3px dashed #1d2733; background: rgba(29, 39, 51, 0.1); border-radius: 0; }
-.sel-fleche { position: absolute; z-index: 6; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%; background: #fff; color: #1d2733;
-  box-shadow: 0 1px 5px rgba(0,0,0,.4); display: flex; align-items: center; justify-content: center; touch-action: none; }
-.sel-fleche.sel-milieu { background: rgba(255,255,255,.85); color: #3e5368; }
+.sel-fleche { position: absolute; z-index: 6; width: 44px; height: 44px; margin: -22px 0 0 -22px; color: #1d2733;
+  display: flex; align-items: center; justify-content: center; touch-action: none; }
+/* Flèches plus petites à voir (Seb, 30/11, maquette 14), mais toujours 44 px sous le doigt. */
+.sel-fleche::before { content: ''; position: absolute; left: 7px; top: 7px; width: 30px; height: 30px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.4); }
+.sel-fleche > svg { position: relative; width: 18px; height: 18px; }
+.sel-fleche.sel-milieu { color: #3e5368; }
+.sel-fleche.sel-milieu::before { background: rgba(255,255,255,.85); }
 .sel-barre { position: absolute; z-index: 7; left: 10px; right: 10px; bottom: calc(env(safe-area-inset-bottom) + 12px);
   display: flex; align-items: center; gap: 8px; background: var(--bg, #fff); border-radius: 16px; padding: 8px 8px 8px 14px;
   box-shadow: 0 2px 12px #0004; font-size: 17px; }
@@ -1936,10 +1940,13 @@ body:has(.accueil-voile) .quick .arrow { outline: 3px solid var(--accent); outli
 .sel-deux > button small { font-size: 14px; font-weight: 400; opacity: .85; }
 .sel-deux > .sel-supprimer { background: var(--bg, #fff); color: #c62828; border: 1.5px solid #c6282888; }
 .sel-deux > button:disabled { opacity: .45; }
-/* Panneau Hors ligne fermé : seulement la tirette, et la bulle « Appui long pour créer des tuiles » au-dessus. */
-.phone-space.phone-space-ferme { background: transparent; box-shadow: none; padding: 0; overflow: visible; min-height: 0; }
-.phone-space-ferme > .sheet-grip { background: transparent; }
-.phone-space-ferme > .sheet-grip > .handle { margin-top: -36px; }
-.phone-space-astuce { position: absolute; left: 50%; bottom: 46px; transform: translateX(-50%); white-space: nowrap; display: flex; align-items: center; gap: 8px;
-  background: #1d2733; color: #fff; border-radius: 22px; padding: 10px 16px; font-size: 17px; box-shadow: 0 2px 8px #0005; pointer-events: none; }
+/* Calque Hors ligne (Seb, 30/11, maquette 14) : en haut, la consigne de l'appui long et le compteur « Stockage téléphone ». */
+.hl-consigne { position: absolute; z-index: 7; left: 8px; right: 72px; top: calc(env(safe-area-inset-top) + 8px); display: flex; align-items: center; gap: 10px;
+  background: #1d2733; color: #fff; border-radius: 14px; padding: 8px 8px 8px 12px; font-size: 17px; line-height: 1.3; box-shadow: 0 2px 8px #0005; }
+.icones-gauche .hl-consigne { left: 72px; right: 8px; }
+.hl-consigne > svg { flex: none; }
+.hl-consigne > button { flex: none; margin-left: auto; width: 48px; height: 48px; border-radius: 12px; border: 0; background: #f4f7fa; color: #1d2733;
+  display: flex; align-items: center; justify-content: center; padding: 0; }
+.sel-panneau.sel-haut.hl-place { z-index: 8; max-height: calc(100% - env(safe-area-inset-top) - 24px); overflow-y: auto; padding-bottom: 12px; }
+.hl-titre { display: flex; align-items: center; gap: 8px; line-height: 1.25; }
 .sel-deux > button.primary { background: var(--accent); color: var(--on-accent); border: 0; }

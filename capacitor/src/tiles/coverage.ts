@@ -109,6 +109,11 @@ export function offlineVeil(owned: Set<string>, planOnly: Set<string> = new Set(
   return {
     veil: fc(veil),
     edge: fc(rs.map((r) => ({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: lonLat(r) } }))),
+    // Tuiles téléchargées remplies d'un vert franc (Seb, 30/11), une à une pour les trous.
+    fill: fc([...owned].map((p) => {
+      const [x, y] = p.split('/').map(Number);
+      return { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [sqPolygon(x, y, x + 1, y + 1)] } };
+    })),
     plan: fc([...planOnly].map((p) => {
       const [x, y] = p.split('/').map(Number);
       return { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [sqPolygon(x, y, x + 1, y + 1)] } };
