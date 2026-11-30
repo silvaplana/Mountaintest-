@@ -5,6 +5,7 @@ import type { Trail } from './trails/osmTrails';
 import type { SavedTrace } from './trails/savedTraces';
 import { squareBbox, squaresInBbox } from './tiles/coverage';
 import { formatBytes } from './Usage';
+import { GaugeIcon } from './offline/PhoneSpacePanel';
 
 /** Calque « Hors ligne » allumé : le rectangle prend aussi les tuiles (carrés) et toutes mes traces (Seb, 26/11). */
 export interface OfflineSel {
@@ -16,6 +17,8 @@ export interface OfflineSel {
   onDeleteTraces: (ids: number[]) => () => void;
   onDeleteSquares: (sq: string[]) => () => void;
   onDownload: (sq: string[]) => void;
+  /** Ouvre « Stockage téléphone » en haut. */
+  onPlace: () => void;
 }
 
 const boxPoly = ([w, s, e, n]: number[]) => [[[w, n], [e, n], [e, s], [w, s], [w, n]]];
@@ -53,9 +56,10 @@ export function SelectBox({ map, depart, trails, onFin, onEffacer, offline }: {
   // avec 8 flèches pour l'agrandir (coins en diagonale, milieux d'un côté) et une croix au milieu pour la déplacer.
   const zoneDepart = (): [Pt, Pt] => {
     const { clientWidth: w, clientHeight: h } = map.getContainer();
-    const c = Math.min(200, w - 80, h - 80) / 2;
-    const cx = Math.max(c + 30, Math.min(w - c - 30, depart.x)), cy = Math.max(c + 30, Math.min(h - c - 30, depart.y));
-    return [{ x: cx - c, y: cy - c }, { x: cx + c, y: cy + c }];
+    // Petite au départ (Seb, 30/11, maquette 14), centrée sur le doigt : il reste de la place pour bouger la carte.
+    const cw = Math.min(150, w - 80) / 2, ch = Math.min(110, h - 80) / 2;
+    const cx = Math.max(cw + 30, Math.min(w - cw - 30, depart.x)), cy = Math.max(ch + 30, Math.min(h - ch - 30, depart.y));
+    return [{ x: cx - cw, y: cy - ch }, { x: cx + cw, y: cy + ch }];
   };
   const [a, setA] = useState<Pt>(() => offline ? zoneDepart()[0] : depart);
   const [b, setB] = useState<Pt>(() => offline ? zoneDepart()[1] : depart);
@@ -211,8 +215,9 @@ export function SelectBox({ map, depart, trails, onFin, onEffacer, offline }: {
       {/* Calque Hors ligne : petit encart en haut de l'écran, pour ne pas gêner le panneau du bas (Seb, 26/11). */}
       {offline ? (
         <div className="sel-panneau sel-haut">
-          <div className="travel-head"><b>Zone{sel ? ` · ${sel.own.length + sel.miss.length} tuile${sel.own.length + sel.miss.length > 1 ? 's' : ''}` : ''}</b>
-            <span className="head-btns"><button onClick={onFin} aria-label="Fermer la zone">✕</button></span></div>
+          <div className="travel-head"><b>{sel ? `${sel.own.length + sel.miss.length} tuile${sel.own.length + sel.miss.length > 1 ? 's' : ''}` : 'Tuiles'}</b>
+            <span className="head-btns"><button onClick={offline.onPlace} aria-label="Stockage téléphone" title="Stockage téléphone"><GaugeIcon size={24} /></button>
+              <button onClick={onFin} aria-label="Fermer la zone">✕</button></span></div>
           {/* Deux boutons de même taille (maquette 11, Seb 30/11) : ajouter tout ce qui manque, ou supprimer tout ce qui est là. */}
           {sel && <div className="sel-deux">
             <button className="primary" disabled={!sel.miss.length} onClick={() => { offline.onDownload(sel.miss); onFin(); }}>
