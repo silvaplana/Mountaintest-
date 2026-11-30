@@ -190,3 +190,29 @@ def test_retirer_un_membre_super_user_et_le_retire_ne_voit_plus_le_groupe(client
     assert sync(client, sub="luc", ops=[op("retirer", groupe=gid, buddy=julie)])["refus"] == []
     assert gid not in [g["id"] for g in sync(client, sub="julie")["groupes"]]
     assert set(roles(client, gid)) == {seb, luc}
+
+
+def test_super_user_ecrit_a_tous_ou_a_un(client, monkeypatch):
+    """Seb, 30/11 : le Super User écrit à une personne ou à tout le monde, dans la discussion « Mountain Buddies »
+    de chacun (la même que le support) ; chacun peut y répondre, seul le Super User le voit."""
+    import appels
+    import buddies
+    sonne = []
+    monkeypatch.setattr(appels, "sonner", lambda S, qui, data, ttl="45s": sonne.append(([str(q) for q in qui], data["titre"])))
+    seb = sync(client, sub="seb")["moi"]
+    julie = sync(client, sub="julie")["moi"]
+    luc = sync(client, sub="luc")["moi"]
+    assert client.post("/super/message", json={"texte": "Coucou"}, headers=entete(sub="seb")).status_code == 403
+    rendre_super_user("seb")
+    r = client.post("/super/message", json={"texte": "Nouvelle version demain"}, headers=entete(sub="seb"))
+    assert r.json() == {"envoyes": 2}
+    assert sorted(q for qui, _ in sonne for q in qui) == sorted([julie, luc]) and {t for _, t in sonne} == {"Mountain Buddies"}
+    gj = str(uuid.uuid5(buddies.ESPACE_DUO, f"support:{julie}"))
+    rj = sync(client, sub="julie")
+    assert [m["texte"] for m in rj["messages"] if m["groupe"] == gj] == ["Nouvelle version demain"]
+    assert client.post("/super/message", json={"texte": "Merci pour ton retour", "a": julie}, headers=entete(sub="seb")).json() == {"envoyes": 1}
+    # Julie répond : seul Seb (Super User) la lit, pas Luc
+    sync(client, sub="julie", ops=[nouveau_message(groupe=gj, texte="Super !")])
+    assert gj not in [g["id"] for g in sync(client, sub="luc")["groupes"]]
+    assert "Super !" in [m["texte"] for m in sync(client, sub="seb")["messages"] if m["groupe"] == gj]
+    assert client.post("/super/message", json={"texte": "x", "a": seb}, headers=entete(sub="seb")).status_code == 409
