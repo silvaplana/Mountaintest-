@@ -625,3 +625,13 @@ class Actu(Base):
     jusqu_au: Mapped[date | None] = mapped_column(Date)
     par: Mapped[uuid.UUID] = mapped_column(ForeignKey("utilisateurs.id", ondelete="CASCADE"), nullable=False)
     publiee_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=maintenant, index=True)
+
+
+class Reglage(Base):
+    """⚙ Un réglage de l'appli pour tout le monde, choisi par le Super User (Seb, 30/11) ; par exemple `facon_icones` :
+    flèche ou joystick par défaut (chacun peut changer dans son profil)."""
+
+    __tablename__ = "reglages"
+
+    cle: Mapped[str] = mapped_column(String(40), primary_key=True)
+    valeur: Mapped[str] = mapped_column(String(200), nullable=False)

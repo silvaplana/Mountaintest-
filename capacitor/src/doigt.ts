@@ -45,33 +45,47 @@ export function choisirNouvellesIcones(oui: boolean) {
   window.dispatchEvent(new Event('nouvellesIcones'));
 }
 
-/** Mode apprentissage, case de 👤 Mon compte (Seb, 30/11) : un mot à côté des icônes de la carte et de Buddies, pour les
- * apprendre ; la hauteur des boutons ne change pas, ils s'élargissent seulement. Icônes seules par défaut. Classe
- * `apprentissage` sur la page, voir styles.css. */
-export function modeApprentissage(): boolean {
-  try { return localStorage.getItem('apprentissage') === '1'; } catch { return false; }
+/** Icônes de la carte en trois marches (Seb, 30/11) : 0 tout rangé, 1 icônes seules, 2 icônes + mot à côté (pastille de
+ * même hauteur, la colonne s'élargit). Gardé sur le téléphone ; classe `apprentissage` sur la page à la marche 2. */
+export type Niveau = 0 | 1 | 2;
+export function niveauIcones(): Niveau {
+  try {
+    const v = localStorage.getItem('iconesNiveau');
+    if (v === '0' || v === '1' || v === '2') return Number(v) as Niveau;
+    // Avant les trois marches : flèche ouverte ou pas, et la case « Mode apprentissage ».
+    if (localStorage.getItem('iconesEtendu') !== '1') return 0;
+    return localStorage.getItem('apprentissage') === '1' ? 2 : 1;
+  } catch { return 0; }
 }
-export function choisirApprentissage(oui: boolean) {
-  try { localStorage.setItem('apprentissage', oui ? '1' : '0'); } catch { /* rien : icônes seules */ }
-  appliquerApprentissage();
+export function choisirNiveau(n: Niveau) {
+  try { localStorage.setItem('iconesNiveau', String(n)); } catch { /* rien : rangé au prochain lancement */ }
+  appliquerNiveau();
+  window.dispatchEvent(new Event('iconesNiveau'));
 }
-export function appliquerApprentissage() {
-  document.documentElement.classList.toggle('apprentissage', modeApprentissage());
+export function appliquerNiveau() {
+  document.documentElement.classList.toggle('apprentissage', niveauIcones() === 2);
 }
 
-/** Au bout de 50 appuis sur des boutons à mot (toute la colonne : certains boutons ne servent jamais), l'appli propose une
- * fois de passer aux icônes seules ; « Plus tard » repousse de 50 appuis (Seb, 30/11). Vrai quand il faut proposer. */
-export const APPUIS_AVANT_PROPOSITION = 50;
-export function compterAppuiApprentissage(): boolean {
+/** Bouton des icônes : flèche (un appui = marche suivante, rien → icônes → icônes + mots → rien) ou joystick (gauche :
+ * une marche de plus, droite : une de moins, haut : la croix). Choix du profil, sinon celui du Super User pour tout le
+ * monde (Seb, 30/11), gardé ici pour démarrer sans réseau ; flèche par défaut. */
+export type Facon = 'fleche' | 'joystick';
+const estFacon = (v: string | null): v is Facon => v === 'fleche' || v === 'joystick';
+export function faconIcones(): Facon {
   try {
-    const n = Number(localStorage.getItem('apprentissageAppuis') ?? '0') + 1;
-    localStorage.setItem('apprentissageAppuis', String(n));
-    return n >= Number(localStorage.getItem('apprentissageSeuil') ?? APPUIS_AVANT_PROPOSITION);
-  } catch { return false; }
+    const v = localStorage.getItem('faconIcones');
+    if (estFacon(v)) return v;
+    const d = localStorage.getItem('faconIconesDefaut');
+    return estFacon(d) ? d : 'fleche';
+  } catch { return 'fleche'; }
 }
-export function repousserProposition() {
-  try {
-    const n = Number(localStorage.getItem('apprentissageAppuis') ?? '0');
-    localStorage.setItem('apprentissageSeuil', String(n + APPUIS_AVANT_PROPOSITION));
-  } catch { /* rien : on reproposera */ }
+export function choisirFacon(f: Facon) {
+  try { localStorage.setItem('faconIcones', f); } catch { /* rien : celle du Super User */ }
+  window.dispatchEvent(new Event('faconIcones'));
+}
+/** La façon choisie par le Super User pour tout le monde (GET /reglages), quand on n'a pas choisi soi-même. */
+export function faconParDefaut(f: string) {
+  if (!estFacon(f)) return;
+  try { localStorage.setItem('faconIconesDefaut', f); } catch { /* rien */ }
+  window.dispatchEvent(new Event('faconIcones'));
 }

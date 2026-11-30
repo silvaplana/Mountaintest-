@@ -1872,14 +1872,19 @@ body:has(.accueil-voile) .quick .arrow { outline: 3px solid var(--accent); outli
 .su-jeton code { flex: 1; min-width: 0; word-break: break-all; font-size: 15px; background: #eef1f4; padding: 8px; border-radius: 8px; }
 .su-jeton button { min-height: 48px; padding: 0 16px; border-radius: 24px; border: 0; background: #2f7d4f; color: #fff; font-size: 17px; }
 
-/* Mode apprentissage (Seb, 30/11, case de Mon compte) : un mot à côté de l'icône, dans une pastille de la même hauteur ;
-   la colonne ne prend pas de place en plus en hauteur, elle s'élargit. Pas en aide (les bulles disent déjà tout). */
-.mot { display: none; }
-.apprentissage .quick:not(.help) button:has(> .mot), .apprentissage .bd-colonne:not(.aide) button:has(> .mot) {
-  width: auto; min-width: 44px; padding: 0 14px 0 9px; border-radius: 22px; display: inline-flex; align-items: center; gap: 7px; }
-.apprentissage .quick:not(.help) .mot, .apprentissage .bd-colonne:not(.aide) .mot {
-  display: inline; font-size: 17px; font-weight: 700; line-height: 1; white-space: nowrap; }
-.apprentissage .quick:not(.help) button:has(> .mot) > svg, .apprentissage .bd-colonne:not(.aide) button:has(> .mot) > svg { flex: none; }
+/* Icônes + mots, 3e marche de la flèche ou du joystick (Seb, 30/11) : un mot à côté de l'icône, dans une pastille de la
+   même hauteur ; la colonne ne prend pas de place en plus en hauteur, elle s'élargit. Le mot glisse et apparaît en
+   animation (Seb : « que tout se fasse en animation »). Pas en aide (les bulles disent déjà tout). */
+.quick button:has(> .mot), .bd-colonne .bd-col-icones button:has(> .mot) {
+  width: auto; min-width: 44px; padding: 0; border-radius: 22px; display: inline-flex; align-items: center; justify-content: center;
+  gap: 0; transition: padding .3s ease, gap .3s ease; }
+.mot { display: inline-block; max-width: 0; opacity: 0; overflow: hidden; font-size: 17px; font-weight: 700; line-height: 1.2;
+  white-space: nowrap; transition: max-width .3s ease, opacity .3s ease; }
+.apprentissage .quick:not(.help) button:has(> .mot), .apprentissage .bd-colonne:not(.aide) button:has(> .mot) { padding: 0 14px 0 9px; gap: 7px; }
+.apprentissage .quick:not(.help) .mot, .apprentissage .bd-colonne:not(.aide) .mot { max-width: 130px; opacity: 1; }
+.quick button:has(> .mot) > svg, .bd-colonne button:has(> .mot) > svg { flex: none; }
+.quick:not(.help) .pair.calques { transition: padding .3s ease; }
+.bd-colonne { transition: transform .35s ease, width .35s ease; }
 /* Calques reste en bout de sa ligne : la ligne lui laisse sa largeur de pastille. */
 .apprentissage .quick:not(.help) .pair.calques { padding-right: 140px; }
 /* Buddies : colonne plus large, l'écran d'à côté se resserre d'autant. */
@@ -1894,3 +1899,21 @@ body:has(.accueil-voile) .quick .arrow { outline: 3px solid var(--accent); outli
 .apprentissage.icones-gauche .bd-colonne.rangee:not(.aide) .bd-col-haut { transform: translateX(160px); }
 .apprentissage .bd-colonne:not(.rangee):not(.aide) + .bd-corps { width: calc(100% - 160px); margin-right: 160px; }
 .apprentissage.icones-gauche .bd-colonne:not(.rangee):not(.aide) + .bd-corps { margin-right: 0; margin-left: 160px; }
+
+/* 🎮 Joystick à la place de ✕ et de la flèche (Seb, 30/11) : 80 px, trois zones ; la boule revient au centre en animation. */
+.quick.joy > button.joystick { width: 80px; height: 80px; padding: 0; margin: 0; border: 0; border-radius: 50%; background: none;
+  box-shadow: none; color: var(--fg); touch-action: none; }
+.joystick svg { display: block; overflow: visible; filter: drop-shadow(0 1px 4px #0004); }
+.joystick .joy-fond { fill: var(--card); stroke: var(--glass-line); stroke-width: 2; }
+.joystick .joy-traits { stroke: currentColor; opacity: .2; stroke-width: 1.2; }
+.joystick .joy-boule { transition: transform .18s ease-out; }
+.joystick .joy-boule.glisse { transition: none; }
+.joystick .joy-boule circle:first-child { fill: #3e5468; stroke: #24323f; stroke-width: 2; }
+.joystick .joy-reflet { fill: #ffffff55; }
+/* En aide : bulle courte sur trois lignes, à côté du joystick, sans toucher « Touche n'importe où ». */
+.quick.help button.joystick { pointer-events: auto; }
+.quick.help button.joystick::before { right: 86px; white-space: pre-line; width: max-content; }
+.icones-gauche .quick.help button.joystick::before { right: auto; left: 86px; }
+/* Les icônes centrées sous le joystick. */
+.quick.joy .quick-reste > button, .quick.joy .quick-reste > .pair { margin-right: 18px; }
+.icones-gauche .quick.joy .quick-reste > button, .icones-gauche .quick.joy .quick-reste > .pair { margin-right: 0; margin-left: 18px; }
