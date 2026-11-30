@@ -1677,7 +1677,7 @@ export function App() {
       {toast && <div className="toast">{toast}</div>}
       {showOffline && !spaceClosed && !open && !drawing && !framing && (
         <PhoneSpacePanel cartes={stored.scan25Bytes + stored.planignBytes + stored.mntBytes} squares={owned.size} squaresBytes={ownedBytes}
-          onClose={() => setSpaceClosed(true)} />
+          onClose={() => setSpaceClosed(true)} zoneOuverte={!!selection} />
       )}
       {/* Nouvelle version : fenêtre au centre, bien lisible (Seb 25/11), cachée pendant un suivi de trace, une sortie enregistrée ou un survol. */}
       {maj.build && navId == null && !recording && !survol && !filmTrail && (
