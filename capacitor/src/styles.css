@@ -1950,3 +1950,17 @@ body:has(.accueil-voile) .quick .arrow { outline: 3px solid var(--accent); outli
 .sel-panneau.sel-haut.hl-place { z-index: 8; max-height: calc(100% - env(safe-area-inset-top) - 24px); overflow-y: auto; padding-bottom: 12px; }
 .hl-titre { display: flex; align-items: center; gap: 8px; line-height: 1.25; }
 .sel-deux > button.primary { background: var(--accent); color: var(--on-accent); border: 0; }
+
+/* 🎮 Joystick dans Buddies (Seb, 30/11) : à la place de ✕ et de la flèche ; en bas Messages et ses non lus. */
+.bd-colonne button.joystick { width: 80px; height: 80px; padding: 0; border: 0; border-radius: 50%; background: none; box-shadow: none;
+  color: var(--fg); touch-action: none; position: relative; }
+.bd-colonne.joy .bd-col-haut { align-self: flex-end; margin-right: -8px; }
+.icones-gauche .bd-colonne.joy .bd-col-haut { align-self: flex-start; margin-right: 0; margin-left: -8px; }
+.bd-colonne .joystick .joy-bas { font-size: 18px; line-height: 1; }
+.bd-colonne .joystick .joy-bas .nb-dot { position: absolute; top: -6px; right: -16px; min-width: 18px; height: 18px; padding: 0 4px;
+  border-radius: 9px; background: #d2473f; color: #fff; font-size: 12px; font-weight: 700; line-height: 18px; text-align: center; }
+.bd-colonne.aide button.joystick::before { white-space: pre-line; width: max-content; }
+.bd-colonne.joy.rangee + .bd-corps:not(.bd-corps-conv) > :nth-child(-n+2) { padding-right: 84px; }
+.icones-gauche .bd-colonne.joy.rangee + .bd-corps:not(.bd-corps-conv) > :nth-child(-n+2) { padding-right: 0; padding-left: 84px; }
+.bd-colonne.joy:not(.rangee) + .bd-corps:not(.bd-corps-conv) > :nth-child(-n+2) { padding-right: 16px; }
+.icones-gauche .bd-colonne.joy:not(.rangee) + .bd-corps:not(.bd-corps-conv) > :nth-child(-n+2) { padding-right: 0; padding-left: 16px; }

@@ -387,7 +387,7 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
     </div>}
     {help && <div className="help-close" onClick={() => setHelp(false)}><p className="help-haut">Touche n'importe où pour fermer l'aide</p></div>}
     <div className={`quick${help ? ' help' : ''}${facon === 'joystick' ? ' joy' : ''}`} onContextMenu={(e) => e.preventDefault()}>
-      {facon === 'joystick' ? <Joystick help={help} onFermerAide={() => setHelp(false)} onAide={() => setHelp(true)}
+      {facon === 'joystick' ? <Joystick nomBas="Buddies" help={help} onFermerAide={() => setHelp(false)} onAide={() => setHelp(true)}
         bas={<><BuddiesIcon />{nouveautes > 0 && <span className="nb-dot">{nouveautes}</span>}</>} onZone={(z: Zone) => {
         if (z === 'haut') { fermer(); return; }
         if (z === 'bas') { setPairOpen(null); onBuddies(); return; }

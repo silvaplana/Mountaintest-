@@ -587,10 +587,15 @@ export const rejointsEnAttente = (e: Etat = lire()) => e.attente.filter((o) => o
  * buddy a ajouté des photos depuis ma dernière visite de Buddies. Avant, elle comptait tout groupe ou sortie modifié,
  * même par moi.
  */
+/** Messages des buddies non lus (pas Bud) : la pastille du bas du joystick de Buddies (Seb, 30/11). */
+export function messagesNonLus(e: Etat = lire()): number {
+  const moi = e.moi ?? 'moi';
+  return (e.messages ?? []).filter((m) => !m.bud && !m.supprime && m.par !== moi
+    && Date.parse(m.cree_le) > (e.lus?.[m.groupe ?? m.sortie ?? ''] ?? 0)).length;
+}
 export function nouveautes(e: Etat = lire()): number {
   const vu = e.vu ?? 0, moi = e.moi ?? 'moi';
-  const messages = (e.messages ?? []).filter((m) => !m.bud && !m.supprime && m.par !== moi
-    && Date.parse(m.cree_le) > (e.lus?.[m.groupe ?? m.sortie ?? ''] ?? 0)).length;
+  const messages = messagesNonLus(e);
   const paiements = (e.depenses ?? []).filter((d) => d.remb === 'annonce' && d.pour[0] === moi).length;
   const traces = e.traces.filter((t) => t.par.id !== moi && Date.parse(t.cree_le) > vu).length;
   const albums = new Set((e.photos ?? []).filter((p) => p.par.id !== moi && Date.parse(p.modifie_le) > vu).map((p) => p.sortie)).size;
