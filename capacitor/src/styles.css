@@ -1871,3 +1871,26 @@ body:has(.accueil-voile) .quick .arrow { outline: 3px solid var(--accent); outli
 .su-jeton { display: flex; gap: 10px; align-items: center; padding: 8px 16px; }
 .su-jeton code { flex: 1; min-width: 0; word-break: break-all; font-size: 15px; background: #eef1f4; padding: 8px; border-radius: 8px; }
 .su-jeton button { min-height: 48px; padding: 0 16px; border-radius: 24px; border: 0; background: #2f7d4f; color: #fff; font-size: 17px; }
+
+/* Mode apprentissage (Seb, 30/11, case de Mon compte) : un mot à côté de l'icône, dans une pastille de la même hauteur ;
+   la colonne ne prend pas de place en plus en hauteur, elle s'élargit. Pas en aide (les bulles disent déjà tout). */
+.mot { display: none; }
+.apprentissage .quick:not(.help) button:has(> .mot), .apprentissage .bd-colonne:not(.aide) button:has(> .mot) {
+  width: auto; min-width: 44px; padding: 0 14px 0 9px; border-radius: 22px; display: inline-flex; align-items: center; gap: 7px; }
+.apprentissage .quick:not(.help) .mot, .apprentissage .bd-colonne:not(.aide) .mot {
+  display: inline; font-size: 17px; font-weight: 700; line-height: 1; white-space: nowrap; }
+.apprentissage .quick:not(.help) button:has(> .mot) > svg, .apprentissage .bd-colonne:not(.aide) button:has(> .mot) > svg { flex: none; }
+/* Calques reste en bout de sa ligne : la ligne lui laisse sa largeur de pastille. */
+.apprentissage .quick:not(.help) .pair.calques { padding-right: 140px; }
+/* Buddies : colonne plus large, l'écran d'à côté se resserre d'autant. */
+.apprentissage .bd-colonne:not(.aide) { width: 160px; }
+.apprentissage .bd-colonne:not(.aide) .bd-col-icones { align-items: flex-end; }
+.apprentissage .bd-colonne:not(.aide) .bd-col-haut { align-self: flex-end; }
+.apprentissage.icones-gauche .bd-colonne:not(.aide) .bd-col-icones { align-items: flex-start; }
+.apprentissage.icones-gauche .bd-colonne:not(.aide) .bd-col-haut { align-self: flex-start; }
+.apprentissage .bd-colonne.rangee:not(.aide) { transform: translateX(160px); }
+.apprentissage .bd-colonne.rangee:not(.aide) .bd-col-haut { transform: translateX(-160px); }
+.apprentissage.icones-gauche .bd-colonne.rangee:not(.aide) { transform: translateX(-160px); }
+.apprentissage.icones-gauche .bd-colonne.rangee:not(.aide) .bd-col-haut { transform: translateX(160px); }
+.apprentissage .bd-colonne:not(.rangee):not(.aide) + .bd-corps { width: calc(100% - 160px); margin-right: 160px; }
+.apprentissage.icones-gauche .bd-colonne:not(.rangee):not(.aide) + .bd-corps { margin-right: 0; margin-left: 160px; }
