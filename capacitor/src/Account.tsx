@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { LigneMaVoiture } from './compte/MaVoiture';
-import { choisirIcones, choisirMain, choisirNouvellesIcones, iconesAGauche, main, nouvellesIcones, type Main } from './doigt';
+import { choisirApprentissage, choisirIcones, choisirMain, choisirNouvellesIcones, iconesAGauche, main, modeApprentissage, nouvellesIcones, type Main } from './doigt';
 import { aideAOuverture, choisirAideAOuverture } from './Accueil';
 import { App as CapApp } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
@@ -108,6 +108,7 @@ function ChoixMain() {
   const icones = (v: boolean) => { choisirIcones(v); setG(v); };
   const [n, setN] = useState(nouvellesIcones);
   const [aide, setAide] = useState(aideAOuverture);
+  const [mots, setMots] = useState(modeApprentissage);
   return (
     <div className="acc-main">
       <p className="acc-main-titre">Point décalé du doigt</p>
@@ -123,6 +124,7 @@ function ChoixMain() {
         <button className={!g ? 'on' : ''} onClick={() => icones(false)}>À droite</button>
       </div>
       <label className="acc-case"><input type="checkbox" checked={n} onChange={(ev) => { choisirNouvellesIcones(ev.target.checked); setN(ev.target.checked); }} />Nouvelles icônes dans Buddies</label>
+      <label className="acc-case"><input type="checkbox" checked={mots} onChange={(ev) => { choisirApprentissage(ev.target.checked); setMots(ev.target.checked); }} />Mode apprentissage : un mot à côté des icônes</label>
       <label className="acc-case"><input type="checkbox" checked={aide} onChange={(ev) => { choisirAideAOuverture(ev.target.checked); setAide(ev.target.checked); }} />Afficher l'aide à l'ouverture</label>
     </div>
   );
