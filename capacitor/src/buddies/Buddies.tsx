@@ -1,6 +1,7 @@
 import { ouvrirFluxEvenements } from './evenements';
 import { useEffect, useId, useRef, useState } from 'react';
-import { nouvellesIcones } from '../doigt';
+import { choisirNiveau, faconIcones, iconesAGauche, niveauIcones, nouvellesIcones, type Niveau } from '../doigt';
+import { Joystick, type Zone } from '../Joystick';
 import type { Map as MlMap } from 'maplibre-gl';
 import { App as CapApp } from '@capacitor/app';
 import { Capacitor, registerPlugin } from '@capacitor/core';
@@ -32,7 +33,7 @@ import { AppelerQui, noterAppel } from './AppelerQui';
 import { pendant } from './positions';
 import { ARemplir, MesDispos, NouveauPlanning, Plannings, UnPlanning } from './Planning';
 import {
-  aDeux, visageEquipe, accepterDemande, annulerInvitation, renvoyerMail, appliquer, aujourdhui, autreDuDuo, demandesSupport, nomDiscussion, superUser, changerCount, creerCount, maVoiture, mesCounts, creerGroupe, creerSortie, estAdmin, estAdminPrincipal, inviter, joursAvant, lien, lire, marquerVu, nommerAdmin, retirerAdmin, transmettre, nonLus,
+  aDeux, visageEquipe, accepterDemande, annulerInvitation, renvoyerMail, appliquer, aujourdhui, autreDuDuo, demandesSupport, nomDiscussion, superUser, changerCount, creerCount, maVoiture, mesCounts, creerGroupe, creerSortie, estAdmin, estAdminPrincipal, inviter, joursAvant, lien, lire, marquerVu, nommerAdmin, retirerAdmin, transmettre, nonLus, messagesNonLus,
   inviterSortie, supprimerGroupe, bloquer, debloquer, donnerScan25, estBloque, nouveauCode, ouvrirDuo, partagerTrace, prochaine, quitter, rejoindre, rejointsEnAttente, remettreSortie, renommerGroupe, renommerSortie, retirer, supprimerSortie, suivre, synchroniser, envoyerAttente, envoyerMessage, vue as vueSorties,
   type Buddy, type Canal, type Etat, type Groupe, type Invitation, type NouvelleInvitation, type Planning, type Sortie, type TraceBuddy,
 } from './store';
@@ -283,6 +284,19 @@ function Colonne({ onClose, onToast, onExpenses, onLodging, onTravel, onAccount,
   // Dépliée par défaut ; repliée, l'appli s'en souvient pour la prochaine fois (Seb, 26/11).
   const [ouverte, setOuverteEtat] = useState(() => { try { return localStorage.getItem('buddiesIcones') !== '0'; } catch { return true; } });
   const setOuverte = (o: boolean) => { setOuverteEtat(o); try { localStorage.setItem('buddiesIcones', o ? '1' : '0'); } catch { /* ignoré */ } };
+  // Joystick (Seb, 30/11, maquette captures/joystick/buddies/) : mêmes gestes que sur la carte, et en bas Messages.
+  // Marches : rangée, icônes, icônes + mots ; les mots sont la marche 2 de la carte, communs aux deux colonnes.
+  const [facon, setFacon] = useState(faconIcones);
+  useEffect(() => { const f = () => setFacon(faconIcones()); window.addEventListener('faconIcones', f); return () => window.removeEventListener('faconIcones', f); }, []);
+  const joy = facon === 'joystick';
+  const pousser = (z: Zone) => {
+    if (z === 'haut') { retourOuFermer(onClose); return; }
+    if (z === 'bas') { (onMessages ?? (() => onToast('Connecte-toi (👤) pour écrire à tes buddies')))(); return; }
+    const plus = (z === 'gauche') !== iconesAGauche(), n = niveauIcones();
+    if (plus) { if (!ouverte) setOuverte(true); else if (n < 2) choisirNiveau(2); }
+    else if (ouverte && n === 2) choisirNiveau(1 as Niveau);
+    else setOuverte(false);
+  };
   // Appui long sur Ma position : l'écran des buddies visibles et du choix des groupes.
   const appui = useRef<{ t?: number; long?: boolean }>({});
   /** Appui long (550 ms) : `long` est lancé, et le toucher qui suit ne fait rien d'autre. */
@@ -297,18 +311,21 @@ function Colonne({ onClose, onToast, onExpenses, onLodging, onTravel, onAccount,
   // glisse et l'écran se resserre à côté d'elle (Seb, 26/11).
   return <>
   {aide && <div className="bd-aide-voile" onClick={() => setAide(false)}><p>Touche n'importe où pour fermer l'aide</p></div>}
-  <div className={`bd-colonne${ouverte || aide ? '' : ' rangee'}${aide ? ' aide' : ''}`}>
+  <div className={`bd-colonne${ouverte || aide ? '' : ' rangee'}${aide ? ' aide' : ''}${joy ? ' joy' : ''}`}>
     <div className="bd-col-haut">
+    {joy ? <Joystick nomBas="Messages" help={aide} onAide={() => setAide(true)} onFermerAide={() => setAide(false)} onZone={pousser}
+      bas={<>{ic(BULLE, '💬')}{messagesNonLus(e) > 0 && <span className="nb-dot">{messagesNonLus(e)}</span>}</>} /> : <>
     {/* ✕ et flèche toujours en haut à droite, sur tous les écrans (Seb, 26/11). */}
     <button onClick={() => retourOuFermer(onClose)} aria-label="Fermer" data-help="Fermer">✕</button>
     <button className={`bd-col-fleche${ouverte || aide ? ' ouverte' : ''}`} {...appuiLong(() => setAide(true))}
       data-help={aide ? "Plus ou moins d'icônes" : "Appui : plus ou moins d'icônes · appui long : aide"}
       onClick={() => { if (appui.current.long) return; if (aide) { setAide(false); return; } setOuverte(!ouverte); }}
-      aria-label={ouverte ? 'Ranger les icônes' : 'Montrer les icônes'} aria-expanded={ouverte}><ChevronIcon /></button>
+      aria-label={ouverte ? 'Ranger les icônes' : 'Montrer les icônes'} aria-expanded={ouverte}><ChevronIcon /></button></>}
     </div>
     <div className={`bd-col-icones${ouverte || aide ? ' ouverte' : ''}${neuves ? ' pastilles' : ''}`} inert={!ouverte && !aide}>
     <button aria-label="Appel" data-help="Appeler mes buddies" {...c('#2e9a5b')} onClick={onAppel ?? (() => onToast('Connecte-toi (👤) pour appeler tes buddies'))}>{ic(TEL, '📞')}<span className="mot">Appeler</span></button>
-    <button aria-label="Messagerie" data-help="Messages" {...c('#3a78c9')} onClick={onMessages ?? (() => onToast('Connecte-toi (👤) pour écrire à tes buddies'))}>{ic(BULLE, '💬')}<span className="mot">Messages</span></button>
+    {/* Avec le joystick, Messages est en bas du joystick : un déplacement, pas une copie. */}
+    {!joy && <button aria-label="Messagerie" data-help="Messages" {...c('#3a78c9')} onClick={onMessages ?? (() => onToast('Connecte-toi (👤) pour écrire à tes buddies'))}>{ic(BULLE, '💬')}<span className="mot">Messages</span></button>}
     <button aria-label="Planning" data-help="Planning des sorties" {...c('#d2473f')} onClick={onPlanning ?? (() => onToast('Connecte-toi (👤) pour les plannings de saison'))}>{ic(CALENDRIER, '📅')}<span className="mot">Planning</span></button>
     <button aria-label="Album photo" data-help="Albums des sorties" {...c('#e0892b')} onClick={onAlbum ?? (() => onToast('Connecte-toi (👤) pour les albums'))}>{ic(PHOTO, '📸')}<span className="mot">Album</span></button>
     <button aria-label="Buddy count" data-help="Buddy count : dépenses communes" {...c('#c9862b')} onClick={onExpenses}><BuddyCountIcon /><span className="mot">Dépenses</span></button>

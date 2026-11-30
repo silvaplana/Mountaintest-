@@ -14,11 +14,12 @@ const R = 18; // course de la boule
 
 /**
  * 🎮 Joystick à la place de ✕ et de la flèche (Seb, 30/11, maquette captures/joystick/v2/) : quatre zones, haut (la
- * croix), bas (Buddies, venu du bas de la colonne : maquette captures/joystick/bas-buddies/), gauche et droite. Appui simple sur une zone, ou appui long puis glisser : la boule suit le doigt et on lâche
+ * croix), bas (sur la carte Buddies, dans Buddies Messages : maquettes captures/joystick/bas-buddies/ et buddies/),
+ * gauche et droite. Appui simple sur une zone, ou appui long puis glisser : la boule suit le doigt et on lâche
  * dans une direction. Appui long sans bouger : l'aide. La boule revient au centre en animation.
  */
-export function Joystick({ onZone, onAide, help, onFermerAide, bas }: {
-  onZone: (z: Zone) => void; onAide: () => void; help: boolean; onFermerAide: () => void; bas: ReactNode;
+export function Joystick({ onZone, onAide, help, onFermerAide, bas, nomBas }: {
+  onZone: (z: Zone) => void; onAide: () => void; help: boolean; onFermerAide: () => void; bas: ReactNode; nomBas: string;
 }) {
   const [boule, setBoule] = useState<[number, number]>([0, 0]);
   const [allumee, setAllumee] = useState<Zone | null>(null);
@@ -33,8 +34,8 @@ export function Joystick({ onZone, onAide, help, onFermerAide, bas }: {
   const c = (z: Zone) => (allumee === z ? '#2e7d4f' : 'currentColor');
   const f = (z: Zone) => (allumee === z ? '#2e7d4f33' : 'none');
   return (
-    <button className="joystick" aria-label="Joystick : à gauche plus d'icônes, à droite moins, en haut la croix, en bas Buddies"
-      data-help={'Gauche : plus\nDroite : moins\nHaut : la croix\nBas : Buddies'}
+    <button className="joystick" aria-label={`Joystick : à gauche plus d'icônes, à droite moins, en haut la croix, en bas ${nomBas}`}
+      data-help={`Gauche : plus\nDroite : moins\nHaut : la croix\nBas : ${nomBas}`}
       onContextMenu={(e) => e.preventDefault()}
       onPointerDown={(e) => {
         const r = e.currentTarget.getBoundingClientRect();
