@@ -44,3 +44,34 @@ export function choisirNouvellesIcones(oui: boolean) {
   try { localStorage.setItem('nouvellesIcones', oui ? '1' : '0'); } catch { /* rien : anciennes */ }
   window.dispatchEvent(new Event('nouvellesIcones'));
 }
+
+/** Mode apprentissage, case de 👤 Mon compte (Seb, 30/11) : un mot à côté des icônes de la carte et de Buddies, pour les
+ * apprendre ; la hauteur des boutons ne change pas, ils s'élargissent seulement. Icônes seules par défaut. Classe
+ * `apprentissage` sur la page, voir styles.css. */
+export function modeApprentissage(): boolean {
+  try { return localStorage.getItem('apprentissage') === '1'; } catch { return false; }
+}
+export function choisirApprentissage(oui: boolean) {
+  try { localStorage.setItem('apprentissage', oui ? '1' : '0'); } catch { /* rien : icônes seules */ }
+  appliquerApprentissage();
+}
+export function appliquerApprentissage() {
+  document.documentElement.classList.toggle('apprentissage', modeApprentissage());
+}
+
+/** Au bout de 50 appuis sur des boutons à mot (toute la colonne : certains boutons ne servent jamais), l'appli propose une
+ * fois de passer aux icônes seules ; « Plus tard » repousse de 50 appuis (Seb, 30/11). Vrai quand il faut proposer. */
+export const APPUIS_AVANT_PROPOSITION = 50;
+export function compterAppuiApprentissage(): boolean {
+  try {
+    const n = Number(localStorage.getItem('apprentissageAppuis') ?? '0') + 1;
+    localStorage.setItem('apprentissageAppuis', String(n));
+    return n >= Number(localStorage.getItem('apprentissageSeuil') ?? APPUIS_AVANT_PROPOSITION);
+  } catch { return false; }
+}
+export function repousserProposition() {
+  try {
+    const n = Number(localStorage.getItem('apprentissageAppuis') ?? '0');
+    localStorage.setItem('apprentissageSeuil', String(n + APPUIS_AVANT_PROPOSITION));
+  } catch { /* rien : on reproposera */ }
+}
