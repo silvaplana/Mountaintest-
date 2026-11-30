@@ -71,13 +71,11 @@ export function Joystick({ onZone, onAide, help, onFermerAide, bas, nomBas }: {
         <path d="M40 40 L66.9 66.9 A38 38 0 0 1 13.1 66.9 Z" fill={f('bas')} />
         <path d="M40 40 L13.1 66.9 A38 38 0 0 1 13.1 13.1 Z" fill={f('gauche')} />
         <path d="M40 40 L66.9 13.1 A38 38 0 0 1 66.9 66.9 Z" fill={f('droite')} />
-        <path d="M13.1 13.1 L66.9 66.9 M66.9 13.1 L13.1 66.9" className="joy-traits" />
-        <path d="M34 14 l12 12 m0 -12 l-12 12" stroke={allumee === 'haut' ? '#d2473f' : 'currentColor'} strokeWidth="2.8" strokeLinecap="round" fill="none" />
-        <path d="M15 40 h-6 m0 0 l5 -5 m-5 5 l5 5" stroke={c('gauche')} strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-        <path d="M65 40 h6 m0 0 l-5 -5 m5 5 l-5 5" stroke={c('droite')} strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M35 15 l10 10 m0 -10 l-10 10" stroke={allumee === 'haut' ? '#d2473f' : 'currentColor'} strokeWidth="2.4" strokeLinecap="round" fill="none" />
+        <path d="M18 33 l-7 7 l7 7" stroke={c('gauche')} strokeWidth="2.4" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M62 33 l7 7 l-7 7" stroke={c('droite')} strokeWidth="2.4" fill="none" strokeLinecap="round" strokeLinejoin="round" />
         <g className={`joy-boule${glisse ? ' glisse' : ''}`} style={{ transform: `translate(${boule[0]}px, ${boule[1]}px)` }}>
-          <circle cx="40" cy="40" r="14" />
-          <circle cx="36" cy="36" r="4" className="joy-reflet" />
+          <circle cx="40" cy="40" r="10" />
         </g>
       </svg>
       <span className="joy-bas">{bas}</span>

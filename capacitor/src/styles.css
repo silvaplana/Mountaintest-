@@ -1913,13 +1913,12 @@ body:has(.accueil-voile) .quick .arrow { outline: 3px solid var(--accent); outli
 /* 🎮 Joystick à la place de ✕ et de la flèche (Seb, 30/11) : 80 px, trois zones ; la boule revient au centre en animation. */
 .quick.joy > button.joystick { width: 80px; height: 80px; padding: 0; margin: 0; border: 0; border-radius: 50%; background: none;
   box-shadow: none; color: var(--fg); touch-action: none; }
-.joystick svg { display: block; overflow: visible; filter: drop-shadow(0 1px 4px #0004); }
-.joystick .joy-fond { fill: var(--card); stroke: var(--glass-line); stroke-width: 2; }
-.joystick .joy-traits { stroke: currentColor; opacity: .2; stroke-width: 1.2; }
+.joystick svg { display: block; overflow: visible; filter: drop-shadow(0 1px 6px #0004); }
+.joystick .joy-fond { fill: var(--card); stroke: var(--glass-line); stroke-width: 1.5; }
 .joystick .joy-boule { transition: transform .18s ease-out; }
 .joystick .joy-boule.glisse { transition: none; }
-.joystick .joy-boule circle:first-child { fill: #3e5468; stroke: #24323f; stroke-width: 2; }
-.joystick .joy-reflet { fill: #ffffff55; }
+/* Sobre, au trait comme les autres icônes (Seb, 1/12, version B) : la boule est un point plein. */
+.joystick .joy-boule circle { fill: var(--accent); }
 /* En aide : bulle courte sur trois lignes, à côté du joystick, sans toucher « Touche n'importe où ». */
 .quick.help button.joystick { pointer-events: auto; }
 .quick.help button.joystick::before { right: 86px; white-space: pre-line; width: max-content; }
@@ -1927,7 +1926,7 @@ body:has(.accueil-voile) .quick .arrow { outline: 3px solid var(--accent); outli
 /* Bas du joystick : Buddies et la pastille de ses nouveautés (Seb, 30/11). */
 .joystick { position: relative; }
 .joystick .joy-bas { position: absolute; left: 50%; bottom: 3px; transform: translateX(-50%); display: flex; pointer-events: none; }
-.joystick .joy-bas svg { width: 22px; height: 22px; filter: none; }
+.joystick .joy-bas svg { width: 20px; height: 20px; filter: none; }
 .joystick .joy-bas .nb-dot { top: -6px; right: -14px; }
 /* Les icônes centrées sous le joystick. */
 .quick.joy .quick-reste > button, .quick.joy .quick-reste > .pair { margin-right: 18px; }
