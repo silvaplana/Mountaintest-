@@ -2050,6 +2050,25 @@ def bulletin_massif(massif: int) -> dict:
     return b
 
 
+_PDF_CACHE: dict = {}
+
+
+def pdf_massif(massif: int) -> bytes:
+    """PDF officiel complet du bulletin d'un massif (même API, format=pdf), gardé 30 min."""
+    with _BRA_VERROU:
+        c = _PDF_CACHE.get(massif)
+        if c and time.time() - c[0] < 1800:
+            return c[1]
+    q = urllib.parse.urlencode({"id-massif": massif, "format": "pdf"})
+    with urllib.request.urlopen(urllib.request.Request(f"{BRA_API}/massif/BRA?{q}", headers=_entetes_mf()), timeout=30) as r:
+        data = r.read()
+    if not data.startswith(b"%PDF"):
+        raise ValueError("Météo-France n'a pas renvoyé de PDF")
+    with _BRA_VERROU:
+        _PDF_CACHE[massif] = (time.time(), data)
+    return data
+
+
 # ---------- Stations de montagne Météo-France : dernières mesures (API Paquet Observations, Seb 1/12) ----------
 # Abonnement « Paquet Observations » (DPPaquetObs) sur portail-api.meteofrance.fr, même clé que le bulletin avalanche.
 # Liste des stations gardée 1 jour, mesures horaires d'un département gardées 20 min.
@@ -2228,7 +2247,7 @@ class Relais(BaseHTTPRequestHandler):
 
     def do_GET(self):
         # Page d'état : modèle et cumul des coûts (aucune donnée sensible).
-        self._json(200, {"ok": True, "modele": MODELE, "routes": ["randos", "bud", "voiture", "voyage", "invitation", "hebergement", "facture", "photos-choix", "skitour", "skitour-liste", "skitour-sortie", "skitour-massifs", "skitour-photo", "skitour-tout", "skitour-details", "skitour-topo", "skitour-topos", "visugpx-liste", "visugpx-trace", "geotrek-liste", "geotrek-trace", "refuges", "skitour-chercher", "bera", "stations-meteo"], "meteofrance": bool(METEOFRANCE_CLE or METEOFRANCE_APP), "geotrek": GEOTREK_ETAT, "skitour": bool(SKITOUR_CLE), "visugpx": bool(VISUGPX_CLE), "visugpx_champs": sorted(VISUGPX_CHAMPS), **appels_visugpx(), "skitour_champs": sorted(CHAMPS_VUS), "skitour_depart": sorted(CHAMPS_DEPART), "mail": MAIL_ACTIF, **cumuls(), **detail_couts(), **appels_skitour(), "skitour_topo_brut": TOPO_BRUT})
+        self._json(200, {"ok": True, "modele": MODELE, "routes": ["randos", "bud", "voiture", "voyage", "invitation", "hebergement", "facture", "photos-choix", "skitour", "skitour-liste", "skitour-sortie", "skitour-massifs", "skitour-photo", "skitour-tout", "skitour-details", "skitour-topo", "skitour-topos", "visugpx-liste", "visugpx-trace", "geotrek-liste", "geotrek-trace", "refuges", "skitour-chercher", "bera", "bera-pdf", "stations-meteo"], "meteofrance": bool(METEOFRANCE_CLE or METEOFRANCE_APP), "geotrek": GEOTREK_ETAT, "skitour": bool(SKITOUR_CLE), "visugpx": bool(VISUGPX_CLE), "visugpx_champs": sorted(VISUGPX_CHAMPS), **appels_visugpx(), "skitour_champs": sorted(CHAMPS_VUS), "skitour_depart": sorted(CHAMPS_DEPART), "mail": MAIL_ACTIF, **cumuls(), **detail_couts(), **appels_skitour(), "skitour_topo_brut": TOPO_BRUT})
 
     def _visugpx(self, liste: bool):
         if not VISUGPX_CLE:
@@ -2292,7 +2311,7 @@ class Relais(BaseHTTPRequestHandler):
 
     def do_POST(self):
         chemin = self.path.rstrip("/")
-        if not chemin.endswith(("/randos", "/bud", "/voiture", "/voyage", "/invitation", "/hebergement", "/facture", "/photos-choix", "/skitour", "/skitour-liste", "/skitour-sortie", "/skitour-massifs", "/skitour-photo", "/skitour-tout", "/skitour-details", "/skitour-topo", "/skitour-topos", "/visugpx-liste", "/visugpx-trace", "/geotrek-liste", "/geotrek-trace", "/refuges", "/skitour-chercher", "/bera", "/stations-meteo")):
+        if not chemin.endswith(("/randos", "/bud", "/voiture", "/voyage", "/invitation", "/hebergement", "/facture", "/photos-choix", "/skitour", "/skitour-liste", "/skitour-sortie", "/skitour-massifs", "/skitour-photo", "/skitour-tout", "/skitour-details", "/skitour-topo", "/skitour-topos", "/visugpx-liste", "/visugpx-trace", "/geotrek-liste", "/geotrek-trace", "/refuges", "/skitour-chercher", "/bera", "/bera-pdf", "/stations-meteo")):
             return self._json(404, {"erreur": "inconnu"})
         if not MOT_DE_PASSE or not hmac.compare_digest(self.headers.get("X-Mot-De-Passe", ""), MOT_DE_PASSE):
             return self._json(401, {"erreur": "Mot de passe IA incorrect"})
@@ -2302,7 +2321,7 @@ class Relais(BaseHTTPRequestHandler):
             return self._facture()
         if chemin.endswith("/refuges"):
             return self._refuges()
-        if chemin.endswith("/bera"):
+        if chemin.endswith(("/bera", "/bera-pdf")):
             if not (METEOFRANCE_CLE or METEOFRANCE_APP):
                 return self._json(503, {"erreur": "accès Météo-France pas encore installé sur le serveur"})
             try:
@@ -2313,6 +2332,15 @@ class Relais(BaseHTTPRequestHandler):
             except (ValueError, KeyError, TypeError):
                 return self._json(400, {"erreur": "massif invalide"})
             try:
+                if chemin.endswith("/bera-pdf"):
+                    data = pdf_massif(massif)
+                    self.send_response(200)
+                    self._cors()
+                    self.send_header("Content-Type", "application/pdf")
+                    self.send_header("Content-Length", str(len(data)))
+                    self.end_headers()
+                    self.wfile.write(data)
+                    return
                 return self._json(200, bulletin_massif(massif))
             except urllib.error.HTTPError as ex:
                 return self._json(502, {"erreur": f"Météo-France HTTP {ex.code}"})
