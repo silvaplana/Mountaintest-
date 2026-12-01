@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Browser } from '@capacitor/browser';
-import { BulletinAvalanche } from './BulletinAvalanche';
+import { BulletinPdf } from './BulletinPdf';
 import { bulletinUrl, jourIso, meteoFranceUrl, nomRegionBera, joursDici, lireJourSortie, massifBera, meteoblueUrl, weekEndSuivant } from './weather/liensCourse';
 
 /** Nuage et soleil au trait : la météo Meteoblue. */
@@ -53,7 +53,7 @@ export function LiensCourse({ lat, lon, altitude }: { lat: number; lon: number; 
       {choisir && <div className="row liens-jours">
         {semaine.map((j) => <button key={j} className={j === jour ? 'on' : ''} onClick={() => { setJour(j); setChoisir(false); }}>{court(j)}</button>)}
       </div>}
-      {bulletin && massif && <BulletinAvalanche massif={massif} onClose={() => setBulletin(false)} ouvrir={go} />}
+      {bulletin && massif && <BulletinPdf massif={massif} onClose={() => setBulletin(false)} />}
     </div>
   );
 }
