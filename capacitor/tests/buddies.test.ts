@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { _reinitialiser as reinitCompte, ecrire as ecrireCompte, HorsLigne } from '../src/compte/auth';
 import {
   _ecouterCompte, _reinitialiser, aRemplir, appliquer, deposerPhotos, mettreEtoile, parJour, retirerPhoto, creerGroupe, creerPlanning, creerSortie, datesPlanning, inviter, joursAvant, lire, nouveauCode,
-  enregistrerCarnet, enregistrerDepense, nouveautes, retirerDepense, partagerTrace, prochaine, quitter, rejoindre, repondre, sortieDeLigne, synchroniser, vue, type Groupe, type PhotoBuddy, type Planning, type Sortie, type TraceBuddy,
+  enregistrerCarnet, enregistrerDepense, nouveautes, reponsesSupport, retirerDepense, partagerTrace, prochaine, quitter, rejoindre, repondre, sortieDeLigne, synchroniser, vue, type Groupe, type PhotoBuddy, type Planning, type Sortie, type TraceBuddy,
 } from '../src/buddies/store';
 import { exif } from '../src/buddies/album';
 import { garerVoiture, maVoiture, voitures } from '../src/buddies/store';
@@ -137,6 +137,15 @@ describe('Buddies : copie locale et file d’attente', () => {
     const e = { ...lire(), messages: [m('1', 'u-luc'), m('2', 'u-luc', true), m('3', 'u-seb')],
       depenses: [{ id: 'd', remb: 'annonce', pour: ['u-seb'] }] } as unknown as ReturnType<typeof lire>;
     expect(nouveautes(e)).toBe(2);
+  });
+
+  it("pastille de « Un souci » : seulement les réponses de l'équipe pas lues dans le support (Seb, 1/12)", async () => {
+    reseau(() => ({ curseur: 'c', moi: 'u-seb', ids: ['me', 'a', 's'], refus: [], groupes: [ME, groupe('a', 'A'), { ...groupe('s', 'Android 14'), nature: 'support' }] }));
+    await synchroniser();
+    const m = (id: string, g: string, par: string) => ({ id, groupe: g, par, cree_le: new Date().toISOString() });
+    const e = { ...lire(), messages: [m('1', 's', 'u-su'), m('2', 's', 'u-seb'), m('3', 'a', 'u-luc')] } as unknown as ReturnType<typeof lire>;
+    expect(reponsesSupport(e)).toBe(1);
+    expect(reponsesSupport({ ...e, lus: { s: Date.now() + 1000 } })).toBe(0);
   });
 });
 

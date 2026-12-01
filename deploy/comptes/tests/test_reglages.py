@@ -4,12 +4,23 @@ from test_serveur import client, entete  # noqa: F401  (fixture partagée)
 
 
 def test_facon_des_icones_lue_sans_connexion_et_choisie_par_le_super_user(client):
-    assert client.get("/reglages").json() == {"facon_icones": "fleche"}
+    assert client.get("/reglages").json() == {"facon_icones": "fleche", "avis_testeurs": True}
     client.get("/moi", headers=entete())
     assert client.put("/super/reglages", json={"facon_icones": "joystick"}, headers=entete()).status_code == 403
     rendre_super_user("u1")
     assert client.put("/super/reglages", json={"facon_icones": "manette"}, headers=entete()).status_code == 422
-    assert client.put("/super/reglages", json={"facon_icones": "joystick"}, headers=entete()).json() == {"facon_icones": "joystick"}
-    assert client.get("/reglages").json() == {"facon_icones": "joystick"}
-    client.put("/super/reglages", json={"facon_icones": "fleche"}, headers=entete())
-    assert client.get("/reglages").json() == {"facon_icones": "fleche"}
+    assert client.put("/super/reglages", json={"facon_icones": "joystick"}, headers=entete()).json()["facon_icones"] == "joystick"
+    assert client.get("/reglages").json()["facon_icones"] == "joystick"
+    client.put("/super/reglages", json={"facon_icones": "fleche", "avis_testeurs": True}, headers=entete())
+    assert client.get("/reglages").json() == {"facon_icones": "fleche", "avis_testeurs": True}
+
+
+def test_un_souci_un_avis_montres_jusqu_a_ce_que_le_super_user_les_cache(client):
+    """« Un souci » / « Un avis » (Seb, 1/12) : visibles pendant la phase de test, une case Super User les cache."""
+    assert client.get("/reglages").json()["avis_testeurs"] is True
+    client.get("/moi", headers=entete())
+    rendre_super_user("u1")
+    assert client.put("/super/reglages", json={"avis_testeurs": False}, headers=entete()).json() == {
+        "facon_icones": "fleche", "avis_testeurs": False}
+    client.put("/super/reglages", json={"facon_icones": "joystick"}, headers=entete())
+    assert client.get("/reglages").json() == {"facon_icones": "joystick", "avis_testeurs": False}

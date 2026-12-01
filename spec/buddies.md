@@ -1478,3 +1478,19 @@ lisible, clair. Maquette validée (v6) : `/mnt/project-files/captures/profil-the
     carte, Bouton des icônes (Flèche ou Joystick), Nouvelles icônes Buddies, Aide à l'ouverture (interrupteurs).
 - **En bas** : Inviter un ami, Écrire au support, puis un gros bouton **Se déconnecter** toujours visible (« c'est
   toujours utile », Seb).
+
+### 7.34 « Un souci » et « Un avis » pendant la phase de test (Seb, 1er décembre 2026)
+
+Pour les 12 testeurs du Play Store : un accès au support très discret, la carte garde la place.
+- Deux boutons sur **une même ligne**, sous la météo (au-dessus de Buddies en mode classique), **seulement avec les
+  mots** (3e marche de la flèche ou du joystick) : « Un souci » (insecte au trait) et « Un avis » (bulle au trait).
+- Chacun ouvre une petite fenêtre : un texte, Annuler / Envoyer. Le message part dans la discussion avec le support
+  (§7.22), commençant par « Souci : » ou « Avis : », avec le mode (joystick ou classique). Un souci envoie aussi le
+  journal au serveur (`POST /journaux`, raison `souci`). La version et le téléphone sont déjà joints à la discussion.
+- Dans « Un avis », le seul réglage : **Mode : Joystick / Classique** (le même que le profil), pour essayer l'autre.
+- Le Super User répond **dans la messagerie** (pas de fiche à part, Seb). Une réponse pas lue met une pastille sur
+  « Un souci » et, dans la fenêtre, « L'équipe t'a répondu · Lire » qui ouvre la discussion ; la notification et la
+  pastille de Buddies sont celles de tout message.
+- **Super User › Actus › Phase de test** : une case « Montrer « Un souci » et « Un avis » à tout le monde » ;
+  décochée, les boutons disparaissent. Serveur : `GET /reglages` rend `avis_testeurs` (vrai par défaut),
+  `PUT /super/reglages {avis_testeurs}`.
