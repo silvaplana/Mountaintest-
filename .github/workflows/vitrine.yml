@@ -12,6 +12,11 @@ on:
 permissions:
   contents: write
 
+# Une seule série à la fois : la dernière poussée remplace les précédentes.
+concurrency:
+  group: vitrine-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   vitrine:
     name: Captures des couloirs

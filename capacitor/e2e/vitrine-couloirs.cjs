@@ -27,6 +27,9 @@ async function ouvrir(nav, vue, w, h) {
   // Icônes visibles (marche 1 : icônes seules), sinon tout est rangé derrière la flèche.
   await ctx.addInitScript((v) => { localStorage.setItem('derniereVue', JSON.stringify(v)); localStorage.setItem('iconesNiveau', '1'); }, vue);
   const page = await ctx.newPage();
+  // Relief IGN (ombres, 3D) : on note les réponses qui ne sont pas 200, pour comprendre un « relief indisponible ».
+  page.on('response', (r) => { if (/wms-r/.test(r.url()) && r.status() !== 200) note(`relief HTTP ${r.status()} ${r.url().slice(0, 160)}`); });
+  page.on('requestfailed', (r) => { if (/wms-r/.test(r.url())) note(`relief échec ${r.failure()?.errorText} ${r.url().slice(0, 160)}`); });
   await page.goto(URL, { waitUntil: 'load' });
   await page.locator('button.acc-plus-tard').click({ timeout: 10_000 }).catch(() => {});
   await page.addStyleTag({ content: '.accueil-voile{display:none!important}' });
