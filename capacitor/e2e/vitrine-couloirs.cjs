@@ -187,7 +187,7 @@ async function chaufferTopos(c) {
     });
     const j = await r.json().catch(() => ({}));
     // Le parking = le départ du topo (Skitour), vu d'un peu plus haut.
-    const t = (j.topos || []).find((x) => x.nom === c.depart);
+    const t = (j.topos || []).find((x) => (x.nom || '').replace(/\s+/g, ' ').trim() === c.depart) || (j.topos || []).find((x) => c.topo.test(x.nom || '') && x.depart?.lat != null);
     if (t?.depart?.lat != null) { c.parking = { lon: t.depart.lon, lat: t.depart.lat, zoom: 14.3 }; note(`[${c.nom}] départ : ${t.depart.nom} ${t.depart.lat}, ${t.depart.lon}`); }
     note(`[${c.nom}] topos du coin : HTTP ${r.status}, ${(j.topos || []).length} topos (${(j.topos || []).filter((t) => c.topo.test(t.nom || '')).map((t) => t.nom).join(', ')})`);
   } catch (e) { note(`[${c.nom}] topos du coin : ${e.message}`); }
