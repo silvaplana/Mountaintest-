@@ -2060,17 +2060,15 @@ body:has(.accueil-voile) .quick .arrow { outline: 3px solid var(--accent); outli
 .liens-course .row { flex-wrap: wrap; }
 .liens-course button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
 .liens-jours button.on { font-weight: 700; outline: 2px solid currentColor; }
+.wx-centre { margin: 2px 0 0; display: flex; align-items: center; gap: 6px; font-size: 15px; opacity: .8; }
+.wx-mire { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 2; pointer-events: none;
+  color: #1d2b3a; filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 1px #fff); }
 .wx-liens { gap: 6px; padding-top: 2px; }
 .wx-liens button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; border-radius: 22px; font-size: 15px; }
-/* Bulletin avalanche d'un massif (BulletinAvalanche.tsx) : par-dessus tout, ✕ pour revenir. */
-.ski-page.bera { position: fixed; z-index: 60; font-size: 17px; }
-.bera-risque p { display: flex; align-items: center; gap: 10px; margin: 4px 0; font-size: 18px; }
-.bera-niveau { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 8px;
-  font-weight: 800; font-size: 22px; border: 1px solid #0003; flex: none; }
-.bera-rose { display: flex; align-items: center; gap: 12px; }
-.bera-neige th, .bera-neige td { text-align: left; padding: 4px 8px; }
-.bera-neige td { font-size: 17px; }
-.ski-page.bera-pdf { z-index: 61; }
-.bera-pages { overflow: auto; display: flex; flex-direction: column; gap: 8px; }
-.bera-pages canvas { background: #fff; box-shadow: 0 1px 3px #0003; flex: none; }
-.bera-pdf .head-btns button { min-width: 48px; min-height: 48px; font-size: 22px; }
+/* Bulletin avalanche d'un massif (BulletinPdf.tsx) : le PDF officiel par-dessus tout, zoomable à deux doigts. */
+.bera-pdf { position: fixed; inset: 0; z-index: 60; background: var(--bg, #fff); display: flex; flex-direction: column; gap: 6px;
+  padding: calc(env(safe-area-inset-top) + 10px) 10px env(safe-area-inset-bottom); font-size: 17px; }
+.bera-pdf .hint { margin: 0; }
+.bera-cadre { flex: 1; min-height: 0; overflow: auto; touch-action: pan-x pan-y; -webkit-overflow-scrolling: touch; }
+.bera-pages { width: 100%; display: flex; flex-direction: column; gap: 8px; }
+.bera-pages canvas { width: 100%; height: auto; background: #fff; box-shadow: 0 1px 3px #0003; }
