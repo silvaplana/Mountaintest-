@@ -45,6 +45,12 @@ async function capture(navigateur, e) {
 async function panneaux(navigateur) {
   const ctx = await navigateur.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'fr-FR' });
   await ctx.addInitScript(() => localStorage.setItem('derniereVue', JSON.stringify({ lon: 6.3576, lat: 44.9232, zoom: 14 })));
+  // Relief IGN : sur le téléphone, la requête passe par le natif ; dans un navigateur, l'IGN ne répond pas aux
+  // requêtes d'une autre origine (CORS). Playwright la fait lui-même et ajoute l'autorisation.
+  await ctx.route(/data\.geopf\.fr\/wms-r/, async (r) => {
+    const rep = await r.fetch();
+    await r.fulfill({ response: rep, headers: { ...rep.headers(), 'access-control-allow-origin': '*' } });
+  });
   const page = await ctx.newPage();
   const cap = (nom) => page.screenshot({ path: path.join(DIR, `panneaux-${nom}.png`) });
   const appui = async (label, ms = 700) => { await page.click(`button[aria-label="${label}"]`); await page.waitForTimeout(ms); };
@@ -74,7 +80,7 @@ async function panneaux(navigateur) {
   await appui('Toutes les icônes');
   await appui('Rechercher un lieu', 500);
   await page.fill('input[placeholder^="Ville"]', 'Ailefroide');
-  await page.locator('.search-results li button').first().click({ timeout: 15_000 });
+  await page.getByText('Ailefroide, 05290').first().click({ timeout: 15_000 });
   await page.waitForTimeout(5000);
   await cap('5-lieu-bulle');
   await ctx.close();
