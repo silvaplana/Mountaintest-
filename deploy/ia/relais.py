@@ -2084,8 +2084,13 @@ def _obs_get(chemin: str, garde: int):
         c = _OBS_CACHE.get(chemin)
         if c and time.time() - c[0] < garde:
             return c[1]
-    with urllib.request.urlopen(urllib.request.Request(f"{OBS_API}/{chemin}", headers=_entetes_mf()), timeout=30) as r:
-        v = lire_obs(r.read(), chemin)
+    try:
+        with urllib.request.urlopen(urllib.request.Request(f"{OBS_API}/{chemin}", headers=_entetes_mf()), timeout=30) as r:
+            v = lire_obs(r.read(), chemin)
+    except urllib.error.HTTPError as ex:  # le message de Météo-France dit ce qui ne va pas
+        corps = " ".join(ex.read()[:400].decode("utf-8", errors="replace").split())
+        print(f"stations-meteo {chemin} : HTTP {ex.code} {corps}", flush=True)
+        raise ValueError(f"Météo-France HTTP {ex.code} ({chemin.split('?')[0]}) : {corps[:160]}") from ex
     with _OBS_VERROU:
         _OBS_CACHE[chemin] = (time.time(), v)
     return v
@@ -2154,11 +2159,16 @@ def stations_meteo(o: float, s: float, e: float, n: float) -> list:
                 if o <= x["lon"] <= e and s <= x["lat"] <= n]
     par_id = {x["id"]: x for x in stations}
     erreur = None
-    for dep in sorted({x["id"][:2] for x in stations}):
-        try:
-            lignes = _obs_get(f"paquet/horaire?id-departement={dep}&format=json", 1200)
-        except ValueError as ex:  # un département muet ne bloque pas les autres
-            erreur, lignes = ex, []
+    for dep in sorted({x["id"][:2] for x in stations if x["id"][:2].isdigit()}):
+        lignes = []
+        for forme in (str(int(dep)), dep):  # « 5 » puis « 05 » : la forme attendue par Météo-France n'est pas documentée
+            try:
+                lignes = _obs_get(f"paquet/horaire?id-departement={forme}&format=json", 1200)
+                break
+            except ValueError as ex:  # un département muet ne bloque pas les autres
+                erreur = ex
+            if forme == dep:
+                break
         for l in lignes if isinstance(lignes, list) else []:
             st = par_id.get(str(l.get("geo_id_insee", "")).zfill(8))
             if st and l.get("validity_time", "") >= st.get("mesure", {}).get("heure", ""):
