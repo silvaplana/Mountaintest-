@@ -14,7 +14,7 @@ const lonLat = (x, y) => ({ lon: (x / R) * 180 / Math.PI, lat: (2 * Math.atan(Ma
 
 // Coordonnées Web Mercator (camptocamp, itinéraires 46855 et 46685).
 const COULOIRS = [
-  { nom: 'davin', cherche: 'davin', topo: /davin/i, vue: { ...lonLat(718800, 5616700), zoom: 13 }, parking: { ...lonLat(720380, 5618940), zoom: 15.5 } },
+  { nom: 'davin', cherche: 'davin', topo: /davin/i, vue: { ...lonLat(718850, 5616550), zoom: 12.8 }, parking: { ...lonLat(720380, 5618940), zoom: 15.5 } },
   { nom: 'claire', cherche: 'col claire', topo: /claire/i, vue: { ...lonLat(707050, 5623800), zoom: 12.8 }, parking: { ...lonLat(708247, 5626415), zoom: 15.5 } },
 ];
 
@@ -52,6 +52,12 @@ async function ecrans(nav, c, dir) {
     await shot('2-loupe');
     const lignes = await page.$$eval('li, button', (els) => els.filter((e) => e.offsetParent).map((e) => e.textContent.trim().replace(/\s+/g, ' ').slice(0, 80)));
     note(`[${c.nom}] résultats : ${lignes.filter((l) => /topo|claire|davin/i.test(l)).join(' || ')}`);
+    // Les courses Skitour arrivent par le relais, un peu après les lieux : on attend leur compteur, puis on ouvre ce filtre.
+    const courses = page.locator('button[aria-label="Courses skitour"]');
+    for (let i = 0; i < 20 && !(await courses.locator('small').count()); i++) await page.waitForTimeout(1000);
+    await courses.click();
+    await page.waitForTimeout(1500);
+    await shot('2b-loupe-courses');
     const topo = page.locator('li, button').filter({ hasText: c.topo }).filter({ hasText: /topo/i }).first();
     await topo.click({ timeout: 10_000 });
     await page.waitForTimeout(8000);
@@ -113,11 +119,40 @@ async function carte(nav, c, dir) {
     await page.screenshot({ path: path.join(dir, 'carte-x-erreur.png') }).catch(() => {});
   }
   await ctx.close();
+  await horsLigne(nav, c, dir);
   // Le parking, de près.
   const p = await ouvrir(nav, c.parking, 390, 555);
   await p.page.addStyleTag({ content: CARTE_SEULE });
   await p.page.screenshot({ path: path.join(dir, 'carte-parking.png') });
   await p.ctx.close();
+}
+
+async function horsLigne(nav, c, dir) {
+  // Calque « Hors ligne » : appui long au centre (sélectionneur de tuiles), « Ajouter », puis les tuiles en vert.
+  const { ctx, page } = await ouvrir(nav, c.vue, 390, 844);
+  const shot = (n) => page.screenshot({ path: path.join(dir, `ecran-hl-${n}.png`) });
+  try {
+    await calques(page, 'Hors ligne : ce qui est gardé sur le téléphone');
+    await page.waitForTimeout(3000);
+    await shot('1-calque');
+    await page.mouse.move(195, 420);
+    await page.mouse.down();
+    await page.waitForTimeout(1200);
+    await page.mouse.up();
+    await page.waitForTimeout(1500);
+    await shot('2-selection');
+    note(`[${c.nom}] hors ligne, boutons : ${await boutons(page)}`);
+    await page.locator('button').filter({ hasText: /Ajouter/ }).first().click({ timeout: 10_000 });
+    await page.waitForTimeout(30000);
+    await shot('3-ajoute');
+    await page.mouse.click(195, 300);
+    await page.waitForTimeout(2000);
+    await shot('4-fini');
+  } catch (e) {
+    note(`[${c.nom}] hors ligne : arrêt (${e.message.split('\n')[0]})`);
+    await shot('x-erreur').catch(() => {});
+  }
+  await ctx.close();
 }
 
 (async () => {
