@@ -68,8 +68,13 @@ export function meteoblueUrl(lat: number, lon: number, altitude: number | null |
  * Page Météo-France des bulletins avalanche de la région du massif (Seb : « …/meteo-montagne/alpes-du-sud/risques-avalanche »),
  * où l'on touche le massif sur la carte. Alpes du Sud : Thabor (13) et 16 à 23 ; Alpes du Nord : les autres jusqu'à 15.
  */
+export const regionBera = (m: { n: number }) =>
+  (m.n === 13 || (m.n >= 16 && m.n <= 23) ? 'alpes-du-sud' : m.n <= 15 ? 'alpes-du-nord' : m.n <= 41 ? 'corse' : 'pyrenees');
+/** Nom de la région à l'écran (« Alpes du Sud »). */
+export const nomRegionBera = (m: { n: number }) =>
+  ({ 'alpes-du-sud': 'Alpes du Sud', 'alpes-du-nord': 'Alpes du Nord', corse: 'Corse', pyrenees: 'Pyrénées' })[regionBera(m)];
 export function bulletinUrl(m: { n: number }) {
-  const region = m.n === 13 || (m.n >= 16 && m.n <= 23) ? 'alpes-du-sud' : m.n <= 15 ? 'alpes-du-nord' : m.n <= 41 ? 'corse' : 'pyrenees';
+  const region = regionBera(m);
   return `https://meteofrance.com/meteo-montagne/${region}/risques-avalanche`;
 }
 
@@ -77,3 +82,21 @@ export function bulletinUrl(m: { n: number }) {
 let jourSortie: { jour: string; nom: string } | null = null;
 export const setJourSortie = (x: { jour: string; nom: string } | null) => { jourSortie = x; };
 export const lireJourSortie = () => jourSortie;
+
+/** « Vallouise-Pelvoux » → « vallouise-pelvoux » (chemin des pages meteofrance.com). */
+export const slugMeteoFrance = (ville: string) =>
+  ville.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+/**
+ * Page Météo-France de la commune la plus proche du lieu (géocodage inverse de la Géoplateforme IGN, sans clé) :
+ * meteofrance.com/previsions-meteo-france/{commune}/{code postal}. Sans réponse : l'accueil montagne.
+ */
+export async function meteoFranceUrl(lat: number, lon: number): Promise<string> {
+  try {
+    const q = new URLSearchParams({ lon: String(lon), lat: String(lat), index: 'address', limit: '1' });
+    const r = await fetch(`https://data.geopf.fr/geocodage/reverse?${q}`);
+    const p = ((await r.json()) as { features?: { properties?: { city?: string; postcode?: string } }[] }).features?.[0]?.properties;
+    if (p?.city && p.postcode) return `https://meteofrance.com/previsions-meteo-france/${slugMeteoFrance(p.city)}/${p.postcode}`;
+  } catch { /* hors réseau */ }
+  return 'https://meteofrance.com/meteo-montagne';
+}
