@@ -1974,3 +1974,20 @@ body:has(.accueil-voile) .quick .arrow { outline: 3px solid var(--accent); outli
 .icones-gauche .bd-colonne.joy.rangee + .bd-corps:not(.bd-corps-conv) > :nth-child(-n+2) { padding-right: 0; padding-left: 84px; }
 .bd-colonne.joy:not(.rangee) + .bd-corps:not(.bd-corps-conv) > :nth-child(-n+2) { padding-right: 16px; }
 .icones-gauche .bd-colonne.joy:not(.rangee) + .bd-corps:not(.bd-corps-conv) > :nth-child(-n+2) { padding-right: 0; padding-left: 16px; }
+
+/* « Un souci » / « Un avis » (Seb, 1/12, phase de test) : une ligne sous la météo, et leur petite fenêtre. */
+.quick .qb-avis button { position: relative; }
+.avis-fenetre { display: flex; flex-direction: column; align-items: stretch; gap: 10px; text-align: left; }
+.avis-fenetre .avis-titre { display: flex; align-items: center; gap: 10px; font-size: 22px; }
+.avis-fenetre p { margin: 0; font-size: 17px; color: var(--muted); }
+.avis-fenetre textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 17px; padding: 10px 12px; border-radius: 12px;
+  border: 1.5px solid var(--glass-line); background: var(--card); color: var(--fg); resize: none; }
+.avis-fenetre small { font-size: 14px; color: var(--muted); }
+.avis-fenetre .avis-reponse { min-height: 48px; border-radius: 12px; border: 0; background: var(--accent); color: var(--on-accent); font-size: 17px; font-weight: 700; }
+.avis-fenetre .avis-mode { display: flex; align-items: center; gap: 8px; font-size: 17px; white-space: nowrap; }
+.avis-fenetre .avis-mode button { flex: 1; min-height: 48px; padding: 0 14px; border-radius: 24px; border: 1.5px solid var(--glass-line); background: var(--card); color: var(--fg); font-size: 17px; }
+.avis-fenetre .avis-mode button.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; }
+.avis-fenetre .avis-boutons { display: flex; gap: 10px; margin-bottom: 8px; }
+.avis-fenetre .avis-boutons button { flex: 1; min-height: 52px; border-radius: 14px; font-size: 18px; font-weight: 700; border: 0; background: var(--card); color: var(--fg); }
+.avis-fenetre .avis-boutons button.primary { background: var(--accent); color: var(--on-accent); }
+.avis-fenetre .avis-boutons button:disabled { opacity: .5; }

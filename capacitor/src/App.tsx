@@ -17,7 +17,9 @@ import { ScaleBar } from './map/ScaleBar';
 import { TravelPanel } from './TravelPanel';
 import { Expenses } from './Expenses';
 import { Account, ecouterCompte, suppressionDemandee } from './Account';
-import { appliquerIcones, appliquerNiveau, faconParDefaut } from './doigt';
+import { appliquerIcones, appliquerNiveau, faconIcones, faconParDefaut } from './doigt';
+import { Avis, type NatureAvis } from './Avis';
+import { envoyerAuServeur } from './buddies/journal';
 import { API_URL } from './compte/auth';
 import { connecte } from './compte/auth';
 import { BandeauSortie, Buddies, ecouterBuddies, PartagePanel, useBuddies, type CarteBuddies, type DepartBuddies } from './buddies/Buddies';
@@ -30,7 +32,7 @@ import { AppelerQui } from './buddies/AppelerQui';
 import { envoyerJournal } from './buddies/journalEnvoi';
 import { partagerMaCarteAvec } from './buddies/Buddies';
 import { IconeSuisCarte } from './buddies/IconeSuisCarte';
-import { appliquer as groupesBuddies, lire as lireBuddies, mesEpingles, nouveautes, ouvrirSupport, partagerTrace, vue as vueBuddies, type Sortie, type TraceBuddy } from './buddies/store';
+import { appliquer as groupesBuddies, lire as lireBuddies, envoyerMessage, mesEpingles, nouveautes, ouvrirSupport, reponsesSupport, partagerTrace, vue as vueBuddies, type Sortie, type TraceBuddy } from './buddies/store';
 import { AssocierPanel } from './buddies/Associer';
 import { appareilLisible } from './buddies/appareil';
 import { nomLien, noterOuvert } from './buddies/recents';
@@ -342,14 +344,29 @@ export function App() {
   const [toast, setToast] = useState('');
   // Un message peut demander moins de temps (« Buddy count de groupe créé » : 2 s, Seb 26/11).
   // Écrire au support (Seb, 26/11) : la discussion à deux avec le Super User, avec la version et le téléphone joints.
-  const ecrireAuSupport = async () => {
+  const infosAppareil = async () => {
     // Une ligne lisible (Seb, 27/11) : « Ordinateur Windows · version web », « Android 14 · Samsung SM-S911B · version 1.2.3 ».
     const version = await CapApp.getInfo().then((i) => i.version).catch(() => undefined);
-    const infos = await Device.getInfo().then((d) => appareilLisible({ version, plateforme: d.platform, fabricant: d.manufacturer,
+    return Device.getInfo().then((d) => appareilLisible({ version, plateforme: d.platform, fabricant: d.manufacturer,
       modele: d.model, os: d.operatingSystem, osVersion: d.osVersion })).catch(() => (version ? `version ${version}` : 'version web'));
+  };
+  const ecrireAuSupport = async () => {
     try {
-      const id = await ouvrirSupport(infos);
-      setAccount(false); setBuddiesDepart({ ecran: 'conv', id }); setBuddies(true);
+      const id = await ouvrirSupport(await infosAppareil());
+      setAccount(false); setAvisOuvert(null); setBuddiesDepart({ ecran: 'conv', id }); setBuddies(true);
+    } catch (err) { setToast((err as Error).message); }
+  };
+  // « Un souci » / « Un avis » (Seb, 1/12, phase de test) : visibles tant que le Super User ne les cache pas.
+  const [avisTesteurs, setAvisTesteurs] = useState(() => { try { return localStorage.getItem('avisTesteurs') !== '0'; } catch { return true; } });
+  const [avisOuvert, setAvisOuvert] = useState<NatureAvis | null>(null);
+  // Le message part dans la discussion avec le support, avec la façon d'ouvrir les icônes ; un souci emporte le journal.
+  const envoyerAvis = async (nature: NatureAvis, texte: string) => {
+    setAvisOuvert(null);
+    try {
+      const id = await ouvrirSupport(await infosAppareil());
+      const journal = nature === 'souci' ? await envoyerAuServeur('souci', true).then(() => ' · journal envoyé', () => ' · journal pas envoyé') : '';
+      envoyerMessage({ groupe: id }, { texte: `${nature === 'souci' ? 'Souci' : 'Avis'} : ${texte.trim()}\n(${faconIcones() === 'joystick' ? 'joystick' : 'classique'}${journal})` });
+      setToast('Envoyé, merci !');
     } catch (err) { setToast((err as Error).message); }
   };
   const toastMs = useRef(3500);
@@ -477,7 +494,11 @@ export function App() {
   useEffect(() => { appliquerIcones(); appliquerNiveau(); }, []);
   // Façon d'ouvrir les icônes (flèche ou joystick) choisie par le Super User pour tout le monde (Seb, 30/11).
   useEffect(() => {
-    fetch(`${API_URL}/reglages`).then((r) => (r.ok ? r.json() : null)).then((r) => { if (r) faconParDefaut(r.facon_icones); }).catch(() => undefined);
+    fetch(`${API_URL}/reglages`).then((r) => (r.ok ? r.json() : null)).then((r) => {
+      if (!r) return;
+      faconParDefaut(r.facon_icones);
+      if (typeof r.avis_testeurs === 'boolean') { setAvisTesteurs(r.avis_testeurs); try { localStorage.setItem('avisTesteurs', r.avis_testeurs ? '1' : '0'); } catch { /* rien */ } }
+    }).catch(() => undefined);
   }, []);
   // 👥 Liens d'invitation (fr.assomoutain.rando://rejoindre?c=…) et synchro des Buddies.
   useEffect(() => ecouterBuddies(setToast, (planning) => {
@@ -1556,6 +1577,7 @@ export function App() {
         offVibrate={offVibrate} onOffVibrate={(on) => { setOffVibrate(on); void setOffTrackVibrateEnabled(on); }}
         onBuddies={() => { setBuddies(true); setOpen(false); setSearching(false); }}
         nouveautes={nouveautes(buddiesEtat)}
+        avis={avisTesteurs ? reponsesSupport(buddiesEtat) : undefined} onAvis={setAvisOuvert}
         onSkiText={() => skiMode('sorties')}
         activity={activity} onActivity={(a) => {
           setActivity(a); closeC2c();
@@ -1635,6 +1657,8 @@ export function App() {
           setToast(navigator.onLine ? `✓ « ${selected.name} » est dans « ${n.titre} »` : `« ${selected.name} » ira dans « ${n.titre} » au retour du réseau 🕓`);
         }} />}
       {partage && <PartagePanel nom={partage.nom} ligne={partage.ligne} hebergement={partage.hebergement} onAilleurs={partage.ailleurs} onFermer={() => setPartage(null)} onToast={setToast} />}
+      {avisOuvert && <Avis nature={avisOuvert} reponses={reponsesSupport(buddiesEtat)} onLire={() => void ecrireAuSupport()}
+        onEnvoyer={(t) => void envoyerAvis(avisOuvert, t)} onClose={() => setAvisOuvert(null)} />}
       {account && <Account onToast={setToast} onClose={() => setAccount(false)} onSupport={() => void ecrireAuSupport()} />}
       {expenses && <Expenses password={[IA_MOT_DE_PASSE_INTEGRE, iaPassword].filter(Boolean).join('\n')} onToast={setToast} onClose={() => setExpenses(false)} />}
       {travel && <TravelPanel password={[IA_MOT_DE_PASSE_INTEGRE, iaPassword].filter(Boolean).join('\n')}

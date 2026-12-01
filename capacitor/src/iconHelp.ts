@@ -3,7 +3,7 @@
  */
 export type IconKey =
   | 'close' | 'locate' | 'search' | 'photo' | 'layer' | 'avion' | 'poche' | 'reglages' | 'carrefours' | 'vibre' | 'doubletap' | 'draw'
-  | 'slopes' | 'view3d' | 'compass' | 'shade' | 'forests' | 'ski' | 'skiText' | 'weatherMountain' | 'travel' | 'lodging' | 'expenses' | 'groups' | 'moi' | 'drones' | 'layers' | 'offline' | 'carte';
+  | 'slopes' | 'view3d' | 'compass' | 'shade' | 'forests' | 'ski' | 'skiText' | 'weatherMountain' | 'travel' | 'lodging' | 'expenses' | 'groups' | 'moi' | 'drones' | 'layers' | 'offline' | 'carte' | 'souci' | 'avis';
 
 export const ICON_HELP: Record<IconKey, { title: string; text: string }> = {
   close: { title: '✕ Quitter', text: 'Ferme l\'appli.' },
@@ -32,6 +32,8 @@ export const ICON_HELP: Record<IconKey, { title: string; text: string }> = {
   lodging: { title: '🏨 Hébergement', text: 'Les meilleurs prix.' },
   expenses: { title: 'Partage des frais', text: 'Qui doit combien à qui.' },
   groups: { title: '👥 Buddies', text: 'Mes groupes et mes sorties entre copains.' },
+  souci: { title: 'Un souci', text: 'Pendant la phase de test : dis-nous ce qui ne marche pas. La version, le téléphone et le journal partent avec.' },
+  avis: { title: 'Un avis', text: 'Pendant la phase de test : une idée, ce que tu aimes ou pas. Tu peux aussi essayer la flèche ou le joystick.' },
   moi: { title: '👤 Moi', text: 'Mon compte, mon profil. Rond vert : connecté.' },
   drones: { title: 'Drones', text: 'Carte officielle des zones pour drone de loisir :' },
   offline: { title: 'Hors ligne', text: 'Ce qui marche sans réseau : le reste de la carte est voilé, les traces gardées en vert. En bas, la place prise sur le téléphone.' },

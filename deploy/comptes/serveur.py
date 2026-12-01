@@ -997,20 +997,27 @@ def retirer_actu(aid: uuid.UUID, _u: Utilisateur = Depends(super_user_requis), s
 @app.get("/reglages")
 def reglages(s: Session = Depends(db)):
     r = s.get(Reglage, "facon_icones")
-    return {"facon_icones": r.valeur if r else "fleche"}
+    # « Un souci » / « Un avis » (Seb, 1/12) : montrés pendant la phase de test, jusqu'à ce que le Super User les cache.
+    a = s.get(Reglage, "avis_testeurs")
+    return {"facon_icones": r.valeur if r else "fleche", "avis_testeurs": a.valeur != "0" if a else True}
 
 
 class NouveauxReglages(BaseModel):
-    facon_icones: str = Field(pattern="^(fleche|joystick)$")
+    facon_icones: str | None = Field(default=None, pattern="^(fleche|joystick)$")
+    avis_testeurs: bool | None = None
 
 
 @app.put("/super/reglages")
 def changer_reglages(n: NouveauxReglages, _u: Utilisateur = Depends(super_user_requis), s: Session = Depends(db)):
-    r = s.get(Reglage, "facon_icones")
-    if r:
-        r.valeur = n.facon_icones
-    else:
-        s.add(Reglage(cle="facon_icones", valeur=n.facon_icones))
+    for cle, valeur in (("facon_icones", n.facon_icones),
+                        ("avis_testeurs", None if n.avis_testeurs is None else "1" if n.avis_testeurs else "0")):
+        if valeur is None:
+            continue
+        r = s.get(Reglage, cle)
+        if r:
+            r.valeur = valeur
+        else:
+            s.add(Reglage(cle=cle, valeur=valeur))
     s.commit()
     return reglages(s)
 
