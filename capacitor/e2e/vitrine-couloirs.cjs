@@ -14,8 +14,8 @@ const lonLat = (x, y) => ({ lon: (x / R) * 180 / Math.PI, lat: (2 * Math.atan(Ma
 
 // Coordonnées Web Mercator (camptocamp, itinéraires 46855 et 46685).
 const COULOIRS = [
-  { nom: 'davin', cherche: 'davin', topo: /davin/i, vue: { ...lonLat(718800, 5616700), zoom: 14 }, parking: { ...lonLat(720380, 5618940), zoom: 16.5 } },
-  { nom: 'claire', cherche: 'col claire', topo: /claire/i, vue: { ...lonLat(707050, 5623800), zoom: 13.8 }, parking: { ...lonLat(708247, 5626415), zoom: 16.5 } },
+  { nom: 'davin', cherche: 'davin', topo: /davin/i, vue: { ...lonLat(718800, 5616700), zoom: 13 }, parking: { ...lonLat(720380, 5618940), zoom: 15.5 } },
+  { nom: 'claire', cherche: 'col claire', topo: /claire/i, vue: { ...lonLat(707050, 5623800), zoom: 12.8 }, parking: { ...lonLat(708247, 5626415), zoom: 15.5 } },
 ];
 
 const log = [];
@@ -24,7 +24,8 @@ const CARTE_SEULE = 'body *{visibility:hidden!important} .maplibregl-canvas{visi
 
 async function ouvrir(nav, vue, w, h) {
   const ctx = await nav.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, locale: 'fr-FR', timezoneId: 'Europe/Paris' });
-  await ctx.addInitScript((v) => localStorage.setItem('derniereVue', JSON.stringify(v)), vue);
+  // Icônes visibles (marche 1 : icônes seules), sinon tout est rangé derrière la flèche.
+  await ctx.addInitScript((v) => { localStorage.setItem('derniereVue', JSON.stringify(v)); localStorage.setItem('iconesNiveau', '1'); }, vue);
   const page = await ctx.newPage();
   await page.goto(URL, { waitUntil: 'load' });
   await page.locator('button.acc-plus-tard').click({ timeout: 10_000 }).catch(() => {});
