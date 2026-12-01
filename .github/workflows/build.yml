@@ -44,6 +44,37 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: web, path: capacitor/dist }
 
+  captures:
+    # Captures réelles de la carte (France, Suisse, Espagne, Italie) au format téléphone : GitHub a Internet,
+    # le cloud de Claude non. Rouge si un pays reste sans carte. Images dans l'artefact « captures ».
+    name: Captures de la carte
+    needs: web
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: capacitor } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: capacitor/package-lock.json }
+      - run: npm ci
+      - run: npm install --no-save playwright@1.48.2 && npx playwright install --with-deps chromium
+      - uses: actions/download-artifact@v4
+        with: { name: web, path: capacitor/dist }
+      - name: Prendre les captures
+        run: |
+          npx vite preview --port 4173 --strictPort &
+          npx wait-on -t 30000 http://localhost:4173/ 2>/dev/null || sleep 5
+          node e2e/captures.cjs http://localhost:4173/ captures
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: captures, path: capacitor/captures, retention-days: 30 }
+      - name: Ranger les captures dans la branche « captures » (lisible par Claude, qui n'a pas accès aux artefacts)
+        if: always()
+        working-directory: capacitor/captures
+        run: |
+          git init -q && git checkout -q -b captures && git add -A
+          git -c user.name="github-actions" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Captures de ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" captures
+
   cle:
     # Clé de signature fixe (sinon chaque APK a une clé différente et Android refuse la mise à jour).
     # Créée au premier passage avec le mot de passe du secret SIGNING_PASSWORD, puis rangée dans
