@@ -65,3 +65,14 @@ docker rm -f mb-ia
 cat ~/gateway/Caddyfile.avant-ia > ~/gateway/Caddyfile && (cd ~/gateway && docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile)
 rm -rf ~/mountainbuddies/ia.env ~/mountainbuddies/ia-data
 ```
+
+## Bulletin avalanche Météo-France (écran « Avalanche · massif »)
+
+Le relais lit le bulletin d'un massif sur l'API officielle de Météo-France (`POST /bera {"massif": 16}`, gardé 30 min).
+1. Crée un compte gratuit sur https://portail-api.meteofrance.fr, puis abonne-toi à l'API « Bulletin de risque d'avalanche »
+   (DonneesPubliquesBRA).
+2. Dans « Mes API », génère une clé d'API (« API Key », la durée la plus longue), puis :
+   `echo 'METEOFRANCE_CLE=<clé>' >> ~/mountainbuddies/ia.env`
+   (ou, à la place, l'identifiant d'application : `METEOFRANCE_APPLICATION_ID=<identifiant en base64>`).
+3. Relance `bash ~/mountainbuddies/www/ia/installer-ia.sh` (un simple redémarrage ne relit pas ia.env).
+   `https://mountainbuddies.silvaplana.cloud/ia/` montre alors `"meteofrance": true`.

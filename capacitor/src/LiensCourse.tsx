@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Browser } from '@capacitor/browser';
-import { bulletinUrl, jourIso, joursDici, lireJourSortie, massifBera, meteoblueUrl, weekEndSuivant } from './weather/liensCourse';
+import { BulletinAvalanche } from './BulletinAvalanche';
+import { bulletinUrl, jourIso, meteoFranceUrl, nomRegionBera, joursDici, lireJourSortie, massifBera, meteoblueUrl, weekEndSuivant } from './weather/liensCourse';
 
 /** Nuage et soleil au trait : la météo Meteoblue. */
 export const MeteoIcon = () => (
@@ -34,6 +35,7 @@ export function LiensCourse({ lat, lon, altitude }: { lat: number; lon: number; 
   const avecSortie = sortie && joursDici(sortie.jour) >= 0 ? sortie : null;
   const [jour, setJour] = useState(avecSortie?.jour ?? weekEndSuivant());
   const [choisir, setChoisir] = useState(false);
+  const [bulletin, setBulletin] = useState(false);
   const massif = massifBera(lat, lon);
   const go = ouvrirDansAppli;
   const auj = new Date();
@@ -44,11 +46,14 @@ export function LiensCourse({ lat, lon, altitude }: { lat: number; lon: number; 
         <button className="liens-jour" onClick={() => setChoisir(!choisir)} aria-expanded={choisir}>
           {court(jour)}{avecSortie && jour === avecSortie.jour ? ` · ${avecSortie.nom}` : ''} ▾</button>
         <button onClick={() => go(meteoblueUrl(lat, lon, altitude, jour))}><MeteoIcon /> Meteoblue</button>
-        {massif && <button onClick={() => go(bulletinUrl(massif))}><AvalancheIcon /> Avalanche · {massif.nom}</button>}
+        <button onClick={() => void meteoFranceUrl(lat, lon).then(go)}><MeteoIcon /> Météo-France</button>
+        {massif && <button onClick={() => setBulletin(true)}><AvalancheIcon /> Avalanche · {massif.nom}</button>}
+        {massif && <button onClick={() => go(bulletinUrl(massif))}>{nomRegionBera(massif)}</button>}
       </div>
       {choisir && <div className="row liens-jours">
         {semaine.map((j) => <button key={j} className={j === jour ? 'on' : ''} onClick={() => { setJour(j); setChoisir(false); }}>{court(j)}</button>)}
       </div>}
+      {bulletin && massif && <BulletinAvalanche massif={massif} onClose={() => setBulletin(false)} ouvrir={go} />}
     </div>
   );
 }
