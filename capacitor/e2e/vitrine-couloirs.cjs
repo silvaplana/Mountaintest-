@@ -14,8 +14,8 @@ const lonLat = (x, y) => ({ lon: (x / R) * 180 / Math.PI, lat: (2 * Math.atan(Ma
 
 // Coordonnées Web Mercator (camptocamp, itinéraires 46855 et 46685).
 const COULOIRS = [
-  { nom: 'davin', cherche: 'davin', topo: /davin/i, vue: { ...lonLat(718850, 5616550), zoom: 12.8 }, parking: { ...lonLat(720700, 5619250), zoom: 14.6 } },
-  { nom: 'claire', cherche: 'col claire', topo: /claire/i, vue: { ...lonLat(707050, 5623800), zoom: 12.8 }, parking: { ...lonLat(708400, 5626300), zoom: 14.6 } },
+  { nom: 'davin', cherche: 'davin', topo: /davin/i, depart: 'Col des Prés les Fonts, Couloir Davin', vue: { ...lonLat(718850, 5616550), zoom: 12.8 }, parking: { ...lonLat(720700, 5619250), zoom: 14.6 } },
+  { nom: 'claire', cherche: 'col claire', topo: /claire/i, depart: 'Col Claire, versant Nord', vue: { ...lonLat(707050, 5623800), zoom: 12.8 }, parking: { ...lonLat(708400, 5626300), zoom: 14.6 } },
 ];
 
 const log = [];
@@ -114,8 +114,11 @@ async function carte(nav, c, dir) {
     // 3D face au couloir (orienté nord) : on regarde vers le sud, ombres à la bascule puis avant.
     await calques(page, 'Vue 3D du relief');
     await page.waitForTimeout(4000);
-    await page.locator('.maplibregl-canvas').focus();
-    for (let i = 0; i < 12; i++) { await page.keyboard.press('Shift+ArrowRight'); await page.waitForTimeout(150); }
+    // Clic droit glissé : 0,8° par pixel, 225 px = demi-tour (regard vers le sud).
+    await page.mouse.move(80, 300);
+    await page.mouse.down({ button: 'right' });
+    await page.mouse.move(305, 300, { steps: 25 });
+    await page.mouse.up({ button: 'right' });
     await page.waitForTimeout(8000);
     for (const pas of [-3, -1, -1, -1, -2]) {
       for (let i = 0; i < -pas; i++) { await page.locator('.shade-bar button.step').first().click(); await page.waitForTimeout(500); }
@@ -156,6 +159,11 @@ async function horsLigne(nav, c, dir) {
     }
     await page.waitForTimeout(1500);
     await shot('2-selection');
+    // Agrandit le sélectionneur : coin haut-gauche et coin bas-droit tirés vers l'extérieur.
+    const tire = async (x, y, dx, dy) => { await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + dx, y + dy, { steps: 12 }); await page.mouse.up(); await page.waitForTimeout(600); };
+    await tire(270, 475, 90, 170);
+    await tire(120, 365, -90, -110);
+    await shot('2b-grand');
     note(`[${c.nom}] hors ligne, boutons : ${await boutons(page)}`);
     await page.locator('button').filter({ hasText: /Ajouter \d/ }).first().click({ timeout: 10_000 });
     await page.waitForTimeout(30000);
@@ -178,6 +186,9 @@ async function chaufferTopos(c) {
       method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Mot-De-Passe': mdp }, body: JSON.stringify({ lat: c.vue.lat, lon: c.vue.lon }),
     });
     const j = await r.json().catch(() => ({}));
+    // Le parking = le départ du topo (Skitour), vu d'un peu plus haut.
+    const t = (j.topos || []).find((x) => x.nom === c.depart);
+    if (t?.depart?.lat != null) { c.parking = { lon: t.depart.lon, lat: t.depart.lat, zoom: 14.3 }; note(`[${c.nom}] départ : ${t.depart.nom} ${t.depart.lat}, ${t.depart.lon}`); }
     note(`[${c.nom}] topos du coin : HTTP ${r.status}, ${(j.topos || []).length} topos (${(j.topos || []).filter((t) => c.topo.test(t.nom || '')).map((t) => t.nom).join(', ')})`);
   } catch (e) { note(`[${c.nom}] topos du coin : ${e.message}`); }
 }
