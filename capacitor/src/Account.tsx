@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { LigneMaVoiture } from './compte/MaVoiture';
 import { choisirFacon, choisirIcones, choisirMain, choisirNouvellesIcones, faconIcones, iconesAGauche, main, nouvellesIcones, type Facon, type Main } from './doigt';
 import { aideAOuverture, choisirAideAOuverture } from './Accueil';
@@ -111,9 +111,9 @@ function ChoixMain() {
   const [facon, setFacon] = useState(faconIcones);
   return (
     <div className="acc-main">
-      <p className="acc-main-titre">Point décalé du doigt</p>
+      <p className="acc-main-titre">Main pour tracer</p>
       <div className="acc-main-choix">
-        {([['aucun', 'Non'], ['gaucher', 'Gaucher'], ['droitier', 'Droitier']] as [Main, string][]).map(([v, t]) => (
+        {([['aucun', 'Aucune'], ['gaucher', 'Gauche'], ['droitier', 'Droite']] as [Main, string][]).map(([v, t]) => (
           <button key={v} className={m === v ? 'on' : ''} onClick={() => pose(v)}>{t}</button>))}
       </div>
       <p className="hint">{m === 'aucun' ? 'Pour les traces : le point se pose sous ton doigt.'
@@ -130,8 +130,8 @@ function ChoixMain() {
       </div>
       <p className="hint">{facon === 'fleche' ? 'Chaque appui : rien, puis les icônes, puis les icônes avec leur mot.'
         : 'À gauche : plus d’icônes, puis leur mot. À droite : moins. En haut : la croix.'}</p>
-      <label className="acc-case"><input type="checkbox" checked={n} onChange={(ev) => { choisirNouvellesIcones(ev.target.checked); setN(ev.target.checked); }} />Nouvelles icônes dans Buddies</label>
-      <label className="acc-case"><input type="checkbox" checked={aide} onChange={(ev) => { choisirAideAOuverture(ev.target.checked); setAide(ev.target.checked); }} />Afficher l'aide à l'ouverture</label>
+      <label className="acc-case acc-interrupteur"><input type="checkbox" checked={n} onChange={(ev) => { choisirNouvellesIcones(ev.target.checked); setN(ev.target.checked); }} />Nouvelles icônes Buddies</label>
+      <label className="acc-case acc-interrupteur"><input type="checkbox" checked={aide} onChange={(ev) => { choisirAideAOuverture(ev.target.checked); setAide(ev.target.checked); }} />Aide à l'ouverture</label>
     </div>
   );
 }
@@ -167,9 +167,10 @@ function InviterAmi({ enLigne, onToast }: { enLigne: boolean; onToast: (m: strin
     finally { setOccupe(false); }
   };
   return <>
-    <h3 className="acc-rubrique">Inviter</h3>
-    <button className="acc-support" disabled={!enLigne} onClick={() => setForm({ nom: '', email: '' })}><span className="acc-support-rond">✉️</span>
-      <span><b>Inviter un ami</b><small>{enLigne ? 'il reçoit un mail pour installer Mountain Buddies' : 'pas de réseau'}</small></span><span aria-hidden="true">›</span></button>
+    <div className="acc-liens">
+      <button disabled={!enLigne} onClick={() => setForm({ nom: '', email: '' })}><MailIcon />
+        <span className="acc-lien-texte">Inviter un ami{!enLigne && <small>pas de réseau</small>}</span><span aria-hidden="true">›</span></button>
+    </div>
     {form && <div className="bd-voile" onClick={() => setForm(null)}><div className="bd-feuille" onClick={(ev) => ev.stopPropagation()}>
       <h3>Inviter un ami</h3>
       <label className="field">Son prénom<input value={form.nom} onChange={(ev) => setForm({ ...form, nom: ev.target.value })} placeholder="Paul" /></label>
@@ -186,6 +187,26 @@ const icone = (d: string) => <svg viewBox="0 0 24 24" width={24} height={24} ari
   strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>;
 const DocIcon = () => icone('M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5');
 const CadenasIcon = () => icone('M7 11h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM8 11V8a4 4 0 0 1 8 0v3');
+const MailIcon = () => icone('M3 6h18v12H3zM3 7l9 6 9-6');
+const AideIcon = () => icone('M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.7M12 17h.01');
+const SynchroIcon = () => icone('M20 11a8 8 0 0 0-14-4.5L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4.5l2-2.5M20 20v-5h-5');
+const SortirIcon = () => icone('M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10');
+const Chevron = () => icone('M9 6l6 6-6 6');
+
+/**
+ * Un thème du profil (Seb, 1/12, maquette profil-themes v6) : chevron et titre en capitales sur le fond, replié par
+ * défaut ; replié, un résumé en gris à droite. On ne déplie que ce qui intéresse.
+ */
+function Theme({ titre, resume, children }: { titre: string; resume?: () => string; children: ReactNode }) {
+  const [ouvert, setOuvert] = useState(false);
+  const r = !ouvert && resume ? resume() : '';
+  return <>
+    <button className={`acc-theme${ouvert ? ' ouvert' : ''}`} aria-expanded={ouvert} onClick={() => setOuvert(!ouvert)}>
+      <Chevron /><span>{titre}</span>{r && <small>{r}</small>}
+    </button>
+    {ouvert && <div className="acc-theme-corps">{children}</div>}
+  </>;
+}
 
 /**
  * Supprimer mon compte (exigé par le Play Store ; maquette validée par Seb le 27/11) : ce qui est effacé, ce qui
@@ -274,7 +295,9 @@ export function Account({ onClose, onToast, onSupport }: { onClose: () => void; 
 
   const attente = Object.keys(e.attente ?? {}).length > 0;
   const p = e.profil;
-  // Profil comme AppBase (Seb, 26 novembre) : pastille, nom, e-mail, rôle, puis les rubriques.
+  // Profil rangé par thèmes (Seb, 1/12, maquette profil-themes v6) : pastille, nom, e-mail et rôle, puis trois thèmes
+  // repliés (Mes infos, Gestion du compte, Réglages de l'appli), Inviter un ami, Écrire au support, et un gros
+  // « Se déconnecter » toujours visible en bas.
   return (
     <div className="expenses account">
       <div className="xp-head"><h2>Profil</h2><button onClick={onClose} aria-label="Fermer">✕</button></div>
@@ -291,26 +314,8 @@ export function Account({ onClose, onToast, onSupport }: { onClose: () => void; 
       {p?.photo ? <button className="acc-retirer-photo" onClick={() => { void changerPhoto(''); }}>Retirer ma photo</button>
         : <p className="hint acc-centre">Touche le rond pour mettre ta photo.</p>}
       <p className="acc-nom">{nomComplet(e)}</p>
-      <p className="acc-mail">{p?.email ?? e.email ?? ''}</p>
-      <span className="acc-role">{p?.super_user ? 'Super User' : 'Membre'}</span>
-      <h3 className="acc-rubrique">Mes infos</h3>
-      <Champ titre="Prénom" valeur={p?.prenom ?? ''} cle="prenom" onToast={onToast} />
-      <Champ titre="Nom" valeur={p?.nom ?? ''} cle="nom" onToast={onToast} />
-      <label className="field">Pseudo (vu par tes amis)
-        <input value={pseudo} maxLength={40} onChange={(ev) => setPseudo(ev.target.value)}
-          onBlur={() => { if (pseudo.trim() && pseudo.trim() !== nomAffiche(e)) void changerPseudo(pseudo); }} />
-      </label>
-      <Champ titre="Téléphone (facultatif)" valeur={p?.telephone ?? ''} cle="telephone" type="tel" inputMode="tel" placeholder="06 12 34 56 78" onToast={onToast} />
-      {/* 🚗 Ma voiture (Seb, 27/11) : chacun sa voiture sur la carte. */}
-      <h3 className="acc-rubrique">Ma voiture</h3>
-      <LigneMaVoiture p={p} />
-      <h3 className="acc-rubrique">Remboursements</h3>
-      <Champ titre="Mon IBAN (facultatif, pour les remboursements)" valeur={p?.iban ?? ''} cle="iban" placeholder="FR76 …" onToast={onToast} />
-      {/* Wero (Seb 26/11) : par défaut le portable ci-dessus ; un autre numéro ou un mail seulement s'il diffère. */}
-      <label className="acc-case"><input type="checkbox" checked={!!p?.wero} onChange={(ev) => { void changerWero(ev.target.checked); }} />J'ai Wero</label>
-      {p?.wero && <Champ titre="Numéro Wero, si différent" valeur={p?.wero_numero ?? ''} cle="wero_numero" inputMode="tel" placeholder={p?.telephone || '06 12 34 56 78 ou mail'} onToast={onToast} />}
-      <p className="hint">Seuls les buddies d'une sortie qui te doivent de l'argent les voient, pour te rembourser.</p>
-      <h3 className="acc-rubrique">Paramètres</h3>
+      <p className="acc-mail">{p?.email ?? e.email ?? ''} · {p?.super_user ? 'Super User' : 'Membre'}</p>
+      {/* Ce qu'il ne faut pas rater reste visible au-dessus des thèmes repliés. */}
       {e.aReconnecter
         ? <div className="acc-bandeau orange"><span>⚠</span><span><b>Session expirée.</b> Tes données restent sur le téléphone ; reconnecte-toi quand tu as du réseau pour les synchroniser.</span></div>
         : !enLigne
@@ -318,34 +323,51 @@ export function Account({ onClose, onToast, onSupport }: { onClose: () => void; 
           : attente
             ? <div className="acc-bandeau orange"><span>🕓</span><span>Tes changements attendent d'être envoyés.</span></div>
             : null}
-      <div className="acc-bandeau vert"><span>✓</span><span>Dernière synchro : {quand(e.synchro)}</span></div>
       {e.aReconnecter && <button className="primary" disabled={occupe} onClick={() => void seConnecter()}>Me reconnecter</button>}
-      <button disabled={occupe || !enLigne} onClick={async () => {
-        setOccupe(true);
-        try { await synchroniser(); onToast('Synchronisé'); } catch (err) { onToast(err instanceof HorsLigne ? 'Pas de réseau' : String((err as Error).message)); }
-        finally { setOccupe(false); }
-      }}>🔄 Synchroniser</button>
-      <ChoixMain />
-      <span style={{ flex: 1 }} />
-      <h3 className="acc-rubrique">Mon compte</h3>
-      <div className="acc-liens">
-        <button onClick={() => ouvrirPage('conditions.html')}><DocIcon />Conditions d'utilisation<span>›</span></button>
-        <button onClick={() => ouvrirPage('confidentialite.html')}><CadenasIcon />Confidentialité<span>›</span></button>
-        <button onClick={() => setBloques(true)}><BlockIcon />Personnes bloquées<span>{(buddies.bloques ?? []).length || ''} ›</span></button>
+      <div className="acc-themes">
+        <Theme titre="Mes infos" resume={() => [nomAffiche(e), p?.voiture_modele].filter(Boolean).join(' · ')}>
+          <Champ titre="Prénom" valeur={p?.prenom ?? ''} cle="prenom" onToast={onToast} />
+          <Champ titre="Nom" valeur={p?.nom ?? ''} cle="nom" onToast={onToast} />
+          <label className="field">Pseudo (vu par tes amis)
+            <input value={pseudo} maxLength={40} onChange={(ev) => setPseudo(ev.target.value)}
+              onBlur={() => { if (pseudo.trim() && pseudo.trim() !== nomAffiche(e)) void changerPseudo(pseudo); }} />
+          </label>
+          <Champ titre="Téléphone (facultatif)" valeur={p?.telephone ?? ''} cle="telephone" type="tel" inputMode="tel" placeholder="06 12 34 56 78" onToast={onToast} />
+          {/* 🚗 Ma voiture (Seb, 27/11) : chacun sa voiture sur la carte. */}
+          <LigneMaVoiture p={p} />
+          <Champ titre="Mon IBAN (facultatif, pour être remboursé)" valeur={p?.iban ?? ''} cle="iban" placeholder="FR76 …" onToast={onToast} />
+          {/* Wero (Seb 26/11) : par défaut le portable ci-dessus ; un autre numéro ou un mail seulement s'il diffère. */}
+          <label className="acc-case acc-interrupteur"><input type="checkbox" checked={!!p?.wero} onChange={(ev) => { void changerWero(ev.target.checked); }} />J'ai Wero</label>
+          {p?.wero && <Champ titre="Numéro Wero, si différent" valeur={p?.wero_numero ?? ''} cle="wero_numero" inputMode="tel" placeholder={p?.telephone || '06 12 34 56 78 ou mail'} onToast={onToast} />}
+          <p className="hint">Seuls les buddies d'une sortie qui te doivent de l'argent voient ton IBAN et ton Wero, pour te rembourser.</p>
+        </Theme>
+        <Theme titre="Gestion du compte">
+          <div className="acc-liens">
+            <button disabled={occupe || !enLigne} onClick={async () => {
+              setOccupe(true);
+              try { await synchroniser(); onToast('Synchronisé'); } catch (err) { onToast(err instanceof HorsLigne ? 'Pas de réseau' : String((err as Error).message)); }
+              finally { setOccupe(false); }
+            }}><SynchroIcon /><span className="acc-lien-texte">Synchroniser<small>dernière : {quand(e.synchro)}</small></span><span aria-hidden="true">›</span></button>
+            <button onClick={() => ouvrirPage('conditions.html')}><DocIcon />Conditions d'utilisation<span>›</span></button>
+            <button onClick={() => ouvrirPage('confidentialite.html')}><CadenasIcon />Confidentialité<span>›</span></button>
+            <button onClick={() => setBloques(true)}><BlockIcon />Personnes bloquées<span>{(buddies.bloques ?? []).length || ''} ›</span></button>
+            <button className="acc-rouge" onClick={() => setSupprimer(true)}><TrashIcon />Supprimer mon compte</button>
+          </div>
+        </Theme>
+        <Theme titre="Réglages de l’appli" resume={() => ({ gaucher: 'Gaucher', droitier: 'Droitier', aucun: '' } as Record<Main, string>)[main()]}>
+          <ChoixMain />
+        </Theme>
       </div>
-      <button className="acc-deco" onClick={() => { if (confirm('Se déconnecter ? Tes traces restent sur le téléphone.')) { void deconnecter(); onToast('Déconnecté'); } }}>Se déconnecter</button>
-      <p className="hint acc-centre">Se déconnecter garde tes traces sur le téléphone.</p>
-      <button className="acc-supprimer" onClick={() => setSupprimer(true)}><TrashIcon />Supprimer mon compte</button>
+      {/* Inviter un ami à installer l'appli, sans groupe (Seb, 26/11) : mail envoyé par le serveur (Brevo). */}
+      <InviterAmi enLigne={enLigne} onToast={onToast} />
+      {/* Écrire au support (Seb, 26/11) : une discussion à deux avec le Super User. */}
+      {onSupport && !p?.super_user && <div className="acc-liens">
+        <button onClick={onSupport}><AideIcon /><span className="acc-lien-texte">Écrire au support</span><span aria-hidden="true">›</span></button>
+      </div>}
+      {/* Se déconnecter : un gros bouton toujours visible en bas, « c'est toujours utile » (Seb, 1/12). */}
+      <button className="acc-deco" onClick={() => { if (confirm('Se déconnecter ? Tes traces restent sur le téléphone.')) { void deconnecter(); onToast('Déconnecté'); } }}><SortirIcon />Se déconnecter</button>
       {bloques && <PersonnesBloquees e={buddies} onFermer={() => setBloques(false)} />}
       {supprimer && <SupprimerCompte enLigne={enLigne} onAnnuler={() => { oublierDemande(); setSupprimer(false); }} onToast={onToast} />}
-      {/* Inviter un ami à installer l'appli, sans groupe (Seb, 26/11) : mail envoyé par le serveur (Brevo). */}
-      {connecte() && <InviterAmi enLigne={enLigne} onToast={onToast} />}
-      {/* Écrire au support (Seb, 26/11) : une discussion à deux avec le Super User, tout en bas du profil (Seb, 26/11). */}
-      {onSupport && !p?.super_user && <>
-        <h3 className="acc-rubrique">Aide</h3>
-        <button className="acc-support" onClick={onSupport}><span className="acc-support-rond">?</span>
-          <span><b>Écrire au support</b><small>une question, un souci, une idée</small></span><span aria-hidden="true">›</span></button>
-      </>}
     </div>
   );
 }
