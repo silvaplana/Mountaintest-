@@ -3,6 +3,10 @@ import { useSheet } from './useSheet';
 import type { Map as MlMap } from 'maplibre-gl';
 import { SkiTabs, type SkiMode } from './SkiTabs';
 import { PERIODS, SKI_LEVELS, fetchDetails, skiLabel, skiOk, hasDetails, inView, loadAll, outingDate, outingLine, periodLabel, periodOk, readDetails, withDetails, type Outing } from './ski/skitour';
+import { inSwitzerland } from './suisse/swisstopo';
+
+/** Site de Skitourenguru (risque d'avalanche des itinéraires suisses, recalculé chaque jour). */
+const SKITOURENGURU = 'https://www.skitourenguru.ch/';
 
 /** En dessous de ce zoom, l'écran couvre trop de pays : on ne montre pas les points. */
 export const SKI_MIN_ZOOM = 7;
@@ -40,6 +44,8 @@ export function SkiPanel({ map, password, outings, selected, onOutings, onSelect
   const [offline, setOffline] = useState<number | null>(null);
   const [all, setAll] = useState<Outing[]>([]);
   const [tooFar, setTooFar] = useState(false);
+  // Carte centrée en Suisse : Skitour n'y a presque rien, on propose le risque d'avalanche de Skitourenguru.
+  const [enSuisse, setEnSuisse] = useState(false);
   const det = useRef(readDetails());
   const asked = useRef(new Set<number>()); // déjà demandés (une fois par ouverture, même si la réponse manque)
   const selId = useRef<number | null>(null);
@@ -66,6 +72,8 @@ export function SkiPanel({ map, password, outings, selected, onOutings, onSelect
     const show = () => {
       const far = map.getZoom() < SKI_MIN_ZOOM;
       setTooFar(far);
+      const c = map.getCenter();
+      setEnSuisse(inSwitzerland(c.lng, c.lat));
       const b = map.getBounds();
       const L = linesRef.current;
       const vis: Outing[] = far ? [] : inView(all.filter((o) => skiOk(o, skiRef.current)), [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()])
@@ -136,6 +144,7 @@ export function SkiPanel({ map, password, outings, selected, onOutings, onSelect
       {error && <p className="error">{error}</p>}
       {offline != null && <p className="hint">📴 Hors ligne : sorties gardées sur le téléphone, recherche du {new Date(offline).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}.</p>}
       {!busy && !error && tooFar && <p className="hint">Rapproche la carte pour voir les sorties ({all.length} sur la période).</p>}
+      {enSuisse && <span className="row"><button onClick={() => window.open(SKITOURENGURU, '_system')}>Voir le risque sur Skitourenguru</button></span>}
       {sel && <div className="cost">
         <p><b>{sel.titre}</b></p>
         <p className="hint">{outingDate(sel)} · {sel.massif} · par {sel.auteur}</p>

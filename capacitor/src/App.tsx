@@ -55,6 +55,7 @@ import { checkLayer } from './tiles/capabilities';
 import { downloadTiles, getTileStore, type DownloadProgress } from './tiles/offlineStore';
 import { registerIgnProtocol } from './tiles/protocol';
 import { registerReliefProtocol } from './shade/terrain';
+import { registerSwissProtocol, SWISS_LAYER, swissPart, swissTileUrl, swissTiles } from './suisse/swisstopo';
 import { CORRIDOR_M, lineBbox, tilesForBbox, tilesForCorridor, type TileCoord } from './tiles/tileMath';
 import { parseGpx, type TrackPoint } from './track/gpx';
 import { SearchBar } from './SearchBar';
@@ -116,6 +117,7 @@ type SourceKind = 'gps' | 'sim10' | 'sim60';
 const prefs = { apiKey: DEFAULT_SCAN_KEY, cacheViewed: true };
 registerIgnProtocol({ getApiKey: () => prefs.apiKey, cacheViewedTiles: () => prefs.cacheViewed });
 registerReliefProtocol();
+registerSwissProtocol({ cacheViewedTiles: () => prefs.cacheViewed });
 
 /** Ouvre Google Maps (appli si installée) en itinéraire voiture vers le point. */
 function openDirections(lat: number, lon: number) {
@@ -190,7 +192,7 @@ export function App() {
   }, [showOffline, tileKeys, owned, savedAll, hiddenTr]);
   /** Octets des tuiles (zooms 14 à 16, SCAN 25 et Plan IGN) de ces carrés. */
   const squaresBytes = async (sq: Iterable<string>) => {
-    const stores = await Promise.all([getTileStore(LAYERS.scan25), getTileStore(LAYERS.planign)]);
+    const stores = await Promise.all([getTileStore(LAYERS.scan25), getTileStore(LAYERS.planign), getTileStore(SWISS_LAYER)]);
     let n = 0;
     for (const p of sq) for (const k of squareTileKeys(p)) for (const st of stores) n += st.size(k);
     return n;
@@ -208,7 +210,7 @@ export function App() {
     () => setHiddenSq((h) => new Set([...h].filter((p) => !sq.includes(p)))),
     async () => {
       const keys = sq.flatMap(squareTileKeys);
-      for (const l of [LAYERS.scan25, LAYERS.planign]) await (await getTileStore(l)).remove(keys);
+      for (const l of [LAYERS.scan25, LAYERS.planign, SWISS_LAYER]) await (await getTileStore(l)).remove(keys);
       await refreshStored();
     });
   const deleteSaved = (ids: number[]) => plusTard(
@@ -820,7 +822,8 @@ export function App() {
     const plan = await getTileStore(LAYERS.planign);
     const mnt = await getTileStore(MNT_LAYER);
     setStored({ scan25: scan.count(), planign: plan.count(), scan25Bytes: scan.bytes(), planignBytes: plan.bytes(), mnt: mnt.count(), mntBytes: mnt.bytes() });
-    const sk = [...scan.keys()], pk = [...plan.keys()];
+    // Carte suisse : comptée avec le SCAN 25 (carte détaillée) pour les carrés verts.
+    const sk = [...scan.keys(), ...(await getTileStore(SWISS_LAYER)).keys()], pk = [...plan.keys()];
     setCover(coverageGeoJson([...sk, ...pk]));
     setTileKeys({ scan: sk, plan: pk });
   }
@@ -830,13 +833,17 @@ export function App() {
    * puis le relief pour les ombres (zooms 10 à 14) sur le rectangle donné, pour le film sans réseau.
    */
   function offlineSteps(tilesFor: (minZoom: number, maxZoom: number) => TileCoord[], reliefBbox: Bbox, mode: BaseMode = baseLayer) {
+    // Carte suisse en plus, seulement pour les tuiles qui touchent la Suisse (aucune pour une zone en France).
+    const swiss = swissTiles(tilesFor(OFFLINE_MIN_ZOOM, OFFLINE_MAX_ZOOM));
     return [
       ...offlinePlan(mode, OFFLINE_MIN_ZOOM, OFFLINE_MAX_ZOOM).map((st) => {
         const layer = LAYERS[st.layer];
-        return { layer, label: `${layer.label}, zooms ${st.minZoom} à ${st.maxZoom}`, tiles: tilesFor(st.minZoom, st.maxZoom),
+        // Les cartes IGN sont vides en pleine Suisse : on ne les y demande pas.
+        return { layer, label: `${layer.label}, zooms ${st.minZoom} à ${st.maxZoom}`, tiles: tilesFor(st.minZoom, st.maxZoom).filter((t) => swissPart(t) !== 'in'),
           url: (t: TileCoord) => wmtsTileUrl(layer, t.z, t.x, t.y, apiKey) };
       }),
-      { layer: MNT_LAYER, label: `${MNT_LAYER.label}, pour les ombres`, tiles: mntTilesForZone(reliefBbox), url: mntTileUrl },
+      ...(swiss.length ? [{ layer: SWISS_LAYER, label: `${SWISS_LAYER.label}, zooms ${OFFLINE_MIN_ZOOM} à ${OFFLINE_MAX_ZOOM}`, tiles: swiss, url: swissTileUrl }] : []),
+      { layer: MNT_LAYER, label: `${MNT_LAYER.label}, pour les ombres`, tiles: mntTilesForZone(reliefBbox).filter((t) => swissPart(t) !== 'in'), url: mntTileUrl },
     ];
   }
 
@@ -912,7 +919,7 @@ export function App() {
   }
 
   async function clearZone() {
-    for (const l of [LAYERS.scan25, LAYERS.planign, MNT_LAYER]) await (await getTileStore(l)).clear();
+    for (const l of [LAYERS.scan25, LAYERS.planign, MNT_LAYER, SWISS_LAYER]) await (await getTileStore(l)).clear();
     await clearPlaceNames();
     await clearDroneZones();
     setDroneZones({ type: 'FeatureCollection', features: [] });
