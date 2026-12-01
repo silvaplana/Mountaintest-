@@ -57,6 +57,7 @@ import { registerIgnProtocol } from './tiles/protocol';
 import { registerReliefProtocol } from './shade/terrain';
 import { registerSwissProtocol, SWISS_LAYER, swissPart, swissTileUrl, swissTiles } from './suisse/swisstopo';
 import { registerSpainProtocol, SPAIN_LAYER, spainPart, spainTileUrl, spainTiles } from './espagne/ignEspana';
+import { registerItalyProtocol } from './italie/osmTopo';
 import { CORRIDOR_M, lineBbox, tilesForBbox, tilesForCorridor, type TileCoord } from './tiles/tileMath';
 import { parseGpx, type TrackPoint } from './track/gpx';
 import { SearchBar } from './SearchBar';
@@ -120,6 +121,7 @@ registerIgnProtocol({ getApiKey: () => prefs.apiKey, cacheViewedTiles: () => pre
 registerReliefProtocol();
 registerSwissProtocol({ cacheViewedTiles: () => prefs.cacheViewed });
 registerSpainProtocol({ cacheViewedTiles: () => prefs.cacheViewed });
+registerItalyProtocol();
 
 /** Ouvre Google Maps (appli si installée) en itinéraire voiture vers le point. */
 function openDirections(lat: number, lon: number) {
