@@ -62,6 +62,12 @@ async function ecrans(nav, c, dir) {
     const topo = page.locator('li, button').filter({ hasText: c.depart }).filter({ hasText: /topo ·/ }).filter({ hasNotText: /sortie ·/ }).last();
     await topo.click({ timeout: 10_000 });
     await page.waitForTimeout(8000);
+    // Parfois c'est la dernière sortie qui s'ouvre : on passe par son lien « Topo associé ».
+    if (await page.getByText('Sortie du').count()) {
+      note(`[${c.nom}] une sortie s'est ouverte : lien vers le topo`);
+      await page.getByText(c.depart, { exact: true }).last().click({ timeout: 10_000 });
+      await page.waitForTimeout(8000);
+    }
     await shot('3-topo');
     await page.mouse.wheel(0, 600);
     await page.waitForTimeout(1500);
