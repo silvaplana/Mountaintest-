@@ -62,6 +62,7 @@ export function SuperActus({ onToast }: { onToast: (t: string) => void }) {
     </div>) : <p className="bd-vide">Pas encore d'actu</p>}
 
     <FaconPourTous onToast={onToast} />
+    <AvisPourTous onToast={onToast} />
   </div>;
 }
 
@@ -80,5 +81,21 @@ function FaconPourTous({ onToast }: { onToast: (t: string) => void }) {
       {([['fleche', 'Flèche'], ['joystick', 'Joystick']] as [Facon, string][]).map(([v, t]) => (
         <button key={v} className={f === v ? 'on' : ''} disabled={f === null} onClick={() => void choisir(v)}>{t}</button>))}
     </div>
+  </>;
+}
+
+/** « Un souci » / « Un avis » (Seb, 1/12) : montrés pendant la phase de test ; décocher les cache pour tout le monde. */
+function AvisPourTous({ onToast }: { onToast: (t: string) => void }) {
+  const [on, setOn] = useState<boolean | null>(null);
+  useEffect(() => { void api<{ avis_testeurs: boolean }>('GET', '/reglages').then((r) => setOn(r.avis_testeurs)).catch(() => undefined); }, []);
+  const changer = async (v: boolean) => {
+    try { await api('PUT', '/super/reglages', { avis_testeurs: v }); setOn(v); onToast(v ? 'Un souci et Un avis : montrés' : 'Un souci et Un avis : cachés'); }
+    catch { onToast("Pas de réseau : rien n'est changé"); }
+  };
+  return <>
+    <h3 className="bd-section">Phase de test</h3>
+    <label className="bd-coche"><input type="checkbox" checked={!!on} disabled={on === null} onChange={(e) => void changer(e.target.checked)} />
+      Montrer « Un souci » et « Un avis » à tout le monde</label>
+    <p className="su-aide">Ils apparaissent avec les mots, sous la météo. Les messages arrivent dans le support.</p>
   </>;
 }
