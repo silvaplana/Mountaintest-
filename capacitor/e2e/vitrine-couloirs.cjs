@@ -14,8 +14,8 @@ const lonLat = (x, y) => ({ lon: (x / R) * 180 / Math.PI, lat: (2 * Math.atan(Ma
 
 // Coordonnées Web Mercator (camptocamp, itinéraires 46855 et 46685).
 const COULOIRS = [
-  { nom: 'davin', cherche: 'davin', topo: /davin/i, vue: { ...lonLat(718850, 5616550), zoom: 12.8 }, parking: { ...lonLat(720380, 5618940), zoom: 15.5 } },
-  { nom: 'claire', cherche: 'col claire', topo: /claire/i, vue: { ...lonLat(707050, 5623800), zoom: 12.8 }, parking: { ...lonLat(708247, 5626415), zoom: 15.5 } },
+  { nom: 'davin', cherche: 'davin', topo: /davin/i, vue: { ...lonLat(718850, 5616550), zoom: 12.8 }, parking: { ...lonLat(720700, 5619250), zoom: 14.6 } },
+  { nom: 'claire', cherche: 'col claire', topo: /claire/i, vue: { ...lonLat(707050, 5623800), zoom: 12.8 }, parking: { ...lonLat(708400, 5626300), zoom: 14.6 } },
 ];
 
 const log = [];
