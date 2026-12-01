@@ -117,7 +117,7 @@ async function carte(nav, c, dir) {
     await page.locator('.maplibregl-canvas').focus();
     for (let i = 0; i < 12; i++) { await page.keyboard.press('Shift+ArrowRight'); await page.waitForTimeout(150); }
     await page.waitForTimeout(8000);
-    for (const pas of [0, -1, -1, -1, -1]) {
+    for (const pas of [-3, -1, -1, -1, -2]) {
       for (let i = 0; i < -pas; i++) { await page.locator('.shade-bar button.step').first().click(); await page.waitForTimeout(500); }
       await page.waitForTimeout(2500);
       const h = (await page.locator('.shade-time').textContent()).replace(':', 'h');
