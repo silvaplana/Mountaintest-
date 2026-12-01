@@ -38,6 +38,48 @@ async function capture(navigateur, e) {
   return tuiles;
 }
 
+/**
+ * Barres des ombres et de la météo, bulle du lieu de la loupe (maquettes/panneaux-discrets) : vraies captures aux Écrins,
+ * avec le vrai relief et la vraie météo. Ne fait pas échouer le test (seules les cartes vides le font).
+ */
+async function panneaux(navigateur) {
+  const ctx = await navigateur.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'fr-FR' });
+  await ctx.addInitScript(() => localStorage.setItem('derniereVue', JSON.stringify({ lon: 6.3576, lat: 44.9232, zoom: 14 })));
+  const page = await ctx.newPage();
+  const cap = (nom) => page.screenshot({ path: path.join(DIR, `panneaux-${nom}.png`) });
+  const appui = async (label, ms = 700) => { await page.click(`button[aria-label="${label}"]`); await page.waitForTimeout(ms); };
+  await page.goto(URL, { waitUntil: 'load' });
+  await page.locator('button.acc-plus-tard').click({ timeout: 10_000 }).catch(() => {});
+  await page.addStyleTag({ content: '.accueil-voile{display:none!important}' });
+  await page.waitForTimeout(6000);
+  await appui('Toutes les icônes');
+  await appui('Calques de la carte');
+  await appui('Ombres du relief', 1500);
+  await cap('1-ombres-calcul');
+  // Fin du calcul : plus de cercle qui tourne autour de ▶.
+  await page.waitForSelector('.shade-bar .rond-barre.calcul', { state: 'detached', timeout: 90_000 }).catch(() => {});
+  await appui('Ajouter les mots', 400); await appui('Ranger les icônes'); // replie la colonne
+  await cap('2-ombres');
+  await appui('Toutes les icônes');
+  await appui('Météo et météo montagne', 6000);
+  await appui('Ajouter les mots', 400); await appui('Ranger les icônes');
+  await cap('3-ombres-meteo');
+  // Un panneau du bas (comme la messagerie descendue) : les barres montent au-dessus et le suivent.
+  await page.evaluate(() => { const d = document.createElement('section'); d.className = 'trace-menu'; d.style.height = '300px'; d.textContent = 'Panneau du bas (essai)'; document.querySelector('.app').appendChild(d); });
+  await page.waitForTimeout(800);
+  await cap('4-au-dessus-du-panneau');
+  await page.evaluate(() => document.querySelector('.trace-menu').remove());
+  await appui('Fermer la météo');
+  await appui('Fermer les ombres');
+  await appui('Toutes les icônes');
+  await appui('Rechercher un lieu', 500);
+  await page.fill('input[placeholder^="Ville"]', 'Ailefroide');
+  await page.locator('.search-results li button').first().click({ timeout: 15_000 });
+  await page.waitForTimeout(5000);
+  await cap('5-lieu-bulle');
+  await ctx.close();
+}
+
 (async () => {
   fs.mkdirSync(DIR, { recursive: true });
   const navigateur = await chromium.launch();
@@ -47,6 +89,7 @@ async function capture(navigateur, e) {
     console.log(`${e.nom} : ${n} tuiles de ${e.serveur.source}`);
     if (n === 0) vides.push(e.nom);
   }
+  await panneaux(navigateur).catch((e) => console.log(`Panneaux : ${e.message.split('\n')[0]}`));
   await navigateur.close();
   if (vides.length) {
     console.error(`Carte vide : ${vides.join(', ')}`);

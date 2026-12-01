@@ -1,6 +1,7 @@
 import * as maplibregl from 'maplibre-gl';
 import type { Map as MlMap } from 'maplibre-gl';
 import { useEffect, useRef, useState } from 'react';
+import { CroixIcone } from './ShadeFilm';
 import type { Bbox } from './config';
 import { CITIES, CITY_MIN_ZOOM } from './weather/cities';
 import {
@@ -11,6 +12,16 @@ import {
 function viewBbox(m: MlMap): Bbox {
   const b = m.getBounds();
   return [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()];
+}
+
+const FlecheIcone = ({ sens }: { sens: 1 | -1 }) => <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={sens > 0 ? 'm9 5 7 7-7 7' : 'm15 5-7 7 7 7'} /></svg>;
+const TempsIcone = () => <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="9" cy="9" r="3.5" /><path d="M9 2.5v1.5M2.5 9H4M4.4 4.4l1 1M13.6 4.4l-1 1" /><path d="M9 20h8a3.5 3.5 0 0 0 0-7 5 5 0 0 0-9.3 1.6A2.8 2.8 0 0 0 9 20z" /></svg>;
+const VentIcone = () => <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9h11a3 3 0 1 0-3-3M3 15h15a3 3 0 1 1-3 3" /></svg>;
+
+/** « Mardi 2 » : le jour en court, pour tenir sur la ligne de la barre. */
+function jourCourt(dayOffset: number): string {
+  const s = new Date(momentTime(dayOffset, 0)).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric' });
+  return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
 const fmtTime = (t: number) => new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
@@ -28,7 +39,7 @@ const WORLD: GeoJSON.Feature = { type: 'Feature', properties: {}, geometry: { ty
  * et un bandeau avec un curseur d'heure sur 4 jours. Données Météo-France (AROME, ARPEGE) via Open-Meteo.
  * Carte simplifiée (fond pâle, quelques villes) tant que la météo est affichée, si la case est cochée.
  */
-export function WeatherLayer({ map, hidden, below, onToast, onClose }: { map: MlMap; hidden?: boolean; below?: boolean; onToast: (m: string) => void; onClose: () => void }) {
+export function WeatherLayer({ map, hidden, onToast, onClose }: { map: MlMap; hidden?: boolean; onToast: (m: string) => void; onClose: () => void }) {
   // Moment choisi : jour (0 = aujourd'hui) et moment de la journée, comme dans l'appli Météo-France.
   const firstMoment = (d: number) => MOMENTS.findIndex((m) => momentAvailable(d, m.hour));
   const [day, setDay] = useState(() => (firstMoment(0) < 0 ? 1 : 0));
@@ -154,30 +165,39 @@ export function WeatherLayer({ map, hidden, below, onToast, onClose }: { map: Ml
     // Si le moment choisi n'existe pas ce jour-là (déjà passé, ou au-delà de la prévision), on prend le premier possible.
     if (!momentAvailable(d, MOMENTS[moment]?.hour ?? 9)) setMoment(firstMoment(d));
   };
+  // Bascule Temps / Vent : un appui bascule ; un appui long ouvre « Carte simple » et la légende du vent.
+  const [plus, setPlus] = useState(false);
+  const long = useRef<{ t: ReturnType<typeof setTimeout> | null; fait: boolean }>({ t: null, fait: false });
+  const appuiDebut = () => { long.current.fait = false; long.current.t = setTimeout(() => { long.current.fait = true; setPlus((v) => !v); }, 500); };
+  const appuiFin = () => { if (long.current.t) clearTimeout(long.current.t); long.current.t = null; };
+  // Les ennuis (sans réseau, rien ici) restent toujours affichés ; la source, seulement avec l'appui long.
+  const alerte = !!msg && msg !== 'Météo…' && !msg.startsWith('Prévision');
+  // Deux lignes en bas (Seb, 1/12, maquettes/panneaux-discrets) : le jour, la bascule et ✕, puis les moments.
   return (
-    <div className={`shade-bar wx-bar ${below ? 'wx-below' : ''}`} hidden={hidden}>
-      <div className="shade-head">
-        <b className="wx-time">{hourLabel(t)}</b>
-        <span className="shade-sun">{loading ? 'Météo…' : ''}</span>
-        <button onClick={onClose} aria-label="Fermer la météo">✕</button>
-      </div>
-      <div className="row wx-day">
-        <button className="step" disabled={day <= 0} aria-label="Jour précédent" onClick={() => goDay(day - 1)}>‹</button>
-        <b className="wx-day-label">{dayLabel(day)}</b>
-        <button className="step" disabled={day >= DAYS - 1} aria-label="Jour suivant" onClick={() => goDay(day + 1)}>›</button>
+    <div className="shade-bar wx-bar" hidden={hidden}>
+      {plus && <div className="wx-plus">
+        <label className="wx-simple"><input type="checkbox" checked={simple} onChange={(e) => setSimple(e.target.checked)} /> Carte simple</label>
+        {mode === 'vent' && <p className="hint">Flèche : où va le vent · vent moyen (rafales) en km/h · vert &lt; 20, orange, rouge ≥ 40, violet ≥ 60</p>}
+        {msg && !alerte && <p className="hint">{msg}</p>}
+      </div>}
+      {alerte && <p className="hint">{msg}</p>}
+      <div className="barre-ligne">
+        <button className="rond-barre" disabled={day <= 0} aria-label="Jour précédent" onClick={() => goDay(day - 1)}><FlecheIcone sens={-1} /></button>
+        <b className="wx-day-label" title={dayLabel(day)}>{jourCourt(day)}</b>
+        <button className="rond-barre" disabled={day >= DAYS - 1} aria-label="Jour suivant" onClick={() => goDay(day + 1)}><FlecheIcone sens={1} /></button>
+        <button className={`rond-barre plein${loading ? ' calcul' : ''}`} data-help="Temps ou vent · appui long : carte simple, légende"
+          aria-label={mode === 'vent' ? 'Vent : passer au temps' : 'Temps : passer au vent'}
+          onPointerDown={appuiDebut} onPointerUp={appuiFin} onPointerLeave={appuiFin} onPointerCancel={appuiFin}
+          onContextMenu={(e) => e.preventDefault()}
+          onClick={() => { if (long.current.fait) return; setMode(mode === 'vent' ? 'temps' : 'vent'); }}>
+          {mode === 'vent' ? <VentIcone /> : <TempsIcone />}</button>
+        <button className="rond-barre" onClick={onClose} aria-label="Fermer la météo"><CroixIcone /></button>
       </div>
       <div className="row wx-days">
         {MOMENTS.map((m, i) => (
           <button key={m.key} className={moment === i ? 'on' : ''} disabled={!momentAvailable(day, m.hour)} onClick={() => setMoment(i)}>{m.label}</button>
         ))}
       </div>
-      <div className="row wx-modes">
-        <button className={mode === 'temps' ? 'on' : ''} onClick={() => setMode('temps')}>🌤 Temps</button>
-        <button className={mode === 'vent' ? 'on' : ''} onClick={() => setMode('vent')} aria-label="Vent : flèche, vitesse et rafales en km/h">➤ Vent</button>
-        <label className="wx-simple"><input type="checkbox" checked={simple} onChange={(e) => setSimple(e.target.checked)} /> Carte simple</label>
-      </div>
-      {mode === 'vent' && <p className="hint">Flèche : où va le vent · vent moyen (rafales) en km/h · vert &lt; 20, orange, rouge ≥ 40, violet ≥ 60</p>}
-      <p className="hint">{msg}</p>
     </div>
   );
 }
