@@ -5,6 +5,7 @@ import { CroixIcone } from './ShadeFilm';
 import { AvalancheIcon, MeteoIcon, ouvrirDansAppli } from './LiensCourse';
 import { jourIso, massifBera, meteoblueUrl, meteoFranceUrl } from './weather/liensCourse';
 import { BulletinAvalanche } from './BulletinAvalanche';
+import { StationIcone, StationsMeteo } from './weather/StationsMeteo';
 import type { Bbox } from './config';
 import { CITIES, CITY_MIN_ZOOM } from './weather/cities';
 import {
@@ -33,6 +34,7 @@ const fmtTime = (t: number) => new Date(t).toLocaleTimeString('fr-FR', { hour: '
 type Mode = 'temps' | 'vent';
 const MODE_KEY = 'meteoMode';
 const SIMPLE_KEY = 'meteoCarteSimple';
+const STATIONS_KEY = 'meteoStations';
 /** Voile clair posé sur le fond de carte quand la carte simplifiée est demandée. */
 const VEIL = 'wx-veil';
 const WORLD: GeoJSON.Feature = { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [[[-180, -85], [180, -85], [180, 85], [-180, 85], [-180, -85]]] } };
@@ -55,6 +57,10 @@ export function WeatherLayer({ map, hidden, onToast, onClose }: { map: MlMap; hi
   const setMode = (m: Mode) => { setModeState(m); try { localStorage.setItem(MODE_KEY, m); } catch { /* ignoré */ } };
   const [simple, setSimpleState] = useState(() => { try { return localStorage.getItem(SIMPLE_KEY) !== '0'; } catch { return true; } });
   const setSimple = (v: boolean) => { setSimpleState(v); try { localStorage.setItem(SIMPLE_KEY, v ? '1' : '0'); } catch { /* ignoré */ } };
+  // Stations de montagne Météo-France (mesures réelles), allumées ou non, retenu sur le téléphone.
+  const [stations, setStationsState] = useState(() => { try { return localStorage.getItem(STATIONS_KEY) === '1'; } catch { return false; } });
+  const setStations = (v: boolean) => { setStationsState(v); try { localStorage.setItem(STATIONS_KEY, v ? '1' : '0'); } catch { /* ignoré */ } };
+  const [msgStations, setMsgStations] = useState('');
   const markers = useRef(new Map<string, maplibregl.Marker>());
   const cityMarkers = useRef<{ m: maplibregl.Marker; minZoom: number }[]>([]);
   const onToastRef = useRef(onToast);
@@ -176,15 +182,19 @@ export function WeatherLayer({ map, hidden, onToast, onClose }: { map: MlMap; hi
   const appuiFin = () => { if (long.current.t) clearTimeout(long.current.t); long.current.t = null; };
   // Les ennuis (sans réseau, rien ici) restent toujours affichés ; la source, seulement avec l'appui long.
   const alerte = !!msg && msg !== 'Météo…' && !msg.startsWith('Prévision');
+  const alerteStations = stations && /indisponibles|mesures de|rapproche/.test(msgStations);
   // Deux lignes en bas (Seb, 1/12, maquettes/panneaux-discrets) : le jour, la bascule et ✕, puis les moments.
   return (
     <div className="shade-bar wx-bar" hidden={hidden}>
+      {stations && <StationsMeteo map={map} hidden={hidden} onToast={onToast} onMessage={setMsgStations} />}
       {plus && <div className="wx-plus">
         <label className="wx-simple"><input type="checkbox" checked={simple} onChange={(e) => setSimple(e.target.checked)} /> Carte simple</label>
         {mode === 'vent' && <p className="hint">Flèche : où va le vent · vent moyen (rafales) en km/h · vert &lt; 20, orange, rouge ≥ 40, violet ≥ 60</p>}
         {msg && !alerte && <p className="hint">{msg}</p>}
+        {stations && msgStations && !alerteStations && <p className="hint">{msgStations}</p>}
       </div>}
       {alerte && <p className="hint">{msg}</p>}
+      {alerteStations && <p className="hint">{msgStations}</p>}
       <div className="barre-ligne">
         <button className="rond-barre" disabled={day <= 0} aria-label="Jour précédent" onClick={() => goDay(day - 1)}><FlecheIcone sens={-1} /></button>
         <b className="wx-day-label" title={dayLabel(day)}>{jourCourt(day)}</b>
@@ -195,6 +205,8 @@ export function WeatherLayer({ map, hidden, onToast, onClose }: { map: MlMap; hi
           onContextMenu={(e) => e.preventDefault()}
           onClick={() => { if (long.current.fait) return; setMode(mode === 'vent' ? 'temps' : 'vent'); }}>
           {mode === 'vent' ? <VentIcone /> : <TempsIcone />}</button>
+        <button className={`rond-barre${stations ? ' plein' : ''}`} data-help="Stations de montagne Météo-France : neige, vent, température mesurés"
+          aria-label={stations ? 'Cacher les stations de montagne' : 'Montrer les stations de montagne'} onClick={() => setStations(!stations)}><StationIcone /></button>
         <button className="rond-barre" onClick={onClose} aria-label="Fermer la météo"><CroixIcone /></button>
       </div>
       <div className="row wx-days">

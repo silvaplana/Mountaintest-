@@ -76,3 +76,10 @@ Le relais lit le bulletin d'un massif sur l'API officielle de Météo-France (`P
    (ou, à la place, l'identifiant d'application : `METEOFRANCE_APPLICATION_ID=<identifiant en base64>`).
 3. Relance `bash ~/mountainbuddies/www/ia/installer-ia.sh` (un simple redémarrage ne relit pas ia.env).
    `https://mountainbuddies.silvaplana.cloud/ia/` montre alors `"meteofrance": true`.
+
+## Stations de montagne Météo-France (bouton « station » de la météo)
+
+Le relais donne les dernières mesures horaires des stations de 1 000 m et plus dans la vue
+(`POST /stations-meteo {"o","s","e","n"}` ; liste des stations gardée 1 jour, mesures 20 min).
+Même clé que le bulletin avalanche, mais il faut aussi s'abonner, sur https://portail-api.meteofrance.fr,
+à l'API « Paquet Observations » (DonneesPubliquesPaquetObservation). Rien à relancer après l'abonnement.
