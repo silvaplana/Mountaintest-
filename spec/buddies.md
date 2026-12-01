@@ -1462,3 +1462,19 @@ Pas une actu (Seb) : un message dans la messagerie, avec la notification habitue
 - Mail : pas pour l'instant, seulement en secours plus tard (un mail d'information à tous demande le consentement et
   un lien de désinscription).
 - Serveur : `POST /super/message {texte, a?}` (Super User seul, `buddies.annoncer`) ; crée la discussion si besoin.
+
+### 7.33 👤 Profil rangé par thèmes (Seb, 1er décembre 2026)
+
+Remplace la présentation en rubriques du §7.18 (le contenu ne change pas). « Comme une application pro » : simple,
+lisible, clair. Maquette validée (v6) : `/mnt/project-files/captures/profil-themes/`.
+- **En haut** : pastille (photo ou initiales), « Prénom Nom », « e-mail · rôle ». Les bandeaux orange (session
+  expirée, hors ligne, changements en attente) restent visibles au-dessus des thèmes.
+- **Trois thèmes, repliés à chaque ouverture**, dans cet ordre (style discret de l'écran Admin d'AppBase : chevron et
+  titre en capitales sur le fond, résumé en gris à droite quand c'est replié) :
+  - **Mes infos** (résumé : pseudo · voiture) : Prénom, Nom, Pseudo, Téléphone, Ma voiture, IBAN, « J'ai Wero ».
+  - **Gestion du compte** : Synchroniser (avec l'heure de la dernière synchro), Conditions d'utilisation,
+    Confidentialité, Personnes bloquées, Supprimer mon compte (en rouge).
+  - **Réglages de l'appli** (résumé : Gaucher ou Droitier) : Main pour tracer (Aucune, Gauche, Droite), Icônes de la
+    carte, Bouton des icônes (Flèche ou Joystick), Nouvelles icônes Buddies, Aide à l'ouverture (interrupteurs).
+- **En bas** : Inviter un ami, Écrire au support, puis un gros bouton **Se déconnecter** toujours visible (« c'est
+  toujours utile », Seb).
