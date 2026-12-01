@@ -158,6 +158,11 @@ button.micro { border: 0; border-radius: 50%; background: var(--micro-bg); color
 /* Colonne alignée à droite (les icônes de 44 px centrées sous la flèche de 56 px) : un duo qui se déplie
    vers la gauche ne la fait pas bouger. */
 .quick > button:not(.arrow), .quick > .pair, .quick-reste > button, .quick-reste > .pair { margin-right: 6px; }
+/* La colonne elle-même laisse passer le doigt vers la carte (Seb, 1/12 : sous le joystick, un doigt du pincement
+   était perdu) : seuls les boutons le prennent, et pas ceux des icônes rangées. */
+.quick:not(.help), .quick:not(.help) .pair, .quick:not(.help) .quick-reste { pointer-events: none; }
+.quick:not(.help) button { pointer-events: auto; }
+.quick:not(.help) .quick-reste:not(.ouverte) button { pointer-events: none; }
 .quick button {
   width: 44px; height: 44px; min-height: 0; padding: 0; border-radius: 50%;
   font-size: 22px; line-height: 1; background: var(--card); border: 1px solid var(--glass-line); box-shadow: 0 1px 6px #0004;
