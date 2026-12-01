@@ -1919,6 +1919,11 @@ body:has(.accueil-voile) .quick .arrow { outline: 3px solid var(--accent); outli
 .joystick .joy-boule.glisse { transition: none; }
 /* Sobre, au trait comme les autres icônes (Seb, 1/12, version B) : la boule est un point plein. */
 .joystick .joy-boule circle { fill: var(--accent); }
+/* Retour du geste (Seb, 1/12) : un triangle s'ouvre vers la direction, la flèche choisie passe en gras. */
+.joystick .joy-triangle { fill: var(--accent); fill-opacity: .25; }
+.joystick .joy-bas.gras { transform: translateX(-50%) scale(1.2); }
+.joystick .joy-bas.gras svg * { stroke-width: 3; }
+.joystick .joy-bas.gras { font-weight: 700; }
 /* En aide : bulle courte sur trois lignes, à côté du joystick, sans toucher « Touche n'importe où ». */
 .quick.help button.joystick { pointer-events: auto; }
 .quick.help button.joystick::before { right: 86px; white-space: pre-line; width: max-content; }
