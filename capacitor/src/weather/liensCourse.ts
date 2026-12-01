@@ -64,10 +64,13 @@ export function meteoblueUrl(lat: number, lon: number, altitude: number | null |
     : `https://www.meteoblue.com/fr/meteo/14-jours/${lieu}`;
 }
 
-/** Page Météo-France du bulletin avalanche d'un massif. */
-export function bulletinUrl(m: { n: number; nom: string }) {
-  void m;
-  return 'https://meteofrance.com/meteo-montagne'; // À remplacer par l'adresse de la page du massif (envoyée par Seb).
+/**
+ * Page Météo-France des bulletins avalanche de la région du massif (Seb : « …/meteo-montagne/alpes-du-sud/risques-avalanche »),
+ * où l'on touche le massif sur la carte. Alpes du Nord : massifs 1 à 15 ; Alpes du Sud : 16 à 23.
+ */
+export function bulletinUrl(m: { n: number }) {
+  const region = m.n <= 15 ? 'alpes-du-nord' : m.n <= 23 ? 'alpes-du-sud' : m.n <= 41 ? 'corse' : 'pyrenees';
+  return `https://meteofrance.com/meteo-montagne/${region}/risques-avalanche`;
 }
 
 // Jour de la sortie (Buddy Time) ouverte sur la carte : les fiches de course le prennent sans le demander.

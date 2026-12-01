@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { joursDici, massifBera, meteoblueUrl, weekEndSuivant } from '../src/weather/liensCourse';
+import { bulletinUrl, joursDici, massifBera, meteoblueUrl, weekEndSuivant } from '../src/weather/liensCourse';
 
 describe('liens d’une course', () => {
   it('jour par défaut : le samedi qui vient, le jour même le week-end', () => {
@@ -20,5 +20,7 @@ describe('liens d’une course', () => {
     expect(massifBera(45.92, 6.87)?.nom).toBe('Mont-Blanc'); // Chamonix
     expect(massifBera(42.78, -0.45)?.nom).toBe('Aspe-Ossau');
     expect(massifBera(47.9, 7.0)).toBeNull(); // Vosges : pas de bulletin
+    expect(bulletinUrl(massifBera(44.92, 6.36)!)).toBe('https://meteofrance.com/meteo-montagne/alpes-du-sud/risques-avalanche');
+    expect(bulletinUrl(massifBera(45.92, 6.87)!)).toBe('https://meteofrance.com/meteo-montagne/alpes-du-nord/risques-avalanche');
   });
 });
