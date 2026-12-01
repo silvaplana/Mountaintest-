@@ -19,6 +19,15 @@ import { SWISS_SOURCE, viewTouchesSwitzerland } from './suisse/swisstopo';
 import { SPAIN_SOURCE, viewTouchesSpain } from './espagne/ignEspana';
 import { ITALY_SOURCE, viewTouchesItaly } from './italie/osmTopo';
 
+/**
+ * Cartes des pays voisins (Suisse, Espagne, Italie) : vue de haut, seul le Plan IGN, uniforme partout ;
+ * en se rapprochant, la carte du pays apparaît en fondu, entière au zoom COUNTRY_MAP_FULL.
+ */
+export const COUNTRY_MAP_FROM = 9;
+export const COUNTRY_MAP_FULL = 11;
+const COUNTRY_FADE: ['interpolate', ['linear'], ['zoom'], number, number, number, number] =
+  ['interpolate', ['linear'], ['zoom'], COUNTRY_MAP_FROM, 0, COUNTRY_MAP_FULL, 1];
+
 /** Zoom à partir duquel on écrit les étiquettes des sorties (sommets), puis montre les parkings : de loin, des points seuls. */
 
 /** Vert du calque « Hors ligne » : zones gardées et traces, la même couleur (Seb, 26/11). */
@@ -178,11 +187,11 @@ export function MapView(props: MapViewProps) {
           { id: 'planign', type: 'raster', source: 'planign' },
           { id: 'scan25', type: 'raster', source: 'scan25' },
           // Carte suisse par-dessus, découpée à la frontière : allumée seulement quand la vue touche la Suisse.
-          { id: 'swiss', type: 'raster', source: 'swiss', layout: { visibility: 'none' } },
+          { id: 'swiss', type: 'raster', source: 'swiss', minzoom: COUNTRY_MAP_FROM, paint: { 'raster-opacity': COUNTRY_FADE }, layout: { visibility: 'none' } },
           // Carte espagnole pareil, allumée seulement quand la vue touche l'Espagne.
-          { id: 'espagne', type: 'raster', source: 'espagne', layout: { visibility: 'none' } },
+          { id: 'espagne', type: 'raster', source: 'espagne', minzoom: COUNTRY_MAP_FROM, paint: { 'raster-opacity': COUNTRY_FADE }, layout: { visibility: 'none' } },
           // Fond OpenStreetMap topo en Italie, pareil (en ligne seulement).
-          { id: 'italie', type: 'raster', source: 'italie', layout: { visibility: 'none' } },
+          { id: 'italie', type: 'raster', source: 'italie', minzoom: COUNTRY_MAP_FROM, paint: { 'raster-opacity': COUNTRY_FADE }, layout: { visibility: 'none' } },
           { id: 'slopes', type: 'raster', source: 'slopes', paint: { 'raster-opacity': 0.6 }, layout: { visibility: 'none' } },
           { id: 'drones', type: 'raster', source: 'drones', paint: { 'raster-opacity': 0.7 }, layout: { visibility: 'none' } },
           { id: 'drone-zones', type: 'fill', source: 'droneZones', paint: { 'fill-color': ['get', 'color'], 'fill-opacity': 0.4 }, layout: { visibility: 'none' } },
