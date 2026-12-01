@@ -92,7 +92,8 @@ async function calques(page, nom) {
   const b = page.locator(`button[aria-label="${nom}"]`);
   if (!(await b.isVisible().catch(() => false))) await page.locator('.pair.calques > button').first().click();
   await page.waitForTimeout(400);
-  await b.click({ timeout: 10_000 });
+  // La barre des ombres peut recouvrir le bouton : clic direct sur l'élément.
+  await b.click({ timeout: 10_000 }).catch(() => b.evaluate((el) => el.click()));
 }
 
 async function carte(nav, c, dir) {
@@ -151,12 +152,19 @@ async function carte(nav, c, dir) {
     await page.mouse.down({ button: 'right' });
     await page.mouse.move(195, 330, { steps: 15 });
     await page.mouse.up({ button: 'right' });
-    await page.waitForTimeout(8000);
-    for (const pas of [-3, -1, -1, -1, -2]) {
-      for (let i = 0; i < -pas; i++) { await page.locator('.shade-bar button.step').first().click(); await page.waitForTimeout(500); }
+    // La 3D recalcule les ombres et remet l'heure au début : on attend, puis on va à chaque heure.
+    await page.waitForTimeout(3000);
+    await page.locator('.shade-bar .hint').filter({ hasText: /Calculé/ }).first().waitFor({ timeout: 240_000 }).catch(() => {});
+    await page.waitForTimeout(3000);
+    const heure = async () => (await page.locator('.shade-time').textContent()).replace(':', 'h');
+    for (const cible of ['09h00', '10h00', '10h30', '11h00', '11h30', '12h00']) {
+      for (let i = 0; i < 48 && (await heure()) !== cible; i++) {
+        await page.locator('.shade-bar button.step').nth((await heure()) < cible ? -1 : 0).click();
+        await page.waitForTimeout(300);
+      }
       await page.waitForTimeout(2500);
-      const h = (await page.locator('.shade-time').textContent()).replace(':', 'h');
-      await shot(`3d-ombres-${h}`);
+      note(`[${c.nom}] 3d ${await heure()}`);
+      await shot(`3d-ombres-${await heure()}`);
     }
   } catch (e) {
     note(`[${c.nom}] carte : arrêt (${e.message.split('\n')[0]})`);
