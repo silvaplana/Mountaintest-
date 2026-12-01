@@ -135,11 +135,20 @@ async function horsLigne(nav, c, dir) {
     await calques(page, 'Hors ligne : ce qui est gardé sur le téléphone');
     await page.waitForTimeout(3000);
     await shot('1-calque');
-    await page.mouse.click(195, 420, { button: 'right' }); // l'appui long de la carte (événement contextmenu)
+    // L'appui long de la carte = événement contextmenu de MapLibre : clic droit, sinon événement envoyé au canevas.
+    await page.locator('.maplibregl-canvas').click({ button: 'right', position: { x: 195, y: 420 } });
+    await page.waitForTimeout(1000);
+    if (!(await page.locator('button').filter({ hasText: /Ajouter|déjà là/ }).count())) {
+      await page.evaluate(() => {
+        const c = document.querySelector('.maplibregl-canvas');
+        const o = { bubbles: true, cancelable: true, clientX: 195, clientY: 420, button: 2 };
+        c.dispatchEvent(new MouseEvent('mousedown', o)); c.dispatchEvent(new MouseEvent('mouseup', o)); c.dispatchEvent(new MouseEvent('contextmenu', o));
+      });
+    }
     await page.waitForTimeout(1500);
     await shot('2-selection');
     note(`[${c.nom}] hors ligne, boutons : ${await boutons(page)}`);
-    await page.locator('button').filter({ hasText: /Ajouter/ }).first().click({ timeout: 10_000 });
+    await page.locator('button').filter({ hasText: /Ajouter \d/ }).first().click({ timeout: 10_000 });
     await page.waitForTimeout(30000);
     await shot('3-ajoute');
     await page.mouse.click(195, 300);
