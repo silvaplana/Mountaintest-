@@ -23,7 +23,7 @@ jobs:
         with: { node-version: 22, cache: npm, cache-dependency-path: capacitor/package-lock.json }
       - run: npm ci
       - run: npx vite build --base=./
-      - name: Navigateur (3 essais : le miroir Ubuntu des polices est parfois lent)
+      - name: "Navigateur, 3 essais (le miroir Ubuntu des polices est parfois lent)"
         run: |
           npm install --no-save playwright@1.48.2
           sudo apt-get update -q || true
