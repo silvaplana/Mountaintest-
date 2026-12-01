@@ -16,6 +16,7 @@ import { placeLabels } from './ski/labels';
 import { GR_COLOR, isWide, WAY_COLOR, type WayType } from './trails/wayTypes';
 import { RELIEF_SOURCE } from './shade/terrain';
 import { SWISS_SOURCE, viewTouchesSwitzerland } from './suisse/swisstopo';
+import { SPAIN_SOURCE, viewTouchesSpain } from './espagne/ignEspana';
 
 /** Zoom à partir duquel on écrit les étiquettes des sorties (sommets), puis montre les parkings : de loin, des points seuls. */
 
@@ -169,7 +170,7 @@ export function MapView(props: MapViewProps) {
           trails: { type: 'geojson', data: EMPTY }, trailEnds: { type: 'geojson', data: EMPTY }, trailSel: { type: 'geojson', data: EMPTY }, wayTypes: { type: 'geojson', data: EMPTY }, c2c: { type: 'geojson', data: EMPTY }, c2cLines: { type: 'geojson', data: EMPTY }, frame: { type: 'geojson', data: EMPTY },
           webHikes: { type: 'geojson', data: EMPTY }, travel: { type: 'geojson', data: EMPTY }, ski: { type: 'geojson', data: EMPTY }, skiPark: { type: 'geojson', data: EMPTY }, skiLines: { type: 'geojson', data: EMPTY }, topos: { type: 'geojson', data: EMPTY }, topoLine: { type: 'geojson', data: EMPTY },
           forests: { type: 'geojson', data: EMPTY, attribution: '© IGN – BD Forêt® V2' }, droneZones: { type: 'geojson', data: EMPTY }, offlineCover: { type: 'geojson', data: EMPTY },
-          offlineVeil: { type: 'geojson', data: EMPTY }, offlineEdge: { type: 'geojson', data: EMPTY }, offlineFill: { type: 'geojson', data: EMPTY }, offlineTraces: { type: 'geojson', data: EMPTY }, offlinePlan: { type: 'geojson', data: EMPTY }, offlineSel: { type: 'geojson', data: EMPTY }, relief: RELIEF_SOURCE, swiss: SWISS_SOURCE },
+          offlineVeil: { type: 'geojson', data: EMPTY }, offlineEdge: { type: 'geojson', data: EMPTY }, offlineFill: { type: 'geojson', data: EMPTY }, offlineTraces: { type: 'geojson', data: EMPTY }, offlinePlan: { type: 'geojson', data: EMPTY }, offlineSel: { type: 'geojson', data: EMPTY }, relief: RELIEF_SOURCE, swiss: SWISS_SOURCE, espagne: SPAIN_SOURCE },
         layers: [
           { id: 'bg', type: 'background', paint: { 'background-color': '#f2efe6' } },
           // Plan IGN sous le SCAN 25 : en mode Auto, le SCAN 25 apparaît en fondu par-dessus en zoomant.
@@ -177,6 +178,8 @@ export function MapView(props: MapViewProps) {
           { id: 'scan25', type: 'raster', source: 'scan25' },
           // Carte suisse par-dessus, découpée à la frontière : allumée seulement quand la vue touche la Suisse.
           { id: 'swiss', type: 'raster', source: 'swiss', layout: { visibility: 'none' } },
+          // Carte espagnole pareil, allumée seulement quand la vue touche l'Espagne.
+          { id: 'espagne', type: 'raster', source: 'espagne', layout: { visibility: 'none' } },
           { id: 'slopes', type: 'raster', source: 'slopes', paint: { 'raster-opacity': 0.6 }, layout: { visibility: 'none' } },
           { id: 'drones', type: 'raster', source: 'drones', paint: { 'raster-opacity': 0.7 }, layout: { visibility: 'none' } },
           { id: 'drone-zones', type: 'fill', source: 'droneZones', paint: { 'fill-color': ['get', 'color'], 'fill-opacity': 0.4 }, layout: { visibility: 'none' } },
@@ -342,6 +345,14 @@ export function MapView(props: MapViewProps) {
     };
     m.on('load', suisse);
     m.on('moveend', suisse);
+    // Carte espagnole : rien en France, allumée dès que la vue touche l'Espagne.
+    const espagne = () => {
+      if (!m.getLayer('espagne')) return;
+      const b = m.getBounds();
+      m.setLayoutProperty('espagne', 'visibility', viewTouchesSpain([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]) ? 'visible' : 'none');
+    };
+    m.on('load', espagne);
+    m.on('moveend', espagne);
     map.current = m;
     return () => m.remove();
     // eslint-disable-next-line react-hooks/exhaustive-deps
