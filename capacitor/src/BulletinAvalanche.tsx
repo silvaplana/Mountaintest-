@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { beraGarde, chargerBera, NIVEAUX, quand, type Bera } from './weather/bera';
 import { bulletinUrl } from './weather/liensCourse';
+import { BulletinPdf } from './BulletinPdf';
 
 /** Couleurs de l'échelle européenne du risque d'avalanche (1 à 5). */
 const COULEURS = ['#ddd', '#ccff66', '#ffff00', '#ff9900', '#ff0000', '#9c0000'];
@@ -37,6 +38,7 @@ export function BulletinAvalanche({ massif, onClose, ouvrir }: {
 }) {
   const [b, setB] = useState<Bera | null>(() => beraGarde(massif.n));
   const [msg, setMsg] = useState('');
+  const [voirPdf, setVoirPdf] = useState(false);
   useEffect(() => {
     let live = true;
     setMsg(beraGarde(massif.n) ? '' : 'Chargement du bulletin…');
@@ -84,7 +86,9 @@ export function BulletinAvalanche({ massif, onClose, ouvrir }: {
           <p className="ski-text">{r.maxi_j2 != null && <><Niveau n={r.maxi_j2} /> </>}{b.j2}</p></>}
         <p className="hint">Bulletin Météo-France du {quand(b.date)}, valable jusqu'au {quand(b.validite)}{b.amendement ? ' (modifié)' : ''}.</p>
       </>}
+      <button className="primary" onClick={() => setVoirPdf(true)}>Voir le PDF officiel</button>
       <button onClick={() => ouvrir(bulletinUrl(massif))}>Toute la région sur meteofrance.com</button>
+      {voirPdf && <BulletinPdf massif={massif} onClose={() => setVoirPdf(false)} />}
     </div>
   );
 }
