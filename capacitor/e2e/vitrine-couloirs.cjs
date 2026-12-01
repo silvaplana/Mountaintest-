@@ -1,0 +1,132 @@
+// Captures pour l'animation « Préparer ta sortie à plusieurs » (version longue, Seb 1/12) :
+// deux couloirs (Davin, Col Claire), le 23 avril. Lancé par GitHub (le cloud de Claude n'a pas les tuiles IGN).
+// Pour chaque couloir : écrans entiers (loupe → topo → carte) puis la carte seule (fond, pentes,
+// ombres de 9 h à 13 h, 3D, parking). Usage : node e2e/vitrine-couloirs.cjs http://localhost:4173/ dossier/
+const { chromium } = require('playwright');
+const fs = require('fs');
+const path = require('path');
+
+const URL = process.argv[2] || 'http://localhost:4173/';
+const DIR = process.argv[3] || 'vitrine';
+const JOUR = '2027-04-23';
+const R = 6378137;
+const lonLat = (x, y) => ({ lon: (x / R) * 180 / Math.PI, lat: (2 * Math.atan(Math.exp(y / R)) - Math.PI / 2) * 180 / Math.PI });
+
+// Coordonnées Web Mercator (camptocamp, itinéraires 46855 et 46685).
+const COULOIRS = [
+  { nom: 'davin', cherche: 'davin', topo: /davin/i, vue: { ...lonLat(718800, 5616700), zoom: 14 }, parking: { ...lonLat(720380, 5618940), zoom: 16.5 } },
+  { nom: 'claire', cherche: 'col claire', topo: /claire/i, vue: { ...lonLat(707050, 5623800), zoom: 13.8 }, parking: { ...lonLat(708247, 5626415), zoom: 16.5 } },
+];
+
+const log = [];
+const note = (s) => { console.log(s); log.push(s); };
+const CARTE_SEULE = 'body *{visibility:hidden!important} .maplibregl-canvas{visibility:visible!important}';
+
+async function ouvrir(nav, vue, w, h) {
+  const ctx = await nav.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, locale: 'fr-FR', timezoneId: 'Europe/Paris' });
+  await ctx.addInitScript((v) => localStorage.setItem('derniereVue', JSON.stringify(v)), vue);
+  const page = await ctx.newPage();
+  await page.goto(URL, { waitUntil: 'load' });
+  await page.locator('button.acc-plus-tard').click({ timeout: 10_000 }).catch(() => {});
+  await page.addStyleTag({ content: '.accueil-voile{display:none!important}' });
+  await page.waitForTimeout(8000);
+  return { ctx, page };
+}
+
+async function boutons(page) {
+  return page.$$eval('button', (bs) => bs.filter((b) => b.offsetParent).map((b) => (b.getAttribute('aria-label') || b.textContent || '').trim().slice(0, 40)).join(' | '));
+}
+
+async function ecrans(nav, c, dir) {
+  // Téléphone entier : la loupe, le topo, puis la carte.
+  const { ctx, page } = await ouvrir(nav, c.vue, 390, 844);
+  const shot = (n) => page.screenshot({ path: path.join(dir, `ecran-${n}.png`) });
+  try {
+    await shot('1-carte');
+    note(`[${c.nom}] boutons : ${await boutons(page)}`);
+    await page.locator('button[aria-label="Rechercher un lieu"]').click({ timeout: 10_000 });
+    await page.waitForTimeout(800);
+    await page.keyboard.type(c.cherche, { delay: 120 });
+    await page.waitForTimeout(6000);
+    await shot('2-loupe');
+    const lignes = await page.$$eval('li, button', (els) => els.filter((e) => e.offsetParent).map((e) => e.textContent.trim().replace(/\s+/g, ' ').slice(0, 80)));
+    note(`[${c.nom}] résultats : ${lignes.filter((l) => /topo|claire|davin/i.test(l)).join(' || ')}`);
+    const topo = page.locator('li, button').filter({ hasText: c.topo }).filter({ hasText: /topo/i }).first();
+    await topo.click({ timeout: 10_000 });
+    await page.waitForTimeout(8000);
+    await shot('3-topo');
+    await page.mouse.wheel(0, 600);
+    await page.waitForTimeout(1500);
+    await shot('4-topo-bas');
+    note(`[${c.nom}] boutons topo : ${await boutons(page)}`);
+    const surCarte = page.locator('button').filter({ hasText: /sur la carte/i }).first();
+    await surCarte.click({ timeout: 10_000 });
+    await page.waitForTimeout(8000);
+    await shot('5-sur-la-carte');
+  } catch (e) {
+    note(`[${c.nom}] écrans : arrêt (${e.message.split('\n')[0]})`);
+    await shot('x-erreur').catch(() => {});
+  }
+  await ctx.close();
+}
+
+async function calques(page, nom) {
+  // Ouvre « Calques » si le bouton voulu n'est pas visible.
+  const b = page.locator(`button[aria-label="${nom}"]`);
+  if (!(await b.isVisible().catch(() => false))) await page.locator('.pair.calques > button').first().click();
+  await page.waitForTimeout(400);
+  await b.click({ timeout: 10_000 });
+}
+
+async function carte(nav, c, dir) {
+  // La carte seule, au format de l'écran dessiné de la vitrine (326 × 464).
+  const { ctx, page } = await ouvrir(nav, c.vue, 390, 555);
+  const shot = async (n) => {
+    await page.addStyleTag({ content: CARTE_SEULE });
+    await page.screenshot({ path: path.join(dir, `carte-${n}.png`) });
+    await page.evaluate(() => document.querySelectorAll('style').forEach((s) => { if (s.textContent.startsWith('body *{visibility:hidden')) s.remove(); }));
+  };
+  try {
+    await shot('fond');
+    await calques(page, 'Pentes');
+    await page.waitForTimeout(8000);
+    await shot('pentes');
+    await calques(page, 'Pentes');
+    await calques(page, 'Ombres du relief');
+    await page.locator('.shade-bar input[type=date]').fill(JOUR);
+    const t0 = Date.now();
+    await page.locator('.shade-bar .hint').filter({ hasText: /Calculé|manquante/ }).waitFor({ timeout: 240_000 });
+    note(`[${c.nom}] ombres : ${await page.locator('.shade-bar .hint').textContent()} (${Math.round((Date.now() - t0) / 1000)} s ici)`);
+    // L'image affichée au départ est 8 h (jour qui n'est pas aujourd'hui) ; + avance de 30 min.
+    for (let i = 0; i < 10; i++) {
+      await page.locator('.shade-bar button.step').last().click();
+      await page.waitForTimeout(700);
+      const h = (await page.locator('.shade-time').textContent()).replace(':', 'h');
+      if (h >= '09h00') await shot(`ombres-${h}`);
+    }
+    await calques(page, 'Vue 3D du relief');
+    await page.waitForTimeout(10000);
+    await shot('3d-ombres');
+  } catch (e) {
+    note(`[${c.nom}] carte : arrêt (${e.message.split('\n')[0]})`);
+    await page.screenshot({ path: path.join(dir, 'carte-x-erreur.png') }).catch(() => {});
+  }
+  await ctx.close();
+  // Le parking, de près.
+  const p = await ouvrir(nav, c.parking, 390, 555);
+  await p.page.addStyleTag({ content: CARTE_SEULE });
+  await p.page.screenshot({ path: path.join(dir, 'carte-parking.png') });
+  await p.ctx.close();
+}
+
+(async () => {
+  const nav = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  for (const c of COULOIRS) {
+    const dir = path.join(DIR, c.nom);
+    fs.mkdirSync(dir, { recursive: true });
+    await ecrans(nav, c, dir);
+    await carte(nav, c, dir);
+  }
+  await nav.close();
+  fs.writeFileSync(path.join(DIR, 'journal.txt'), log.join('\n') + '\n');
+})();
