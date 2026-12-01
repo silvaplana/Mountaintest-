@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest';
 import { choisirFacon, choisirNiveau, faconIcones, faconParDefaut, niveauIcones } from '../src/doigt';
-import { zoneDe } from '../src/Joystick';
+import { triangleDe, zoneDe } from '../src/Joystick';
 
 beforeEach(() => localStorage.clear());
 
@@ -38,5 +38,10 @@ describe('Flèche ou joystick', () => {
     expect(zoneDe(20, 10)).toBe('droite');
     expect(zoneDe(0, 20)).toBe('bas');
     expect(zoneDe(2, 2)).toBe(null);
+  });
+  it('ouvre le triangle vers la zone, plus grand quand la boule va plus loin', () => {
+    expect(triangleDe('haut', 1)).toBe('40,40 61.0,10.0 19.0,10.0');
+    expect(triangleDe('droite', 1)).toBe('40,40 70.0,61.0 70.0,19.0');
+    expect(triangleDe('bas', 0)).toBe('40,40 35.5,58.0 44.5,58.0');
   });
 });
