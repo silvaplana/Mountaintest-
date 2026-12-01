@@ -2085,10 +2085,26 @@ def _obs_get(chemin: str, garde: int):
         if c and time.time() - c[0] < garde:
             return c[1]
     with urllib.request.urlopen(urllib.request.Request(f"{OBS_API}/{chemin}", headers=_entetes_mf()), timeout=30) as r:
-        v = json.loads(r.read())
+        v = lire_obs(r.read(), chemin)
     with _OBS_VERROU:
         _OBS_CACHE[chemin] = (time.time(), v)
     return v
+
+
+def lire_obs(brut: bytes, chemin: str = ""):
+    """Réponse Météo-France en JSON, ou en CSV « ; » (liste de lignes), éventuellement compressée en gzip."""
+    import csv
+    import gzip
+    import io
+    if brut[:2] == b"\x1f\x8b":
+        brut = gzip.decompress(brut)
+    t = brut.decode("utf-8-sig", errors="replace").strip()
+    if t and t[0] in "[{":
+        return json.loads(t)
+    if t and ";" in t.split("\n", 1)[0]:
+        return [{k.strip(): (v or "").strip() for k, v in x.items() if k} for x in csv.DictReader(io.StringIO(t), delimiter=";")]
+    print(f"stations-meteo {chemin} : réponse inattendue {t[:300]!r}", flush=True)
+    raise ValueError(f"réponse Météo-France inattendue ({chemin.split('?')[0]}) : « {t[:120] or 'vide'} »")
 
 
 def _cle(x: dict, *noms):
@@ -2137,13 +2153,20 @@ def stations_meteo(o: float, s: float, e: float, n: float) -> list:
     stations = [x for x in lire_stations(_obs_get("liste-stations?format=json", 86400))
                 if o <= x["lon"] <= e and s <= x["lat"] <= n]
     par_id = {x["id"]: x for x in stations}
+    erreur = None
     for dep in sorted({x["id"][:2] for x in stations}):
-        lignes = _obs_get(f"paquet/horaire?id-departement={dep}&format=json", 1200)
+        try:
+            lignes = _obs_get(f"paquet/horaire?id-departement={dep}&format=json", 1200)
+        except ValueError as ex:  # un département muet ne bloque pas les autres
+            erreur, lignes = ex, []
         for l in lignes if isinstance(lignes, list) else []:
             st = par_id.get(str(l.get("geo_id_insee", "")).zfill(8))
             if st and l.get("validity_time", "") >= st.get("mesure", {}).get("heure", ""):
                 st["mesure"] = lire_mesure(l)
-    return [x for x in stations if "mesure" in x]
+    avec = [x for x in stations if "mesure" in x]
+    if erreur and not avec:
+        raise erreur
+    return avec
 
 
 # ---------- Cache et quota ----------
