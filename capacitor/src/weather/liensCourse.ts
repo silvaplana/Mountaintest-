@@ -66,10 +66,10 @@ export function meteoblueUrl(lat: number, lon: number, altitude: number | null |
 
 /**
  * Page Météo-France des bulletins avalanche de la région du massif (Seb : « …/meteo-montagne/alpes-du-sud/risques-avalanche »),
- * où l'on touche le massif sur la carte. Alpes du Nord : massifs 1 à 15 ; Alpes du Sud : 16 à 23.
+ * où l'on touche le massif sur la carte. Alpes du Sud : Thabor (13) et 16 à 23 ; Alpes du Nord : les autres jusqu'à 15.
  */
 export function bulletinUrl(m: { n: number }) {
-  const region = m.n <= 15 ? 'alpes-du-nord' : m.n <= 23 ? 'alpes-du-sud' : m.n <= 41 ? 'corse' : 'pyrenees';
+  const region = m.n === 13 || (m.n >= 16 && m.n <= 23) ? 'alpes-du-sud' : m.n <= 15 ? 'alpes-du-nord' : m.n <= 41 ? 'corse' : 'pyrenees';
   return `https://meteofrance.com/meteo-montagne/${region}/risques-avalanche`;
 }
 
