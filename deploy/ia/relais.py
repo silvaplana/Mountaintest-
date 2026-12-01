@@ -2069,6 +2069,83 @@ def pdf_massif(massif: int) -> bytes:
     return data
 
 
+# ---------- Stations de montagne Météo-France : dernières mesures (API Paquet Observations, Seb 1/12) ----------
+# Abonnement « Paquet Observations » (DPPaquetObs) sur portail-api.meteofrance.fr, même clé que le bulletin avalanche.
+# Liste des stations gardée 1 jour, mesures horaires d'un département gardées 20 min.
+
+OBS_API = "https://public-api.meteofrance.fr/public/DPPaquetObs/v1"
+OBS_ALTI_MINI = 1000  # « stations de montagne » : 1 000 m et plus
+_OBS_CACHE: dict = {}
+_OBS_VERROU = threading.Lock()
+
+
+def _obs_get(chemin: str, garde: int):
+    with _OBS_VERROU:
+        c = _OBS_CACHE.get(chemin)
+        if c and time.time() - c[0] < garde:
+            return c[1]
+    with urllib.request.urlopen(urllib.request.Request(f"{OBS_API}/{chemin}", headers=_entetes_mf()), timeout=30) as r:
+        v = json.loads(r.read())
+    with _OBS_VERROU:
+        _OBS_CACHE[chemin] = (time.time(), v)
+    return v
+
+
+def _cle(x: dict, *noms):
+    """Champ par nom, sans tenir compte de la casse (les listes Météo-France écrivent Nom_usuel ou nom_usuel)."""
+    bas = {k.lower(): v for k, v in x.items()}
+    for n in noms:
+        if bas.get(n.lower()) not in (None, ""):
+            return bas[n.lower()]
+    return None
+
+
+def _nb(v):
+    try:
+        return float(str(v).replace(",", "."))
+    except (TypeError, ValueError):
+        return None
+
+
+def lire_stations(liste) -> list:
+    """Liste des stations (JSON) → [{id, nom, lat, lon, alti}], celles de montagne seulement."""
+    if isinstance(liste, dict):
+        liste = next((v for v in liste.values() if isinstance(v, list)), [])
+    out = []
+    for x in liste:
+        if not isinstance(x, dict):
+            continue
+        id_ = str(_cle(x, "Id_station", "id_station", "geo_id_insee", "id") or "").strip()
+        lat, lon, alti = (_nb(_cle(x, *k)) for k in (("Latitude", "lat"), ("Longitude", "lon"), ("Altitude", "alti")))
+        if id_ and lat is not None and lon is not None and alti is not None and alti >= OBS_ALTI_MINI:
+            out.append({"id": id_.zfill(8), "nom": str(_cle(x, "Nom_usuel", "nom", "name") or id_).strip().title(),
+                        "lat": lat, "lon": lon, "alti": round(alti)})
+    return out
+
+
+def lire_mesure(x: dict) -> dict:
+    """Une ligne horaire → mesures en unités de l'écran (°C, km/h, cm, mm)."""
+    k = lambda v: None if v is None else round(v - 273.15, 1)  # noqa: E731
+    kmh = lambda v: None if v is None else round(v * 3.6)  # noqa: E731
+    sss = _nb(x.get("sss"))
+    return {"heure": x.get("validity_time", ""), "t": k(_nb(x.get("t"))), "tn": k(_nb(x.get("tn"))), "tx": k(_nb(x.get("tx"))),
+            "vent": kmh(_nb(x.get("ff"))), "dir": _nb(x.get("dd")), "rafale": kmh(_nb(x.get("fxi10")) or _nb(x.get("fxy"))),
+            "neige": None if sss is None else round(sss * 100), "pluie": _nb(x.get("rr1")), "hum": _nb(x.get("u"))}
+
+
+def stations_meteo(o: float, s: float, e: float, n: float) -> list:
+    stations = [x for x in lire_stations(_obs_get("liste-stations?format=json", 86400))
+                if o <= x["lon"] <= e and s <= x["lat"] <= n]
+    par_id = {x["id"]: x for x in stations}
+    for dep in sorted({x["id"][:2] for x in stations}):
+        lignes = _obs_get(f"paquet/horaire?id-departement={dep}&format=json", 1200)
+        for l in lignes if isinstance(lignes, list) else []:
+            st = par_id.get(str(l.get("geo_id_insee", "")).zfill(8))
+            if st and l.get("validity_time", "") >= st.get("mesure", {}).get("heure", ""):
+                st["mesure"] = lire_mesure(l)
+    return [x for x in stations if "mesure" in x]
+
+
 # ---------- Cache et quota ----------
 
 def _fichier(nom):
@@ -2170,7 +2247,7 @@ class Relais(BaseHTTPRequestHandler):
 
     def do_GET(self):
         # Page d'état : modèle et cumul des coûts (aucune donnée sensible).
-        self._json(200, {"ok": True, "modele": MODELE, "routes": ["randos", "bud", "voiture", "voyage", "invitation", "hebergement", "facture", "photos-choix", "skitour", "skitour-liste", "skitour-sortie", "skitour-massifs", "skitour-photo", "skitour-tout", "skitour-details", "skitour-topo", "skitour-topos", "visugpx-liste", "visugpx-trace", "geotrek-liste", "geotrek-trace", "refuges", "skitour-chercher", "bera", "bera-pdf"], "meteofrance": bool(METEOFRANCE_CLE or METEOFRANCE_APP), "geotrek": GEOTREK_ETAT, "skitour": bool(SKITOUR_CLE), "visugpx": bool(VISUGPX_CLE), "visugpx_champs": sorted(VISUGPX_CHAMPS), **appels_visugpx(), "skitour_champs": sorted(CHAMPS_VUS), "skitour_depart": sorted(CHAMPS_DEPART), "mail": MAIL_ACTIF, **cumuls(), **detail_couts(), **appels_skitour(), "skitour_topo_brut": TOPO_BRUT})
+        self._json(200, {"ok": True, "modele": MODELE, "routes": ["randos", "bud", "voiture", "voyage", "invitation", "hebergement", "facture", "photos-choix", "skitour", "skitour-liste", "skitour-sortie", "skitour-massifs", "skitour-photo", "skitour-tout", "skitour-details", "skitour-topo", "skitour-topos", "visugpx-liste", "visugpx-trace", "geotrek-liste", "geotrek-trace", "refuges", "skitour-chercher", "bera", "bera-pdf", "stations-meteo"], "meteofrance": bool(METEOFRANCE_CLE or METEOFRANCE_APP), "geotrek": GEOTREK_ETAT, "skitour": bool(SKITOUR_CLE), "visugpx": bool(VISUGPX_CLE), "visugpx_champs": sorted(VISUGPX_CHAMPS), **appels_visugpx(), "skitour_champs": sorted(CHAMPS_VUS), "skitour_depart": sorted(CHAMPS_DEPART), "mail": MAIL_ACTIF, **cumuls(), **detail_couts(), **appels_skitour(), "skitour_topo_brut": TOPO_BRUT})
 
     def _visugpx(self, liste: bool):
         if not VISUGPX_CLE:
@@ -2234,7 +2311,7 @@ class Relais(BaseHTTPRequestHandler):
 
     def do_POST(self):
         chemin = self.path.rstrip("/")
-        if not chemin.endswith(("/randos", "/bud", "/voiture", "/voyage", "/invitation", "/hebergement", "/facture", "/photos-choix", "/skitour", "/skitour-liste", "/skitour-sortie", "/skitour-massifs", "/skitour-photo", "/skitour-tout", "/skitour-details", "/skitour-topo", "/skitour-topos", "/visugpx-liste", "/visugpx-trace", "/geotrek-liste", "/geotrek-trace", "/refuges", "/skitour-chercher", "/bera", "/bera-pdf")):
+        if not chemin.endswith(("/randos", "/bud", "/voiture", "/voyage", "/invitation", "/hebergement", "/facture", "/photos-choix", "/skitour", "/skitour-liste", "/skitour-sortie", "/skitour-massifs", "/skitour-photo", "/skitour-tout", "/skitour-details", "/skitour-topo", "/skitour-topos", "/visugpx-liste", "/visugpx-trace", "/geotrek-liste", "/geotrek-trace", "/refuges", "/skitour-chercher", "/bera", "/bera-pdf", "/stations-meteo")):
             return self._json(404, {"erreur": "inconnu"})
         if not MOT_DE_PASSE or not hmac.compare_digest(self.headers.get("X-Mot-De-Passe", ""), MOT_DE_PASSE):
             return self._json(401, {"erreur": "Mot de passe IA incorrect"})
@@ -2265,6 +2342,22 @@ class Relais(BaseHTTPRequestHandler):
                     self.wfile.write(data)
                     return
                 return self._json(200, bulletin_massif(massif))
+            except urllib.error.HTTPError as ex:
+                return self._json(502, {"erreur": f"Météo-France HTTP {ex.code}"})
+            except Exception as ex:  # noqa: BLE001
+                return self._json(502, {"erreur": str(ex)})
+        if chemin.endswith("/stations-meteo"):
+            if not (METEOFRANCE_CLE or METEOFRANCE_APP):
+                return self._json(503, {"erreur": "accès Météo-France pas encore installé sur le serveur"})
+            try:
+                d = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length", 0)), 2_000)))
+                o, s_, e, n = (float(d[k]) for k in ("o", "s", "e", "n"))
+                if not (-180 <= o < e <= 180 and -90 <= s_ < n <= 90 and e - o <= 3 and n - s_ <= 3):
+                    raise ValueError
+            except (ValueError, KeyError, TypeError):
+                return self._json(400, {"erreur": "zone invalide"})
+            try:
+                return self._json(200, {"stations": stations_meteo(o, s_, e, n)})
             except urllib.error.HTTPError as ex:
                 return self._json(502, {"erreur": f"Météo-France HTTP {ex.code}"})
             except Exception as ex:  # noqa: BLE001
