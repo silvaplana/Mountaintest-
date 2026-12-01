@@ -15,7 +15,7 @@ const lonLat = (x, y) => ({ lon: (x / R) * 180 / Math.PI, lat: (2 * Math.atan(Ma
 // Coordonnées Web Mercator (camptocamp, itinéraires 46855 et 46685).
 const COULOIRS = [
   { nom: 'davin', cherche: 'davin', topo: /davin/i, depart: 'Col des Prés les Fonts, Couloir Davin', vue: { ...lonLat(718850, 5616550), zoom: 12.8 }, parking: { ...lonLat(720700, 5619250), zoom: 14.6 } },
-  { nom: 'claire', cherche: 'col claire', topo: /claire/i, depart: 'Col Claire, versant Nord', vue: { ...lonLat(707050, 5623800), zoom: 12.6 }, parking: { ...lonLat(708400, 5626300), zoom: 14.6 } },
+  { nom: 'claire', cherche: 'col claire', topo: /claire/i, depart: 'Col Claire, versant Nord', vue: { ...lonLat(707050, 5623800), zoom: 12.6 }, detail: { ...lonLat(705850, 5622050), zoom: 13.8 }, parking: { ...lonLat(708400, 5626300), zoom: 14.6 } },
 ];
 
 const log = [];
@@ -94,14 +94,21 @@ async function calques(page, nom) {
 
 async function carte(nav, c, dir) {
   // La carte seule, au format de l'écran dessiné de la vitrine (326 × 464).
-  const { ctx, page } = await ouvrir(nav, c.vue, 390, 555);
+  // Avec une vue « détail » (Col Claire : l'ascension finale), la course entière n'a que son fond.
+  if (c.detail) {
+    const g = await ouvrir(nav, c.vue, 390, 555);
+    await g.page.addStyleTag({ content: CARTE_SEULE });
+    await g.page.screenshot({ path: path.join(dir, 'carte-fond.png') });
+    await g.ctx.close();
+  }
+  const { ctx, page } = await ouvrir(nav, c.detail || c.vue, 390, 555);
   const shot = async (n) => {
     await page.addStyleTag({ content: CARTE_SEULE });
     await page.screenshot({ path: path.join(dir, `carte-${n}.png`) });
     await page.evaluate(() => document.querySelectorAll('style').forEach((s) => { if (s.textContent.startsWith('body *{visibility:hidden')) s.remove(); }));
   };
   try {
-    await shot('fond');
+    await shot(c.detail ? 'fond-detail' : 'fond');
     await calques(page, 'Pentes');
     await page.waitForTimeout(8000);
     await shot('pentes');
@@ -125,6 +132,11 @@ async function carte(nav, c, dir) {
     await page.mouse.move(80, 300);
     await page.mouse.down({ button: 'right' });
     await page.mouse.move(305, 300, { steps: 25 });
+    await page.mouse.up({ button: 'right' });
+    // Puis plus incliné (glissé vers le haut), pour que le relief se voie.
+    await page.mouse.move(195, 420);
+    await page.mouse.down({ button: 'right' });
+    await page.mouse.move(195, 330, { steps: 15 });
     await page.mouse.up({ button: 'right' });
     await page.waitForTimeout(8000);
     for (const pas of [-3, -1, -1, -1, -2]) {
