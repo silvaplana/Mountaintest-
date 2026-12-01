@@ -1,10 +1,10 @@
 import type { ImageSource, Map as MlMap } from 'maplibre-gl';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { Bbox } from './config';
 import { gridBbox, gridFor, loadGrid, type DemGrid, type GridSpec } from './shade/dem';
 import { computeFrame, filmTimes, framePixels, hhmm, startIndex, todayIso } from './shade/film';
 import { NIGHT } from './shade/shadow';
-import { compass, type SunPos } from './shade/sun';
+import type { SunPos } from './shade/sun';
 
 /** Une image du film prête à l'affichage. */
 interface Frame { time: Date; sun: SunPos; ratio: number; url: string }
@@ -35,12 +35,30 @@ function toBlobUrl(codes: Uint8Array, w: number, h: number): Promise<string> {
 
 const pause = () => new Promise((r) => setTimeout(r, 0));
 
+/** Date du film gardée d'une ouverture à l'autre (Seb, 1/12 : « quand on la met, elle reste »). */
+const JOUR_CLE = 'ombres:jour';
+function jourGarde(): string {
+  // Une date passée revient à aujourd'hui ; une date à venir reste.
+  const today = todayIso();
+  try { const v = localStorage.getItem(JOUR_CLE); if (v && /^\d{4}-\d{2}-\d{2}$/.test(v) && v >= today) return v; } catch { /* ignoré */ }
+  return today;
+}
+/** « 1/12 » : la date courte de la barre. */
+const jourCourt = (day: string) => { const [, m, d] = day.split('-').map(Number); return `${d}/${m}`; };
+
+const LectureIcone = () => <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M8 5v14l11-7z" /></svg>;
+const PauseIcone = () => <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M9 5v14M15 5v14" /></svg>;
+export const CroixIcone = () => <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>;
+
 /**
  * Film des ombres du relief, de 8 h à midi toutes les 30 min : calculé sur le téléphone
  * (relief IGN gardé sur le disque), affiché par-dessus la carte avec l'heure en gros.
  */
 export function ShadeFilm({ map, hidden, onClose }: { map: MlMap; hidden?: boolean; onClose: () => void }) {
-  const [day, setDay] = useState(todayIso());
+  const [day, setDayBrut] = useState(jourGarde);
+  const setDay = (d: string) => { setDayBrut(d); try { localStorage.setItem(JOUR_CLE, d); } catch { /* ignoré */ } };
+  // Calcul en cours (relief qui arrive, puis images) : un cercle tourne autour de ▶ et la piste se remplit.
+  const [relief, setRelief] = useState(true);
   const [frames, setFrames] = useState<Frame[]>([]);
   const [idx, setIdx] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -59,10 +77,12 @@ export function ShadeFilm({ map, hidden, onClose }: { map: MlMap; hidden?: boole
       abort.ctl?.abort();
       const ctl = new AbortController();
       abort.ctl = ctl;
-      setMsg('Relief : chargement…');
+      setMsg('');
+      setRelief(true);
       try {
-        const g = await loadGrid(need, ctl.signal, (d, t) => setMsg(`Relief : ${d}/${t} tuiles`));
+        const g = await loadGrid(need, ctl.signal);
         if (ctl.signal.aborted) return;
+        setRelief(false);
         if (g.missing === need.nx * need.ny) { setMsg('Relief indisponible ici (hors ligne ? télécharge la zone d\'abord).'); return; }
         grid.current = g;
         setGridVersion((v) => v + 1);
@@ -88,10 +108,8 @@ export function ShadeFilm({ map, hidden, onClose }: { map: MlMap; hidden?: boole
     setIdx(startIndex(day));
     (async () => {
       const times = filmTimes(day);
-      const t0 = performance.now();
       let nightUrl: string | null = null;
       for (let i = 0; i < times.length; i++) {
-        setMsg(`Ombres : ${i + 1}/${times.length}`);
         await pause();
         if (run.current !== my) return;
         const f = computeFrame(g, times[i]);
@@ -103,7 +121,7 @@ export function ShadeFilm({ map, hidden, onClose }: { map: MlMap; hidden?: boole
         made.push({ time: f.time, sun: f.sun, ratio: f.ratio, url });
         setFrames([...made]);
       }
-      setMsg(g.missing ? `${g.missing} tuile(s) de relief manquante(s) : ombres incomplètes.` : `Calculé en ${((performance.now() - t0) / 1000).toFixed(1).replace('.', ',')} s sur le téléphone.`);
+      setMsg(g.missing ? `${g.missing} tuile(s) de relief manquante(s) : ombres incomplètes.` : '');
     })();
   }, [gridVersion, day]);
 
@@ -136,31 +154,29 @@ export function ShadeFilm({ map, hidden, onClose }: { map: MlMap; hidden?: boole
     return () => clearInterval(t);
   }, [playing, frames.length]);
 
-  const f = frames[idx] ?? frames[frames.length - 1];
+  const total = filmTimes(day).length;
+  const n = frames.length;
+  const calcul = relief || (n > 0 && n < total) || (n === 0 && !msg);
+  const cur = Math.min(idx, Math.max(0, n - 1));
+  const f = frames[cur];
+  // Une seule ligne en bas (Seb, 1/12, maquettes/panneaux-discrets) : ▶, curseur avec l'heure au-dessus, date courte, ✕.
   return (
     <div className="shade-bar" hidden={hidden}>
-      <div className="shade-head">
-        <b className="shade-time">{f ? hhmm(f.time) : '--:--'}</b>
-        <span className="shade-sun">{f ? (f.sun.altitude > 0
-          ? `☀ ${Math.round(f.sun.altitude)}° · ${compass(f.sun.azimuth)} (${Math.round(f.sun.azimuth)}°)`
-          : '☾ soleil couché') : msg}</span>
-        <button onClick={onClose} aria-label="Fermer les ombres">✕</button>
+      {msg && <p className="hint">{msg}</p>}
+      <div className="barre-ligne">
+        <button className={`rond-barre plein${calcul ? ' calcul' : ''}`} disabled={n < 2} onClick={() => setPlaying(!playing)}
+          aria-label={playing ? 'Pause' : 'Lire le film'}>{playing ? <PauseIcone /> : <LectureIcone />}</button>
+        <div className="shade-curseur" style={{ '--fait': `${Math.round((n / total) * 100)}%` } as CSSProperties}>
+          <input type="range" min={0} max={Math.max(0, total - 1)} value={cur} disabled={!n} aria-label="Heure"
+            onChange={(e) => { setPlaying(false); setIdx(Math.min(Number(e.target.value), n - 1)); }} />
+          {/* Le rond du curseur fait 32 px : l'heure se pose au-dessus de lui, où qu'il soit. */}
+          {f && <b className="shade-heure" style={{ left: `calc(${cur / Math.max(1, total - 1)} * (100% - 32px) + 16px)` }}>{hhmm(f.time)}</b>}
+        </div>
+        <label className="shade-jour" aria-label="Changer la date">{jourCourt(day)}
+          <input type="date" value={day} onChange={(e) => { if (e.target.value) setDay(e.target.value); }} />
+        </label>
+        <button className="rond-barre" onClick={onClose} aria-label="Fermer les ombres"><CroixIcone /></button>
       </div>
-      {/* Curseur large, avec − / + pour reculer ou avancer de 30 min (une image). */}
-      <div className="row shade-slider">
-        <button className="step" disabled={!frames.length} aria-label="30 min plus tôt"
-          onClick={() => { setPlaying(false); setIdx((i) => Math.max(0, Math.min(i, frames.length - 1) - 1)); }}>−</button>
-        <input type="range" className="big" min={0} max={Math.max(0, frames.length - 1)} value={Math.min(idx, Math.max(0, frames.length - 1))} disabled={!frames.length}
-          onChange={(e) => { setPlaying(false); setIdx(Number(e.target.value)); }} />
-        <button className="step" disabled={!frames.length} aria-label="30 min plus tard"
-          onClick={() => { setPlaying(false); setIdx((i) => Math.min(frames.length - 1, i + 1)); }}>+</button>
-      </div>
-      <div className="row">
-        <button className="play" disabled={frames.length < 2} onClick={() => setPlaying(!playing)}
-          aria-label={playing ? 'Pause' : 'Lire le film'}>{playing ? '⏸' : '▶'}</button>
-        <input type="date" value={day} onChange={(e) => { if (e.target.value) setDay(e.target.value); }} />
-      </div>
-      {f && msg && <p className="hint">{msg}</p>}
     </div>
   );
 }
