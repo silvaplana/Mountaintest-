@@ -2069,6 +2069,47 @@ def pdf_massif(massif: int) -> bytes:
     return data
 
 
+def zone_bra(massifs: list) -> list:
+    """Risque du jour et enneigement de plusieurs massifs (page « Bulletins avalanche » et « Comparer »)."""
+    def un(m):
+        try:
+            b = bulletin_massif(m)
+            return {"id": m, "maxi": b["risque"]["maxi"], "date": b["date"], "enneigement": b["enneigement"]}
+        except urllib.error.HTTPError as ex:
+            return {"id": m, "erreur": f"Météo-France HTTP {ex.code}"}
+        except Exception as ex:  # noqa: BLE001
+            return {"id": m, "erreur": str(ex)[:120]}
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=4) as ex:
+        return list(ex.map(un, massifs))
+
+
+# Images du bulletin servies à part par l'API (« /massif/image/... ») ; seul l'enneigement sert pour l'instant.
+IMAGES_BRA = ("montagne-enneigement",)
+_IMG_CACHE: dict = {}
+
+
+def image_massif(massif: int, nom: str) -> tuple:
+    """Image officielle d'un massif (PNG ou autre), gardée 30 min ; (octets, type)."""
+    with _BRA_VERROU:
+        c = _IMG_CACHE.get((massif, nom))
+        if c and time.time() - c[0] < 1800:
+            return c[1]
+    q = urllib.parse.urlencode({"id-massif": massif})
+    try:
+        with urllib.request.urlopen(urllib.request.Request(f"{BRA_API}/massif/image/{nom}?{q}", headers=_entetes_mf()),
+                                    timeout=20) as r:
+            v = (r.read(), r.headers.get("Content-Type", "image/png"))
+    except urllib.error.HTTPError as ex:
+        print(f"bera-image {nom} {massif} : HTTP {ex.code} {ex.read()[:200]!r}", flush=True)
+        raise
+    if not v[1].startswith("image/"):
+        raise ValueError(f"Météo-France n'a pas renvoyé d'image ({v[1]})")
+    with _BRA_VERROU:
+        _IMG_CACHE[(massif, nom)] = (time.time(), v)
+    return v
+
+
 # ---------- Stations de montagne Météo-France : dernières mesures (API Paquet Observations, Seb 1/12) ----------
 # Abonnement « Paquet Observations » (DPPaquetObs) sur portail-api.meteofrance.fr, même clé que le bulletin avalanche.
 # Liste des stations gardée 1 jour, mesures horaires d'un département gardées 20 min.
@@ -2280,7 +2321,7 @@ class Relais(BaseHTTPRequestHandler):
 
     def do_GET(self):
         # Page d'état : modèle et cumul des coûts (aucune donnée sensible).
-        self._json(200, {"ok": True, "modele": MODELE, "routes": ["randos", "bud", "voiture", "voyage", "invitation", "hebergement", "facture", "photos-choix", "skitour", "skitour-liste", "skitour-sortie", "skitour-massifs", "skitour-photo", "skitour-tout", "skitour-details", "skitour-topo", "skitour-topos", "visugpx-liste", "visugpx-trace", "geotrek-liste", "geotrek-trace", "refuges", "skitour-chercher", "bera", "bera-pdf", "stations-meteo"], "meteofrance": bool(METEOFRANCE_CLE or METEOFRANCE_APP), "geotrek": GEOTREK_ETAT, "skitour": bool(SKITOUR_CLE), "visugpx": bool(VISUGPX_CLE), "visugpx_champs": sorted(VISUGPX_CHAMPS), **appels_visugpx(), "skitour_champs": sorted(CHAMPS_VUS), "skitour_depart": sorted(CHAMPS_DEPART), "mail": MAIL_ACTIF, **cumuls(), **detail_couts(), **appels_skitour(), "skitour_topo_brut": TOPO_BRUT})
+        self._json(200, {"ok": True, "modele": MODELE, "routes": ["randos", "bud", "voiture", "voyage", "invitation", "hebergement", "facture", "photos-choix", "skitour", "skitour-liste", "skitour-sortie", "skitour-massifs", "skitour-photo", "skitour-tout", "skitour-details", "skitour-topo", "skitour-topos", "visugpx-liste", "visugpx-trace", "geotrek-liste", "geotrek-trace", "refuges", "skitour-chercher", "bera", "bera-pdf", "bera-zone", "bera-image", "stations-meteo"], "meteofrance": bool(METEOFRANCE_CLE or METEOFRANCE_APP), "geotrek": GEOTREK_ETAT, "skitour": bool(SKITOUR_CLE), "visugpx": bool(VISUGPX_CLE), "visugpx_champs": sorted(VISUGPX_CHAMPS), **appels_visugpx(), "skitour_champs": sorted(CHAMPS_VUS), "skitour_depart": sorted(CHAMPS_DEPART), "mail": MAIL_ACTIF, **cumuls(), **detail_couts(), **appels_skitour(), "skitour_topo_brut": TOPO_BRUT})
 
     def _visugpx(self, liste: bool):
         if not VISUGPX_CLE:
@@ -2344,7 +2385,7 @@ class Relais(BaseHTTPRequestHandler):
 
     def do_POST(self):
         chemin = self.path.rstrip("/")
-        if not chemin.endswith(("/randos", "/bud", "/voiture", "/voyage", "/invitation", "/hebergement", "/facture", "/photos-choix", "/skitour", "/skitour-liste", "/skitour-sortie", "/skitour-massifs", "/skitour-photo", "/skitour-tout", "/skitour-details", "/skitour-topo", "/skitour-topos", "/visugpx-liste", "/visugpx-trace", "/geotrek-liste", "/geotrek-trace", "/refuges", "/skitour-chercher", "/bera", "/bera-pdf", "/stations-meteo")):
+        if not chemin.endswith(("/randos", "/bud", "/voiture", "/voyage", "/invitation", "/hebergement", "/facture", "/photos-choix", "/skitour", "/skitour-liste", "/skitour-sortie", "/skitour-massifs", "/skitour-photo", "/skitour-tout", "/skitour-details", "/skitour-topo", "/skitour-topos", "/visugpx-liste", "/visugpx-trace", "/geotrek-liste", "/geotrek-trace", "/refuges", "/skitour-chercher", "/bera", "/bera-pdf", "/bera-zone", "/bera-image", "/stations-meteo")):
             return self._json(404, {"erreur": "inconnu"})
         if not MOT_DE_PASSE or not hmac.compare_digest(self.headers.get("X-Mot-De-Passe", ""), MOT_DE_PASSE):
             return self._json(401, {"erreur": "Mot de passe IA incorrect"})
@@ -2354,6 +2395,36 @@ class Relais(BaseHTTPRequestHandler):
             return self._facture()
         if chemin.endswith("/refuges"):
             return self._refuges()
+        if chemin.endswith(("/bera-zone", "/bera-image")):
+            if not (METEOFRANCE_CLE or METEOFRANCE_APP):
+                return self._json(503, {"erreur": "accès Météo-France pas encore installé sur le serveur"})
+            try:
+                d = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length", 0)), 2_000)))
+                if chemin.endswith("/bera-zone"):
+                    massifs = [int(m) for m in d["massifs"]]
+                    if not 1 <= len(massifs) <= 15 or not all(1 <= m <= 99 for m in massifs):
+                        raise ValueError
+                else:
+                    massif, nom = int(d["massif"]), str(d.get("image", "montagne-enneigement"))
+                    if not 1 <= massif <= 99 or nom not in IMAGES_BRA:
+                        raise ValueError
+            except (ValueError, KeyError, TypeError):
+                return self._json(400, {"erreur": "demande invalide"})
+            if chemin.endswith("/bera-zone"):
+                return self._json(200, {"massifs": zone_bra(massifs)})
+            try:
+                data, typ = image_massif(massif, nom)
+            except urllib.error.HTTPError as ex:
+                return self._json(502, {"erreur": f"Météo-France HTTP {ex.code}"})
+            except Exception as ex:  # noqa: BLE001
+                return self._json(502, {"erreur": str(ex)})
+            self.send_response(200)
+            self._cors()
+            self.send_header("Content-Type", typ)
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
         if chemin.endswith(("/bera", "/bera-pdf")):
             if not (METEOFRANCE_CLE or METEOFRANCE_APP):
                 return self._json(503, {"erreur": "accès Météo-France pas encore installé sur le serveur"})
