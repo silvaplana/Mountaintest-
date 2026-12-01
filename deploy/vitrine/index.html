@@ -98,6 +98,58 @@
     .trait { animation: none; stroke-dashoffset: 0; }
     .repere { animation: none; opacity: 1; }
   }
+  /* Carte « Préparer ta sortie à plusieurs », version longue (Seb, 1/12) : voir couloir.js. */
+  .duo.long .monde { animation: none; height: auto; width: 100%; aspect-ratio: 390 / 555; transform: translateY(-14%); }
+  .duo.long .monde img, .duo.long img.plein { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .duo.long .monde img { height: 100%; }
+  .duo.long img.plein { object-fit: cover; object-position: top; z-index: 2; }
+  .duo.long img.plein.parking, .duo.long img.plein.hl { z-index: 1; }
+  .duo.long .x { opacity: 0; transition: opacity .5s ease; }
+  .duo.long .x.on { opacity: 1; }
+  .duo.long .trait { animation: none; stroke-width: 4; stroke-dasharray: 1600; stroke-dashoffset: 1600; transition: stroke-dashoffset 1.6s ease-in-out; }
+  .duo.long .trait.halo { stroke-width: 8; }
+  .duo.long.trace .trait { stroke-dashoffset: 0; }
+  .duo.long .repere .cercle { fill: none; stroke: #d6332b; stroke-width: 4; }
+  .duo.long .repere rect { fill: #fff; stroke: #d6332b; stroke-width: 2; }
+  .duo.long .repere text { font: 700 15px system-ui, sans-serif; fill: #16222f; }
+  .duo.long .bandeau { z-index: 3; animation: none; }
+  .duo.long .doigt { z-index: 4; animation: none; left: 50%; top: 30%; transform: translate(-30%, -8%); }
+  .duo.long .chat { z-index: 3; height: 40%; }
+  .duo.long .fil { display: flex; flex-direction: column; gap: 2.2cqw; }
+  .duo.long .bulle { animation: arrive .35s ease-out; }
+  .duo.long .bulle.lien { color: #1f5fa8; text-decoration: underline; }
+  .duo.long .bulle.lien .qui { text-decoration: none; }
+  @keyframes arrive { from { opacity: 0; transform: translateY(3cqw); } }
+  .duo.long .saisie .tape { animation: none; }
+  /* Le curseur des ombres (comme dans l'appli : l'heure en gros, le jour, le curseur) */
+  .duo.long .heure { position: absolute; z-index: 3; top: 15cqw; left: 4cqw; right: 4cqw; background: #fffffff0; border-radius: 4cqw; padding: 2.4cqw 4cqw 4cqw;
+                     color: #16222f; font: 5cqw/1.2 system-ui, sans-serif; box-shadow: 0 1cqw 3cqw #0003; }
+  .duo.long .heure b { font-size: 9cqw; margin-right: 3cqw; }
+  .duo.long .heure .piste { display: block; position: relative; height: 1.6cqw; margin: 3cqw 3cqw 0; border-radius: 1cqw; background: #b3c2cf; }
+  .duo.long .heure .bouton { position: absolute; top: 50%; width: 6cqw; height: 6cqw; border-radius: 50%; background: #1f9d55; transform: translate(-50%, -50%);
+                             transition: left .45s ease-in-out; box-shadow: 0 .5cqw 1.5cqw #0005; }
+  /* Profil de la trace, au-dessus du chat */
+  .duo.long .profil { position: absolute; z-index: 2; left: 3cqw; right: 3cqw; top: 22%; background: #fffffff0; border-radius: 3cqw; padding: 2cqw 3cqw;
+                      font: 700 4.4cqw/1.2 system-ui, sans-serif; color: #16222f; box-shadow: 0 1cqw 3cqw #0003; }
+  .duo.long .profil svg { display: block; width: 100%; height: 30cqw; }
+  .duo.long .profil .aire { fill: #d6332b33; } .duo.long .profil .ligne { fill: none; stroke: #d6332b; stroke-width: 2; vector-effect: non-scaling-stroke; }
+  .duo.long img.plein.trois-d { z-index: 1; object-fit: cover; }
+  .duo.long .repere { animation: none; }
+  /* Zoom sur l'ascension finale (Col Claire) et bascule en 3D */
+  .duo.long .monde.vue { transition: transform 1.3s ease-in-out, opacity .6s ease .8s; }
+  .duo.long.zoom .monde.vue { transform: translateY(-14%) scale(var(--echelle)); opacity: 0; }
+  .duo.long .monde.detail { z-index: 0; }
+  .duo.long .monde.detail.on { opacity: 1; }
+  .duo.long .monde { transition: transform 1.2s ease-in-out, opacity .8s ease; }
+  .duo.long.en3d .monde { transform: translateY(-14%) perspective(60cqw) rotateX(42deg) scale(1.25); }
+  .duo.long img.plein.trois-d { transition: opacity .9s ease; }
+  .duo.long.photo3d .monde { opacity: 0 !important; transition: opacity .9s ease; }
+  .duo.long .badge3d { position: absolute; z-index: 3; right: 4cqw; top: 40cqw; background: #16222f; color: #fff; border-radius: 3cqw; padding: 1.5cqw 3.5cqw;
+                       font: 800 6cqw/1.2 system-ui, sans-serif; box-shadow: 0 1cqw 3cqw #0004; }
+  /* Légende des pentes, comme dans l'appli */
+  .duo.long .legende { position: absolute; z-index: 3; left: 4cqw; top: 15cqw; display: flex; align-items: center; gap: 1.2cqw; background: #fffffff0; border-radius: 99px;
+                       padding: 1.6cqw 3cqw; font: 700 4.2cqw/1 system-ui, sans-serif; color: #16222f; box-shadow: 0 1cqw 3cqw #0003; }
+  .duo.long .legende i { display: inline-block; width: 4cqw; height: 4cqw; border-radius: 1cqw; margin-left: 1cqw; }
 
 
   .b svg { width: 26px; height: 26px; margin-right: 10px; flex: none; }
@@ -268,6 +320,18 @@
     </div>
       <h2>Préparer ta sortie à plusieurs</h2><p>Tu bouges ta carte : celle de tes buddies suit, avec tes traces, les pentes et le trait que tu dessines. Et on discute en même temps.</p>
     </div>
+    <div class="f f-duo"><div class="duo avec-chat long" data-couloir="davin">
+  <figure class="tel" data-qui="tom" style="margin:0"><div class="coque"><div class="ecran"></div></div></figure>
+  <figure class="tel" data-qui="lea" style="margin:0"><div class="coque"><div class="ecran"></div></div></figure>
+    </div>
+      <h2>Préparer un couloir à deux</h2><p>Tom montre le couloir Davin à Léa : le topo, la trace et son profil, les pentes, le soleil heure par heure, la 3D, le parking, puis la carte gardée hors ligne. Topos : <a href="https://skitour.fr" style="color:var(--accent)">skitour.fr</a>.</p>
+    </div>
+    <div class="f f-duo"><div class="duo avec-chat long" data-couloir="claire">
+  <figure class="tel" data-qui="tom" style="margin:0"><div class="coque"><div class="ecran"></div></div></figure>
+  <figure class="tel" data-qui="lea" style="margin:0"><div class="coque"><div class="ecran"></div></div></figure>
+    </div>
+      <h2>Et le Col Claire</h2><p>La même préparation sur le versant nord du Col Claire, depuis le Pont d'Arsine : à quelle heure la neige passe au soleil.</p>
+    </div>
     <div class="f"><img src="img/sortie.jpg?v=2" alt=""><h2>Vivre ta sortie</h2><p>La carte IGN même sans réseau, ta trace à suivre, les pentes, les ombres et le relief en 3D.</p></div>
     <div class="f"><img src="img/survol.jpg?v=2" alt=""><h2>Revivre ta sortie</h2><p>Le film 3D de ta trace en survol, les photos et le carnet de la sortie.</p></div>
     <div class="f"><img src="img/buddies.jpg?v=2" alt=""><h2>Tes groupes et tes sorties</h2><p>Planning, hébergement, voiture garée : tout le monde voit la même chose.</p></div>
@@ -318,5 +382,6 @@
   function ouvrir() { document.getElementById('voile').classList.add('ouvert'); }
   function fermer() { document.getElementById('voile').classList.remove('ouvert'); }
 </script>
+<script src="couloirs.js"></script><script src="couloir.js"></script>
 </body>
 </html>
