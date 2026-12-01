@@ -26,3 +26,12 @@ describe('liens d’une course', () => {
     expect(bulletinUrl(massifBera(45.92, 6.87)!)).toBe('https://meteofrance.com/meteo-montagne/alpes-du-nord/risques-avalanche');
   });
 });
+
+describe('Météo-France de la commune', () => {
+  it('nom de commune en chemin d’adresse', async () => {
+    const { slugMeteoFrance } = await import('../src/weather/liensCourse');
+    expect(slugMeteoFrance('Vallouise-Pelvoux')).toBe('vallouise-pelvoux');
+    expect(slugMeteoFrance("L'Argentière-la-Bessée")).toBe('l-argentiere-la-bessee');
+    expect(slugMeteoFrance('Saint-Véran')).toBe('saint-veran');
+  });
+});

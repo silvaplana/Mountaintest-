@@ -2042,3 +2042,11 @@ body:has(.accueil-voile) .quick .arrow { outline: 3px solid var(--accent); outli
 .liens-jours button.on { font-weight: 700; outline: 2px solid currentColor; }
 .wx-liens { gap: 6px; padding-top: 2px; }
 .wx-liens button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; border-radius: 22px; font-size: 15px; }
+/* Bulletin avalanche d'un massif (BulletinAvalanche.tsx) : par-dessus tout, ✕ pour revenir. */
+.ski-page.bera { position: fixed; z-index: 60; font-size: 17px; }
+.bera-risque p { display: flex; align-items: center; gap: 10px; margin: 4px 0; font-size: 18px; }
+.bera-niveau { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 8px;
+  font-weight: 800; font-size: 22px; border: 1px solid #0003; flex: none; }
+.bera-rose { display: flex; align-items: center; gap: 12px; }
+.bera-neige th, .bera-neige td { text-align: left; padding: 4px 8px; }
+.bera-neige td { font-size: 17px; }

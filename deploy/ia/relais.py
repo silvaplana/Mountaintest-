@@ -1975,6 +1975,81 @@ def envoyer_invitation(email: str, nom: str, groupe: str, de: str) -> None:
         s.send_message(m)
 
 
+# ---------- Bulletin avalanche Météo-France d'un massif (API officielle DPBRA, Seb 1/12) ----------
+# Compte gratuit sur portail-api.meteofrance.fr, abonnement à « Bulletin de Risque d'Avalanche ». Dans ia.env :
+# METEOFRANCE_CLE (clé d'API, en-tête « apikey ») ou METEOFRANCE_APPLICATION_ID (identifiant d'application en base64,
+# qui donne un jeton d'une heure). Le bulletin paraît vers 16 h ; gardé 30 min ici.
+
+import xml.etree.ElementTree as ET
+
+METEOFRANCE_CLE = os.environ.get("METEOFRANCE_CLE", "").strip()
+METEOFRANCE_APP = os.environ.get("METEOFRANCE_APPLICATION_ID", "").strip()
+BRA_API = "https://public-api.meteofrance.fr/public/DPBRA/v1"
+_JETON_MF = {"jeton": "", "fin": 0.0}
+_BRA_CACHE: dict = {}
+_BRA_VERROU = threading.Lock()
+
+
+def _entetes_mf() -> dict:
+    if METEOFRANCE_CLE:
+        return {"apikey": METEOFRANCE_CLE, "User-Agent": "Assomoutain"}
+    if time.time() > _JETON_MF["fin"]:
+        req = urllib.request.Request("https://portail-api.meteofrance.fr/token", data=b"grant_type=client_credentials",
+                                     headers={"Authorization": f"Basic {METEOFRANCE_APP}", "User-Agent": "Assomoutain"})
+        with urllib.request.urlopen(req, timeout=15) as r:
+            j = json.loads(r.read())
+        _JETON_MF.update(jeton=j["access_token"], fin=time.time() + int(j.get("expires_in", 3600)) - 120)
+    return {"Authorization": f"Bearer {_JETON_MF['jeton']}", "User-Agent": "Assomoutain"}
+
+
+def _txt(e) -> str:
+    return " ".join((e.text or "").split()) if e is not None else ""
+
+
+def lire_bra(xml: bytes) -> dict:
+    """Bulletin XML (descriptif Météo-France du 26/10/2023) en JSON simple pour l'écran de l'appli."""
+    r = ET.fromstring(xml)
+    c = r.find("CARTOUCHERISQUE")
+    rq = c.find("RISQUE") if c is not None else None
+    pente = c.find("PENTE") if c is not None else None
+    a = (lambda e, k: (e.get(k) or "").strip() if e is not None else "")
+    ent = lambda v: int(v) if str(v).lstrip("-").isdigit() else None  # noqa: E731
+    enn = r.find("ENNEIGEMENT")
+    return {
+        "massif": r.get("MASSIF", ""), "id": ent(r.get("ID")), "date": r.get("DATEBULLETIN", ""),
+        "validite": r.get("DATEVALIDITE", ""), "amendement": r.get("AMENDEMENT") == "true",
+        "risque": {"r1": ent(a(rq, "RISQUE1")), "r2": ent(a(rq, "RISQUE2")), "loc1": a(rq, "LOC1"), "loc2": a(rq, "LOC2"),
+                   "altitude": ent(a(rq, "ALTITUDE")), "evol1": a(rq, "EVOLURISQUE1"), "evol2": a(rq, "EVOLURISQUE2"),
+                   "maxi": ent(a(rq, "RISQUEMAXI")), "commentaire": a(rq, "COMMENTAIRE"),
+                   "maxi_j2": ent(a(rq, "RISQUEMAXIJ2")), "date_j2": a(rq, "DATE_RISQUE_J2")},
+        "pentes": [k for k in ("N", "NE", "E", "SE", "S", "SW", "W", "NW") if a(pente, k) == "true"],
+        "pentes_commentaire": a(pente, "COMMENTAIRE"),
+        "avis": _txt(c.find("AVIS")) if c is not None else "",
+        "resume": _txt(c.find("RESUME")) if c is not None else "",
+        "accidentel": _txt(c.find("ACCIDENTEL")) if c is not None else "",
+        "naturel": _txt(c.find("NATUREL")) if c is not None else "",
+        "j2": _txt(c.find("CommentaireRisqueJ2")) if c is not None else "",
+        "stabilite": _txt(r.find("STABILITE/TEXTE")), "qualite": _txt(r.find("QUALITE/TEXTE")),
+        "meteo": _txt(r.find("METEO/COMMENTAIRE")),
+        "enneigement": {"sud": ent(a(enn, "LimiteSud")), "nord": ent(a(enn, "LimiteNord")),
+                        "niveaux": [{"alti": ent(n.get("ALTI")), "n": ent(n.get("N")), "s": ent(n.get("S"))}
+                                    for n in (enn.findall("NIVEAU") if enn is not None else [])]},
+    }
+
+
+def bulletin_massif(massif: int) -> dict:
+    with _BRA_VERROU:
+        c = _BRA_CACHE.get(massif)
+        if c and time.time() - c[0] < 1800:
+            return c[1]
+    q = urllib.parse.urlencode({"id-massif": massif, "format": "xml"})
+    with urllib.request.urlopen(urllib.request.Request(f"{BRA_API}/massif/BRA?{q}", headers=_entetes_mf()), timeout=20) as r:
+        b = lire_bra(r.read())
+    with _BRA_VERROU:
+        _BRA_CACHE[massif] = (time.time(), b)
+    return b
+
+
 # ---------- Cache et quota ----------
 
 def _fichier(nom):
@@ -2076,7 +2151,7 @@ class Relais(BaseHTTPRequestHandler):
 
     def do_GET(self):
         # Page d'état : modèle et cumul des coûts (aucune donnée sensible).
-        self._json(200, {"ok": True, "modele": MODELE, "routes": ["randos", "bud", "voiture", "voyage", "invitation", "hebergement", "facture", "photos-choix", "skitour", "skitour-liste", "skitour-sortie", "skitour-massifs", "skitour-photo", "skitour-tout", "skitour-details", "skitour-topo", "skitour-topos", "visugpx-liste", "visugpx-trace", "geotrek-liste", "geotrek-trace", "refuges", "skitour-chercher"], "geotrek": GEOTREK_ETAT, "skitour": bool(SKITOUR_CLE), "visugpx": bool(VISUGPX_CLE), "visugpx_champs": sorted(VISUGPX_CHAMPS), **appels_visugpx(), "skitour_champs": sorted(CHAMPS_VUS), "skitour_depart": sorted(CHAMPS_DEPART), "mail": MAIL_ACTIF, **cumuls(), **detail_couts(), **appels_skitour(), "skitour_topo_brut": TOPO_BRUT})
+        self._json(200, {"ok": True, "modele": MODELE, "routes": ["randos", "bud", "voiture", "voyage", "invitation", "hebergement", "facture", "photos-choix", "skitour", "skitour-liste", "skitour-sortie", "skitour-massifs", "skitour-photo", "skitour-tout", "skitour-details", "skitour-topo", "skitour-topos", "visugpx-liste", "visugpx-trace", "geotrek-liste", "geotrek-trace", "refuges", "skitour-chercher", "bera"], "meteofrance": bool(METEOFRANCE_CLE or METEOFRANCE_APP), "geotrek": GEOTREK_ETAT, "skitour": bool(SKITOUR_CLE), "visugpx": bool(VISUGPX_CLE), "visugpx_champs": sorted(VISUGPX_CHAMPS), **appels_visugpx(), "skitour_champs": sorted(CHAMPS_VUS), "skitour_depart": sorted(CHAMPS_DEPART), "mail": MAIL_ACTIF, **cumuls(), **detail_couts(), **appels_skitour(), "skitour_topo_brut": TOPO_BRUT})
 
     def _visugpx(self, liste: bool):
         if not VISUGPX_CLE:
@@ -2140,7 +2215,7 @@ class Relais(BaseHTTPRequestHandler):
 
     def do_POST(self):
         chemin = self.path.rstrip("/")
-        if not chemin.endswith(("/randos", "/bud", "/voiture", "/voyage", "/invitation", "/hebergement", "/facture", "/photos-choix", "/skitour", "/skitour-liste", "/skitour-sortie", "/skitour-massifs", "/skitour-photo", "/skitour-tout", "/skitour-details", "/skitour-topo", "/skitour-topos", "/visugpx-liste", "/visugpx-trace", "/geotrek-liste", "/geotrek-trace", "/refuges", "/skitour-chercher")):
+        if not chemin.endswith(("/randos", "/bud", "/voiture", "/voyage", "/invitation", "/hebergement", "/facture", "/photos-choix", "/skitour", "/skitour-liste", "/skitour-sortie", "/skitour-massifs", "/skitour-photo", "/skitour-tout", "/skitour-details", "/skitour-topo", "/skitour-topos", "/visugpx-liste", "/visugpx-trace", "/geotrek-liste", "/geotrek-trace", "/refuges", "/skitour-chercher", "/bera")):
             return self._json(404, {"erreur": "inconnu"})
         if not MOT_DE_PASSE or not hmac.compare_digest(self.headers.get("X-Mot-De-Passe", ""), MOT_DE_PASSE):
             return self._json(401, {"erreur": "Mot de passe IA incorrect"})
@@ -2150,6 +2225,22 @@ class Relais(BaseHTTPRequestHandler):
             return self._facture()
         if chemin.endswith("/refuges"):
             return self._refuges()
+        if chemin.endswith("/bera"):
+            if not (METEOFRANCE_CLE or METEOFRANCE_APP):
+                return self._json(503, {"erreur": "accès Météo-France pas encore installé sur le serveur"})
+            try:
+                d = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length", 0)), 2_000)))
+                massif = int(d["massif"])
+                if not 1 <= massif <= 99:
+                    raise ValueError
+            except (ValueError, KeyError, TypeError):
+                return self._json(400, {"erreur": "massif invalide"})
+            try:
+                return self._json(200, bulletin_massif(massif))
+            except urllib.error.HTTPError as ex:
+                return self._json(502, {"erreur": f"Météo-France HTTP {ex.code}"})
+            except Exception as ex:  # noqa: BLE001
+                return self._json(502, {"erreur": str(ex)})
         if chemin.endswith("/skitour-chercher"):
             try:
                 d = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length", 0)), 2_000)))
