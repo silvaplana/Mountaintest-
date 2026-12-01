@@ -3,6 +3,11 @@ import { useSheet } from './useSheet';
 import type { Map as MlMap } from 'maplibre-gl';
 import { SkiTabs, type SkiMode } from './SkiTabs';
 import { PERIODS, SKI_LEVELS, fetchDetails, skiLabel, skiOk, hasDetails, inView, loadAll, outingDate, outingLine, periodLabel, periodOk, readDetails, withDetails, type Outing } from './ski/skitour';
+import { inSpain } from './espagne/ignEspana';
+
+/** Prévision montagne d'AEMET (avec le risque d'avalanche) : Pyrénées aragonaises à l'ouest, catalanes à l'est. */
+export const aemetMontagne = (lon: number) =>
+  `https://www.aemet.es/fr/eltiempo/prediccion/montana?p=${lon < 0.7 ? 'arn1' : 'cat1'}`;
 
 /** En dessous de ce zoom, l'écran couvre trop de pays : on ne montre pas les points. */
 export const SKI_MIN_ZOOM = 7;
@@ -40,6 +45,8 @@ export function SkiPanel({ map, password, outings, selected, onOutings, onSelect
   const [offline, setOffline] = useState<number | null>(null);
   const [all, setAll] = useState<Outing[]>([]);
   const [tooFar, setTooFar] = useState(false);
+  // Carte centrée en Espagne : lien vers la prévision montagne d'AEMET (longitude du centre, sinon null).
+  const [enEspagne, setEnEspagne] = useState<number | null>(null);
   const det = useRef(readDetails());
   const asked = useRef(new Set<number>()); // déjà demandés (une fois par ouverture, même si la réponse manque)
   const selId = useRef<number | null>(null);
@@ -66,6 +73,8 @@ export function SkiPanel({ map, password, outings, selected, onOutings, onSelect
     const show = () => {
       const far = map.getZoom() < SKI_MIN_ZOOM;
       setTooFar(far);
+      const c = map.getCenter();
+      setEnEspagne(inSpain(c.lng, c.lat) ? c.lng : null);
       const b = map.getBounds();
       const L = linesRef.current;
       const vis: Outing[] = far ? [] : inView(all.filter((o) => skiOk(o, skiRef.current)), [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()])
@@ -136,6 +145,7 @@ export function SkiPanel({ map, password, outings, selected, onOutings, onSelect
       {error && <p className="error">{error}</p>}
       {offline != null && <p className="hint">📴 Hors ligne : sorties gardées sur le téléphone, recherche du {new Date(offline).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}.</p>}
       {!busy && !error && tooFar && <p className="hint">Rapproche la carte pour voir les sorties ({all.length} sur la période).</p>}
+      {enEspagne != null && <span className="row"><button onClick={() => window.open(aemetMontagne(enEspagne), '_system')}>Voir la météo montagne et les avalanches (AEMET)</button></span>}
       {sel && <div className="cost">
         <p><b>{sel.titre}</b></p>
         <p className="hint">{outingDate(sel)} · {sel.massif} · par {sel.auteur}</p>
