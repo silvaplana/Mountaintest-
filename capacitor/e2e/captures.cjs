@@ -47,11 +47,14 @@ async function panneaux(navigateur) {
   await ctx.addInitScript(() => localStorage.setItem('derniereVue', JSON.stringify({ lon: 6.3576, lat: 44.9232, zoom: 14 })));
   // Relief IGN : sur le téléphone, la requête passe par le natif ; dans un navigateur, l'IGN ne répond pas aux
   // requêtes d'une autre origine (CORS). Playwright la fait lui-même et ajoute l'autorisation.
+  let vus = 0;
   await ctx.route(/data\.geopf\.fr\/wms-r/, async (r) => {
     const rep = await r.fetch();
+    if (vus++ < 2) console.log(`Relief : ${rep.status()} ${rep.headers()['content-type']} ${(await rep.body()).length} octets`);
     await r.fulfill({ response: rep, headers: { ...rep.headers(), 'access-control-allow-origin': '*' } });
   });
   const page = await ctx.newPage();
+  page.on('console', (m) => { if (m.type() === 'error') console.log(`Console : ${m.text().slice(0, 200)}`); });
   const cap = (nom) => page.screenshot({ path: path.join(DIR, `panneaux-${nom}.png`) });
   const appui = async (label, ms = 700) => { await page.click(`button[aria-label="${label}"]`); await page.waitForTimeout(ms); };
   await page.goto(URL, { waitUntil: 'load' });
