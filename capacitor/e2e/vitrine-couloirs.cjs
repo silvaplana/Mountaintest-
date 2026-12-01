@@ -14,7 +14,7 @@ const lonLat = (x, y) => ({ lon: (x / R) * 180 / Math.PI, lat: (2 * Math.atan(Ma
 
 // Coordonnées Web Mercator (camptocamp, itinéraires 46855 et 46685).
 const COULOIRS = [
-  { nom: 'davin', cherche: 'davin', topo: /davin/i, depart: 'Col des Prés les Fonts, Couloir Davin', vue: { ...lonLat(718850, 5616550), zoom: 12.8 }, parking: { ...lonLat(720700, 5619250), zoom: 14.6 } },
+  { nom: 'davin', cherche: 'davin', topo: /davin/i, depart: 'Col des Prés les Fonts, Couloir Davin', vue: { ...lonLat(718850, 5616550), zoom: 12.8 }, detail: { ...lonLat(717550, 5615650), zoom: 13.6 }, parking: { ...lonLat(720700, 5619250), zoom: 14.6 } },
   { nom: 'claire', cherche: 'col claire', topo: /claire/i, depart: 'Col Claire, versant Nord', vue: { ...lonLat(707050, 5623800), zoom: 12.6 }, detail: { ...lonLat(705850, 5622050), zoom: 13.8 }, parking: { ...lonLat(708400, 5626300), zoom: 14.6 } },
 ];
 
@@ -116,7 +116,17 @@ async function carte(nav, c, dir) {
     await calques(page, 'Ombres du relief');
     await page.locator('.shade-bar input[type=date]').fill(JOUR);
     const t0 = Date.now();
-    await page.locator('.shade-bar .hint').filter({ hasText: /Calculé|manquante/ }).waitFor({ timeout: 240_000 });
+    // Le relief IGN répond parfois « indisponible » : on referme et rouvre les ombres (3 essais).
+    for (let essai = 1; ; essai++) {
+      const fin = page.locator('.shade-bar .hint, .shade-bar .shade-sun').filter({ hasText: /Calculé|manquante|indisponible/ });
+      await fin.first().waitFor({ timeout: 240_000 });
+      if (!/indisponible/.test(await fin.first().textContent()) || essai === 3) break;
+      note(`[${c.nom}] relief indisponible, essai ${essai}`);
+      await page.waitForTimeout(15000);
+      await page.locator('button[aria-label="Fermer les ombres"]').click();
+      await calques(page, 'Ombres du relief');
+      await page.locator('.shade-bar input[type=date]').fill(JOUR);
+    }
     note(`[${c.nom}] ombres : ${await page.locator('.shade-bar .hint').textContent()} (${Math.round((Date.now() - t0) / 1000)} s ici)`);
     // L'image affichée au départ est 8 h (jour qui n'est pas aujourd'hui) ; + avance de 30 min.
     for (let i = 0; i < 10; i++) {
