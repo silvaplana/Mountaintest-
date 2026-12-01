@@ -111,9 +111,18 @@ async function carte(nav, c, dir) {
       const h = (await page.locator('.shade-time').textContent()).replace(':', 'h');
       if (h >= '09h00') await shot(`ombres-${h}`);
     }
+    // 3D face au couloir (orienté nord) : on regarde vers le sud, ombres à la bascule puis avant.
     await calques(page, 'Vue 3D du relief');
-    await page.waitForTimeout(10000);
-    await shot('3d-ombres');
+    await page.waitForTimeout(4000);
+    await page.locator('.maplibregl-canvas').focus();
+    for (let i = 0; i < 12; i++) { await page.keyboard.press('Shift+ArrowRight'); await page.waitForTimeout(150); }
+    await page.waitForTimeout(8000);
+    for (const pas of [0, -1, -1, -1, -1]) {
+      for (let i = 0; i < -pas; i++) { await page.locator('.shade-bar button.step').first().click(); await page.waitForTimeout(500); }
+      await page.waitForTimeout(2500);
+      const h = (await page.locator('.shade-time').textContent()).replace(':', 'h');
+      await shot(`3d-ombres-${h}`);
+    }
   } catch (e) {
     note(`[${c.nom}] carte : arrêt (${e.message.split('\n')[0]})`);
     await page.screenshot({ path: path.join(dir, 'carte-x-erreur.png') }).catch(() => {});
