@@ -6,13 +6,13 @@ import { App as CapApp } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
 import { Capacitor } from '@capacitor/core';
 import {
-  api, changerInfos, changerPhoto, changerPseudo, changerWero, chargerConfig, connecte, debutConnexion, deconnecter, finConnexion, HorsLigne, lire,
-  initiales, nomAffiche, nomComplet, retourWeb, retourWebEnAttente, SCHEMA, suivre, synchroniser, type Etat, type Fournisseur, type Infos,
+  api, changerInfos, changerNomDansGroupes, changerPhoto, changerPseudo, changerWero, chargerConfig, connecte, debutConnexion, deconnecter, finConnexion, HorsLigne, lire,
+  initiales, nomAffiche, nomComplet, pseudoLibre, retourWeb, retourWebEnAttente, SCHEMA, suivre, synchroniser, type Etat, type Fournisseur, type Infos,
 } from './compte/auth';
-import { lire as lireBuddies, oublierTout, suivre as suivreBuddies } from './buddies/store';
+import { appliquer, lire as lireBuddies, oublierTout, suivre as suivreBuddies } from './buddies/store';
 import { BlockIcon, PersonnesBloquees } from './buddies/Moderation';
 import { TrashIcon } from './icones';
-import { reduire } from './buddies/Buddies';
+import { reduire, Visage } from './buddies/Buddies';
 
 /** Pages publiques exigées par le Play Store (dans deploy/site, servies par le VPS). */
 const PAGES = 'https://mountainbuddies.silvaplana.cloud/app/';
@@ -183,6 +183,96 @@ function InviterAmi({ enLigne, onToast }: { enLigne: boolean; onToast: (m: strin
   </>;
 }
 
+/**
+ * Pseudo unique et obligatoire (Seb, 1/12) : pendant qu'on tape, le serveur dit s'il est libre (sans tenir compte des
+ * majuscules). `etat` : libre, pris, verif (on demande), reseau (pas de réseau : on ne peut pas vérifier).
+ */
+type EtatPseudo = 'libre' | 'pris' | 'verif' | 'reseau';
+function usePseudo(depart: string) {
+  const [v, setV] = useState(depart);
+  const [etat, setEtat] = useState<EtatPseudo>('verif');
+  useEffect(() => { setV(depart); }, [depart]);
+  useEffect(() => {
+    setEtat('verif');
+    let fini = false;
+    const t = setTimeout(() => {
+      pseudoLibre(v).then((ok) => { if (!fini) setEtat(ok ? 'libre' : 'pris'); })
+        .catch(() => { if (!fini) setEtat('reseau'); });
+    }, 400);
+    return () => { fini = true; clearTimeout(t); };
+  }, [v]);
+  return { v, setV, etat };
+}
+
+const OkIcon = () => icone('M5 12l5 5 9-10');
+const NonIcon = () => icone('M18 6L6 18M6 6l12 12');
+const LoupeIcon = () => icone('M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5');
+
+/** Sous le champ du pseudo : vert s'il est libre (ou déjà le mien), rouge s'il est pris. */
+function AvisPseudo({ v, etat, mien }: { v: string; etat: EtatPseudo; mien: string }) {
+  const p = v.replace(/\s+/g, ' ').trim();
+  if (!p) return <p className="acc-pseudo-avis pris"><NonIcon />Le pseudo est obligatoire</p>;
+  if (etat === 'pris') return <p className="acc-pseudo-avis pris"><NonIcon />« {p} » est déjà pris, essaie un autre</p>;
+  if (etat === 'libre') return <p className="acc-pseudo-avis libre"><OkIcon />{p.toLowerCase() === mien.toLowerCase() ? 'Ce pseudo est à toi' : 'Libre'}</p>;
+  if (etat === 'reseau') return <p className="acc-pseudo-avis">Il faut du réseau pour vérifier le pseudo</p>;
+  return <p className="acc-pseudo-avis">&nbsp;</p>;
+}
+
+/** Les deux mentions (Seb, 1/12), dans Mes infos et dans la fenêtre « Choisis ton pseudo ». */
+function MentionsPseudo() {
+  return <>
+    <p className="acc-mention"><CadenasIcon />Ton prénom et ton nom ne sont jamais montrés en dehors de tes groupes.</p>
+    <p className="acc-mention"><LoupeIcon />Ton pseudo est visible par tout le monde dans la recherche de la messagerie.</p>
+  </>;
+}
+
+/**
+ * « Choisis ton pseudo » (Seb, 1/12) : à l'ouverture de l'appli, tant que le compte n'a pas choisi son pseudo (comptes
+ * d'avant, nouveaux comptes au pseudo repris de Google ou de l'e-mail). Pas d'Annuler : le pseudo est obligatoire.
+ * Proposé : le pseudo actuel, qu'il suffit de valider s'il est libre.
+ */
+export function ChoisirPseudo({ onToast }: { onToast: (m: string) => void }) {
+  const e = useCompte();
+  const mien = e.profil?.pseudo ?? '';
+  const { v, setV, etat } = usePseudo(mien);
+  const [occupe, setOccupe] = useState(false);
+  if (!connecte(e) || e.profil?.pseudo_choisi !== false) return null;
+  const valider = async () => {
+    setOccupe(true);
+    try { await changerPseudo(v); onToast('Pseudo enregistré'); }
+    catch (err) { onToast(err instanceof HorsLigne ? 'Pas de réseau : réessaie' : String((err as Error).message)); }
+    finally { setOccupe(false); }
+  };
+  return <div className="bd-voile acc-choisir-voile"><div className="bd-feuille acc-choisir-pseudo">
+    <h3>Choisis ton pseudo</h3>
+    <p>C’est le nom sous lequel les autres te trouvent. Il est unique et obligatoire.</p>
+    <label className="field">Pseudo
+      <input className={etat === 'pris' ? 'acc-pris' : ''} value={v} maxLength={40} onChange={(ev) => setV(ev.target.value)} />
+    </label>
+    <AvisPseudo v={v} etat={etat} mien={mien} />
+    <MentionsPseudo />
+    <button className="primary" disabled={occupe || etat !== 'libre'} onClick={() => void valider()}>Valider</button>
+  </div></div>;
+}
+
+/** Mes infos › Pseudo : enregistré quand on quitte le champ, s'il est libre. */
+function ChampPseudo({ e, onToast }: { e: Etat; onToast: (m: string) => void }) {
+  const mien = e.profil?.pseudo ?? '';
+  const { v, setV, etat } = usePseudo(mien);
+  return <>
+    <label className="field">Pseudo (obligatoire, unique)
+      <input className={etat === 'pris' ? 'acc-pris' : ''} value={v} maxLength={40} onChange={(ev) => setV(ev.target.value)}
+        onBlur={() => {
+          const p = v.replace(/\s+/g, ' ').trim();
+          if (!p || p === mien) { setV(mien); return; }
+          changerPseudo(p).then(() => onToast('Pseudo enregistré'))
+            .catch((err) => { onToast(err instanceof HorsLigne ? 'Pas de réseau : ton pseudo n’a pas changé' : String((err as Error).message)); setV(mien); });
+        }} />
+    </label>
+    <AvisPseudo v={v} etat={etat} mien={mien} />
+  </>;
+}
+
 const icone = (d: string) => <svg viewBox="0 0 24 24" width={24} height={24} aria-hidden="true" fill="none" stroke="currentColor"
   strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>;
 const DocIcon = () => icone('M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5');
@@ -240,10 +330,11 @@ function SupprimerCompte({ enLigne, onAnnuler, onToast }: { enLigne: boolean; on
   </div></div>;
 }
 
-export function Account({ onClose, onToast, onSupport }: { onClose: () => void; onToast: (m: string) => void; onSupport?: () => void }) {
+export function Account({ onClose, onToast, onSupport, onGroupe }: {
+  onClose: () => void; onToast: (m: string) => void; onSupport?: () => void; onGroupe?: (id: string) => void;
+}) {
   const e = useCompte();
   const [email, setEmail] = useState(e.email ?? '');
-  const [pseudo, setPseudo] = useState(nomAffiche(e));
   const [occupe, setOccupe] = useState(false);
   const [bloques, setBloques] = useState(false);
   const [supprimer, setSupprimer] = useState(suppressionDemandee);
@@ -255,7 +346,6 @@ export function Account({ onClose, onToast, onSupport }: { onClose: () => void; 
     window.addEventListener('online', on); window.addEventListener('offline', off);
     return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off); };
   }, []);
-  useEffect(() => { setPseudo(nomAffiche(e)); }, [e.profil?.pseudo]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const seConnecter = async (fournisseur?: Fournisseur) => {
     setOccupe(true);
@@ -295,6 +385,7 @@ export function Account({ onClose, onToast, onSupport }: { onClose: () => void; 
 
   const attente = Object.keys(e.attente ?? {}).length > 0;
   const p = e.profil;
+  const mesGroupes = appliquer(buddies).filter((g) => g.nature === 'bande');
   // Profil rangé par thèmes (Seb, 1/12, maquette profil-themes v6) : pastille, nom, e-mail et rôle, puis trois thèmes
   // repliés (Mes infos, Gestion du compte, Réglages de l'appli), Inviter un ami, Écrire au support, et un gros
   // « Se déconnecter » toujours visible en bas.
@@ -313,8 +404,15 @@ export function Account({ onClose, onToast, onSupport }: { onClose: () => void; 
         {e.aReconnecter && <span className="acc-pastille orange" />}</label>
       {p?.photo ? <button className="acc-retirer-photo" onClick={() => { void changerPhoto(''); }}>Retirer ma photo</button>
         : <p className="hint acc-centre">Touche le rond pour mettre ta photo.</p>}
-      <p className="acc-nom">{nomComplet(e)}</p>
+      {/* « Sébastien Richard, aka titi » (Seb, 1/12) ; sans prénom ni nom, le pseudo seul. */}
+      <p className="acc-nom">{nomComplet(e)}{nomComplet(e) !== nomAffiche(e) && <><span className="acc-aka">, aka </span>{nomAffiche(e)}</>}</p>
       <p className="acc-mail">{p?.email ?? e.email ?? ''} · {p?.super_user ? 'Super User' : 'Membre'}</p>
+      {/* Mes groupes (Seb, 1/12) : un appui ouvre le groupe. */}
+      {mesGroupes.length > 0 && <div className="acc-groupes">
+        <p className="acc-groupes-titre">Mes groupes</p>
+        <div className="acc-groupes-liste">{mesGroupes.map((g) => <button key={g.id} onClick={() => onGroupe?.(g.id)}>
+          <Visage b={{ id: g.id, nom: g.nom, photo: g.photo }} taille={28} />{g.nom}</button>)}</div>
+      </div>}
       {/* Ce qu'il ne faut pas rater reste visible au-dessus des thèmes repliés. */}
       {e.aReconnecter
         ? <div className="acc-bandeau orange"><span>⚠</span><span><b>Session expirée.</b> Tes données restent sur le téléphone ; reconnecte-toi quand tu as du réseau pour les synchroniser.</span></div>
@@ -328,10 +426,14 @@ export function Account({ onClose, onToast, onSupport }: { onClose: () => void; 
         <Theme titre="Mes infos" resume={() => [nomAffiche(e), p?.voiture_modele].filter(Boolean).join(' · ')}>
           <Champ titre="Prénom" valeur={p?.prenom ?? ''} cle="prenom" onToast={onToast} />
           <Champ titre="Nom" valeur={p?.nom ?? ''} cle="nom" onToast={onToast} />
-          <label className="field">Pseudo (vu par tes amis)
-            <input value={pseudo} maxLength={40} onChange={(ev) => setPseudo(ev.target.value)}
-              onBlur={() => { if (pseudo.trim() && pseudo.trim() !== nomAffiche(e)) void changerPseudo(pseudo); }} />
-          </label>
+          <ChampPseudo e={e} onToast={onToast} />
+          {/* Dans mes groupes : mon vrai nom ou mon pseudo (Seb, 1/12). */}
+          <p className="acc-main-titre">Dans mes groupes, on me voit sous</p>
+          <div className="acc-main-choix">
+            <button className={p?.nom_dans_groupes !== false ? 'on' : ''} onClick={() => { void changerNomDansGroupes(true); }}>Mon vrai nom</button>
+            <button className={p?.nom_dans_groupes === false ? 'on' : ''} onClick={() => { void changerNomDansGroupes(false); }}>Mon pseudo</button>
+          </div>
+          <MentionsPseudo />
           <Champ titre="Téléphone (facultatif)" valeur={p?.telephone ?? ''} cle="telephone" type="tel" inputMode="tel" placeholder="06 12 34 56 78" onToast={onToast} />
           {/* 🚗 Ma voiture (Seb, 27/11) : chacun sa voiture sur la carte. */}
           <LigneMaVoiture p={p} />

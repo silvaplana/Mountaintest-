@@ -1224,3 +1224,32 @@ def test_depense_retiree_ne_ressuscite_pas(client):
     assert r["refus"] == [] and r["ids_depenses"] == []
     # Retirer deux fois ne dit rien.
     assert sync(client, ops=[op("retirer_depense", depense=gite["depense"])])["refus"] == []
+
+
+def test_pseudo_unique_sans_tenir_compte_des_majuscules(client):
+    """Pseudo unique et obligatoire (Seb, 1/12) : « Titi » est refusé si « titi » existe ; pseudo_choisi passe à vrai."""
+    # Même e-mail dans le faux Logto : le 2e compte reçoit « seb2 », pas encore choisi par lui.
+    assert client.get("/moi", headers=entete(sub="seb")).json()["pseudo"] == "seb"
+    julie = client.get("/moi", headers=entete(sub="julie")).json()
+    assert julie["pseudo"] == "seb2" and julie["pseudo_choisi"] is False
+    assert client.put("/moi", headers=entete(sub="seb"), json={"pseudo": "titi"}).json()["pseudo_choisi"] is True
+    assert client.get("/pseudo-libre", params={"p": " Titi "}, headers=entete(sub="julie")).json() == {"pseudo": "Titi", "libre": False}
+    assert client.get("/pseudo-libre", params={"p": "titi"}, headers=entete(sub="seb")).json()["libre"] is True  # le mien
+    r = client.put("/moi", headers=entete(sub="julie"), json={"pseudo": "TITI"})
+    assert r.status_code == 409 and "déjà pris" in r.json()["detail"]
+    assert client.put("/moi", headers=entete(sub="julie"), json={"pseudo": "Julie"}).json()["pseudo"] == "Julie"
+    # Mon pseudo avec d'autres majuscules reste à moi.
+    assert client.put("/moi", headers=entete(sub="seb"), json={"pseudo": "Titi"}).status_code == 200
+
+
+def test_vrai_nom_dans_les_groupes_pseudo_ailleurs(client):
+    """Dans mes groupes, on me voit sous mon vrai nom (par défaut) ou mon pseudo ; hors de mes groupes, le pseudo."""
+    op = nouveau_groupe()
+    sync(client, ops=[op, invitation(op["groupe"])])
+    client.put("/moi", headers=entete(sub="seb"), json={"pseudo": "titi", "prenom": "Sébastien", "nom": "Richard"})
+    assert client.get("/invitations/CodeSecret0123456789").json()["par"] == "titi"
+    sync(client, sub="julie", ops=[{"id": "j", "type": "rejoindre", "code": "CodeSecret0123456789"}])
+    noms = lambda: [x["pseudo"] for x in par_nom(sync(client, sub="julie"), "Ski du dimanche")["membres"]]  # noqa: E731
+    assert noms()[0] == "Sébastien Richard"
+    assert client.put("/moi", headers=entete(sub="seb"), json={"nom_dans_groupes": False}).json()["nom_dans_groupes"] is False
+    assert noms()[0] == "titi"
