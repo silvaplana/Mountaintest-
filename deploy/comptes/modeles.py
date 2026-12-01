@@ -32,6 +32,12 @@ class Utilisateur(Base):
     logto_id: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
     email: Mapped[str | None] = mapped_column(String(320), index=True)
     pseudo: Mapped[str] = mapped_column(String(40), nullable=False, default="")
+    # Pseudo unique et obligatoire (Seb, 1/12) : faux tant que la personne ne l'a pas choisi elle-même (pseudo repris
+    # de Google ou de l'e-mail) ; l'appli lui demande alors de le choisir à l'ouverture.
+    pseudo_choisi: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # Dans mes groupes, on me voit sous mon vrai nom (prénom nom) ou sous mon pseudo (Seb, 1/12). Hors de mes groupes,
+    # seul le pseudo se montre.
+    nom_dans_groupes: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     # Petite image en data: URL (~256 px), ou adresse https (photo Google).
     photo: Mapped[str | None] = mapped_column(Text)
     cree_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=maintenant)
