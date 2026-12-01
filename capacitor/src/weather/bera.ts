@@ -1,41 +1,41 @@
-// Bulletin avalanche Météo-France d'un massif, lu par le relais du VPS (API officielle, clé gardée sur le serveur).
-// Le dernier bulletin de chaque massif est gardé sur le téléphone pour le hors ligne.
+// Bulletin avalanche Météo-France d'un massif : le PDF officiel, lu par le relais du VPS (API officielle, clé gardée
+// sur le serveur). Le dernier PDF de chaque massif est gardé sur le téléphone pour le lire sans réseau.
+import { Directory, Filesystem } from '@capacitor/filesystem';
 import { Preferences } from '@capacitor/preferences';
-import { relay, relayPost } from '../travel/travel';
+import { relay } from '../travel/travel';
 import { IA_MOT_DE_PASSE_INTEGRE } from '../trails/webHikes';
 
-export interface Bera {
-  massif: string; id: number; date: string; validite: string; amendement: boolean;
-  risque: { r1: number | null; r2: number | null; loc1: string; loc2: string; altitude: number | null; evol1: string; evol2: string;
-    maxi: number | null; commentaire: string; maxi_j2: number | null; date_j2: string };
-  /** Orientations les plus dangereuses (N, NE, E, SE, S, SW, W, NW). */
-  pentes: string[]; pentes_commentaire: string;
-  avis: string; resume: string; accidentel: string; naturel: string; j2: string;
-  stabilite: string; qualite: string; meteo: string;
-  enneigement: { sud: number | null; nord: number | null; niveaux: { alti: number | null; n: number | null; s: number | null }[] };
+const fichier = (n: number) => `bera/${n}.pdf`;
+const DATES = 'beraDates';
+
+function versBase64(b: ArrayBuffer) {
+  const o = new Uint8Array(b);
+  let s = '';
+  for (let i = 0; i < o.length; i += 0x8000) s += String.fromCharCode(...o.subarray(i, i + 0x8000));
+  return btoa(s);
 }
 
-const cle = (n: number) => `bera:${n}`;
-export function beraGarde(n: number): Bera | null {
-  try { return JSON.parse(localStorage.getItem(cle(n)) ?? 'null') as Bera | null; } catch { return null; }
+/** Dernier PDF gardé pour ce massif, et quand il a été pris (« 1/12 à 22 h »). */
+export async function pdfBeraGarde(n: number): Promise<{ pdf: ArrayBuffer; quand: string } | null> {
+  try {
+    const r = await Filesystem.readFile({ path: fichier(n), directory: Directory.Data });
+    const b64 = typeof r.data === 'string' ? r.data : await new Promise<string>((ok) => {
+      const f = new FileReader(); f.onload = () => ok(String(f.result).split(',')[1] ?? ''); f.readAsDataURL(r.data as Blob);
+    });
+    const bin = atob(b64), o = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) o[i] = bin.charCodeAt(i);
+    const t = (JSON.parse(localStorage.getItem(DATES) ?? '{}') as Record<string, number>)[n];
+    const d = t ? new Date(t) : null;
+    return { pdf: o.buffer, quand: d ? `${d.getDate()}/${d.getMonth() + 1} à ${d.getHours()} h` : 'date inconnue' };
+  } catch { return null; }
 }
 
-export async function chargerBera(n: number): Promise<Bera> {
-  const mdp = IA_MOT_DE_PASSE_INTEGRE || (await Preferences.get({ key: 'iaPassword' })).value || '';
-  const b = await relayPost<Bera>('bera', { massif: n }, mdp);
-  try { localStorage.setItem(cle(n), JSON.stringify(b)); } catch { /* plein */ }
-  return b;
-}
-
-/** Noms des niveaux de risque (échelle européenne). */
-export const NIVEAUX = ['', 'Faible', 'Limité', 'Marqué', 'Fort', 'Très fort'];
-
-/** « mer. 2/12 à 18 h » depuis une date AAAA-MM-JJTHH:MM:SS (heure de Paris, telle quelle). */
-export function quand(iso: string) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2})/.exec(iso);
-  if (!m) return '';
-  const d = new Date(+m[1], +m[2] - 1, +m[3]);
-  return `${['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'][d.getDay()]} ${+m[3]}/${+m[2]} à ${+m[4]} h`;
+async function garder(n: number, b: ArrayBuffer) {
+  try {
+    await Filesystem.writeFile({ path: fichier(n), directory: Directory.Data, data: versBase64(b), recursive: true });
+    const d = JSON.parse(localStorage.getItem(DATES) ?? '{}') as Record<string, number>;
+    localStorage.setItem(DATES, JSON.stringify({ ...d, [n]: Date.now() }));
+  } catch { /* stockage plein : tant pis pour le hors ligne */ }
 }
 
 /** PDF officiel complet du bulletin (même source, par le relais). */
@@ -52,5 +52,7 @@ export async function chargerPdfBera(n: number): Promise<ArrayBuffer> {
     try { e = ((await res.json()) as { erreur?: string }).erreur ?? e; } catch { /* pas JSON */ }
     throw new Error(e);
   }
-  return res.arrayBuffer();
+  const b = await res.arrayBuffer();
+  void garder(n, b);
+  return b;
 }

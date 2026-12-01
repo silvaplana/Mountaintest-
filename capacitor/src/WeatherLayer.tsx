@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { CroixIcone } from './ShadeFilm';
 import { AvalancheIcon, MeteoIcon, ouvrirDansAppli } from './LiensCourse';
 import { jourIso, massifBera, meteoblueUrl, meteoFranceUrl } from './weather/liensCourse';
-import { BulletinAvalanche } from './BulletinAvalanche';
+import { BulletinPdf } from './BulletinPdf';
 import { StationIcone, StationsMeteo } from './weather/StationsMeteo';
 import type { Bbox } from './config';
 import { CITIES, CITY_MIN_ZOOM } from './weather/cities';
@@ -170,6 +170,16 @@ export function WeatherLayer({ map, hidden, onToast, onClose }: { map: MlMap; hi
 
   useEffect(() => () => { markers.current.forEach((m) => m.remove()); markers.current.clear(); }, []);
 
+  // Mire au centre de la carte, barre ouverte : c'est l'endroit dont Meteoblue, Météo-France et le bulletin parlent (Seb, 1/12).
+  useEffect(() => {
+    if (hidden) return;
+    const m = document.createElement('div');
+    m.className = 'wx-mire';
+    m.innerHTML = '<svg viewBox="0 0 40 40" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="20" cy="20" r="9"/><path d="M20 2v10M20 28v10M2 20h10M28 20h10"/></svg>';
+    map.getContainer().appendChild(m);
+    return () => m.remove();
+  }, [map, hidden]);
+
   const goDay = (d: number) => {
     setDay(d);
     // Si le moment choisi n'existe pas ce jour-là (déjà passé, ou au-delà de la prévision), on prend le premier possible.
@@ -179,6 +189,10 @@ export function WeatherLayer({ map, hidden, onToast, onClose }: { map: MlMap; hi
   const [plus, setPlus] = useState(false);
   const long = useRef<{ t: ReturnType<typeof setTimeout> | null; fait: boolean }>({ t: null, fait: false });
   const appuiDebut = () => { long.current.fait = false; long.current.t = setTimeout(() => { long.current.fait = true; setPlus((v) => !v); }, 500); };
+  const MireIcone = () => (
+    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+      <circle cx="12" cy="12" r="5" /><path d="M12 2v5M12 17v5M2 12h5M17 12h5" /></svg>
+  );
   const appuiFin = () => { if (long.current.t) clearTimeout(long.current.t); long.current.t = null; };
   // Les ennuis (sans réseau, rien ici) restent toujours affichés ; la source, seulement avec l'appui long.
   const alerte = !!msg && msg !== 'Météo…' && !msg.startsWith('Prévision');
@@ -214,7 +228,8 @@ export function WeatherLayer({ map, hidden, onToast, onClose }: { map: MlMap; hi
           <button key={m.key} className={moment === i ? 'on' : ''} disabled={!momentAvailable(day, m.hour)} onClick={() => setMoment(i)}>{m.label}</button>
         ))}
       </div>
-      {bulletin && <BulletinAvalanche massif={bulletin} onClose={() => setBulletin(null)} ouvrir={ouvrirDansAppli} />}
+      {bulletin && <BulletinPdf massif={bulletin} onClose={() => setBulletin(null)} />}
+      <p className="wx-centre"><MireIcone /> Au centre de la carte</p>
       <div className="row wx-liens">
           <button aria-label="Meteoblue au centre de la carte, ce jour-là" data-help="Meteoblue au centre de la carte"
           onClick={() => { const c = map.getCenter(), a = new Date(); ouvrirDansAppli(meteoblueUrl(c.lat, c.lng, null, jourIso(new Date(a.getFullYear(), a.getMonth(), a.getDate() + day)))); }}><MeteoIcon /> Meteoblue</button>
