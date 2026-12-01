@@ -2040,3 +2040,5 @@ body:has(.accueil-voile) .quick .arrow { outline: 3px solid var(--accent); outli
 .liens-course .row { flex-wrap: wrap; }
 .liens-course button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
 .liens-jours button.on { font-weight: 700; outline: 2px solid currentColor; }
+.wx-liens { gap: 6px; padding-top: 2px; }
+.wx-liens button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; border-radius: 22px; font-size: 15px; }

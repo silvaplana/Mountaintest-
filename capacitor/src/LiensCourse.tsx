@@ -1,19 +1,23 @@
 import { useState } from 'react';
+import { Browser } from '@capacitor/browser';
 import { bulletinUrl, jourIso, joursDici, lireJourSortie, massifBera, meteoblueUrl, weekEndSuivant } from './weather/liensCourse';
 
 /** Nuage et soleil au trait : la météo Meteoblue. */
-const MeteoIcon = () => (
+export const MeteoIcon = () => (
   <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8"
     strokeLinecap="round" strokeLinejoin="round">
     <path d="M9 4.5V3M4.2 6.2 3.2 5.2M14 6l1-1M3 10.5H1.6" /><path d="M5.6 11.6a3.6 3.6 0 0 1 6.6-3" />
     <path d="M7.5 19.5h9.8a3.4 3.4 0 0 0 .3-6.8 4.6 4.6 0 0 0-8.8-.6 3.7 3.7 0 0 0-1.3 7.4z" /></svg>
 );
 /** Montagne et pente qui glisse au trait : le bulletin avalanche. */
-const AvalancheIcon = () => (
+export const AvalancheIcon = () => (
   <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8"
     strokeLinecap="round" strokeLinejoin="round">
     <path d="M2 20 10 6l4 7 2-3 6 10z" /><path d="M10 6l-1.6 4.6M12.2 10l-2.6 3.4M14.6 14.4l-3.4 2.2" /></svg>
 );
+
+/** Les pages s'ouvrent par-dessus l'appli (onglet intégré, ✕ pour revenir à la carte), pas dans Chrome (Seb, 1/12). */
+export const ouvrirDansAppli = (url: string) => void Browser.open({ url, toolbarColor: '#3e5368' }).catch(() => window.open(url, '_blank'));
 
 const JOURS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
 const court = (jour: string) => {
@@ -31,7 +35,7 @@ export function LiensCourse({ lat, lon, altitude }: { lat: number; lon: number; 
   const [jour, setJour] = useState(avecSortie?.jour ?? weekEndSuivant());
   const [choisir, setChoisir] = useState(false);
   const massif = massifBera(lat, lon);
-  const go = (url: string) => window.open(url, '_system');
+  const go = ouvrirDansAppli;
   const auj = new Date();
   const semaine = Array.from({ length: 7 }, (_, i) => jourIso(new Date(auj.getFullYear(), auj.getMonth(), auj.getDate() + i)));
   return (
