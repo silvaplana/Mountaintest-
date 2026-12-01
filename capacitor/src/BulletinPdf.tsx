@@ -1,57 +1,103 @@
 import { useEffect, useRef, useState } from 'react';
 import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist';
 import PdfWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?worker';
-import { chargerPdfBera } from './weather/bera';
+import { chargerPdfBera, pdfBeraGarde } from './weather/bera';
 
 // Travailleur pdf.js bundlé par Vite en fichier .js (un .mjs pourrait être refusé par la WebView Android).
 let travailleur: Worker | null = null;
 const preparer = () => { if (!travailleur) { travailleur = new PdfWorker(); GlobalWorkerOptions.workerPort = travailleur; } };
-const ZOOMS = [1, 1.5, 2, 3];
+const ZOOM_MAX = 4;
 
-/** PDF officiel du bulletin avalanche, dessiné dans l'appli (pdf.js), avec − et + pour zoomer. */
+/**
+ * Bulletin avalanche Météo-France d'un massif : le PDF officiel, dessiné dans l'appli (pdf.js), zoomable à deux doigts
+ * (double appui : zoom ou retour à la largeur de l'écran). Le dernier PDF de chaque massif reste lisible sans réseau.
+ */
 export function BulletinPdf({ massif, onClose }: { massif: { n: number; nom: string }; onClose: () => void }) {
-  const boite = useRef<HTMLDivElement>(null);
+  const cadre = useRef<HTMLDivElement>(null);
+  const pages = useRef<HTMLDivElement>(null);
   const [pdf, setPdf] = useState<ArrayBuffer | null>(null);
-  const [msg, setMsg] = useState('Chargement du PDF…');
-  const [z, setZ] = useState(0);
+  const [msg, setMsg] = useState('Chargement du bulletin…');
+
   useEffect(() => {
-    let live = true;
-    chargerPdfBera(massif.n).then((b) => { if (live) { setPdf(b); setMsg(''); } })
-      .catch((e) => { if (live) setMsg(`PDF indisponible : ${e instanceof TypeError ? 'pas de réseau' : (e as Error).message}.`); });
+    let live = true, frais = false;
+    void pdfBeraGarde(massif.n).then((g) => {
+      if (live && g && !frais) { setPdf(g.pdf); setMsg(`Bulletin gardé sur le téléphone (${g.quand}).`); }
+    });
+    chargerPdfBera(massif.n).then((b) => { if (live) { frais = true; setPdf(b); setMsg(''); } })
+      .catch((e) => {
+        if (!live) return;
+        const t = e instanceof TypeError ? 'pas de réseau' : (e as Error).message;
+        setMsg((m) => (m.startsWith('Bulletin gardé') ? `${m.slice(0, -1)} : ${t}.` : `Bulletin indisponible : ${t}.`));
+      });
     return () => { live = false; };
   }, [massif.n]);
+
+  // Pages dessinées une fois en haute définition ; le zoom ne fait que changer leur largeur à l'écran.
   useEffect(() => {
-    const el = boite.current;
-    if (!pdf || !el) return;
+    const el = pages.current, c = cadre.current;
+    if (!pdf || !el || !c) return;
     let stop = false;
     preparer();
     const tache = getDocument({ data: pdf.slice(0) });
     void tache.promise.then(async (doc) => {
       el.replaceChildren();
-      const largeur = (el.clientWidth || window.innerWidth) * ZOOMS[z];
+      const px = Math.min(c.clientWidth * 3 * Math.min(window.devicePixelRatio || 1, 2), 3200);
       for (let i = 1; i <= doc.numPages && !stop; i++) {
         const page = await doc.getPage(i);
-        const v1 = page.getViewport({ scale: 1 });
-        const scale = (largeur / v1.width) * Math.min(window.devicePixelRatio || 1, 2);
-        const vue = page.getViewport({ scale });
-        const c = document.createElement('canvas');
-        c.width = vue.width; c.height = vue.height;
-        c.style.width = `${largeur}px`;
-        el.appendChild(c);
-        await page.render({ canvasContext: c.getContext('2d')!, viewport: vue }).promise;
+        const vue = page.getViewport({ scale: px / page.getViewport({ scale: 1 }).width });
+        const cv = document.createElement('canvas');
+        cv.width = vue.width; cv.height = vue.height;
+        el.appendChild(cv);
+        await page.render({ canvasContext: cv.getContext('2d')!, viewport: vue }).promise;
       }
-    }).catch((e) => setMsg(`PDF illisible : ${(e as Error).message}`));
+    }).catch((e) => setMsg(`Bulletin illisible : ${(e as Error).message}`));
     return () => { stop = true; void tache.destroy(); };
-  }, [pdf, z]);
+  }, [pdf]);
+
+  // Pincer pour zoomer : le point sous les doigts reste en place. Double appui : ×2,5 ou retour à 1.
+  useEffect(() => {
+    const c = cadre.current, el = pages.current;
+    if (!c || !el) return;
+    let z = 1, debut: { d: number; z: number; x: number; y: number; mx: number; my: number } | null = null, dernierAppui = 0;
+    const regler = (nz: number, mx: number, my: number, x: number, y: number) => {
+      z = Math.min(ZOOM_MAX, Math.max(1, nz));
+      el.style.width = `${z * 100}%`;
+      c.scrollLeft = x * z - mx; c.scrollTop = y * z - my;
+    };
+    const ecart = (t: TouchList) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+    const relatif = (cx: number, cy: number) => { const r = c.getBoundingClientRect(); return { mx: cx - r.left, my: cy - r.top }; };
+    const start = (e: TouchEvent) => {
+      if (e.touches.length === 2) {
+        const { mx, my } = relatif((e.touches[0].clientX + e.touches[1].clientX) / 2, (e.touches[0].clientY + e.touches[1].clientY) / 2);
+        debut = { d: ecart(e.touches), z, mx, my, x: (c.scrollLeft + mx) / z, y: (c.scrollTop + my) / z };
+      } else if (e.touches.length === 1) {
+        const t = Date.now();
+        if (t - dernierAppui < 300) {
+          const { mx, my } = relatif(e.touches[0].clientX, e.touches[0].clientY);
+          regler(z > 1.2 ? 1 : 2.5, mx, my, (c.scrollLeft + mx) / z, (c.scrollTop + my) / z);
+          e.preventDefault();
+        }
+        dernierAppui = t;
+      }
+    };
+    const move = (e: TouchEvent) => {
+      if (!debut || e.touches.length !== 2) return;
+      e.preventDefault();
+      regler(debut.z * (ecart(e.touches) / debut.d), debut.mx, debut.my, debut.x, debut.y);
+    };
+    const end = (e: TouchEvent) => { if (e.touches.length < 2) debut = null; };
+    c.addEventListener('touchstart', start, { passive: false });
+    c.addEventListener('touchmove', move, { passive: false });
+    c.addEventListener('touchend', end);
+    return () => { c.removeEventListener('touchstart', start); c.removeEventListener('touchmove', move); c.removeEventListener('touchend', end); };
+  }, []);
+
   return (
-    <div className="ski-page bera bera-pdf">
-      <div className="travel-head"><b className="ski-head-title">Bulletin {massif.nom}</b>
-        <span className="head-btns">
-          <button disabled={z === 0} onClick={() => setZ(z - 1)} aria-label="Dézoomer">−</button>
-          <button disabled={z === ZOOMS.length - 1} onClick={() => setZ(z + 1)} aria-label="Zoomer">+</button>
-          <button className="close" onClick={onClose} aria-label="Fermer">✕</button></span></div>
+    <div className="bera-pdf">
+      <div className="travel-head"><b className="ski-head-title">Avalanche · {massif.nom}</b>
+        <button className="close" onClick={onClose} aria-label="Fermer">✕</button></div>
       {msg && <p className="hint">{msg}</p>}
-      <div className="bera-pages" ref={boite} />
+      <div className="bera-cadre" ref={cadre}><div className="bera-pages" ref={pages} /></div>
     </div>
   );
 }
