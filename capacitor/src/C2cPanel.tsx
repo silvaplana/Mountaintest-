@@ -7,6 +7,7 @@ import { fetchOtherSheet, loadHiddenSources, savedOtherSheet, SOURCES, srcAttrib
 import type { LonLat } from './trails/osmTrails';
 import { searchPlaces, type Place } from './search';
 import { fetchVgpx, VGPX_ATTRIBUTION } from './topos/visugpx';
+import { LiensCourse } from './LiensCourse';
 
 const km = (m: number) => `${(m / 1000).toFixed(1).replace('.', ',')} km`;
 const LIST_KEY = (act: C2cActivity) => `c2cListe:${act}`;
@@ -189,6 +190,7 @@ export function C2cPanel({ act, bike, bbox, center, onRoutes, onLoading, onPlace
           {srcLink(sheet).url && <button onClick={() => window.open(srcLink(sheet).url, '_system')}>{srcLink(sheet).label}</button>}
         </div>
         {full && !full.line.length && <p className="hint">Pas de tracé pour cet itinéraire.</p>}
+        <LiensCourse lat={sheet.lat} lon={sheet.lon} altitude={sheet.elevMaxM} />
         <p className="hint">{srcAttribution(sheet)}</p>
       </div>
     );
