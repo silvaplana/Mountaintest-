@@ -1462,3 +1462,19 @@ Pas une actu (Seb) : un message dans la messagerie, avec la notification habitue
 - Mail : pas pour l'instant, seulement en secours plus tard (un mail d'information à tous demande le consentement et
   un lien de désinscription).
 - Serveur : `POST /super/message {texte, a?}` (Super User seul, `buddies.annoncer`) ; crée la discussion si besoin.
+
+### 7.33 « Un souci » et « Un avis » pendant la phase de test (Seb, 1er décembre 2026)
+
+Pour les 12 testeurs du Play Store : un accès au support très discret, la carte garde la place.
+- Deux boutons sur **une même ligne**, sous la météo (au-dessus de Buddies en mode classique), **seulement avec les
+  mots** (3e marche de la flèche ou du joystick) : « Un souci » (insecte au trait) et « Un avis » (bulle au trait).
+- Chacun ouvre une petite fenêtre : un texte, Annuler / Envoyer. Le message part dans la discussion avec le support
+  (§7.22), commençant par « Souci : » ou « Avis : », avec le mode (joystick ou classique). Un souci envoie aussi le
+  journal au serveur (`POST /journaux`, raison `souci`). La version et le téléphone sont déjà joints à la discussion.
+- Dans « Un avis », le seul réglage : **Mode : Joystick / Classique** (le même que le profil), pour essayer l'autre.
+- Le Super User répond **dans la messagerie** (pas de fiche à part, Seb). Une réponse pas lue met une pastille sur
+  « Un souci » et, dans la fenêtre, « L'équipe t'a répondu · Lire » qui ouvre la discussion ; la notification et la
+  pastille de Buddies sont celles de tout message.
+- **Super User › Actus › Phase de test** : une case « Montrer « Un souci » et « Un avis » à tout le monde » ;
+  décochée, les boutons disparaissent. Serveur : `GET /reglages` rend `avis_testeurs` (vrai par défaut),
+  `PUT /super/reglages {avis_testeurs}`.

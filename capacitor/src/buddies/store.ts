@@ -593,6 +593,13 @@ export function messagesNonLus(e: Etat = lire()): number {
   return (e.messages ?? []).filter((m) => !m.bud && !m.supprime && m.par !== moi
     && Date.parse(m.cree_le) > (e.lus?.[m.groupe ?? m.sortie ?? ''] ?? 0)).length;
 }
+/** Réponses de l'équipe pas encore lues (Seb, 1/12) : la pastille de « Un souci » / « Un avis ». */
+export function reponsesSupport(e: Etat = lire()): number {
+  const support = new Set(appliquer(e).filter((g) => g.nature === 'support').map((g) => g.id));
+  const moi = e.moi ?? 'moi';
+  return (e.messages ?? []).filter((m) => m.groupe && support.has(m.groupe) && !m.supprime && m.par !== moi
+    && Date.parse(m.cree_le) > (e.lus?.[m.groupe] ?? 0)).length;
+}
 export function nouveautes(e: Etat = lire()): number {
   const vu = e.vu ?? 0, moi = e.moi ?? 'moi';
   const messages = messagesNonLus(e);

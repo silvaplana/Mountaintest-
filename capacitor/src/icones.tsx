@@ -19,3 +19,19 @@ export function PencilIcon({ size = 24 }: { size?: number }) {
     strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
     <path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5z" /><path d="M13.5 7l3 3" /></svg>;
 }
+
+/** Insecte au trait : « Un souci » (phase de test, Seb 1/12). */
+export function SouciIcon({ size = 24 }: { size?: number }) {
+  return <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" fill="none" stroke="currentColor"
+    strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <ellipse cx="12" cy="14.5" rx="4.6" ry="5.8" /><path d="M8.6 9.6a3.4 3.4 0 0 1 6.8 0" /><path d="M12 10v10.2" />
+    <path d="M10 6.2 8.6 3.8M14 6.2l1.4-2.4" />
+    <path d="M7.4 12.2 4.2 10.8M7.2 15.2H3.8M7.6 18.2l-3 1.6M16.6 12.2l3.2-1.4M16.8 15.2h3.4M16.4 18.2l3 1.6" /></svg>;
+}
+
+/** Bulle au trait : « Un avis » (phase de test, Seb 1/12). */
+export function AvisIcon({ size = 24 }: { size?: number }) {
+  return <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" fill="none" stroke="currentColor"
+    strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M4 5.5h16v10H10l-4.5 3.8V15.5H4z" /><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" strokeWidth="2.6" /></svg>;
+}
