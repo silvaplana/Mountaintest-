@@ -12,17 +12,6 @@ export function zoneDe(dx: number, dy: number, morte = 6): Zone | null {
 
 const R = 18; // course de la boule
 
-/**
- * Triangle qui s'ouvre du centre vers la zone choisie (Seb, 1/12), comme un faisceau : pointe sous la boule, il
- * s'allonge et s'élargit à mesure que la boule est poussée (o de 0 à 1). Points SVG du carré 80 × 80, dans le rond.
- */
-export function triangleDe(z: Zone, o: number): string {
-  const k = Math.min(1, Math.max(0, o)), l = 18 + 12 * k, w = l * (0.25 + 0.45 * k);
-  const [ux, uy] = z === 'haut' ? [0, -1] : z === 'bas' ? [0, 1] : z === 'gauche' ? [-1, 0] : [1, 0];
-  const pt = (a: number, b: number) => `${(40 + a).toFixed(1)},${(40 + b).toFixed(1)}`;
-  return `40,40 ${pt(ux * l - uy * w, uy * l + ux * w)} ${pt(ux * l + uy * w, uy * l - ux * w)}`;
-}
-
 /** Un « tac » très léger quand une direction est choisie (Seb, 1/12). */
 const tac = () => { try { navigator.vibrate?.(10); } catch { /* ignoré */ } };
 
@@ -46,8 +35,8 @@ export function Joystick({ onZone, onAide, help, onFermerAide, bas, nomBas }: {
     if (z) setBoule(z === 'haut' ? [0, -R] : z === 'bas' ? [0, R] : [z === 'gauche' ? -R : R, 0]);
     window.setTimeout(() => { setBoule([0, 0]); setAllumee(null); }, 180);
   };
-  // La flèche choisie passe en gras (Seb, 1/12).
-  const w = (z: Zone) => (allumee === z ? 4 : 2.4);
+  // Le symbole choisi s'allume : vert, en gras, détouré pour rester lisible sur la boule (Seb, 1/12).
+  const s = (z: Zone) => `joy-sym${allumee === z ? ' allume' : ''}`;
   return (
     <button className="joystick" aria-label={`Joystick : à gauche plus d'icônes, à droite moins, en haut la croix, en bas ${nomBas}`}
       data-help={`Gauche : plus\nDroite : moins\nHaut : la croix\nBas : ${nomBas}`}
@@ -84,15 +73,15 @@ export function Joystick({ onZone, onAide, help, onFermerAide, bas, nomBas }: {
       onPointerCancel={() => { clearTimeout(p.current.t); p.current.t = 0; p.current.long = false; relacher(null); }}>
       <svg width="80" height="80" viewBox="0 0 80 80" aria-hidden="true">
         <circle cx="40" cy="40" r="38" className="joy-fond" />
-        {allumee && <polygon className="joy-triangle" points={triangleDe(allumee, Math.hypot(boule[0], boule[1]) / R)} />}
-        <path d="M35 15 l10 10 m0 -10 l-10 10" stroke="currentColor" strokeWidth={w('haut')} strokeLinecap="round" fill="none" />
-        <path d="M18 33 l-7 7 l7 7" stroke="currentColor" strokeWidth={w('gauche')} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-        <path d="M62 33 l7 7 l-7 7" stroke="currentColor" strokeWidth={w('droite')} fill="none" strokeLinecap="round" strokeLinejoin="round" />
         <g className={`joy-boule${glisse ? ' glisse' : ''}`} style={{ transform: `translate(${boule[0]}px, ${boule[1]}px)` }}>
           <circle cx="40" cy="40" r="10" />
         </g>
+        {/* Les symboles par-dessus la boule, pour qu'on voie celui qui s'allume. */}
+        <path d="M35 15 l10 10 m0 -10 l-10 10" className={s('haut')} strokeLinecap="round" fill="none" />
+        <path d="M18 33 l-7 7 l7 7" className={s('gauche')} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M62 33 l7 7 l-7 7" className={s('droite')} fill="none" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
-      <span className={`joy-bas${allumee === 'bas' ? ' gras' : ''}`}>{bas}</span>
+      <span className={`joy-bas${allumee === 'bas' ? ' allume' : ''}`}>{bas}</span>
     </button>
   );
 }
