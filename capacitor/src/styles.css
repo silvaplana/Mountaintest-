@@ -98,14 +98,16 @@ button.micro { border: 0; border-radius: 50%; background: var(--micro-bg); color
 .search-results .web-ligne { display: flex; align-items: center; gap: 8px; font-size: 15px; color: var(--accent); }
 
 /* Lieu choisi : « Y aller » */
-.target {
-  position: absolute; top: calc(env(safe-area-inset-top) + 10px); left: 10px; right: 64px;
-  display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
-  background: var(--bg); border-radius: 10px; padding: 6px 8px; box-shadow: 0 1px 6px #0003; font-size: 14px;
+/* Lieu choisi (loupe, appui long…) : petite bulle à pointe posée sur le lieu (Seb, 1/12, maquettes/panneaux-discrets). */
+.lieu-bulle {
+  display: flex; align-items: center; gap: 6px; margin-bottom: 9px; padding: 4px 4px 4px 14px;
+  background: var(--bg); color: var(--fg); border-radius: 26px; box-shadow: 0 2px 8px #0005; font-size: 17px; font-weight: 600; white-space: nowrap;
 }
-.target span { flex: 1 1 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.target button.primary { flex: 1; min-height: 38px; padding: 6px 10px; }
-.target button:not(.primary) { min-height: 38px; padding: 6px 12px; }
+.lieu-bulle::after { content: ''; position: absolute; left: 50%; bottom: -8px; margin-left: -8px; border: 8px solid transparent; border-bottom: 0; border-top-color: var(--bg); }
+.lieu-bulle span { max-width: 52vw; overflow: hidden; text-overflow: ellipsis; }
+.lieu-bulle button { width: 48px; height: 48px; min-height: 48px; padding: 0; border-radius: 50%; display: grid; place-items: center;
+  background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.app.nature .lieu-bulle { display: none; }
 
 /* Randos libres d'une zone (OpenStreetMap) */
 .frame-overlay { position: absolute; inset: 0; z-index: 3; touch-action: none; cursor: crosshair; background: #0000000d; }
@@ -145,7 +147,7 @@ button.micro { border: 0; border-radius: 50%; background: var(--micro-bg); color
 .versions li { margin: 2px 0; }
 
 /* Mode nature : carte seule, interface masquée ; ☰ en bas de la colonne de Buddies la fait revenir (Super User). */
-.app.nature .layers, .app.nature .search, .app.nature .target, .app.nature .sheet,
+.app.nature .layers, .app.nature .search, .app.nature .sheet,
 .app.nature .maplibregl-ctrl-top-right, .app.nature .maplibregl-ctrl-bottom-left { display: none; }
 
 
@@ -226,31 +228,56 @@ button.micro { border: 0; border-radius: 50%; background: var(--micro-bg); color
 .slope-marker { width: 16px; height: 16px; border-radius: 50%; background: #e4572e; border: 3px solid #fff; box-shadow: 0 0 4px #0008; }
 
 /* Film des ombres du relief (8 h → midi) */
-.shade-bar {
-  position: absolute; top: calc(env(safe-area-inset-top) + 64px); left: 10px; right: 68px; z-index: 2;
-  display: flex; flex-direction: column; gap: 6px;
-  background: var(--bg); border-radius: 10px; padding: 6px 8px; box-shadow: 0 1px 6px #0003; font-size: 13px;
+.barres-bas {
+  /* Ombres et météo en bas (Seb, 1/12, maquettes/panneaux-discrets) ; BarresBas les monte au-dessus des panneaux du bas. */
+  position: absolute; left: 10px; right: 10px; bottom: calc(env(safe-area-inset-bottom) + 14px); z-index: 3;
+  display: flex; flex-direction: column; gap: 8px; pointer-events: none;
 }
-.shade-head { display: flex; align-items: center; gap: 8px; }
-.shade-time { font-size: 28px; font-variant-numeric: tabular-nums; line-height: 1; }
-.shade-sun { flex: 1; color: var(--muted); }
-.shade-head button { min-height: 36px; padding: 4px 10px; }
-.shade-bar .row { flex-wrap: nowrap; }
-.shade-bar input[type=range] { flex: 1; min-width: 0; }
-.shade-bar input[type=date] { min-height: 36px; padding: 4px 6px; font-size: 13px; }
-.shade-bar button.play { min-height: 36px; width: 44px; padding: 0; }
-.app.nature .shade-bar { top: calc(env(safe-area-inset-top) + 10px); }
+.barres-bas.a-cote { right: 68px; }
+.icones-gauche .barres-bas.a-cote { left: 68px; right: 10px; }
+.shade-bar {
+  pointer-events: auto; display: flex; flex-direction: column; gap: 6px;
+  background: var(--bg); border-radius: 30px; padding: 6px; box-shadow: 0 1px 8px #0004; font-size: 15px;
+}
 .shade-bar[hidden] { display: none; }
-
-/* Curseur des ombres : large et facile à attraper au doigt */
-.shade-slider { gap: 6px; }
-.shade-bar button.step { min-height: 44px; width: 44px; padding: 0; font-size: 24px; font-weight: 600; }
-.shade-bar input[type=range].big { -webkit-appearance: none; appearance: none; height: 44px; background: transparent; }
-.shade-bar input[type=range].big::-webkit-slider-runnable-track { height: 10px; border-radius: 5px; background: var(--line); }
-.shade-bar input[type=range].big::-webkit-slider-thumb {
+.shade-bar .hint { margin: 2px 10px 0; font-size: 14px; }
+.barre-ligne { display: flex; align-items: center; gap: 6px; }
+.rond-barre {
+  flex: none; width: 48px; height: 48px; min-height: 48px; padding: 0; border-radius: 50%; position: relative;
+  display: grid; place-items: center; color: var(--accent); background: var(--glass); border: 1px solid var(--glass-line);
+}
+.rond-barre.plein { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.rond-barre:disabled { opacity: 0.45; }
+.rond-barre.plein:disabled { opacity: 1; }
+/* Calcul en cours : un cercle tourne autour du bouton (Seb, 1/12). */
+.rond-barre.calcul::after {
+  content: ''; position: absolute; inset: -5px; border-radius: 50%; border: 3px solid transparent;
+  border-top-color: var(--accent); border-right-color: var(--accent); animation: tourne 0.9s linear infinite;
+}
+@keyframes tourne { to { transform: rotate(360deg); } }
+/* Curseur des ombres : la piste se remplit à mesure que les heures sont calculées ; l'heure flotte au-dessus du rond. */
+.shade-curseur { flex: 1; min-width: 0; position: relative; height: 48px; margin: 0 6px; }
+.shade-curseur input[type=range] {
+  -webkit-appearance: none; appearance: none; width: 100%; height: 48px; min-height: 48px; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent;
+}
+.shade-curseur input[type=range]::-webkit-slider-runnable-track {
+  height: 10px; border-radius: 5px;
+  background: linear-gradient(90deg, var(--line) var(--fait, 0%), color-mix(in srgb, var(--line) 35%, transparent) var(--fait, 0%));
+}
+.shade-curseur input[type=range]::-webkit-slider-thumb {
   -webkit-appearance: none; appearance: none; width: 32px; height: 32px; margin-top: -11px;
   border-radius: 50%; background: var(--accent); border: 3px solid #fff; box-shadow: 0 1px 4px #0006;
 }
+.shade-heure {
+  position: absolute; bottom: 36px; transform: translateX(-50%); pointer-events: none; white-space: nowrap;
+  background: var(--accent); color: var(--on-accent); font-size: 15px; padding: 1px 7px; border-radius: 9px; font-variant-numeric: tabular-nums;
+}
+/* Date courte « 1/12 » : le vrai champ date, invisible, couvre la pastille et ouvre le calendrier. */
+.shade-jour {
+  flex: none; position: relative; min-height: 48px; padding: 0 12px; border-radius: 24px; display: grid; place-items: center;
+  background: var(--glass); border: 1px solid var(--glass-line); color: var(--accent); font-weight: 700; font-size: 17px;
+}
+.shade-jour input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; }
 
 /* Aide des icônes : appui long sur la flèche, une étiquette à gauche de chaque icône */
 .quick button { position: relative; }
@@ -368,11 +395,8 @@ button.micro { border: 0; border-radius: 50%; background: var(--micro-bg); color
 .wx-wind .wx-ico { font-size: 40px; filter: drop-shadow(0 0 2px #fff) drop-shadow(0 1px 2px #0008); }
 .wx-txt { font-size: 13px; font-weight: 600; color: #1d2421; background: #fffd; border-radius: 6px; padding: 0 4px; margin-top: 1px; white-space: nowrap; }
 .wx-strong .wx-txt { background: #e4572e; color: #fff; }
-.wx-time { font-size: 20px; line-height: 1.2; }
-.wx-bar.wx-below { top: calc(env(safe-area-inset-top) + 236px); }
-.app.nature .wx-bar.wx-below { top: calc(env(safe-area-inset-top) + 182px); }
 .wx-days { gap: 6px; }
-.wx-days button { flex: 1; min-height: 36px; padding: 4px 0; }
+.wx-days button { flex: 1; min-height: 44px; padding: 4px 0; border-radius: 22px; font-size: 15px; }
 .wx-days button.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 
 /* Carte simplifiée sous la météo : villes (point + nom), modes Temps / Vent */
@@ -382,12 +406,9 @@ button.micro { border: 0; border-radius: 50%; background: var(--micro-bg); color
 .wx-city-1 .wx-name { font-size: 15px; }
 .wx-city-3 .wx-name { font-size: 12px; font-weight: 500; }
 .wx-city-3 .wx-dot { width: 6px; height: 6px; }
-.wx-modes { gap: 6px; }
-.wx-modes button { min-height: 36px; padding: 4px 10px; }
-.wx-modes button.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.wx-simple { margin-left: auto; font-size: 13px; display: flex; align-items: center; gap: 4px; }
-.wx-day { gap: 6px; justify-content: space-between; }
-.wx-day-label { flex: 1; text-align: center; font-size: 16px; }
+.wx-plus { display: flex; flex-direction: column; gap: 4px; padding: 4px 10px 0; }
+.wx-simple { font-size: 17px; display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.wx-day-label { flex: 1; min-width: 0; text-align: center; font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wx-days button:disabled { opacity: 0.4; }
 
 /* ⛷💬 Sorties skitour en texte : page plein écran, tableau date / titre / auteurs, puis la fiche. */
@@ -1529,8 +1550,7 @@ div.bd-rembourser { background: var(--card); border-radius: 16px; padding: 10px 
 .icones-gauche .quick.help button::before { right: auto; left: 52px; }
 .icones-gauche .quick > button:not(.arrow), .icones-gauche .quick > .pair, .icones-gauche .quick-reste > button, .icones-gauche .quick-reste > .pair { margin-right: 0; margin-left: 6px; }
 .icones-gauche .layers, .icones-gauche .scale-bar { left: auto; right: 10px; }
-.icones-gauche .search, .icones-gauche .target, .icones-gauche .frame-banner, .icones-gauche .nav-bar { left: 64px; right: 10px; }
-.icones-gauche .shade-bar { left: 68px; right: 10px; }
+.icones-gauche .search, .icones-gauche .frame-banner, .icones-gauche .nav-bar { left: 64px; right: 10px; }
 .icones-gauche .c2c-bar { left: 70px; right: 10px; }
 .icones-gauche .bd-carte-haut { left: 72px; right: 10px; }
 .icones-gauche .frame-banner.draw-banner { left: 10px; right: 10px; }

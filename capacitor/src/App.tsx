@@ -5,6 +5,7 @@ import { Device } from '@capacitor/device';
 import { Preferences } from '@capacitor/preferences';
 import type { Map as MlMap } from 'maplibre-gl';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { BASE_MODES, type Bbox, DEFAULT_SCAN_KEY, fondsPermis, PLAY, LAYERS, OFFLINE_MAX_ZOOM, OFFLINE_MIN_ZOOM, offlinePlan, wmtsTileUrl, type BaseMode } from './config';
 import { decideSettings, sameSettings } from './gps/adaptive';
 import { EcoLocation } from './gps/ecoLocation';
@@ -99,6 +100,7 @@ import type { LonLat } from './trails/osmTrails';
 import { Versions } from './Versions';
 import { Usage } from './Usage';
 import { ShadeFilm } from './ShadeFilm';
+import { BarresBas } from './BarresBas';
 import { Survol } from './Survol';
 import { WeatherLayer } from './WeatherLayer';
 import { MNT_LAYER, mntTileUrl, mntTilesForZone } from './shade/dem';
@@ -738,10 +740,18 @@ export function App() {
     const t = setTimeout(() => map.once('click', off), 700);
     return () => { clearTimeout(t); map.off('click', off); };
   }, [map, target]);
+  // Plus de gros repère rouge (Seb, 25/11) ni de bandeau en haut (Seb, 1/12, maquettes/panneaux-discrets) : une petite
+  // bulle dont la pointe montre le lieu, avec son nom court et la voiture (Google Maps). Elle part au toucher de la carte.
+  const [bulleLieu, setBulleLieu] = useState<HTMLElement | null>(null);
   useEffect(() => {
     marker.current?.remove();
     marker.current = null;
-    // Plus de gros repère rouge sur la carte (Seb, 25/11 : « il faut vraiment l'enlever ») : le bandeau suffit.
+    setBulleLieu(null);
+    if (!map || !target || searching) return;
+    const el = document.createElement('div');
+    el.className = 'lieu-bulle';
+    marker.current = new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat([target.lon, target.lat]).addTo(map);
+    setBulleLieu(el);
   }, [map, target, searching]);
 
   async function startRecording() {
@@ -1731,8 +1741,11 @@ export function App() {
           </div>
         </div>
       )}
-      {showShade && map && <ShadeFilm map={map} hidden={framing || drawing} onClose={() => setShowShade(false)} />}
-      {showWeather && map && <WeatherLayer map={map} hidden={framing || drawing} below={showShade} onToast={setToast} onClose={() => setShowWeather(false)} />}
+      {/* Ombres et météo : barres en bas, posées au-dessus des panneaux du bas, jamais dessous (Seb, 1/12). */}
+      {(showShade || showWeather) && map && <BarresBas>
+        {showWeather && <WeatherLayer map={map} hidden={framing || drawing} onToast={setToast} onClose={() => setShowWeather(false)} />}
+        {showShade && <ShadeFilm map={map} hidden={framing || drawing} onClose={() => setShowShade(false)} />}
+      </BarresBas>}
 
       {framing && map && <FrameOverlay map={map} label={undefined}
         onDone={(b) => {
@@ -1757,13 +1770,13 @@ export function App() {
         }} />
       ) : null}
 
-      {target && !searching && (
-        <div className="target">
-          <span>📍 {target.label}</span>
-          <button className="primary" onClick={() => openDirections(target.lat, target.lon)}>Y aller (Google Maps)</button>
-          <button onClick={() => setTarget(null)} aria-label="Effacer le lieu choisi">✕</button>
-        </div>
-      )}
+      {target && bulleLieu && createPortal(<>
+        <span>{target.label.split(',')[0]}</span>
+        <button onClick={(e) => { e.stopPropagation(); openDirections(target.lat, target.lon); }} aria-label={`Y aller : ${target.label} (Google Maps)`}>
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M5 17v2M19 17v2M3 17h18v-4l-2-5H5l-2 5z" /><path d="M7 13.5h.01M17 13.5h.01" /></svg>
+        </button>
+      </>, bulleLieu)}
 
       <section className={`sheet ${open ? 'open' : ''}${sheet.classe}`} hidden={!bandeau}>
         <div {...sheet.prise}><div className="handle" />
