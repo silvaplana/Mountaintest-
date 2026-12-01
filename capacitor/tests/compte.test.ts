@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  _reinitialiser, API_URL, changerPseudo, changerVoiture, claims, connecte, debutConnexion, defi, deconnecter, finConnexion,
+  _reinitialiser, API_URL, changerNomDansGroupes, changerPseudo, changerVoiture, claims, connecte, debutConnexion, defi, deconnecter, finConnexion,
   HorsLigne, jetonAcces, lire, REDIRECT, Refuse, retourWeb, retourWebEnAttente, synchroniser, type Config,
 } from '../src/compte/auth';
 
@@ -69,12 +69,12 @@ describe('compte (connexion Logto, hors ligne)', () => {
     expect(connecte()).toBe(false);
   });
 
-  it('hors ligne : reste connecté, le pseudo attend puis part au retour du réseau', async () => {
+  it('hors ligne : reste connecté, le choix « vrai nom ou pseudo » attend puis part au retour du réseau', async () => {
     await seConnecter();
     reseau(() => 'coupure');
-    const e = await changerPseudo('  Seb  le skieur ');
-    expect(e.profil?.pseudo).toBe('Seb le skieur');
-    expect(e.attente?.pseudo).toBe('Seb le skieur');
+    const e = await changerNomDansGroupes(false);
+    expect(e.profil?.nom_dans_groupes).toBe(false);
+    expect(e.attente?.nom_dans_groupes).toBe(false);
     expect(connecte()).toBe(true);
     // Jeton d'accès expiré et pas de réseau : HorsLigne, la session n'est pas touchée
     localStorage.clear(); _reinitialiser();
@@ -86,13 +86,33 @@ describe('compte (connexion Logto, hors ligne)', () => {
     // Retour du réseau
     reseau((a) => a.url.endsWith('/oidc/token')
       ? json({ access_token: 'A2', expires_in: 3600 })
-      : json({ id: 'p1', email: 'seb@exemple.fr', pseudo: JSON.parse(String(a.init?.body)).pseudo, photo: null }));
+      : json({ id: 'p1', email: 'seb@exemple.fr', pseudo: 'seb', photo: null, nom_dans_groupes: JSON.parse(String(a.init?.body)).nom_dans_groupes }));
     await synchroniser();
     const put = appels.find((a) => a.init?.method === 'PUT')!;
-    expect(JSON.parse(String(put.init?.body))).toEqual({ pseudo: 'Seb le skieur' });
-    expect(lire().attente?.pseudo).toBeUndefined();
+    expect(JSON.parse(String(put.init?.body))).toEqual({ nom_dans_groupes: false });
+    expect(lire().attente?.nom_dans_groupes).toBeUndefined();
     expect(lire().refresh).toBe('R1'); // pas de rotation : le même jeton de renouvellement reste valable
     expect(lire().synchro).toBeGreaterThan(0);
+  });
+
+  it('pseudo unique (Seb, 1/12) : seulement avec du réseau, refusé s’il est pris, plus jamais mis en attente', async () => {
+    await seConnecter();
+    reseau(() => 'coupure');
+    await expect(changerPseudo('titi')).rejects.toBeInstanceOf(HorsLigne);
+    expect(lire().profil?.pseudo).toBe('seb');
+    reseau(() => json({ detail: '« Titi » est déjà pris, essaie un autre' }, 409));
+    await expect(changerPseudo('  Titi ')).rejects.toThrow('déjà pris');
+    expect(lire().profil?.pseudo).toBe('seb');
+    reseau((a) => json({ id: 'p1', email: 'seb@exemple.fr', pseudo: JSON.parse(String(a.init?.body)).pseudo, photo: null, pseudo_choisi: true }));
+    expect((await changerPseudo('  Seb  le skieur ')).profil).toMatchObject({ pseudo: 'Seb le skieur', pseudo_choisi: true });
+    // Un pseudo mis en attente par une version d'avant ne part plus (déjà pris, il bloquerait tout l'envoi).
+    const { ecrire } = await import('../src/compte/auth');
+    ecrire({ ...lire(), attente: { pseudo: 'vieux', wero: true } });
+    appels = [];
+    reseau(() => json({ id: 'p1', email: 'seb@exemple.fr', pseudo: 'Seb le skieur', photo: null, wero: true }));
+    await synchroniser();
+    expect(JSON.parse(String(appels.find((a) => a.init?.method === 'PUT')!.init?.body))).toEqual({ wero: true });
+    expect(lire().attente).toEqual({});
   });
 
   it('ma voiture : gardée sur le téléphone et en attente tant que le serveur ne la renvoie pas (Seb, 27/11)', async () => {

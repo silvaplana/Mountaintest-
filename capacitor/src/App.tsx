@@ -17,7 +17,7 @@ import { QuickButtons } from './QuickButtons';
 import { ScaleBar } from './map/ScaleBar';
 import { TravelPanel } from './TravelPanel';
 import { Expenses } from './Expenses';
-import { Account, ecouterCompte, suppressionDemandee } from './Account';
+import { Account, ChoisirPseudo, ecouterCompte, suppressionDemandee } from './Account';
 import { appliquerIcones, appliquerNiveau, faconIcones, faconParDefaut } from './doigt';
 import { Avis, type NatureAvis } from './Avis';
 import { envoyerAuServeur } from './buddies/journal';
@@ -1690,7 +1690,10 @@ export function App() {
       {partage && <PartagePanel nom={partage.nom} ligne={partage.ligne} hebergement={partage.hebergement} onAilleurs={partage.ailleurs} onFermer={() => setPartage(null)} onToast={setToast} />}
       {avisOuvert && <Avis nature={avisOuvert} reponses={reponsesSupport(buddiesEtat)} onLire={() => void ecrireAuSupport()}
         onEnvoyer={(t) => void envoyerAvis(avisOuvert, t)} onClose={() => setAvisOuvert(null)} />}
-      {account && <Account onToast={setToast} onClose={() => setAccount(false)} onSupport={() => void ecrireAuSupport()} />}
+      {account && <Account onToast={setToast} onClose={() => setAccount(false)} onSupport={() => void ecrireAuSupport()}
+        onGroupe={(id) => { setAccount(false); setBuddiesDepart(id); setBuddies(true); }} />}
+      {/* Pseudo unique et obligatoire (Seb, 1/12) : demandé à l'ouverture tant que le compte ne l'a pas choisi. */}
+      <ChoisirPseudo onToast={setToast} />
       {expenses && <Expenses password={[IA_MOT_DE_PASSE_INTEGRE, iaPassword].filter(Boolean).join('\n')} onToast={setToast} onClose={() => setExpenses(false)} />}
       {travel && <TravelPanel password={[IA_MOT_DE_PASSE_INTEGRE, iaPassword].filter(Boolean).join('\n')}
         here={position ? { label: 'Ma position', lon: position.lon, lat: position.lat } : null}

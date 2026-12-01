@@ -9,7 +9,7 @@ from __future__ import annotations
 import uuid
 from datetime import date, datetime, timezone
 
-from sqlalchemy import BigInteger, Boolean, CheckConstraint, Date, DateTime, Float, ForeignKey, Integer, String, Text, Uuid
+from sqlalchemy import BigInteger, Boolean, CheckConstraint, Date, DateTime, Float, ForeignKey, Integer, String, Text, Uuid, event
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -32,6 +32,15 @@ class Utilisateur(Base):
     logto_id: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
     email: Mapped[str | None] = mapped_column(String(320), index=True)
     pseudo: Mapped[str] = mapped_column(String(40), nullable=False, default="")
+    # Pseudo unique et obligatoire (Seb, 1/12) : faux tant que la personne ne l'a pas choisi elle-même (pseudo repris
+    # de Google ou de l'e-mail) ; l'appli lui demande alors de le choisir à l'ouverture.
+    pseudo_choisi: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # Dans mes groupes, on me voit sous mon vrai nom (prénom nom) ou sous mon pseudo (Seb, 1/12). Hors de mes groupes,
+    # seul le pseudo se montre.
+    nom_dans_groupes: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    # Bêta PowerSync : le nom vu dans mes groupes, recopié à chaque écriture (nom_vu_dans_groupes) pour que les règles
+    # de synchro l'envoient sans jamais envoyer le prénom et le nom de quelqu'un qui a choisi son pseudo.
+    nom_affiche: Mapped[str] = mapped_column(String(201), nullable=False, default="")
     # Petite image en data: URL (~256 px), ou adresse https (photo Google).
     photo: Mapped[str | None] = mapped_column(Text)
     cree_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=maintenant)
@@ -672,3 +681,15 @@ class Reglage(Base):
 
     cle: Mapped[str] = mapped_column(String(40), primary_key=True)
     valeur: Mapped[str] = mapped_column(String(200), nullable=False)
+
+
+def nom_vu_dans_groupes(u: Utilisateur) -> str:
+    """Dans ses groupes (Seb, 1/12) : son vrai nom (prénom nom) s'il l'a choisi et rempli, sinon son pseudo."""
+    vrai = " ".join(x for x in (u.prenom, u.nom) if x) if u.nom_dans_groupes is not False else ""
+    return vrai or u.pseudo or (u.email or "").split("@")[0]
+
+
+@event.listens_for(Utilisateur, "before_insert")
+@event.listens_for(Utilisateur, "before_update")
+def _recopier_nom_affiche(_mapper, _connexion, u: Utilisateur) -> None:
+    u.nom_affiche = nom_vu_dans_groupes(u)

@@ -2022,6 +2022,23 @@ body:has(.accueil-voile) .quick .arrow { outline: 3px solid var(--accent); outli
 .account .acc-liens > * { border-radius: 0; }
 .acc-theme-corps .acc-liens > :last-child { border-bottom: 0; }
 
+/* Pseudo unique (Seb, 1/12, maquette profil-pseudo) : « Nom, aka pseudo », mes groupes, avis sous le champ, mentions. */
+.acc-aka { font-weight: 400; color: var(--muted); }
+.acc-groupes { display: flex; flex-direction: column; gap: 8px; padding: 6px 0 14px; }
+.acc-groupes-titre { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.acc-groupes-liste { display: flex; flex-wrap: wrap; gap: 8px; }
+.account .acc-groupes-liste button { flex: none; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 14px 0 8px; border-radius: 24px; font-size: 17px; }
+.acc-pseudo-avis { display: flex; align-items: center; gap: 6px; margin: -4px 0 0; min-height: 22px; font-size: 15px; color: var(--muted); }
+.acc-pseudo-avis svg { width: 18px; height: 18px; flex: none; }
+.acc-pseudo-avis.libre { color: #2e7d4f; }
+.acc-pseudo-avis.pris { color: var(--danger); }
+.field input.acc-pris, .field input.acc-pris:focus { border-color: var(--danger); border-width: 2px; outline-color: var(--danger); }
+.acc-mention { display: flex; gap: 10px; margin: 0; font-size: 15px; line-height: 1.35; color: var(--muted); }
+.acc-mention svg { width: 20px; height: 20px; flex: none; margin-top: 1px; }
+.acc-choisir-voile { z-index: 3001; }
+.acc-choisir-pseudo h3 { margin: 0; font-size: 22px; }
+.acc-choisir-pseudo > p:not([class]) { margin: 0; font-size: 17px; line-height: 1.4; }
+
 /* « Un souci » / « Un avis » (Seb, 1/12, phase de test) : une ligne sous la météo, et leur petite fenêtre. */
 .quick .qb-avis button { position: relative; }
 .avis-fenetre { display: flex; flex-direction: column; align-items: stretch; gap: 10px; text-align: left; }
