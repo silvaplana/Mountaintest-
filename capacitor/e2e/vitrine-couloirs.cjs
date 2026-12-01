@@ -58,7 +58,8 @@ async function ecrans(nav, c, dir) {
     await courses.click();
     await page.waitForTimeout(1500);
     await shot('2b-loupe-courses');
-    const topo = page.locator('li, button').filter({ hasText: c.topo }).filter({ hasText: /topo/i }).first();
+    // Le topo lui-même (pas une sortie qui le cite : récits et photos des sorties restent à leurs auteurs).
+    const topo = page.locator('li, button').filter({ hasText: c.depart }).filter({ hasText: /topo ·/ }).first();
     await topo.click({ timeout: 10_000 });
     await page.waitForTimeout(8000);
     await shot('3-topo');
