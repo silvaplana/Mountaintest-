@@ -135,10 +135,7 @@ async function horsLigne(nav, c, dir) {
     await calques(page, 'Hors ligne : ce qui est gardé sur le téléphone');
     await page.waitForTimeout(3000);
     await shot('1-calque');
-    await page.mouse.move(195, 420);
-    await page.mouse.down();
-    await page.waitForTimeout(1200);
-    await page.mouse.up();
+    await page.mouse.click(195, 420, { button: 'right' }); // l'appui long de la carte (événement contextmenu)
     await page.waitForTimeout(1500);
     await shot('2-selection');
     note(`[${c.nom}] hors ligne, boutons : ${await boutons(page)}`);
@@ -155,7 +152,20 @@ async function horsLigne(nav, c, dir) {
   await ctx.close();
 }
 
+// Le relais ne cherche les topos Skitour que dans les listes qu'il a déjà : on lui fait charger celles du coin.
+async function chaufferTopos(c) {
+  const mdp = process.env.IA_MOT_DE_PASSE || '';
+  try {
+    const r = await fetch('https://mountainbuddies.silvaplana.cloud/ia/skitour-topos', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Mot-De-Passe': mdp }, body: JSON.stringify({ lat: c.vue.lat, lon: c.vue.lon }),
+    });
+    const j = await r.json().catch(() => ({}));
+    note(`[${c.nom}] topos du coin : HTTP ${r.status}, ${(j.topos || []).length} topos (${(j.topos || []).filter((t) => c.topo.test(t.nom || '')).map((t) => t.nom).join(', ')})`);
+  } catch (e) { note(`[${c.nom}] topos du coin : ${e.message}`); }
+}
+
 (async () => {
+  for (const c of COULOIRS) await chaufferTopos(c);
   const nav = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   for (const c of COULOIRS) {
     const dir = path.join(DIR, c.nom);
