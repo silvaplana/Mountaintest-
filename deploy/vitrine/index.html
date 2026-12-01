@@ -40,7 +40,23 @@
      le calque des pentes (img/pentes-maquette.png) est une imitation aux couleurs de l'appli. */
   @media (min-width: 640px) { .f-duo { grid-column: span 2; } }
   .duo { display: flex; justify-content: center; gap: 6%; }
-  .tel { width: 44%; max-width: 230px; }
+  .tel { width: 44%; max-width: 300px; }
+  /* Seb, 1/12 : téléphones plus gros, l'un au-dessus de l'autre sur mobile, et à qui est chaque téléphone. */
+  .tel figcaption { margin-top: 10px; font-size: 17px; line-height: 1.3; color: var(--muted); }
+  .tel figcaption b { display: block; color: var(--fg); }
+  /* Entre les deux : l'icône « Montrer ma carte » de l'appli (Seb, 1/12). */
+  .duo { align-items: center; gap: 3%; }
+  .partage { flex: none; width: 52px; height: 52px; border-radius: 50%; background: var(--accent); color: #fff; display: flex; align-items: center; justify-content: center; margin-bottom: 56px; }
+  .partage svg { width: 30px; height: 30px; }
+  /* L'onde part de celui qui montre vers celui qui regarde (Seb, 1/12). */
+  .partage { position: relative; margin-right: 34px; }
+  .ondes { position: absolute; left: 100%; top: 50%; width: 40px; height: 40px; transform: translateY(-50%); }
+  .ondes i { position: absolute; left: 0; top: 2px; width: 18px; height: 36px; border-right: 3px solid var(--accent); border-radius: 0 50% 50% 0 / 0 50% 50% 0;
+             opacity: 0; animation: onde 1.8s ease-out infinite; }
+  .ondes i:nth-child(2) { animation-delay: .6s; } .ondes i:nth-child(3) { animation-delay: 1.2s; }
+  @keyframes onde { 0% { transform: translateX(-6px) scale(.6); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateX(24px) scale(1.1); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .ondes i { animation: none; opacity: 1; } .ondes i:nth-child(2) { left: 9px; } .ondes i:nth-child(3) { left: 18px; } }
+  @media (max-width: 639px) { .duo { flex-direction: column; align-items: center; gap: 16px; } .partage { margin: 0 0 34px; } .ondes { left: 50%; top: 100%; transform: translateX(-50%) rotate(90deg); } .tel { width: 86%; max-width: 360px; } }
   .coque { background: #10161d; border-radius: 13% / 6.5%; padding: 4%; box-shadow: 0 6px 18px #0004; }
   .ecran { position: relative; aspect-ratio: 1 / 2; border-radius: 10% / 5%; overflow: hidden; background: #cfd8c4; container-type: inline-size; }
   .f-duo .chat { text-align: left; }
@@ -293,7 +309,9 @@
             <div class="saisie">Message<span class="tape ta">Par là, regarde</span></div>
           </div>
         </div></div>
+        <figcaption><b>Téléphone de Seb</b>qui partage sa carte</figcaption>
       </figure>
+      <div class="partage" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8l5-2 5 2 5-2v6"/><path d="M2 8v12l5-2 5 2"/><path d="M7 6v12M12 8v12"/><path d="M17 14a3 3 0 0 1 3 3"/><path d="M17 11a6 6 0 0 1 6 6"/><circle cx="17.5" cy="17.5" r="0.8"/></svg><span class="ondes"><i></i><i></i><i></i></span></div>
       <figure class="tel" style="margin:0">
         <div class="coque"><div class="ecran">
           <div class="monde"><img src="img/carte-partagee.jpg" alt=""><img class="pentes" src="img/pentes-maquette.png" alt=""><svg viewBox="0 0 326 464">
@@ -316,19 +334,22 @@
             <div class="saisie">Message<span class="tape tb">Vu ! Plus court par le refuge</span></div>
           </div>
         </div></div>
+        <figcaption><b>Téléphone de Julie</b>qui regarde la carte de Seb</figcaption>
       </figure>
     </div>
       <h2>Préparer ta sortie à plusieurs</h2><p>Tu bouges ta carte : celle de tes buddies suit, avec tes traces, les pentes et le trait que tu dessines. Et on discute en même temps.</p>
     </div>
     <div class="f f-duo"><div class="duo avec-chat long" data-couloir="davin">
-  <figure class="tel" data-qui="tom" style="margin:0"><div class="coque"><div class="ecran"></div></div></figure>
-  <figure class="tel" data-qui="lea" style="margin:0"><div class="coque"><div class="ecran"></div></div></figure>
+  <figure class="tel" data-qui="tom" style="margin:0"><div class="coque"><div class="ecran"></div></div><figcaption><b>Téléphone de Tom</b>qui partage sa carte</figcaption></figure>
+  <div class="partage" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8l5-2 5 2 5-2v6"/><path d="M2 8v12l5-2 5 2"/><path d="M7 6v12M12 8v12"/><path d="M17 14a3 3 0 0 1 3 3"/><path d="M17 11a6 6 0 0 1 6 6"/><circle cx="17.5" cy="17.5" r="0.8"/></svg><span class="ondes"><i></i><i></i><i></i></span></div>
+  <figure class="tel" data-qui="lea" style="margin:0"><div class="coque"><div class="ecran"></div></div><figcaption><b>Téléphone de Léa</b>qui regarde la carte de Tom</figcaption></figure>
     </div>
       <h2>Préparer un couloir à deux</h2><p>Tom montre le couloir Davin à Léa : le topo, la trace et son profil, les pentes, le soleil heure par heure, la 3D, le parking, puis la carte gardée hors ligne. Topos : <a href="https://skitour.fr" style="color:var(--accent)">skitour.fr</a>.</p>
     </div>
     <div class="f f-duo"><div class="duo avec-chat long" data-couloir="claire">
-  <figure class="tel" data-qui="tom" style="margin:0"><div class="coque"><div class="ecran"></div></div></figure>
-  <figure class="tel" data-qui="lea" style="margin:0"><div class="coque"><div class="ecran"></div></div></figure>
+  <figure class="tel" data-qui="tom" style="margin:0"><div class="coque"><div class="ecran"></div></div><figcaption><b>Téléphone de Tom</b>qui partage sa carte</figcaption></figure>
+  <div class="partage" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8l5-2 5 2 5-2v6"/><path d="M2 8v12l5-2 5 2"/><path d="M7 6v12M12 8v12"/><path d="M17 14a3 3 0 0 1 3 3"/><path d="M17 11a6 6 0 0 1 6 6"/><circle cx="17.5" cy="17.5" r="0.8"/></svg><span class="ondes"><i></i><i></i><i></i></span></div>
+  <figure class="tel" data-qui="lea" style="margin:0"><div class="coque"><div class="ecran"></div></div><figcaption><b>Téléphone de Léa</b>qui regarde la carte de Tom</figcaption></figure>
     </div>
       <h2>Et le Col Claire</h2><p>La même préparation sur le versant nord du Col Claire, depuis le Pont d'Arsine : à quelle heure la neige passe au soleil.</p>
     </div>
