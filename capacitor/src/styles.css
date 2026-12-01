@@ -2050,3 +2050,7 @@ body:has(.accueil-voile) .quick .arrow { outline: 3px solid var(--accent); outli
 .bera-rose { display: flex; align-items: center; gap: 12px; }
 .bera-neige th, .bera-neige td { text-align: left; padding: 4px 8px; }
 .bera-neige td { font-size: 17px; }
+.ski-page.bera-pdf { z-index: 61; }
+.bera-pages { overflow: auto; display: flex; flex-direction: column; gap: 8px; }
+.bera-pages canvas { background: #fff; box-shadow: 0 1px 3px #0003; flex: none; }
+.bera-pdf .head-btns button { min-width: 48px; min-height: 48px; font-size: 22px; }
