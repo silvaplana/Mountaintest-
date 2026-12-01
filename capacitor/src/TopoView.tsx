@@ -3,6 +3,7 @@ import { App as CapApp } from '@capacitor/app';
 import { fetchTopo, savedTopo, topoId, topoRowOf, type TopoSheet } from './ski/skitour';
 import { BbText } from './ski/bbcode';
 import { storedPhoto } from './ski/photoStore';
+import { LiensCourse } from './LiensCourse';
 
 /** Une photo : la copie gardée sur le téléphone si elle existe, sinon celle de skitour.fr. */
 function Photo({ url, alt, onOpen }: { url: string; alt: string; onOpen?: () => void }) {
@@ -62,6 +63,8 @@ export function TopoView({ topo: first, password, backLabel, onBack, onClose, on
     return () => { live = false; sub?.remove(); };
   }, []);
   const photos = t?.photos ?? [];
+  // Météo et bulletin avalanche : au premier sommet placé, sinon au départ.
+  const lieu = t ? [...t.sommets, t.depart].find((x) => x?.lat != null && x.lon != null) : undefined;
   const pt = (p: { nom: string; altitude?: number | null }) => p.nom + (p.altitude ? ` (${p.altitude} m)` : '');
   const info: [string, React.ReactNode][] = t ? [
     ['Massif', t.massif],
@@ -98,6 +101,7 @@ export function TopoView({ topo: first, password, backLabel, onBack, onClose, on
         <button className={onMap && t && topoRowOf(t) ? '' : 'primary'} onClick={() => go(topo.url)}>Voir sur skitour.fr</button>
         {t?.gpx && <button className="ski-gpx-btn" onClick={() => go(t.gpx)}>GPX</button>}
       </div>
+      {lieu && <LiensCourse lat={lieu.lat!} lon={lieu.lon!} altitude={lieu.altitude} />}
       <p className="hint">Topo de {t?.auteur || 'skitour.fr'} sur skitour.fr, non modifié.</p>
     </div>
   );

@@ -33,8 +33,9 @@ import { AppelerQui } from './buddies/AppelerQui';
 import { envoyerJournal } from './buddies/journalEnvoi';
 import { partagerMaCarteAvec } from './buddies/Buddies';
 import { IconeSuisCarte } from './buddies/IconeSuisCarte';
-import { appliquer as groupesBuddies, lire as lireBuddies, envoyerMessage, mesEpingles, nouveautes, ouvrirSupport, reponsesSupport, partagerTrace, vue as vueBuddies, type Sortie, type TraceBuddy } from './buddies/store';
+import { appliquer as groupesBuddies, aujourdhui, lire as lireBuddies, envoyerMessage, mesEpingles, nouveautes, ouvrirSupport, reponsesSupport, partagerTrace, vue as vueBuddies, type Sortie, type TraceBuddy } from './buddies/store';
 import { AssocierPanel } from './buddies/Associer';
+import { setJourSortie } from './weather/liensCourse';
 import { appareilLisible } from './buddies/appareil';
 import { nomLien, noterOuvert } from './buddies/recents';
 import { useNotifMessages, useNotifsAExpliquer, type ConversationNotif } from './buddies/notifs';
@@ -270,6 +271,12 @@ export function App() {
   /** Une sortie ouverte sur la carte (écran 4). */
   const [carteSortie, setCarteSortie] = useState<{ sortie: Sortie; traces: TraceBuddy[]; parler?: boolean } | null>(null);
   /** ✕ (de la carte ou de la sortie) : retour au Buddy Group de la sortie ouverte sur la carte (Seb, 26/11). */
+  // Fiches de course : la météo et le bulletin avalanche prennent le jour de cette sortie.
+  // Sortie déjà commencée : aujourd'hui ; sortie passée : rien (le jour est demandé).
+  useEffect(() => {
+    const x = carteSortie?.sortie, auj = aujourdhui();
+    setJourSortie(x && x.fin.slice(0, 10) >= auj ? { jour: x.debut.slice(0, 10) < auj ? auj : x.debut.slice(0, 10), nom: x.nom } : null);
+  }, [carteSortie]);
   const retourSortie = () => { if (carteSortie) setBuddiesDepart(carteSortie.sortie.groupe); setCarteSortie(null); setBuddies(true); };
   // 📍 Le point d'un message d'un groupe (« Julie est ici »), montré sur la carte.
   const [pointBuddy, setPointBuddy] = useState<(CarteBuddies['point'] & { cache?: number }) | null>(null);
