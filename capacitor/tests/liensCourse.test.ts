@@ -21,6 +21,17 @@ describe('liens d’une course', () => {
     expect(massifBera(42.78, -0.45)?.nom).toBe('Aspe-Ossau');
     expect(massifBera(47.9, 7.0)).toBeNull(); // Vosges : pas de bulletin
     expect(bulletinUrl(massifBera(44.92, 6.36)!)).toBe('https://meteofrance.com/meteo-montagne/alpes-du-sud/risques-avalanche');
+    expect(bulletinUrl({ n: 13 })).toBe('https://meteofrance.com/meteo-montagne/alpes-du-sud/risques-avalanche'); // Thabor
+    expect(bulletinUrl({ n: 15 })).toBe('https://meteofrance.com/meteo-montagne/alpes-du-nord/risques-avalanche'); // Oisans
     expect(bulletinUrl(massifBera(45.92, 6.87)!)).toBe('https://meteofrance.com/meteo-montagne/alpes-du-nord/risques-avalanche');
+  });
+});
+
+describe('Météo-France de la commune', () => {
+  it('nom de commune en chemin d’adresse', async () => {
+    const { slugMeteoFrance } = await import('../src/weather/liensCourse');
+    expect(slugMeteoFrance('Vallouise-Pelvoux')).toBe('vallouise-pelvoux');
+    expect(slugMeteoFrance("L'Argentière-la-Bessée")).toBe('l-argentiere-la-bessee');
+    expect(slugMeteoFrance('Saint-Véran')).toBe('saint-veran');
   });
 });
