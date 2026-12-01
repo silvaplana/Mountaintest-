@@ -2,6 +2,8 @@
 // gratuit et sans clé, modèle RGE ALTI. Même logique côté Kotlin (Trails.kt).
 import { distanceM } from '../gps/adaptive';
 import { OSM_ATTRIBUTION, type LonLat, type Trail } from './osmTrails';
+import { inSwitzerland } from '../suisse/swisstopo';
+import { swissElevations } from '../suisse/altitudes';
 
 const URL_ALTI = 'https://data.geopf.fr/altimetrie/1.0/calcul/alti/rest/elevation.json';
 /** Points par requête (l'URL reste courte). */
@@ -81,7 +83,14 @@ export async function elevate(trail: Trail, signal?: AbortSignal): Promise<Eleva
   const idx = sampleIndices(trail.segments, trail.distanceM);
   const pts = trail.segments.flatMap((seg, s) => idx[s].map((i) => seg[i]));
   const zs: (number | null)[] = [];
-  for (let i = 0; i < pts.length; i += ALTI_CHUNK) zs.push(...await fetchChunk(pts.slice(i, i + ALTI_CHUNK), signal));
+  // Points en Suisse : pas de données IGN, demandés à part (Open-Meteo) ; les autres comme avant.
+  const ch = pts.map((p) => inSwitzerland(p.lon, p.lat));
+  const fr = pts.filter((_, i) => !ch[i]), sw = pts.filter((_, i) => ch[i]);
+  const zFr: (number | null)[] = [], zSw: (number | null)[] = [];
+  for (let i = 0; i < fr.length; i += ALTI_CHUNK) zFr.push(...await fetchChunk(fr.slice(i, i + ALTI_CHUNK), signal));
+  for (let i = 0; i < sw.length; i += ALTI_CHUNK) zSw.push(...await swissElevations(sw.slice(i, i + ALTI_CHUNK), signal));
+  let a = 0, b = 0;
+  for (const c of ch) zs.push(c ? zSw[b++] : zFr[a++]);
   let k = 0;
   const segments = trail.segments.map((seg, s) => {
     const z = idx[s].map(() => zs[k++]);
