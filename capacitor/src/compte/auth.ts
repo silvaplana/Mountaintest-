@@ -22,6 +22,11 @@ const CLE = 'compte';
 
 export type Profil = {
   id: string; email: string | null; pseudo: string; photo: string | null;
+  /** Pseudo unique et obligatoire (Seb, 1/12) : faux tant que la personne ne l'a pas choisi elle-même (l'appli le
+   * lui demande à l'ouverture) ; absent d'un serveur d'avant. */
+  pseudo_choisi?: boolean;
+  /** Dans mes groupes, on me voit sous mon vrai nom (vrai, par défaut) ou sous mon pseudo. */
+  nom_dans_groupes?: boolean;
   /** Fiche du membre, comme AppBase (spec §7.18) : vue seulement par moi. Téléphone et IBAN facultatifs. */
   prenom?: string; nom?: string; telephone?: string | null; iban?: string | null; super_user?: boolean;
   /** Wero (Seb 26/11) : la case, et le numéro (ou mail) s'il diffère du portable. */
@@ -53,7 +58,7 @@ export type Etat = {
   email?: string | null;
   profil?: Profil;
   /** Changements faits hors ligne, envoyés au retour du réseau. */
-  attente?: { pseudo?: string; wero?: boolean; photo?: string } & Infos & Partial<MaVoitureInfos>;
+  attente?: { pseudo?: string; wero?: boolean; photo?: string; nom_dans_groupes?: boolean } & Infos & Partial<MaVoitureInfos>;
   /** Dernier échange réussi avec le serveur (ms). */
   synchro?: number;
   /** Logto a refusé le jeton : se reconnecter (quand il y aura du réseau). */
@@ -248,6 +253,8 @@ export async function apiFichier(methode: 'GET' | 'PUT', chemin: string, corps?:
 /** Envoie ce qui attend, puis récupère le profil. Sans réseau : HorsLigne, rien n'est perdu. */
 export async function synchroniser(): Promise<Etat> {
   if (!connecte()) return lire();
+  // Un pseudo mis en attente par une version d'avant ne part plus en différé : déjà pris, il bloquerait tout l'envoi.
+  if (lire().attente?.pseudo !== undefined) { const { pseudo: _p, ...reste } = lire().attente!; ecrire({ ...lire(), attente: reste }); }
   const attente = lire().attente;
   let p: Profil;
   if (attente && Object.keys(attente).length) {
@@ -267,12 +274,30 @@ export async function synchroniser(): Promise<Etat> {
   return lire();
 }
 
-/** Changer son pseudo : tout de suite sur le téléphone, envoyé au serveur dès que possible. */
+const proprePseudo = (p: string) => p.replace(/\s+/g, ' ').trim().slice(0, 40);
+
+/**
+ * Changer son pseudo (Seb, 1/12) : unique, donc seulement avec du réseau, le serveur vérifie qu'il est libre (sans
+ * tenir compte des majuscules). Lève HorsLigne sans réseau, ou une erreur « … est déjà pris ».
+ */
 export async function changerPseudo(pseudo: string): Promise<Etat> {
-  const p = pseudo.replace(/\s+/g, ' ').trim().slice(0, 40);
+  const p = proprePseudo(pseudo);
   if (!p) throw new Error('Le pseudo ne peut pas être vide');
+  const profil = await api<Profil>('PUT', '/moi', { pseudo: p });
+  ecrire({ ...lire(), profil: { ...lire().profil, ...profil }, synchro: Date.now() });
+  return lire();
+}
+
+/** Pendant qu'on tape : ce pseudo est-il libre (ou déjà le mien) ? Lève HorsLigne sans réseau. */
+export async function pseudoLibre(pseudo: string): Promise<boolean> {
+  const p = proprePseudo(pseudo);
+  return !!p && (await api<{ libre: boolean }>('GET', `/pseudo-libre?p=${encodeURIComponent(p)}`)).libre;
+}
+
+/** Dans mes groupes : mon vrai nom ou mon pseudo. Tout de suite sur le téléphone, envoyé dès que possible. */
+export async function changerNomDansGroupes(vrai: boolean): Promise<Etat> {
   const e = lire();
-  ecrire({ ...e, profil: e.profil ? { ...e.profil, pseudo: p } : e.profil, attente: { ...e.attente, pseudo: p } });
+  ecrire({ ...e, profil: e.profil && { ...e.profil, nom_dans_groupes: vrai }, attente: { ...e.attente, nom_dans_groupes: vrai } });
   try { return await synchroniser(); } catch { return lire(); }
 }
 

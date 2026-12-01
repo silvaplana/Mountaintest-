@@ -287,7 +287,7 @@ def envoyer_mails(Sessions, ids: list[uuid.UUID]) -> None:
             sortie = s.get(Sortie, inv.sortie_id) if inv.sortie_id else None
             g = s.get(Groupe, inv.groupe_id)
             try:
-                mails.invitation(inv.contact, inv.nom if inv.nom != inv.contact else "", personne(par)["pseudo"], (sortie or g).nom,
+                mails.invitation(inv.contact, inv.nom if inv.nom != inv.contact else "", personne(par, public=True)["pseudo"], (sortie or g).nom,
                                  inv.code, sortie=sortie is not None, repondre_a=par.email)
                 inv.mail = "envoye"
             except Exception:  # noqa: BLE001  (pas de SMTP, Brevo refuse, adresse invalide…)
@@ -1458,7 +1458,7 @@ def bloques_par(s: Session, u: Utilisateur):
 
 
 def vue_bloques(s: Session, u: Utilisateur) -> list[dict[str, Any]]:
-    return [personne(x) for x in s.scalars(select(Utilisateur).join(Blocage, Blocage.bloque_id == Utilisateur.id)
+    return [personne(x, public=True) for x in s.scalars(select(Utilisateur).join(Blocage, Blocage.bloque_id == Utilisateur.id)
                                            .where(Blocage.utilisateur_id == u.id).order_by(Blocage.cree_le))]
 
 
@@ -1510,10 +1510,14 @@ OPERATIONS = {
 
 # ------------------------------------------------------------------ synchro
 
-def personne(u: Utilisateur) -> dict[str, Any]:
-    # Initiales du rond (« SR » pour Sébastien Richard) ; le prénom et le nom eux-mêmes ne partent pas chez les buddies.
+def personne(u: Utilisateur, public: bool = False) -> dict[str, Any]:
+    """Une personne vue par les autres. Dans ses groupes (Seb, 1/12), `pseudo` est le nom sous lequel elle a choisi
+    d'être vue : son vrai nom (prénom nom) ou son pseudo. `public` (hors de ses groupes : invitations, mails, demandes
+    pour entrer) : toujours le pseudo, le prénom et le nom ne sortent jamais de ses groupes."""
+    # Initiales du rond (« SR » pour Sébastien Richard).
     initiales = (u.prenom[:1] + u.nom[:1]).upper() if u.prenom and u.nom else ""
-    return {"id": str(u.id), "pseudo": u.pseudo or (u.email or "").split("@")[0], "photo": u.photo, "initiales": initiales}
+    vrai = " ".join(x for x in (u.prenom, u.nom) if x) if u.nom_dans_groupes and not public else ""
+    return {"id": str(u.id), "pseudo": vrai or u.pseudo or (u.email or "").split("@")[0], "photo": u.photo, "initiales": initiales}
 
 
 def vue_groupe(s: Session, g: Groupe) -> dict[str, Any]:
@@ -1528,7 +1532,7 @@ def vue_groupe(s: Session, g: Groupe) -> dict[str, Any]:
         "membres": [{**personne(u), "role": m.role} for m, u in membres],
         "invitations": [{"id": str(i.id), "code": i.code, "canal": i.canal, "nom": i.nom, "contact": i.contact, "mail": i.mail,
                          "par": str(i.invite_par), "approbation": i.approbation} for i in invitations],
-        "demandes": [personne(x) for x in s.scalars(select(Utilisateur).join(DemandeEntree, DemandeEntree.utilisateur_id == Utilisateur.id)
+        "demandes": [personne(x, public=True) for x in s.scalars(select(Utilisateur).join(DemandeEntree, DemandeEntree.utilisateur_id == Utilisateur.id)
                                                     .where(DemandeEntree.groupe_id == g.id).order_by(DemandeEntree.cree_le))],
     }
 
@@ -1907,9 +1911,9 @@ def apercu_invitation(s: Session, code: str, planning: str = "") -> dict[str, An
         return None
     if inv.sortie_id:
         so = s.get(Sortie, inv.sortie_id)
-        return {"groupe": so.nom, "sortie": True, "par": personne(par)["pseudo"], "photo": so.photo}
+        return {"groupe": so.nom, "sortie": True, "par": personne(par, public=True)["pseudo"], "photo": so.photo}
     n = len(s.scalars(select(Membre.utilisateur_id).where(Membre.groupe_id == g.id)).all())
-    a = {"groupe": g.nom, "par": personne(par)["pseudo"], "photo": g.photo, "approbation": inv.approbation, "membres": n}
+    a = {"groupe": g.nom, "par": personne(par, public=True)["pseudo"], "photo": g.photo, "approbation": inv.approbation, "membres": n}
     try:
         pl = s.get(Planning, uuid.UUID(planning)) if planning else None
     except ValueError:

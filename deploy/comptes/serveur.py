@@ -14,7 +14,8 @@ Routes (préfixe /api, ou l ancien /mountaintest-api, retiré par le gateway Cad
   GET  /         état du serveur
   GET  /config   adresse de Logto et identifiants des applis (lu au moment de se connecter)
   GET  /moi      mon profil (créé à la première visite, e-mail repris de Logto)
-  PUT  /moi      changer mon pseudo / ma photo
+  PUT  /moi      changer mon pseudo (unique, 409 s'il est pris) / ma photo
+  GET  /pseudo-libre?p=…  ce pseudo est-il libre ?
   POST /buddies/sync          Buddies : envoyer ce que le téléphone a fait, recevoir les nouveautés (buddies.py)
   POST /buddies/ecrit         « écrit… » dans une conversation (gardé 12 s en mémoire)
   POST /ouverture            l'appli vient d'être ouverte (jours et ouvertures, plateforme, version)
@@ -71,7 +72,7 @@ import cartes_montrees
 import droits
 import mails
 import powersync
-from modeles import Actu, Base, Groupe, Reglage, Journal, MaTrace, Membre, Telechargement, Usage, Utilisateur, maintenant
+from modeles import Actu, Base, Groupe, Reglage, Journal, MaTrace, Membre, Telechargement, Usage, Utilisateur, maintenant, nom_vu_dans_groupes
 # Adresse publique de Logto (émetteur des jetons) et adresse interne (réseau Docker « web »).
 LOGTO = os.environ.get("LOGTO_ENDPOINT", "https://auth.silvaplana.cloud").rstrip("/")
 LOGTO_INTERNE = os.environ.get("LOGTO_INTERNE", LOGTO).rstrip("/")
@@ -99,6 +100,9 @@ async def cycle(_app: FastAPI):
     with Session(moteur) as s:  # table dérivée (bêta PowerSync) : remise d'accord à chaque démarrage
         buddies.recalculer_visibles(s)
         buddies.rattacher(s)
+        for u in s.scalars(select(Utilisateur)):  # nom vu dans les groupes (Seb, 1/12), pour les règles PowerSync
+            if u.nom_affiche != nom_vu_dans_groupes(u):
+                u.nom_affiche = nom_vu_dans_groupes(u)
         s.commit()
     powersync.preparer(moteur)
     flux.demarrer(asyncio.get_running_loop())
@@ -160,6 +164,9 @@ COLONNES_AJOUTEES = [
     ("messages_buddies", "fichier_mime", "VARCHAR(100)"),
     ("messages_buddies", "fichier_taille", "BIGINT"),
     ("messages_buddies", "fichier_envoye", "BOOLEAN"),
+    ("utilisateurs", "pseudo_choisi", "BOOLEAN NOT NULL DEFAULT FALSE"),
+    ("utilisateurs", "nom_dans_groupes", "BOOLEAN NOT NULL DEFAULT TRUE"),
+    ("utilisateurs", "nom_affiche", "VARCHAR(201) NOT NULL DEFAULT ''"),
 ]
 
 
@@ -263,6 +270,7 @@ def iso(d: datetime | None) -> str | None:
 def profil(u: Utilisateur) -> dict[str, Any]:
     """Mon profil (à moi seul : téléphone et IBAN ne partent jamais chez les autres)."""
     return {"id": str(u.id), "email": u.email, "pseudo": u.pseudo, "photo": u.photo, "cree_le": iso(u.cree_le),
+            "pseudo_choisi": u.pseudo_choisi, "nom_dans_groupes": u.nom_dans_groupes,
             "prenom": u.prenom, "nom": u.nom, "telephone": u.telephone, "iban": u.iban,
             "wero": u.wero, "wero_numero": u.wero_numero, "super_user": u.super_user,
             "voiture_modele": u.voiture_modele, "voiture_forme": u.voiture_forme, "voiture_couleur": u.voiture_couleur}
@@ -297,6 +305,28 @@ def config():
     return {"logto": LOGTO, "ressource": API, "applis": apps.get("applis", {}), "fournisseurs": apps.get("fournisseurs", [])}
 
 
+def propre_pseudo(p: str) -> str:
+    return re.sub(r"\s+", " ", p).strip()
+
+
+def pseudo_pris(s: Session, p: str, u: Utilisateur | None) -> bool:
+    """Pseudo unique (Seb, 1/12) sans tenir compte des majuscules : « Titi » est pris si « titi » existe.
+    Les comptes supprimés (« Ancien buddy ») ne comptent pas."""
+    q = select(Utilisateur.id).where(func.lower(Utilisateur.pseudo) == propre_pseudo(p).lower(), Utilisateur.supprime_le.is_(None))
+    if u is not None and u.id is not None:
+        q = q.where(Utilisateur.id != u.id)
+    return s.scalar(q.limit(1)) is not None
+
+
+def pseudo_libre(s: Session, p: str, u: Utilisateur) -> str:
+    """Pseudo de départ d'un nouveau compte (repris de Google ou de l'e-mail) : on ajoute un numéro s'il est pris.
+    La personne le confirme ou le change à l'ouverture de l'appli (pseudo_choisi reste faux)."""
+    base, n = propre_pseudo(p) or "buddy", 1
+    while pseudo_pris(s, base if n == 1 else f"{base}{n}", u):
+        n += 1
+    return base if n == 1 else f"{base}{n}"
+
+
 def utilisateur(s: Session, j: dict[str, Any]) -> Utilisateur:
     """Le compte de l'appelant, créé à sa première visite (e-mail et nom repris de Logto)."""
     u = s.scalar(select(Utilisateur).where(Utilisateur.logto_id == j["sub"]))
@@ -308,7 +338,7 @@ def utilisateur(s: Session, j: dict[str, Any]) -> Utilisateur:
         fiche = logto_utilisateur(j["sub"])
         u.email = (fiche.get("primaryEmail") or "").lower() or None
         if not u.pseudo:
-            u.pseudo = (fiche.get("name") or fiche.get("username") or (u.email or "").split("@")[0] or "")[:40]
+            u.pseudo = pseudo_libre(s, (fiche.get("name") or fiche.get("username") or (u.email or "").split("@")[0] or "buddy")[:36], u)
         if u.photo is None:  # la photo Google par défaut ; retirée par la personne (""), elle ne revient pas
             u.photo = fiche.get("avatar")
     # PowerSync (essai) : chaque changement de cette ligne repart vers tous les buddies ; une fois par minute suffit.
@@ -421,6 +451,7 @@ def lire_mes_traces(u: Utilisateur = Depends(moi_requis), s: Session = Depends(d
 
 class Changement(BaseModel):
     pseudo: str | None = Field(None, max_length=40)
+    nom_dans_groupes: bool | None = None
     photo: str | None = Field(None, max_length=300_000)  # petite image en data: URL (JPEG ~ 256 px)
     prenom: str | None = Field(None, max_length=100)
     nom: str | None = Field(None, max_length=100)
@@ -434,14 +465,25 @@ class Changement(BaseModel):
     voiture_couleur: str | None = Field(None, pattern=f"^({'|'.join(buddies.COULEURS_VOITURE)})?$")
 
 
+@app.get("/pseudo-libre")
+def pseudo_est_libre(p: str = "", u: Utilisateur = Depends(moi_requis), s: Session = Depends(db)):
+    """Pendant qu'on tape son pseudo : « Ce pseudo est à toi » ou « déjà pris » (Seb, 1/12). PUT /moi revérifie."""
+    q = propre_pseudo(p)[:40]
+    return {"pseudo": q, "libre": bool(q) and not pseudo_pris(s, q, u)}
+
+
 @app.put("/moi")
 def changer_moi(ch: Changement, j: dict = Depends(jeton_requis), s: Session = Depends(db)):
     u = utilisateur(s, j)
     if ch.pseudo is not None:
-        p = re.sub(r"\s+", " ", ch.pseudo).strip()
+        p = propre_pseudo(ch.pseudo)
         if not p:
             raise HTTPException(422, "Le pseudo ne peut pas être vide")
-        u.pseudo = p
+        if pseudo_pris(s, p, u):
+            raise HTTPException(409, f"« {p} » est déjà pris, essaie un autre")
+        u.pseudo, u.pseudo_choisi = p, True
+    if ch.nom_dans_groupes is not None:
+        u.nom_dans_groupes = ch.nom_dans_groupes
     if ch.photo is not None:
         if ch.photo and not ch.photo.startswith(("data:image/", "https://")):
             raise HTTPException(422, "Photo : data:image/… ou https://… attendu")
@@ -742,7 +784,7 @@ def inviter_appli(a: AmiAInviter, j: dict = Depends(jeton_requis), s: Session = 
         raise HTTPException(409, "Adresse e-mail invalide")
     u = utilisateur(s, j)
     try:
-        mails.appli(a.email.strip(), a.nom.strip(), buddies.personne(u)["pseudo"], repondre_a=u.email)
+        mails.appli(a.email.strip(), a.nom.strip(), buddies.personne(u, public=True)["pseudo"], repondre_a=u.email)
     except Exception as e:  # noqa: BLE001
         raise HTTPException(409, "Le mail n'est pas parti, réessaie plus tard") from e
     return {"ok": True}

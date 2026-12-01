@@ -1494,3 +1494,22 @@ Pour les 12 testeurs du Play Store : un accès au support très discret, la cart
 - **Super User › Actus › Phase de test** : une case « Montrer « Un souci » et « Un avis » à tout le monde » ;
   décochée, les boutons disparaissent. Serveur : `GET /reglages` rend `avis_testeurs` (vrai par défaut),
   `PUT /super/reglages {avis_testeurs}`.
+
+### 7.35 Pseudo unique et obligatoire, vrai nom dans les groupes (Seb, 1er décembre 2026)
+
+Maquette : `maquettes/profil-pseudo` (captures `captures/pseudo/`), validée par Seb (« c bon code »).
+
+- **Haut du profil** : « Sébastien Richard, aka titi » (le pseudo seul sans prénom ni nom), puis « Mes groupes » en
+  pastilles ; un appui ouvre le groupe.
+- **Pseudo obligatoire et unique**, sans tenir compte des majuscules (« Titi » est refusé si « titi » existe ; les
+  comptes supprimés ne comptent pas). Le serveur refuse (409 « … est déjà pris, essaie un autre ») ; pendant qu'on
+  tape, `GET /pseudo-libre` dit « Ce pseudo est à toi », « Libre » ou « déjà pris ». Changer de pseudo demande du
+  réseau : il ne part plus en différé.
+- **Choisis ton pseudo** : à l'ouverture, tant que le compte n'a pas choisi son pseudo lui-même (`pseudo_choisi`
+  faux : comptes d'avant, ou pseudo repris de Google ou de l'e-mail, auquel on ajoute un numéro s'il est pris). Le
+  pseudo actuel est proposé ; pas d'Annuler.
+- **Dans mes groupes, on me voit sous** : « Mon vrai nom » (prénom nom, par défaut) ou « Mon pseudo ». Hors de mes
+  groupes (aperçu d'une invitation, mails d'invitation, demandes pour entrer, personnes bloquées), toujours le pseudo.
+- Mentions dans Mes infos et dans « Choisis ton pseudo » : le prénom et le nom ne sont jamais montrés en dehors de
+  mes groupes ; le pseudo est visible par tout le monde dans la recherche de la messagerie. Aujourd'hui, la
+  recherche ne trouve que les buddies de mes groupes : chercher n'importe qui par pseudo reste à faire.
