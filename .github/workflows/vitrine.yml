@@ -23,7 +23,11 @@ jobs:
         with: { node-version: 22, cache: npm, cache-dependency-path: capacitor/package-lock.json }
       - run: npm ci
       - run: npx vite build --base=./
-      - run: npm install --no-save playwright@1.48.2 && npx playwright install --with-deps chromium
+      - name: Navigateur (3 essais : le miroir Ubuntu des polices est parfois lent)
+        run: |
+          npm install --no-save playwright@1.48.2
+          sudo apt-get update -q || true
+          for i in 1 2 3; do npx playwright install --with-deps chromium && break; sleep 20; done
       - name: Prendre les captures
         run: |
           npx vite preview --port 4173 --strictPort &
@@ -31,8 +35,8 @@ jobs:
           node e2e/vitrine-couloirs.cjs http://localhost:4173/ vitrine
       - name: Ranger les captures dans la branche « captures-vitrine »
         if: always()
-        working-directory: capacitor/vitrine
+        working-directory: capacitor
         run: |
-          git init -q && git checkout -q -b captures-vitrine && git add -A
+          mkdir -p vitrine && cd vitrine && git init -q && git checkout -q -b captures-vitrine && git add -A
           git -c user.name="github-actions" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Captures vitrine de ${GITHUB_SHA::7}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" captures-vitrine
