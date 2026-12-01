@@ -2,7 +2,7 @@
 // sur le serveur). Le dernier PDF de chaque massif est gardé sur le téléphone pour le lire sans réseau.
 import { Directory, Filesystem } from '@capacitor/filesystem';
 import { Preferences } from '@capacitor/preferences';
-import { relay } from '../travel/travel';
+import { relay, relayPost } from '../travel/travel';
 import { IA_MOT_DE_PASSE_INTEGRE } from '../trails/webHikes';
 
 const fichier = (n: number) => `bera/${n}.pdf`;
@@ -38,12 +38,15 @@ async function garder(n: number, b: ArrayBuffer) {
   } catch { /* stockage plein : tant pis pour le hors ligne */ }
 }
 
-/** PDF officiel complet du bulletin (même source, par le relais). */
-export async function chargerPdfBera(n: number): Promise<ArrayBuffer> {
-  const mdp = IA_MOT_DE_PASSE_INTEGRE || (await Preferences.get({ key: 'iaPassword' })).value || '';
+async function motDePasse() {
+  return IA_MOT_DE_PASSE_INTEGRE || (await Preferences.get({ key: 'iaPassword' })).value || '';
+}
+
+/** Réponse binaire du relais (PDF, image) ; l'erreur du relais en message. */
+async function posterBinaire(route: string, corps: unknown): Promise<Response> {
   let res: Response | null = null;
-  for (const p of mdp.split('\n').filter(Boolean)) {
-    res = await fetch(relay('bera-pdf'), { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Mot-De-Passe': p }, body: JSON.stringify({ massif: n }) });
+  for (const p of (await motDePasse()).split('\n').filter(Boolean)) {
+    res = await fetch(relay(route), { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Mot-De-Passe': p }, body: JSON.stringify(corps) });
     if (res.status !== 401) break;
   }
   if (!res) throw new Error('mot de passe du serveur absent');
@@ -52,7 +55,25 @@ export async function chargerPdfBera(n: number): Promise<ArrayBuffer> {
     try { e = ((await res.json()) as { erreur?: string }).erreur ?? e; } catch { /* pas JSON */ }
     throw new Error(e);
   }
-  const b = await res.arrayBuffer();
+  return res;
+}
+
+/** PDF officiel complet du bulletin d'un massif ; gardé sur le téléphone pour le lire sans réseau. */
+export async function chargerPdfBera(n: number): Promise<ArrayBuffer> {
+  const b = await (await posterBinaire('bera-pdf', { massif: n })).arrayBuffer();
   void garder(n, b);
   return b;
+}
+
+export interface Enneigement { sud: number | null; nord: number | null; niveaux: { alti: number | null; n: number | null; s: number | null }[] }
+export interface MassifDuJour { id: number; maxi?: number | null; date?: string; enneigement?: Enneigement; erreur?: string }
+
+/** Risque du jour et enneigement de plusieurs massifs (une zone), gardés 30 min sur le serveur. */
+export async function chargerZoneBera(ids: number[]): Promise<MassifDuJour[]> {
+  return (await relayPost<{ massifs?: MassifDuJour[] }>('bera-zone', { massifs: ids }, await motDePasse())).massifs ?? [];
+}
+
+/** Dessin d'enneigement officiel du bulletin (image Météo-France), en adresse locale pour <img>. */
+export async function chargerDessinBera(n: number): Promise<string> {
+  return URL.createObjectURL(await (await posterBinaire('bera-image', { massif: n, image: 'montagne-enneigement' })).blob());
 }

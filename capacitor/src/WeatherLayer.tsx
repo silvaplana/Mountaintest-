@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { CroixIcone } from './ShadeFilm';
 import { AvalancheIcon, MeteoIcon, ouvrirDansAppli } from './LiensCourse';
 import { jourIso, massifBera, meteoblueUrl, meteoFranceUrl } from './weather/liensCourse';
-import { BulletinPdf } from './BulletinPdf';
+import { BulletinsAvalanche } from './BulletinsAvalanche';
 import { StationIcone, StationsMeteo } from './weather/StationsMeteo';
 import type { Bbox } from './config';
 import { CITIES, CITY_MIN_ZOOM } from './weather/cities';
@@ -47,7 +47,8 @@ const WORLD: GeoJSON.Feature = { type: 'Feature', properties: {}, geometry: { ty
 export function WeatherLayer({ map, hidden, onToast, onClose }: { map: MlMap; hidden?: boolean; onToast: (m: string) => void; onClose: () => void }) {
   // Moment choisi : jour (0 = aujourd'hui) et moment de la journée, comme dans l'appli Météo-France.
   const firstMoment = (d: number) => MOMENTS.findIndex((m) => momentAvailable(d, m.hour));
-  const [bulletin, setBulletin] = useState<{ n: number; nom: string } | null>(null);
+  // Page « Bulletins avalanche » ouverte, avec le massif du centre de la carte (null : aucun massif au centre).
+  const [bulletins, setBulletins] = useState<{ ici: { n: number; nom: string } | null } | null>(null);
   const [day, setDay] = useState(() => (firstMoment(0) < 0 ? 1 : 0));
   const [moment, setMoment] = useState(() => firstMoment(firstMoment(0) < 0 ? 1 : 0));
   const [points, setPoints] = useState<PointForecast[]>([]);
@@ -228,15 +229,15 @@ export function WeatherLayer({ map, hidden, onToast, onClose }: { map: MlMap; hi
           <button key={m.key} className={moment === i ? 'on' : ''} disabled={!momentAvailable(day, m.hour)} onClick={() => setMoment(i)}>{m.label}</button>
         ))}
       </div>
-      {bulletin && <BulletinPdf massif={bulletin} onClose={() => setBulletin(null)} />}
+      {bulletins && <BulletinsAvalanche ici={bulletins.ici} onClose={() => setBulletins(null)} />}
       <p className="wx-centre"><MireIcone /> Au centre de la carte</p>
       <div className="row wx-liens">
           <button aria-label="Meteoblue au centre de la carte, ce jour-là" data-help="Meteoblue au centre de la carte"
           onClick={() => { const c = map.getCenter(), a = new Date(); ouvrirDansAppli(meteoblueUrl(c.lat, c.lng, null, jourIso(new Date(a.getFullYear(), a.getMonth(), a.getDate() + day)))); }}><MeteoIcon /> Meteoblue</button>
           <button aria-label="Météo-France de la commune au centre de la carte" data-help="Météo-France de la commune la plus proche"
             onClick={() => { const c = map.getCenter(); void meteoFranceUrl(c.lat, c.lng).then(ouvrirDansAppli); }}>Météo-France</button>
-          <button aria-label="Bulletin avalanche du massif au centre de la carte" data-help="Bulletin avalanche Météo-France du massif"
-          onClick={() => { const c = map.getCenter(), m = massifBera(c.lat, c.lng); if (m) setBulletin(m); else onToast('Pas de bulletin avalanche Météo-France ici : centre la carte sur un massif.'); }}><AvalancheIcon /> Avalanche</button>
+          <button aria-label="Bulletins avalanche, massif au centre de la carte en premier" data-help="Bulletins avalanche Météo-France par zone et par massif"
+          onClick={() => { const c = map.getCenter(); setBulletins({ ici: massifBera(c.lat, c.lng) }); }}><AvalancheIcon /> Avalanche</button>
       </div>
     </div>
   );
