@@ -2,6 +2,8 @@ import * as maplibregl from 'maplibre-gl';
 import type { Map as MlMap } from 'maplibre-gl';
 import { useEffect, useRef, useState } from 'react';
 import { CroixIcone } from './ShadeFilm';
+import { AvalancheIcon, MeteoIcon, ouvrirDansAppli } from './LiensCourse';
+import { bulletinUrl, jourIso, massifBera, meteoblueUrl } from './weather/liensCourse';
 import type { Bbox } from './config';
 import { CITIES, CITY_MIN_ZOOM } from './weather/cities';
 import {
@@ -197,6 +199,12 @@ export function WeatherLayer({ map, hidden, onToast, onClose }: { map: MlMap; hi
         {MOMENTS.map((m, i) => (
           <button key={m.key} className={moment === i ? 'on' : ''} disabled={!momentAvailable(day, m.hour)} onClick={() => setMoment(i)}>{m.label}</button>
         ))}
+      </div>
+      <div className="row wx-liens">
+          <button aria-label="Meteoblue au centre de la carte, ce jour-là" data-help="Meteoblue au centre de la carte"
+          onClick={() => { const c = map.getCenter(), a = new Date(); ouvrirDansAppli(meteoblueUrl(c.lat, c.lng, null, jourIso(new Date(a.getFullYear(), a.getMonth(), a.getDate() + day)))); }}><MeteoIcon /> Meteoblue</button>
+          <button aria-label="Bulletin avalanche du massif au centre de la carte" data-help="Bulletin avalanche Météo-France du massif"
+          onClick={() => { const c = map.getCenter(), m = massifBera(c.lat, c.lng); if (m) ouvrirDansAppli(bulletinUrl(m)); else onToast('Pas de bulletin avalanche Météo-France ici : centre la carte sur un massif.'); }}><AvalancheIcon /> Avalanche</button>
       </div>
     </div>
   );

@@ -2035,3 +2035,10 @@ body:has(.accueil-voile) .quick .arrow { outline: 3px solid var(--accent); outli
 .avis-fenetre .avis-boutons button { flex: 1; min-height: 52px; border-radius: 14px; font-size: 18px; font-weight: 700; border: 0; background: var(--card); color: var(--fg); }
 .avis-fenetre .avis-boutons button.primary { background: var(--accent); color: var(--on-accent); }
 .avis-fenetre .avis-boutons button:disabled { opacity: .5; }
+/* Fiche d'une course : jour, Meteoblue, bulletin avalanche (LiensCourse.tsx). */
+.liens-course { display: flex; flex-direction: column; gap: 6px; }
+.liens-course .row { flex-wrap: wrap; }
+.liens-course button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
+.liens-jours button.on { font-weight: 700; outline: 2px solid currentColor; }
+.wx-liens { gap: 6px; padding-top: 2px; }
+.wx-liens button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; border-radius: 22px; font-size: 15px; }

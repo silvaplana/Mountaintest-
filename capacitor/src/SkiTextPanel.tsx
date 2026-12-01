@@ -6,6 +6,7 @@ import { LIMITS, MASSIF_GROUPS } from './ski/massifs';
 import { storedPhoto } from './ski/photoStore';
 import { App as CapApp } from '@capacitor/app';
 import { TopoView } from './TopoView';
+import { LiensCourse } from './LiensCourse';
 import { BbText } from './ski/bbcode';
 import { SkiTabs, type SkiMode } from './SkiTabs';
 
@@ -186,6 +187,7 @@ export function SkiTextPanel({ password, start, onShowOnMap, onOpenMap, onMode, 
           {o.lat != null && o.lon != null && <button onClick={() => onMap()}>Sur la carte</button>}
           {o.gpx && <button className="ski-gpx-btn" onClick={() => window.open(o.gpx, '_system')}>GPX</button>}
         </div>
+        {o.lat != null && o.lon != null && <LiensCourse lat={o.lat} lon={o.lon} altitude={o.altitude} />}
         <p className="hint">Texte de {o.auteurs} sur skitour.fr (CC BY-NC-ND), non modifié.</p>
         </>}
       </div>
