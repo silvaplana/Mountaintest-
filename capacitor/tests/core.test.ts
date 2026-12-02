@@ -179,7 +179,9 @@ describe('météo : moments de la journée', () => {
     expect(momentAvailable(0, 20, now)).toBe(true);
     expect(momentAvailable(0, 26, now)).toBe(true);
     expect(momentAvailable(3, 20, now)).toBe(true);
-    expect(momentAvailable(3, 26, now)).toBe(false);
+    expect(momentAvailable(3, 26, now)).toBe(true);
+    expect(momentAvailable(13, 20, now)).toBe(true);
+    expect(momentAvailable(13, 26, now)).toBe(false);
     expect(dayLabel(1, now)).toBe('Jeudi 5 novembre');
   });
 });
