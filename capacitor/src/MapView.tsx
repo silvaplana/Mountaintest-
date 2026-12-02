@@ -19,8 +19,9 @@ import { SWISS_SOURCE, viewTouchesSwitzerland } from './suisse/swisstopo';
 import { SPAIN_SOURCE, viewTouchesSpain } from './espagne/ignEspana';
 import { ITALY_SOURCE, viewTouchesItaly } from './italie/osmTopo';
 import { AUSTRIA_SOURCE, viewTouchesAustria } from './autriche/osmTopo';
-import { BAVARIA_SOURCE } from './baviere/dtk';
+import { BAVARIA_BBOX, BAVARIA_SOURCE } from './baviere/dtk';
 import { GERMANY_SOURCE, viewTouchesGermany } from './allemagne/osmTopo';
+import { noter } from './buddies/journal';
 
 /**
  * Cartes des pays voisins (Suisse, Espagne, Italie) : vue de haut, seul le Plan IGN, uniforme partout ;
@@ -402,6 +403,26 @@ export function MapView(props: MapViewProps) {
     };
     m.on('load', allemagne);
     m.on('moveend', allemagne);
+    // Tuiles des cartes étrangères qui n'arrivent pas : notées dans le journal (« Envoyer le journal »), 30 au plus.
+    let erreursPays = 0;
+    m.on('error', (e: maplibregl.ErrorEvent & { sourceId?: string; tile?: { tileID?: { canonical?: { z: number; x: number; y: number } } } }) => {
+      if (!['swiss', 'espagne', 'italie', 'autriche', 'allemagne', 'baviere'].includes(e.sourceId ?? '') || erreursPays++ >= 30) return;
+      const c = e.tile?.tileID?.canonical;
+      noter('carte', e.sourceId, c ? `${c.z}/${c.x}/${c.y}` : '', `zoom ${m.getZoom().toFixed(1)}`, String(e.error?.message ?? e.error).slice(0, 200));
+    });
+    // Et, hors de France en gros plan, quelles cartes étrangères sont allumées et chargées (20 lignes au plus).
+    let vuesPays = 0;
+    m.on('moveend', () => {
+      const c = m.getCenter();
+      if (m.getZoom() < 11 || vuesPays >= 20) return;
+      const b = BAVARIA_BBOX, enBaviere = c.lng >= b[0] && c.lng <= b[2] && c.lat >= b[1] && c.lat <= b[3];
+      const etat = ['swiss', 'espagne', 'italie', 'autriche', 'allemagne', ...(enBaviere ? ['baviere'] : [])]
+        .filter((id) => m.getLayer(id) && m.getLayoutProperty(id, 'visibility') !== 'none')
+        .map((id) => `${id}${m.isSourceLoaded(id) ? '' : ' (en cours)'}`);
+      if (!etat.length) return;
+      vuesPays++;
+      noter('carte', `${c.lng.toFixed(3)},${c.lat.toFixed(3)} zoom ${m.getZoom().toFixed(1)}`, etat.join(', '));
+    });
     map.current = m;
     return () => m.remove();
     // eslint-disable-next-line react-hooks/exhaustive-deps
