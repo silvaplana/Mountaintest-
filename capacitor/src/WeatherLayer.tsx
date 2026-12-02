@@ -228,8 +228,9 @@ export function WeatherLayer({ map, hidden, onToast, onClose }: { map: MlMap; hi
         ))}
       </div>
       {bulletins && <BulletinsAvalanche ici={bulletins.ici} onClose={() => setBulletins(null)} />}
-      <p className="wx-centre"><MireIcone /> Au centre de la carte</p>
+      {/* En petit devant Meteoblue (Seb, 2/12) : les liens parlent du centre de la carte, là où est la mire. */}
       <div className="row wx-liens">
+        <span className="wx-centre"><MireIcone /><small>Centre de la carte</small></span>
           <button aria-label="Meteoblue au centre de la carte, ce jour-là" data-help="Meteoblue au centre de la carte"
           onClick={() => { const c = map.getCenter(), a = new Date(); ouvrirDansAppli(meteoblueUrl(c.lat, c.lng, null, jourIso(new Date(a.getFullYear(), a.getMonth(), a.getDate() + day)))); }}><MeteoIcon /> Meteoblue</button>
           <button aria-label="Météo-France de la commune au centre de la carte" data-help="Météo-France de la commune la plus proche"
