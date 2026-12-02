@@ -5,7 +5,7 @@ import { DessinNeige } from './BulletinsAvalanche';
 import { MeteoIcon, ouvrirDansAppli } from './LiensCourse';
 import { chargerDessinBera, chargerZoneBera, type MassifDuJour } from './weather/bera';
 import { jourIso, massifBera, MASSIFS_BERA, meteoblueUrl, meteoFranceUrl, nomRegionBera, regionBera, weekEndSuivant } from './weather/liensCourse';
-import { DAYS } from './weather/openMeteo';
+import { DAYS, windColor } from './weather/openMeteo';
 import {
   aLHeure, ALTI_MASSIF, libelleMeteoFrance, chargerPrevisions, familleTemps, garderChoix, lireChoix, massifsDeSkitour, MOTS_RISQUE, neigeA, nomMassif,
   rose, type ChoixConditions, type Prevision, type Temps,
@@ -166,12 +166,18 @@ function Carte({ l, t, b, p, onPlier, onPdf, onSkitour, onStations, bouger }: {
   const e = b?.enneigement;
   const neigePoint = l.point && alti != null && e ? neigeA(alti, e.niveaux) : null;
   const niveaux = (e?.niveaux ?? []).filter((x) => x.alti != null && (x.n != null || x.s != null));
+  // Hauteurs nord et sud au plus haut niveau donné par le bulletin.
+  const haut = [...niveaux].sort((x, y) => y.alti! - x.alti!)[0];
   return (
     <div className={`cond-carte${l.ouvert ? '' : ' replie'}`}>
       <button className="cond-titre" onClick={onPlier} aria-expanded={l.ouvert}>
-        <span className="chev">{l.ouvert ? '▾' : '▸'}</span>{l.point && <Epingle />}<b>{l.nom}</b>
+        <span className="chev">{l.ouvert ? '▾' : '▸'}</span>{l.point && <Epingle />}<b className="cond-nom">{l.nom}</b>
         {l.ouvert ? l.point && <small>{alti != null ? `${m(Math.round(alti))} m` : ''}{l.massif ? ` · ${l.massif.nom}` : ''}</small>
-          : <>{b && !b.erreur && <span className={`bera-r r${r ?? 0}`}>{r ?? '·'}</span>}{h && <TempsIcone t={familleTemps(h.code)} size={32} />}</>}
+          : <>{b && !b.erreur && <span className={`bera-r r${r ?? 0}`}>{r ?? '·'}</span>}{h && <TempsIcone t={familleTemps(h.code)} size={32} />}{h?.vent != null && <Vent v={h.vent} dir={h.dir} court />}</>}
+      
+        <span className="cond-ns-bloc">{/* Limite de la neige nord et sud du bulletin, toujours visible (Seb, 2/12). */}
+          {e && (e.nord != null || e.sud != null) && <small className="cond-ns">Neige dès N {e.nord != null ? `${m(e.nord)} m` : '?'} · S {e.sud != null ? `${m(e.sud)} m` : '?'}</small>}
+          {haut && <small className="cond-ns">À {m(haut.alti!)} m : N {haut.n ?? '?'} cm · S {haut.s ?? '?'} cm</small>}</span>
       </button>
       {l.ouvert && <>
       {l.massif ? <>
@@ -198,12 +204,11 @@ function Carte({ l, t, b, p, onPlier, onPdf, onSkitour, onStations, bouger }: {
       </div>
       {h ? <>
         <button className="cond-temps" onClick={() => ouvrirDansAppli(meteoblueUrl(l.lat, l.lon, alti, jourIso(new Date(t))))} aria-label="Ouvrir Meteoblue">
-          <TempsIcone t={familleTemps(h.code)} /><span>{libelleMeteoFrance(h.code)}</span></button>
+          <TempsIcone t={familleTemps(h.code)} /><span>{libelleMeteoFrance(h.code)}</span>{h.vent != null && <Vent v={h.vent} dir={h.dir} />}</button>
         <div className="cond-grille">
           {h.temp != null && <span>{Math.round(h.temp)}°</span>}
           {h.iso0 != null && <span>0° vers {m(Math.round(h.iso0 / 100) * 100)} m</span>}
           <span>{h.neige24 ? `Neige sur 24 h : ${Math.round(h.neige24)} cm` : 'Pas de neige sur 24 h'}</span>
-          {h.vent != null && <span>Vent {Math.round(h.vent)} km/h{h.dir != null ? ` ${rose(h.dir)}` : ''}</span>}
         </div>
       </> : <p className="hint">{p ? `Prévisions disponibles ${DAYS} jours à l'avance.` : 'Prévisions…'}</p>}
       <div className="cond-liens">
@@ -257,6 +262,18 @@ function NeigeFraiche({ jours }: { jours: { date: string; mini: number | null; m
         })}
       </div>
     </div>
+  );
+}
+
+/** Vent à côté du temps (Seb, 2/12) : flèche vers où va le vent, couleur selon la force, vitesse et provenance. */
+function Vent({ v, dir, court: c }: { v: number; dir: number | null; court?: boolean }) {
+  const col = windColor(v);
+  return (
+    <span className="cond-vent" style={{ color: col }} aria-label={`Vent ${Math.round(v)} km/h${dir != null ? ` de ${rose(dir)}` : ''}`}>
+      {dir != null && <svg viewBox="0 0 24 24" width={c ? 22 : 26} height={c ? 22 : 26} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2"
+        strokeLinecap="round" strokeLinejoin="round" style={{ transform: `rotate(${dir + 180}deg)` }}><path d="M12 4v16M6 10l6-6 6 6" /></svg>}
+      <b>{Math.round(v)}</b>{c ? <small> km/h</small> : ' km/h'}{!c && dir != null ? ` ${rose(dir)}` : ''}
+    </span>
   );
 }
 
