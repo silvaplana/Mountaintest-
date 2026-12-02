@@ -71,14 +71,14 @@ export function BulletinsAvalanche({ ici, onClose }: { ici: Massif | null; onClo
 function Comparer({ zone, ici, jour, ouvrir, onClose }: {
   zone: (typeof ZONES)[number]; ici: Massif | null; jour: Record<number, MassifDuJour>; ouvrir: (m: Massif) => void; onClose: () => void;
 }) {
-  const [dessins, setDessins] = useState<Record<number, string | false>>({});
+  const [dessins, setDessins] = useState<Record<number, string | { erreur: string }>>({});
   useEffect(() => {
     const urls: string[] = [];
     let live = true;
     for (const m of zone.massifs) {
       chargerDessinBera(m.n)
         .then((u) => { if (!live) return URL.revokeObjectURL(u); urls.push(u); setDessins((d) => ({ ...d, [m.n]: u })); })
-        .catch(() => { if (live) setDessins((d) => ({ ...d, [m.n]: false })); });
+        .catch((e) => { if (live) setDessins((d) => ({ ...d, [m.n]: { erreur: e instanceof TypeError ? 'pas de réseau' : (e as Error).message } })); });
     }
     return () => { live = false; urls.forEach((u) => URL.revokeObjectURL(u)); };
   }, [zone]);
@@ -92,9 +92,9 @@ function Comparer({ zone, ici, jour, ouvrir, onClose }: {
           const d = dessins[m.n], e = jour[m.n]?.enneigement;
           return (
             <button key={m.n} className={`bera-case${ici?.n === m.n ? ' ici' : ''}`} onClick={() => ouvrir(m)}>
-              {d ? <img src={d} alt={`Enneigement ${m.nom}`} />
-                : d === false && e ? <DessinNeige e={e} />
-                  : <span className="bera-vide">{d === false ? 'Pas de bulletin' : '…'}</span>}
+              {typeof d === 'string' ? <img src={d} alt={`Enneigement ${m.nom}`} />
+                : d && e && (e.nord != null || e.sud != null || e.niveaux.length) ? <DessinNeige e={e} />
+                  : <span className="bera-vide">{d ? `Pas de dessin : ${jour[m.n]?.erreur ?? (e ? 'pas d’enneigement dans le bulletin' : d.erreur)}` : '…'}</span>}
               <span>{m.nom}</span>
             </button>
           );
