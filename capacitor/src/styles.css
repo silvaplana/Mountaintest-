@@ -2118,3 +2118,46 @@ body:has(.accueil-voile) .quick .arrow { outline: 3px solid var(--accent); outli
 .bera-cadre { flex: 1; min-height: 0; overflow: auto; touch-action: pan-x pan-y; -webkit-overflow-scrolling: touch; }
 .bera-pages { width: 100%; display: flex; flex-direction: column; gap: 8px; }
 .bera-pages canvas { width: 100%; height: auto; background: #fff; box-shadow: 0 1px 3px #0003; }
+
+/* Écran « Conditions » du ski (Conditions.tsx, Seb 2/12) : massifs et points, jour et heure, une carte par lieu. */
+.ski-tabs .ski-tabs-cond { flex: 0 0 44px; display: grid; place-items: center; padding: 0; }
+.cond { gap: 10px; }
+.cond-bloc { background: #f6f8fa; border-radius: 16px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.cond-bloc small { color: #4a5761; font-size: 15px; }
+.cond-puces { display: flex; flex-wrap: wrap; gap: 8px; }
+.cond-puces > button, .cond-point button { min-height: 48px; padding: 0 14px; border-radius: 24px; border: 1.5px solid #3e5368; background: #fff;
+  color: #3e5368; font-size: 17px; display: inline-flex; align-items: center; gap: 6px; }
+.cond-puces > button.on, .cond-point.on button { background: #3e5368; color: #fff; }
+.cond-puces > button:disabled { opacity: 1; }
+.cond-puces > button.ajout { border-style: dashed; }
+.cond-point { display: inline-flex; }
+.cond-point button:first-child { border-radius: 24px 0 0 24px; border-right: 0; }
+.cond-point button.suppr { border-radius: 0 24px 24px 0; padding: 0 12px; }
+.cond-quand { display: flex; align-items: center; gap: 8px; }
+.cond-quand b { flex: 1; text-align: center; font-size: 19px; }
+.cond-quand button { width: 52px; height: 52px; border-radius: 12px; border: 1.5px solid #b3c2cf; background: #fff; font-size: 24px; }
+.cond-carte { background: #fff; border-radius: 16px; padding: 10px 12px; box-shadow: 0 1px 3px #0002; display: flex; flex-direction: column; gap: 6px; }
+.cond-carte h3 { margin: 0; font-size: 19px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.cond-carte h3 span { flex: 1; }
+.cond-carte h3 small { font-size: 15px; color: #4a5761; font-weight: 600; }
+.cond-part { margin: 4px 0 0; font-size: 14px; letter-spacing: .03em; text-transform: uppercase; color: #6b7883; }
+.cond-risque { display: flex; gap: 12px; align-items: center; font-size: 16px; line-height: 1.35; }
+.cond-risque .bera-r { width: 52px; height: 52px; font-size: 26px; border-radius: 10px; }
+.cond-temps { display: flex; align-items: center; gap: 12px; background: none; border: 0; padding: 0; font-size: 17px; color: inherit; text-align: left; min-height: 48px; }
+.cond-grille { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; font-size: 16px; }
+.cond-liens { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.cond-liens button { min-height: 48px; padding: 0 12px; border-radius: 10px; border: 1.5px solid #b3c2cf; background: #fff; color: #3e5368;
+  font-size: 15px; display: inline-flex; align-items: center; gap: 6px; }
+.cond-zone { padding: 8px 14px; display: flex; flex-direction: column; gap: 4px; }
+.cond-zone .check { min-height: 44px; display: flex; align-items: center; gap: 10px; font-size: 17px; }
+.cond-mire { position: fixed; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px; z-index: 61; pointer-events: none;
+  background: linear-gradient(#d32f2f, #d32f2f) center / 2px 100% no-repeat, linear-gradient(#d32f2f, #d32f2f) center / 100% 2px no-repeat; }
+.cond-ajout { position: fixed; left: 0; right: 0; bottom: 0; z-index: 61; background: #f6f8fa; border-radius: 16px 16px 0 0; box-shadow: 0 -2px 12px #0003;
+  padding: 12px 14px calc(env(safe-area-inset-bottom) + 12px); display: flex; flex-direction: column; gap: 10px; font-size: 17px; }
+.cond-ajout p { margin: 0; }
+.cond-ajout input { min-height: 48px; font-size: 17px; }
+.cond-ajout-btns { display: flex; gap: 10px; }
+.cond-ajout-btns button { flex: 1; min-height: 52px; font-size: 17px; }
+body.cond-ajout-on .ski-page { display: none; }
+.cond > *, .cond-liste > * { flex: none; }
+.cond-liste .travel-head .primary { flex: none; width: auto; min-width: 96px; min-height: 48px; }

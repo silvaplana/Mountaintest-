@@ -50,6 +50,7 @@ import { rowOf, topoBounds, topoRowOf, type Outing, type OutingRow, type TopoRow
 import type { SkiMode } from './SkiTabs';
 import { TopoTextPanel } from './TopoTextPanel';
 import { TopoMapPanel } from './TopoMapPanel';
+import { Conditions } from './Conditions';
 import type { CarRoute } from './travel/travel';
 import type { GeolocateControl } from 'maplibre-gl';
 import { runCameraBench, type CameraBenchResult } from './cameraBench';
@@ -325,6 +326,9 @@ export function App() {
   const [skiOutings, setSkiOutings] = useState<Outing[]>([]);
   const [skiSel, setSkiSel] = useState<number | null>(null);
   const [skiText, setSkiText] = useState(false);
+  const [conditions, setConditions] = useState(false);
+  // Clé de la météo sur la carte : changée pour la rouvrir avec les stations allumées (lien « Stations » des Conditions).
+  const [meteoCle, setMeteoCle] = useState(0);
   // Fiche d'une sortie choisie sur la carte (⛷🗺), par-dessus le panneau de la zone.
   const [skiSheet, setSkiSheet] = useState<OutingRow | null>(null);
   // 📖 Topos : liste en texte, carte des topos (points à leur départ), topo touché sur la carte.
@@ -349,6 +353,9 @@ export function App() {
   };
   /** Onglets du ski : ferme les autres écrans ski (et panneaux) puis ouvre celui choisi. */
   const skiMode = (m: SkiMode) => {
+    // « Conditions » (Seb, 2/12) : par-dessus l'écran ski, qui reste ouvert dessous.
+    if (m === 'conditions') { setConditions(true); return; }
+    setConditions(false);
     setTravel(false); setLodging(false); setOpen(false); setSearching(false);
     setSkiText(false); setSkiOn(false); setSkiOutings([]); setSkiSel(null); setSkiSheet(null);
     setTopoText(false); setTopoMapOn(false); setTopos([]); setTopoSel(null); setTopoSheet(null); setTopoPin(null);
@@ -1693,6 +1700,13 @@ export function App() {
       {skiText && <SkiTextPanel password={[IA_MOT_DE_PASSE_INTEGRE, iaPassword].filter(Boolean).join('\n')}
         onShowOnMap={(o, at) => { setSkiText(false); setTravel(false); setLodging(false); setOpen(false); setSearching(false); setSkiOutings([o]); setSkiSel(0); setSkiOn(true); flyTo(at); }} onClose={() => setSkiText(false)}
         onMode={skiMode} onTopoOnMap={showTopoOnMap} />}
+      {conditions && map && <Conditions map={map} onClose={() => setConditions(false)} onSkitour={() => skiMode('sorties')}
+        onStations={(lat, lon) => {
+          try { localStorage.setItem('meteoStations', '1'); } catch { /* ignoré */ }
+          setConditions(false); setSkiText(false); setTopoText(false); setSkiSheet(null); setTopoSheet(null);
+          setShowWeather(true); setMeteoCle((k) => k + 1);
+          map.flyTo({ center: [lon, lat], zoom: Math.max(map.getZoom(), 10) });
+        }} />}
       {topoText && <TopoTextPanel onShowOnMap={showTopoOnMap} password={[IA_MOT_DE_PASSE_INTEGRE, iaPassword].filter(Boolean).join('\n')} onMode={skiMode} onClose={() => setTopoText(false)} />}
       {topoMapOn && map && !framing && <TopoMapPanel map={map} password={[IA_MOT_DE_PASSE_INTEGRE, iaPassword].filter(Boolean).join('\n')}
         topos={topos} selected={topoSel} onTopos={setTopos} onSelect={setTopoSel} hidden={!!topoSheet}
@@ -1797,7 +1811,7 @@ export function App() {
       )}
       {/* Ombres et météo : barres en bas, posées au-dessus des panneaux du bas, jamais dessous (Seb, 1/12). */}
       {(showShade || showWeather) && map && <BarresBas>
-        {showWeather && <WeatherLayer map={map} hidden={framing || drawing} onToast={setToast} onClose={() => setShowWeather(false)} />}
+        {showWeather && <WeatherLayer key={meteoCle} map={map} hidden={framing || drawing} onToast={setToast} onClose={() => setShowWeather(false)} />}
         {showShade && <ShadeFilm map={map} hidden={framing || drawing} onClose={() => setShowShade(false)} />}
       </BarresBas>}
 
