@@ -41,3 +41,13 @@ describe('écran Conditions', () => {
     expect(neigeA(2000, [])).toBeNull();
   });
 });
+
+describe('libellés Météo-France', () => {
+  it('mots de Météo-France', async () => {
+    const { libelleMeteoFrance } = await import('../src/weather/conditions');
+    expect(libelleMeteoFrance(0)).toBe('Ensoleillé');
+    expect(libelleMeteoFrance(61)).toBe('Pluie faible');
+    expect(libelleMeteoFrance(80)).toBe('Averses');
+    expect(libelleMeteoFrance(85)).toBe('Averses de neige');
+  });
+});
