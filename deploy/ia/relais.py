@@ -2034,6 +2034,9 @@ def lire_bra(xml: bytes) -> dict:
         "enneigement": {"sud": ent(a(enn, "LimiteSud")), "nord": ent(a(enn, "LimiteNord")),
                         "niveaux": [{"alti": ent(n.get("ALTI")), "n": ent(n.get("N")), "s": ent(n.get("S"))}
                                     for n in (enn.findall("NIVEAU") if enn is not None else [])]},
+        # Neige fraîche des derniers jours (historique du bulletin : NEIGE24H DATE, SS241 mini, SS242 maxi, en cm).
+        "neige_fraiche": [{"date": n.get("DATE", ""), "mini": ent(n.get("SS241")), "maxi": ent(n.get("SS242"))}
+                          for n in r.iter() if str(n.tag).endswith("NEIGE24H")],
     }
 
 
@@ -2078,7 +2081,7 @@ def zone_bra(massifs: list) -> list:
             return {"id": m, "maxi": r["maxi"], "date": b["date"], "enneigement": b["enneigement"],
                     # Écran « Conditions » : risque bas/haut et altitude de séparation, pentes, risque de demain.
                     "r1": r["r1"], "r2": r["r2"], "altitude": r["altitude"], "pentes": b["pentes"],
-                    "maxi_j2": r["maxi_j2"], "date_j2": r["date_j2"]}
+                    "maxi_j2": r["maxi_j2"], "date_j2": r["date_j2"], "neige_fraiche": b["neige_fraiche"]}
         except urllib.error.HTTPError as ex:
             return {"id": m, "erreur": f"Météo-France HTTP {ex.code}"}
         except Exception as ex:  # noqa: BLE001

@@ -70,6 +70,8 @@ export interface MassifDuJour {
   id: number; maxi?: number | null; date?: string; enneigement?: Enneigement; erreur?: string;
   // Écran « Conditions » : risque bas (r1) et haut (r2) séparés à `altitude`, pentes, risque de demain.
   r1?: number | null; r2?: number | null; altitude?: number | null; pentes?: string[]; maxi_j2?: number | null; date_j2?: string;
+  /** Neige fraîche des derniers jours (cm, mini et maxi du massif). */
+  neige_fraiche?: { date: string; mini: number | null; maxi: number | null }[];
 }
 
 /** Risque du jour et enneigement de plusieurs massifs (une zone), gardés 30 min sur le serveur. */
