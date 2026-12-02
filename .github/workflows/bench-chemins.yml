@@ -2,6 +2,8 @@ name: Banc types de chemin (temporaire)
 on:
   push:
     branches: [claude/project-thread-h93yxf]
+permissions:
+  contents: write
 jobs:
   banc:
     runs-on: ubuntu-latest
