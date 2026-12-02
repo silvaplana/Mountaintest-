@@ -2185,3 +2185,23 @@ body.cond-ajout-on .ski-page { display: none; }
 .cond-temps .cond-vent { margin-left: auto; padding-left: 12px; }
 /* Tendance du modèle européen au-delà des prévisions Météo-France (Seb, 2/12) : plus clair. */
 .cond-tendance { opacity: 0.6; }
+/* Sélecteur du moment, toujours en haut (Seb, 2/12) : flèches jour et heure, puis une ligne qui défile au doigt. */
+.cond-sel { position: sticky; top: 0; z-index: 3; background: #fff; border-radius: 16px; padding: 8px 10px; box-shadow: 0 2px 6px #0002; display: flex; flex-direction: column; gap: 6px; }
+.cond-sel .cond-pas b { flex: 1; }
+.cond-sel .cond-pas b:nth-of-type(2) { margin-left: 0; }
+.cond-ligne { display: flex; overflow-x: auto; gap: 10px; scrollbar-width: none; padding-bottom: 2px; }
+.cond-ligne::-webkit-scrollbar { display: none; }
+.cond-jour { flex: none; display: flex; flex-direction: column; gap: 4px; padding-right: 10px; border-right: 1px solid #e1e6ea; }
+.cond-jour small { position: sticky; left: 0; align-self: flex-start; font-size: 14px; color: #4a5761; font-weight: 600; white-space: nowrap; }
+.cond-jour small.tend { color: #8a969f; }
+.cond-jour > div { display: flex; gap: 6px; }
+.cond-jour button { min-width: 48px; height: 48px; padding: 0 8px; border-radius: 10px; border: 1.5px solid #b3c2cf; background: #fff; font-size: 17px; font-weight: 600; color: #1d2a33; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; }
+.cond-jour button i { font-style: normal; font-size: 13px; font-weight: 500; color: #4a5761; }
+.cond-jour button.tend { border-style: dashed; color: #6b7a85; }
+.cond-jour button.on { background: #3d5166; border-color: #3d5166; color: #fff; }
+.cond-jour button.on i { color: #dfe6ec; }
+.cond-source { display: inline-block; margin-left: 6px; font-size: 13px; text-transform: none; letter-spacing: 0; border-radius: 6px; padding: 1px 7px; background: #e8f0fb; color: #2a5fae; font-weight: 600; }
+.cond-source.bulletin { background: #e4f4e8; color: #237a3b; }
+.cond-source.europe { background: #eef0f2; color: #66737d; }
+.cond-ou { margin: 0; font-size: 14px; color: #66737d; }
+.cond-grille .cond-vent { display: inline-flex; }
