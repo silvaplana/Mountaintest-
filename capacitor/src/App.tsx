@@ -756,7 +756,7 @@ export function App() {
     return () => { clearTimeout(t); map.off('click', off); };
   }, [map, target]);
   // Plus de gros repère rouge (Seb, 25/11) ni de bandeau en haut (Seb, 1/12, maquettes/panneaux-discrets).
-  // Seb, 2/12 (maquette B) : un point sur le lieu exact, l'étiquette « ✕ · nom · Y aller » à côté, reliée par un trait,
+  // Seb, 2/12 (maquette B) : un point sur le lieu exact, l'étiquette « nom · Y aller · ✕ » à côté (croix à droite, Seb 2/12), reliée par un trait,
   // pour ne plus cacher le lieu ; repliée en losange quand on voit de loin. Elle part au ✕ ou au toucher de la carte.
   const [bulleLieu, setBulleLieu] = useState<HTMLElement | null>(null);
   const [lieuOuvertLoin, setLieuOuvertLoin] = useState(false);
@@ -1824,13 +1824,13 @@ export function App() {
       {target && bulleLieu && createPortal(<>
         <svg className="lieu-trait" width="1" height="1" aria-hidden="true"><line x1="0" y1="0" x2="0" y2="0" /></svg>
         <div className="lieu-bulle">
-          <button className="lieu-fermer" onClick={() => setTarget(null)} aria-label="Enlever l'étiquette">
-            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
-          </button>
           <span>{target.label.split(',')[0]}</span>
           <button className="lieu-aller" onClick={() => openDirections(target.lat, target.lon)} aria-label={`Y aller : ${target.label} (Google Maps)`}>
             {LOSANGE_Y_ALLER}
             Y aller
+          </button>
+          <button className="lieu-fermer" onClick={() => setTarget(null)} aria-label="Enlever l'étiquette">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
           </button>
         </div>
         <button className="lieu-mini" onClick={() => setLieuOuvertLoin(true)} aria-label={`${target.label} : montrer l'étiquette`}>{LOSANGE_Y_ALLER}</button>
