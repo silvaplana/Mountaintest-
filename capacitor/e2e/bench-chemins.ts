@@ -12,10 +12,10 @@ const UA = { 'User-Agent': 'MountainBuddies-bench/1.0 (+https://github.com/silva
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function status() {
-  try { return (await (await fetch(STATUS, { headers: UA })).text()).split('\n').slice(2, 6).join(' | '); } catch (e) { return `${e} ${(e as Error).cause ?? ''}`; }
+  try { return (await (await fetch(STATUS, { headers: UA, signal: AbortSignal.timeout(15_000) })).text()).split('\n').slice(2, 6).join(' | '); } catch (e) { return `${e} ${(e as Error).cause ?? ''}`; }
 }
 async function waitSlots() {
-  for (let i = 0; i < 30; i++) {
+  for (let i = 0; i < 12; i++) {
     const s = await status();
     if (/2 slots available now/.test(s) || !/slot/.test(s)) return;
     await sleep(5000);
@@ -24,7 +24,7 @@ async function waitSlots() {
 
 async function post(q: string) {
   const t = Date.now();
-  const res = await fetch(URL_OP, { method: 'POST', headers: UA, body: new URLSearchParams({ data: q }) });
+  const res = await fetch(URL_OP, { method: 'POST', headers: UA, body: new URLSearchParams({ data: q }), signal: AbortSignal.timeout(120_000) });
   const txt = await res.text();
   if (!res.ok) throw new Error(`HTTP ${res.status} ${txt.slice(0, 200)}`);
   return { ms: Date.now() - t, bytes: txt.length, json: JSON.parse(txt) };

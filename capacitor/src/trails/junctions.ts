@@ -7,6 +7,8 @@ import { distanceM } from '../gps/adaptive';
 import { locateOnLine } from './navigation';
 import { OVERPASS_URLS, type LonLat } from './osmTrails';
 import { wayRuns, type WayRun, type WayType } from './wayTypes';
+import { relayPost } from '../travel/travel';
+import { IA_MOT_DE_PASSE_INTEGRE } from './webHikes';
 
 /** Un nœud OSM plus loin que ça de la trace n'est pas un carrefour de la trace. */
 export const JUNCTION_NEAR_M = 20;
@@ -72,14 +74,13 @@ export function junctionQueries(line: LonLat[], aroundM = AROUND_M, gr = true): 
 /** Côté d'une case du couloir (degrés de latitude, ~330 m). */
 const CELL_DEG = 0.003;
 
+type Box = [number, number, number, number];
+
 /**
- * Une seule requête Overpass pour toute la trace : les chemins des cases de ~330 m que la trace touche
- * (à `aroundM` près), cases voisines d'une même rangée réunies en un rectangle. Une recherche par
- * rectangle passe par l'index spatial d'Overpass, bien plus vite que `around` le long de centaines de
- * points ; on reçoit un peu plus de chemins, triés ensuite sur le téléphone (à 15-20 m de la trace).
+ * Couloir autour de la trace : les cases de ~330 m que la trace touche (à `aroundM` près), cases voisines
+ * d'une même rangée réunies en un rectangle (sud, ouest, nord, est), plus le cadre de toute la trace (+ ~100 m).
  */
-export function corridorQuery(line: LonLat[], aroundM = AROUND_M, gr = true): string {
-  if (!line.length) return '';
+export function corridorBoxes(line: LonLat[], aroundM = AROUND_M): { boxes: Box[]; frame: Box } {
   const pts = simplify(line);
   const lat0 = pts[0].lat, cy = CELL_DEG, cx = CELL_DEG / Math.cos((lat0 * Math.PI) / 180);
   const padY = (aroundM + 5) / 111_320, padX = padY / Math.cos((lat0 * Math.PI) / 180);
@@ -94,23 +95,35 @@ export function corridorQuery(line: LonLat[], aroundM = AROUND_M, gr = true): st
     const a = pts[i - 1], n = Math.max(1, Math.ceil(distanceM(a, p) / 50));
     for (let k = 1; k <= n; k++) mark({ lon: a.lon + ((p.lon - a.lon) * k) / n, lat: a.lat + ((p.lat - a.lat) * k) / n });
   });
-  // Rangée par rangée, les cases qui se suivent ne font qu'un rectangle.
   const rows = new Map<number, number[]>();
   for (const c of cells) { const [y, x] = c.split(',').map(Number); (rows.get(y) ?? rows.set(y, []).get(y)!).push(x); }
-  const boxes: string[] = [];
+  const r5 = (v: number) => +v.toFixed(5);
+  const boxes: Box[] = [];
   for (const [y, xs] of [...rows].sort((a, b) => a[0] - b[0])) {
     xs.sort((a, b) => a - b);
     for (let i = 0; i < xs.length;) {
       let j = i;
       while (j + 1 < xs.length && xs[j + 1] === xs[j] + 1) j++;
-      boxes.push([y * cy, xs[i] * cx, (y + 1) * cy, (xs[j] + 1) * cx].map((v) => v.toFixed(5)).join(','));
+      boxes.push([r5(y * cy), r5(xs[i] * cx), r5((y + 1) * cy), r5((xs[j] + 1) * cx)]);
       i = j + 1;
     }
   }
-  // Forme des chemins coupée au cadre de la trace (+ ~100 m), comme avant.
   const lats = pts.map((p) => p.lat), lons = pts.map((p) => p.lon);
-  const box = [Math.min(...lats) - 0.001, Math.min(...lons) - 0.0013, Math.max(...lats) + 0.001, Math.max(...lons) + 0.0013].map((v) => v.toFixed(5)).join(',');
-  return `[out:json][timeout:60];(${boxes.map((b) => `way["highway"](${b});`).join('')})->.w;.w out body geom(${box}) qt;`
+  const frame: Box = [r5(Math.min(...lats) - 0.001), r5(Math.min(...lons) - 0.0013), r5(Math.max(...lats) + 0.001), r5(Math.max(...lons) + 0.0013)];
+  return { boxes, frame };
+}
+
+/**
+ * Une seule requête Overpass pour toute la trace : les chemins des rectangles du couloir (corridorBoxes).
+ * Une recherche par rectangle passe par l'index spatial d'Overpass, bien plus vite que `around` le long
+ * de centaines de points ; on reçoit un peu plus de chemins, triés ensuite sur le téléphone (à 15-20 m).
+ * Même requête côté relais du VPS (deploy/ia/relais.py, requete_chemins).
+ */
+export function corridorQuery(line: LonLat[], aroundM = AROUND_M, gr = true): string {
+  if (!line.length) return '';
+  const { boxes, frame } = corridorBoxes(line, aroundM);
+  // Forme des chemins coupée au cadre de la trace.
+  return `[out:json][timeout:60];(${boxes.map((b) => `way["highway"](${b.join(',')});`).join('')})->.w;.w out body geom(${frame.join(',')}) qt;`
     + (gr ? 'rel(bw.w)["route"~"^(hiking|foot)$"]["network"~"^(iwn|nwn|rwn)$"];out body qt;' : '');
 }
 
@@ -161,8 +174,28 @@ export function avecDelai(signal: AbortSignal | undefined, ms: number): { signal
 /** Un serveur Overpass qui ne répond pas dans ce délai laisse la place au suivant. */
 const SERVER_WAIT_MS = 25_000;
 
-/** Appel réseau : chemins autour de la trace, en une seule requête (corridorQuery). */
+/** Le relais attend Overpass jusqu'à ~2 × 70 s ; au-delà, on essaie Overpass en direct. */
+const RELAY_WAIT_MS = 150_000;
+
+/**
+ * Appel réseau : chemins autour de la trace, en une seule requête (corridorQuery). D'abord par le relais
+ * du VPS (il s'identifie auprès d'Overpass, que les serveurs publics exigent désormais, et garde chaque
+ * trace 30 jours pour toute la bande) ; s'il ne répond pas, Overpass en direct.
+ */
 async function fetchWays(line: LonLat[], signal?: AbortSignal, aroundM = AROUND_M, gr = true): Promise<OsmWay[]> {
+  if (!line.length) return [];
+  const { boxes, frame } = corridorBoxes(line, aroundM);
+  const d = avecDelai(signal, RELAY_WAIT_MS);
+  try {
+    const mdp = IA_MOT_DE_PASSE_INTEGRE || (await Preferences.get({ key: 'iaPassword' })).value || '';
+    if (mdp) return (await relayPost<{ elements?: OsmWay[] }>('chemins', { boites: boxes, cadre: frame, gr }, mdp, d.signal)).elements ?? [];
+  } catch (e) {
+    if (signal?.aborted) throw e;
+  } finally { d.fin(); }
+  return fetchWaysDirect(line, signal, aroundM, gr);
+}
+
+async function fetchWaysDirect(line: LonLat[], signal?: AbortSignal, aroundM = AROUND_M, gr = true): Promise<OsmWay[]> {
   const body = new URLSearchParams({ data: corridorQuery(line, aroundM, gr) });
   let last: unknown = null;
   for (const url of OVERPASS_URLS) {
