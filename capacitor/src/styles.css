@@ -98,18 +98,28 @@ button.micro { border: 0; border-radius: 50%; background: var(--micro-bg); color
 .search-results .web-ligne { display: flex; align-items: center; gap: 8px; font-size: 15px; color: var(--accent); }
 
 /* Lieu choisi : « Y aller » */
-/* Lieu choisi (loupe, appui long…) : petite bulle à pointe posée sur le lieu (Seb, 1/12, maquettes/panneaux-discrets). */
+/* Lieu choisi (loupe, appui long…) : point sur le lieu exact, étiquette à côté reliée par un trait (Seb, 2/12, maquette B),
+   repliée en losange de loin. Le marqueur fait 0 px : tout est placé autour du point. */
+.lieu { width: 0; height: 0; }
+.lieu-point { position: absolute; left: -9px; top: -9px; width: 18px; height: 18px; box-sizing: border-box; border-radius: 50%;
+  background: var(--accent); border: 3px solid #fff; box-shadow: 0 1px 4px #0006; pointer-events: none; }
+.lieu-trait { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.lieu-trait line { stroke: var(--accent); stroke-width: 2.5; stroke-linecap: round; }
 .lieu-bulle {
-  display: flex; align-items: center; gap: 6px; margin-bottom: 9px; padding: 4px 4px 4px 14px;
-  background: var(--bg); color: var(--fg); border-radius: 26px; box-shadow: 0 2px 8px #0005; font-size: 17px; font-weight: 600; white-space: nowrap;
+  position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 4px; padding: 4px;
+  background: var(--bg); color: var(--fg); border-radius: 28px; box-shadow: 0 2px 8px #0005; font-size: 17px; font-weight: 600; white-space: nowrap;
 }
-.lieu-bulle::after { content: ''; position: absolute; left: 50%; bottom: -8px; margin-left: -8px; border: 8px solid transparent; border-bottom: 0; border-top-color: var(--bg); }
-.lieu-bulle span { max-width: 52vw; overflow: hidden; text-overflow: ellipsis; }
+.lieu-bulle span { max-width: 40vw; overflow: hidden; text-overflow: ellipsis; padding-right: 6px; }
+.lieu-bulle .lieu-fermer { width: 40px; height: 48px; min-height: 48px; padding: 0; display: grid; place-items: center;
+  background: none; border: 0; color: var(--fg); opacity: .75; }
 /* « Y aller » : verbe + flèche de navigation, sinon la voiture seule faisait penser à « ma voiture garée » (Seb, 2/12). */
-.lieu-bulle button { height: 48px; min-height: 48px; padding: 0 16px 0 12px; border-radius: 24px; display: flex; align-items: center; gap: 6px;
-  font-size: 17px; font-weight: 700;
-  background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.app.nature .lieu-bulle { display: none; }
+.lieu-bulle .lieu-aller { height: 48px; min-height: 48px; padding: 0 16px 0 12px; border-radius: 24px; display: flex; align-items: center; gap: 6px;
+  font-size: 17px; font-weight: 700; background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.lieu-mini { display: none; position: absolute; left: -24px; top: -60px; width: 48px; height: 48px; min-height: 48px; padding: 0; border-radius: 50%;
+  place-items: center; background: var(--accent); border-color: var(--accent); color: var(--on-accent); box-shadow: 0 2px 6px #0006; }
+.lieu.replie .lieu-mini { display: grid; }
+.lieu.replie .lieu-bulle, .lieu.replie .lieu-trait { display: none; }
+.app.nature .lieu { display: none; }
 
 /* Randos libres d'une zone (OpenStreetMap) */
 .frame-overlay { position: absolute; inset: 0; z-index: 3; touch-action: none; cursor: crosshair; background: #0000000d; }
