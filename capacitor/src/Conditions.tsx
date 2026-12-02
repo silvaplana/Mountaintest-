@@ -5,9 +5,9 @@ import { DessinNeige } from './BulletinsAvalanche';
 import { MeteoIcon, ouvrirDansAppli } from './LiensCourse';
 import { chargerDessinBera, chargerZoneBera, type MassifDuJour } from './weather/bera';
 import { jourIso, massifBera, MASSIFS_BERA, meteoblueUrl, meteoFranceUrl, nomRegionBera, regionBera, weekEndSuivant } from './weather/liensCourse';
-import { weatherText, DAYS } from './weather/openMeteo';
+import { DAYS } from './weather/openMeteo';
 import {
-  aLHeure, ALTI_MASSIF, chargerPrevisions, familleTemps, garderChoix, lireChoix, massifsDeSkitour, MOTS_RISQUE, neigeA, nomMassif,
+  aLHeure, ALTI_MASSIF, libelleMeteoFrance, chargerPrevisions, familleTemps, garderChoix, lireChoix, massifsDeSkitour, MOTS_RISQUE, neigeA, nomMassif,
   rose, type ChoixConditions, type Prevision, type Temps,
 } from './weather/conditions';
 
@@ -53,7 +53,7 @@ const m = (v: number) => v.toLocaleString('fr-FR');
 const dateBulletin = (s?: string) => { const d = s ? new Date(s) : null; return d && !isNaN(d.getTime()) ? `${d.getDate()}/${d.getMonth() + 1}` : ''; };
 const PENTES: Record<string, string> = { N: 'N', NE: 'NE', E: 'E', SE: 'SE', S: 'S', SW: 'SO', W: 'O', NW: 'NO' };
 
-type Lieu = { cle: string; nom: string; lat: number; lon: number; massif: { n: number; nom: string } | null; point: boolean };
+type Lieu = { cle: string; nom: string; lat: number; lon: number; massif: { n: number; nom: string } | null; point: boolean; ouvert: boolean };
 
 /**
  * Écran « Conditions » (Seb, 2/12), ouvert par le petit bouton à droite des onglets du ski. On choisit les massifs
@@ -77,9 +77,13 @@ export function Conditions({ map, onClose, onSkitour, onStations }: {
   const centre = useMemo(() => { const c = map.getCenter(); return massifBera(c.lat, c.lng); }, [map]);
   const ids = choix.mode === 'skitour' ? massifsDeSkitour(skitour) : choix.autres;
   const massifs = ids.length || choix.mode === 'autre' ? ids : centre ? [centre.n] : [];
+  // Massifs repliés (Seb, 2/12) : décochés en haut ou refermés sur leur carte.
+  const replies = choix.replies ?? [];
+  const plier = (n: number) => setChoix({ ...choix, replies: replies.includes(n) ? replies.filter((x) => x !== n) : [...replies, n] });
+  const plierPoint = (i: number) => setChoix({ ...choix, points: choix.points.map((x, k) => (k === i ? { ...x, on: !x.on } : x)) });
   const lieux: Lieu[] = [
-    ...choix.points.filter((p) => p.on).map((p) => ({ cle: `p${p.lat},${p.lon}`, nom: p.nom, lat: p.lat, lon: p.lon, massif: massifBera(p.lat, p.lon), point: true })),
-    ...massifs.map((n) => { const x = MASSIFS_BERA.find((b) => b.n === n)!; return { cle: `m${n}`, nom: x.nom, lat: x.lat, lon: x.lon, massif: x, point: false }; }),
+    ...choix.points.map((p) => ({ cle: `p${p.lat},${p.lon}`, nom: p.nom, lat: p.lat, lon: p.lon, massif: massifBera(p.lat, p.lon), point: true, ouvert: p.on })),
+    ...massifs.map((n) => { const x = MASSIFS_BERA.find((b) => b.n === n)!; return { cle: `m${n}`, nom: x.nom, lat: x.lat, lon: x.lon, massif: x, point: false, ouvert: !replies.includes(n) }; }),
   ];
   const cleLieux = lieux.map((l) => l.cle).join('|');
 
@@ -116,8 +120,8 @@ export function Conditions({ map, onClose, onSkitour, onStations }: {
           <button className={choix.mode === 'autre' ? 'on' : ''} onClick={() => setChoix({ ...choix, mode: 'autre' })}>Autre choix</button>
         </div>
         <div className="cond-puces">
-          {massifs.map((n) => <button key={n} className="on" disabled={choix.mode === 'skitour'} onClick={() => basculer(n)}
-            aria-label={choix.mode === 'autre' ? `Enlever ${nomMassif(n)}` : nomMassif(n)}>{nomMassif(n)}{choix.mode === 'autre' && ' ✕'}</button>)}
+          {massifs.map((n) => <button key={n} className={replies.includes(n) ? '' : 'on'} onClick={() => plier(n)} aria-pressed={!replies.includes(n)}
+            aria-label={`${nomMassif(n)} : ${replies.includes(n) ? 'déplier' : 'replier'}`}>{nomMassif(n)}</button>)}
           {choix.mode === 'autre' && <button className="ajout" onClick={() => setListeMassifs(true)} aria-label="Ajouter des massifs">+</button>}
         </div>
         {choix.mode === 'skitour' && !ids.length && <p className="hint">{skitour.length ? 'Tes massifs Skitour n\'ont pas de bulletin avalanche.' : 'Aucun massif choisi dans Skitour.'}
@@ -126,7 +130,7 @@ export function Conditions({ map, onClose, onSkitour, onStations }: {
         <div className="cond-puces">
           {choix.points.map((p, i) => (
             <span key={i} className={`cond-point${p.on ? ' on' : ''}`}>
-              <button onClick={() => setChoix({ ...choix, points: choix.points.map((x, k) => (k === i ? { ...x, on: !x.on } : x)) })}><Epingle />{p.nom}</button>
+              <button onClick={() => plierPoint(i)} aria-pressed={p.on}><Epingle />{p.nom}</button>
               <button className="suppr" aria-label={`Supprimer ${p.nom}`} onClick={() => setChoix({ ...choix, points: choix.points.filter((_, k) => k !== i) })}>✕</button>
             </span>))}
           <button className="ajout" onClick={() => setAjout(true)}><Epingle />Ajouter sur la carte</button>
@@ -140,7 +144,7 @@ export function Conditions({ map, onClose, onSkitour, onStations }: {
       {msg && <p className="hint">{msg}</p>}
       {!lieux.length && <p className="hint">Choisis un massif ou un point.</p>}
       {lieux.map((l) => <Carte key={l.cle} l={l} t={t} b={l.massif ? bulletins[l.massif.n] : undefined} p={prev[l.cle]}
-        onPdf={setPdf} onSkitour={onSkitour} onStations={onStations} />)}
+        onPlier={() => (l.point ? plierPoint(choix.points.findIndex((x) => `p${x.lat},${x.lon}` === l.cle)) : plier(l.massif!.n))} onPdf={setPdf} onSkitour={onSkitour} onStations={onStations} />)}
       {listeMassifs && <ChoixMassifs choisis={choix.autres} basculer={basculer} onClose={() => setListeMassifs(false)} />}
       {pdf && <BulletinPdf massif={pdf} onClose={() => setPdf(null)} />}
     </div>
@@ -152,8 +156,8 @@ const Epingle = () => (
     <path d="M12 21s-6-6-6-11a6 6 0 0 1 12 0c0 5-6 11-6 11z" /><circle cx="12" cy="10" r="2" /></svg>
 );
 
-function Carte({ l, t, b, p, onPdf, onSkitour, onStations }: {
-  l: Lieu; t: number; b?: MassifDuJour; p?: Prevision; onPdf: (m: { n: number; nom: string }) => void; onSkitour: () => void; onStations: (lat: number, lon: number) => void;
+function Carte({ l, t, b, p, onPlier, onPdf, onSkitour, onStations }: {
+  l: Lieu; t: number; b?: MassifDuJour; p?: Prevision; onPlier: () => void; onPdf: (m: { n: number; nom: string }) => void; onSkitour: () => void; onStations: (lat: number, lon: number) => void;
 }) {
   const alti = l.point ? p?.alti ?? null : ALTI_MASSIF;
   const h = p ? aLHeure(p, t) : null;
@@ -163,8 +167,13 @@ function Carte({ l, t, b, p, onPdf, onSkitour, onStations }: {
   const neigePoint = l.point && alti != null && e ? neigeA(alti, e.niveaux) : null;
   const niveaux = (e?.niveaux ?? []).filter((x) => x.alti != null && (x.n != null || x.s != null));
   return (
-    <div className="cond-carte">
-      <h3>{l.point && <Epingle />}<span>{l.nom}</span>{l.point && <small>{alti != null ? `${m(Math.round(alti))} m` : ''}{l.massif ? ` · ${l.massif.nom}` : ''}</small>}</h3>
+    <div className={`cond-carte${l.ouvert ? '' : ' replie'}`}>
+      <button className="cond-titre" onClick={onPlier} aria-expanded={l.ouvert}>
+        <span className="chev">{l.ouvert ? '▾' : '▸'}</span>{l.point && <Epingle />}<b>{l.nom}</b>
+        {l.ouvert ? l.point && <small>{alti != null ? `${m(Math.round(alti))} m` : ''}{l.massif ? ` · ${l.massif.nom}` : ''}</small>
+          : <>{b && !b.erreur && <span className={`bera-r r${r ?? 0}`}>{r ?? '·'}</span>}{h && <TempsIcone t={familleTemps(h.code)} size={32} />}</>}
+      </button>
+      {l.ouvert && <>
       {l.massif ? <>
         <p className="cond-part">{b?.erreur ? 'Bulletin indisponible' : b ? `Bulletin du ${dateBulletin(b.date)}${demain ? ', risque prévu pour ce jour' : ''}` : 'Bulletin…'}</p>
         {b && !b.erreur && <div className="cond-risque">
@@ -180,10 +189,11 @@ function Carte({ l, t, b, p, onPdf, onSkitour, onStations }: {
         </div>}
       </> : <p className="cond-part">Pas de bulletin avalanche Météo-France ici</p>}
       {l.massif && b && !b.erreur && <EnneigementImage massif={l.massif} b={b} onPdf={onPdf} />}
+      {b?.neige_fraiche && b.neige_fraiche.length > 0 && <NeigeFraiche jours={b.neige_fraiche} />}
       <p className="cond-part">Prévu {court(t)}{alti != null ? `, à ${m(Math.round(alti))} m` : ''}</p>
       {h ? <>
         <button className="cond-temps" onClick={() => ouvrirDansAppli(meteoblueUrl(l.lat, l.lon, alti, jourIso(new Date(t))))} aria-label="Ouvrir Meteoblue">
-          <TempsIcone t={familleTemps(h.code)} /><span>{weatherText(h.code)}</span></button>
+          <TempsIcone t={familleTemps(h.code)} /><span>{libelleMeteoFrance(h.code)}</span></button>
         <div className="cond-grille">
           {h.temp != null && <span>{Math.round(h.temp)}°</span>}
           {h.iso0 != null && <span>0° vers {m(Math.round(h.iso0 / 100) * 100)} m</span>}
@@ -198,6 +208,7 @@ function Carte({ l, t, b, p, onPdf, onSkitour, onStations }: {
         <button onClick={onSkitour}>Sorties Skitour</button>
         <button onClick={() => onStations(l.lat, l.lon)}>Stations</button>
       </div>
+      </>}
     </div>
   );
 }
@@ -218,6 +229,29 @@ function EnneigementImage({ massif, b, onPdf }: { massif: { n: number; nom: stri
     <button className="cond-neige" onClick={() => onPdf(massif)} aria-label={`Enneigement ${massif.nom}, ouvrir le bulletin`}>
       {url ? <img src={url} alt={`Enneigement nord et sud, ${massif.nom}`} /> : url === false ? <DessinNeige e={b.enneigement!} /> : <span className="bera-vide">…</span>}
     </button>
+  );
+}
+
+/** Neige fraîche des derniers jours d'après le bulletin (mini–maxi du massif, en cm) : une barre par jour. */
+function NeigeFraiche({ jours }: { jours: { date: string; mini: number | null; maxi: number | null }[] }) {
+  const l = jours.slice(-6);
+  const haut = Math.max(10, ...l.map((j) => j.maxi ?? 0));
+  const total = l.reduce((s, j) => s + (j.maxi ?? 0), 0);
+  return (
+    <div className="cond-fraiche">
+      <p className="cond-part">Neige fraîche, {l.length} derniers jours{total ? ` · jusqu'à ${total} cm` : ''}</p>
+      <div className="cond-barres">
+        {l.map((j) => {
+          const d = new Date(j.date);
+          return (
+            <div key={j.date} className="cond-barre">
+              <small>{j.maxi ? (j.mini != null && j.mini !== j.maxi ? `${j.mini}-${j.maxi} cm` : `${j.maxi} cm`) : '0 cm'}</small>
+              <span style={{ height: `${Math.round(((j.maxi ?? 0) / haut) * 64)}px` }} />
+              <small>{isNaN(d.getTime()) ? '' : d.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '')}</small>
+            </div>);
+        })}
+      </div>
+    </div>
   );
 }
 
