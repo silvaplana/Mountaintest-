@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { appeler, appelEnCours, type Dest } from './appel';
+import { appeler, appelerAuTelephone, appelEnCours, type Dest } from './appel';
 import { useBuddies, Visage } from './Buddies';
 import { aujourdhui, appliquer, contacts, ouvrirDuo, presence, vue, type Buddy } from './store';
 
@@ -24,8 +24,13 @@ type Ligne = { cle: string; nom: string; sous: string; visage: { id: string; nom
  * La même feuille sert à « Partager ma carte avec qui ? » (Seb, 27/11) : `choix` remplace l'appel, `memoire` garde
  * ses propres derniers choix, `icone` remplace le téléphone au bout des lignes.
  */
-export function AppelerQui({ onClose, onToast, titre = 'Appeler qui ?', verbe = 'Appeler', choix, memoire = CLE, icone, pied }: {
+export function AppelerQui({ onClose, onToast, titre = 'Appeler qui ?', verbe = 'Appeler', choix, memoire = CLE, icone, pied, parTelephone = false, ici }: {
   onClose: () => void; onToast: (m: string) => void;
+  /** Appels par le vrai téléphone (Seb, 2/12) : un buddy avec un numéro est appelé par le téléphone du smartphone ;
+   * un groupe, une sortie ou un buddy sans numéro, par l'appli. */
+  parTelephone?: boolean;
+  /** Le groupe ou la sortie ouverts : seulement eux et leurs buddies (le téléphone n'appelle qu'une personne). */
+  ici?: { cle: string; ids: string[] };
   titre?: string; verbe?: string; choix?: (dest: Dest, nom: string) => void; memoire?: string; icone?: ReactNode;
   /** Sous la liste (le partage de carte : « Envoyer le journal »). */
   pied?: ReactNode;
@@ -45,15 +50,18 @@ export function AppelerQui({ onClose, onToast, titre = 'Appeler qui ?', verbe = 
   };
   const groupes: (Ligne & { tri: string })[] = [
     ...appliquer(e).filter((g) => g.nature === 'bande').map((g) => ({
-      cle: `g:${g.id}`, nom: g.nom, sous: `${g.membres.length} buddies`, visage: { id: g.id, nom: g.nom, photo: null },
+      cle: `g:${g.id}`, nom: g.nom, sous: `${g.membres.length} buddies${parTelephone && !choix ? ' · par l’appli' : ''}`, visage: { id: g.id, nom: g.nom, photo: null },
       tri: rang(`g:${g.id}`, dernier('groupe', g.id)), appeler: () => lancer(`g:${g.id}`, { groupe: g.id }, g.nom) })),
     ...v.sorties.filter((s) => s.fin >= aujourdhui()).map((s) => ({
-      cle: `s:${s.id}`, nom: s.nom, sous: `sortie · ${s.participants.length} partants`, visage: { id: s.id, nom: s.nom, photo: null }, carre: true,
+      cle: `s:${s.id}`, nom: s.nom, sous: `sortie · ${s.participants.length} partants${parTelephone && !choix ? ' · par l’appli' : ''}`, visage: { id: s.id, nom: s.nom, photo: null }, carre: true,
       tri: rang(`s:${s.id}`, dernier('sortie', s.id)), appeler: () => lancer(`s:${s.id}`, { sortie: s.id }, s.nom) })),
-  ].sort((a, b) => a.tri.localeCompare(b.tri) || a.nom.localeCompare(b.nom, 'fr'));
-  const buddies: (Ligne & { tri: string })[] = contacts(e).map(({ b, bandes }) => ({
-    cle: `b:${b.id}`, nom: b.pseudo, sous: presence(b.id, e.lectures ?? []) ?? bandes.join(', '), visage: { id: b.id, nom: b.pseudo, photo: b.photo },
+  ].filter((l) => !ici || l.cle === ici.cle).sort((a, b) => a.tri.localeCompare(b.tri) || a.nom.localeCompare(b.nom, 'fr'));
+  const auTel = (b: Buddy) => parTelephone && !choix && b.telephone;
+  const buddies: (Ligne & { tri: string })[] = contacts(e).filter(({ b }) => !ici || ici.ids.includes(b.id)).map(({ b, bandes }) => ({
+    cle: `b:${b.id}`, nom: b.pseudo, visage: { id: b.id, nom: b.pseudo, photo: b.photo },
+    sous: parTelephone && !choix ? (b.telephone ? 'par le téléphone' : 'pas de numéro · par l’appli') : presence(b.id, e.lectures ?? []) ?? bandes.join(', '),
     tri: rang(`b:${b.id}`), appeler: () => {
+      if (auTel(b)) { noterAppel(`b:${b.id}`); onClose(); appelerAuTelephone(b.telephone!); return; }
       // À un buddy seul : l'appel passe par notre discussion à deux (créée au besoin).
       void ouvrirDuo(b as Buddy).then((id) => lancer(`b:${b.id}`, { groupe: id }, b.pseudo)).catch((err: Error) => onToast(err.message));
     } })).sort((a, b) => a.tri.localeCompare(b.tri) || a.nom.localeCompare(b.nom, 'fr'));

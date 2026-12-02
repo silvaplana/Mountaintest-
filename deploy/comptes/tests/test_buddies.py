@@ -1253,3 +1253,21 @@ def test_vrai_nom_dans_les_groupes_pseudo_ailleurs(client):
     assert noms()[0] == "Sébastien Richard"
     assert client.put("/moi", headers=entete(sub="seb"), json={"nom_dans_groupes": False}).json()["nom_dans_groupes"] is False
     assert noms()[0] == "titi"
+
+
+def test_numero_vu_par_les_buddies_seulement_si_choisi(client):
+    """Bouton Appeler par le téléphone (Seb, 2/12) : mon numéro part vers les membres de mes groupes seulement si je
+    coche « Mes buddies voient mon numéro » ; jamais hors de mes groupes."""
+    op = nouveau_groupe()
+    sync(client, ops=[op, invitation(op["groupe"])])
+    assert client.put("/moi", headers=entete(sub="seb"), json={"telephone": "06 12 34 56 78"}).json()["telephone_buddies"] is False
+    sync(client, sub="julie", ops=[{"id": "j", "type": "rejoindre", "code": "CodeSecret0123456789"}])
+    seb = lambda: par_nom(sync(client, sub="julie"), "Ski du dimanche")["membres"][0]  # noqa: E731
+    assert "telephone" not in seb()
+    assert client.put("/moi", headers=entete(sub="seb"), json={"telephone_buddies": True}).json()["telephone_buddies"] is True
+    assert seb()["telephone"] == "06 12 34 56 78"
+    # Hors de mes groupes (page d'invitation) : rien.
+    assert "06" not in str(client.get("/invitations/CodeSecret0123456789").json())
+    # Décoché : il ne part plus.
+    client.put("/moi", headers=entete(sub="seb"), json={"telephone_buddies": False})
+    assert "telephone" not in seb()
