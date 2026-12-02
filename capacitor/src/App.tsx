@@ -33,6 +33,8 @@ import { AppelerQui } from './buddies/AppelerQui';
 import { envoyerJournal } from './buddies/journalEnvoi';
 import { partagerMaCarteAvec } from './buddies/Buddies';
 import { IconeSuisCarte } from './buddies/IconeSuisCarte';
+import { EcranSuivi } from './buddies/EcranSuivi';
+import { noterEcran, useEcranRecu } from './buddies/ecranMontre';
 import { appliquer as groupesBuddies, aujourdhui, lire as lireBuddies, envoyerMessage, mesEpingles, nouveautes, ouvrirSupport, reponsesSupport, partagerTrace, vue as vueBuddies, type Sortie, type TraceBuddy } from './buddies/store';
 import { AssocierPanel } from './buddies/Associer';
 import { jourIso, meteoblueUrl, setJourSortie } from './weather/liensCourse';
@@ -351,14 +353,18 @@ export function App() {
       else map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: { top: 60, left: 40, right: 200, bottom: pad }, maxZoom: 15, duration: 700 });
     }
   };
+  /** Ferme tous les écrans du ski. */
+  const fermerSki = () => {
+    setConditions(false);
+    setSkiText(false); setSkiOn(false); setSkiOutings([]); setSkiSel(null); setSkiSheet(null);
+    setTopoText(false); setTopoMapOn(false); setTopos([]); setTopoSel(null); setTopoSheet(null); setTopoPin(null);
+  };
   /** Onglets du ski : ferme les autres écrans ski (et panneaux) puis ouvre celui choisi. */
   const skiMode = (m: SkiMode) => {
     // « Conditions » (Seb, 2/12) : par-dessus l'écran ski, qui reste ouvert dessous.
     if (m === 'conditions') { setConditions(true); return; }
-    setConditions(false);
     setTravel(false); setLodging(false); setOpen(false); setSearching(false);
-    setSkiText(false); setSkiOn(false); setSkiOutings([]); setSkiSel(null); setSkiSheet(null);
-    setTopoText(false); setTopoMapOn(false); setTopos([]); setTopoSel(null); setTopoSheet(null); setTopoPin(null);
+    fermerSki();
     if (m === 'sorties') setSkiText(true);
     else if (m === 'carte') setSkiOn(true);
     else if (m === 'topos') setTopoText(true);
@@ -509,6 +515,37 @@ export function App() {
     setC2c({ act, bike, bbox: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()], center: { lon: c.lng, lat: c.lat } });
   };
   const closeC2c = () => { setC2c(null); setC2cRoutes([]); setC2cLines([]); setC2cMap(false); setC2cPick(null); };
+  // 🗺 Montrer ma carte montre aussi l'écran d'activité ouvert (Seb, 2/12) : je note le mien (ecranMontre.ts)…
+  useEffect(() => {
+    noterEcran({ e: c2c ? 'itineraires' : skiText ? 'sorties' : skiOn ? 'carte' : topoText ? 'topos' : topoMapOn ? 'carteTopos' : null,
+      iti: c2c ? { act: c2c.act, bike: c2c.bike, bbox: c2c.bbox, center: c2c.center, carte: c2cMap } : null });
+  }, [c2c, c2cMap, skiText, skiOn, topoText, topoMapOn]);
+  // … et, quand je suis la carte d'un buddy, son écran s'ouvre chez moi (une fois par changement : je peux le fermer).
+  const ecranRecu = useEcranRecu();
+  const cleEcranRecu = useRef('');
+  useEffect(() => {
+    const r = ecranRecu;
+    if (!r) { cleEcranRecu.current = ''; return; }
+    const cle = JSON.stringify([r.e, !!r.cond, r.iti && { ...r.iti, carte: 0 }]);
+    if (cle !== cleEcranRecu.current) {
+      cleEcranRecu.current = cle;
+      if (r.e === 'itineraires' && r.iti) {
+        fermerSki();
+        setC2cRoutes([]); setC2cLines([]); setC2cPick(null);
+        setC2c({ act: r.iti.act, bike: r.iti.bike, bbox: r.iti.bbox, center: r.iti.center });
+      } else {
+        closeC2c();
+        if (r.e && r.e !== 'itineraires') skiMode(r.e);
+        else fermerSki();
+      }
+      setConditions(!!r.cond);
+    }
+    if (r.iti) setC2cMap(r.iti.carte);
+    // Fiche de sortie ou de topo ouverte hors de leur liste (depuis la carte, la recherche).
+    const so = r.e !== 'sorties' ? r.sortie ?? null : null, to = r.e !== 'topos' ? r.topo ?? null : null;
+    setSkiSheet((x) => ((x?.id ?? null) === (so?.id ?? null) ? x : so));
+    setTopoSheet((x) => ((x?.id ?? null) === (to?.id ?? null) ? x : to));
+  }, [ecranRecu]); // eslint-disable-line react-hooks/exhaustive-deps
   /** Types de chemin de la trace choisie, repérée par son empreinte (les numéros des traces sont réutilisés). */
   const [wayRunsSel, setWayRunsSel] = useState<{ key: string; v: WayRun[] | 'loading' | 'error' } | null>(null);
   /** 🧭 Navigation sur une de mes traces (identifiant), et dernière position GPS connue. */
@@ -1767,6 +1804,7 @@ export function App() {
         choix={(dest, nom) => partagerMaCarteAvec(dest, nom, setToast)} onClose={() => setPartageQui(false)} onToast={setToast}
         pied={<button className="aq-journal" onClick={() => void envoyerJournal(setToast)}>Envoyer le journal (quand ça a coincé)</button>} />}
       <BarreAppel />
+      <EcranSuivi />
       <CarteSuivie map={map} fond={baseLayer} onFond={setBaseLayer} mes={trails} onInvitees={setInvitees} onToast={setToast}
         calques={{ pente: showSlopes, ombres: showShade, drones: showDrones, meteo: showWeather }}
         onCalques={(c) => { setShowSlopes(c.pente); setShowShade(c.ombres); setShowDrones(c.drones); setShowWeather(c.meteo); }}

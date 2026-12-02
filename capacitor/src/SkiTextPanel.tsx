@@ -9,6 +9,7 @@ import { TopoView } from './TopoView';
 import { LiensCourse } from './LiensCourse';
 import { BbText } from './ski/bbcode';
 import { SkiTabs, type SkiMode } from './SkiTabs';
+import { noterEcran, useEcranRecu } from './buddies/ecranMontre';
 
 /** Une photo : la copie gardée sur le téléphone si elle existe, sinon celle de skitour.fr. */
 function Photo({ p, onOpen }: { p: SkiPhoto; onOpen?: () => void }) {
@@ -81,7 +82,6 @@ export function SkiTextPanel({ password, start, onShowOnMap, onOpenMap, onMode, 
   useEffect(() => {
     let live = true;
     setBusy(true); setError(''); setOffline(false);
-    try { localStorage.setItem('skitourTexteJours', String(jours)); } catch { /* ignoré */ }
     fetchList(jours, idsKey ? idsKey.split(',').map(Number) : [], password)
       .then((l) => { if (live) setList(l); })
       .catch((e) => {
@@ -110,6 +110,25 @@ export function SkiTextPanel({ password, start, onShowOnMap, onOpenMap, onMode, 
       .catch((e) => setSheetMsg(saved ? '📴 Hors ligne : fiche gardée sur le téléphone.'
         : `Fiche impossible : ${e instanceof TypeError ? 'pas de réseau' : (e as Error).message}`));
   };
+
+  // 🗺 Montrer ma carte (Seb, 2/12) : ma fiche et mes filtres partent chez ceux qui suivent ; je suis : les siens.
+  useEffect(() => { noterEcran({ sortie: sheetRow, massifs, jours }); }, [sheetRow, massifs, jours]);
+  useEffect(() => () => noterEcran({ sortie: null }), []);
+  const recu = useEcranRecu();
+  const filtresRecus = recu ? JSON.stringify([recu.massifs, recu.jours]) : '';
+  useEffect(() => {
+    // Ses filtres, sans les garder ; quand je ne suis plus, je retrouve les miens.
+    try {
+      setMassifs(recu?.massifs ?? JSON.parse(localStorage.getItem('skitourMassifs') ?? '[]'));
+      setJours(recu?.jours ?? (Number(localStorage.getItem('skitourTexteJours')) || 14));
+    } catch { /* ignoré */ }
+  }, [filtresRecus]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!recu || start) return;
+    const s = recu.sortie ?? null;
+    if ((s?.id ?? null) === (sheetRow?.id ?? null)) return;
+    if (s) open(s); else { setSheetRow(null); setSheet(null); setBig(null); setTopoOpen(null); }
+  }, [recu?.sortie?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (sheetRow) {
     const f = sheet;
@@ -203,7 +222,7 @@ export function SkiTextPanel({ password, start, onShowOnMap, onOpenMap, onMode, 
         <button className="ski-massifs" onClick={() => setPicking(true)}>
           <small>Massifs</small> {massifs.length === 0 ? 'Tous' : massifs.length === 1 ? massifs[0] : `${massifs.length} massifs`} ▾</button>
         <label className="ski-limit"><small>Limiter à</small>
-          <select value={jours} onChange={(e) => setJours(Number(e.target.value))}>
+          <select value={jours} onChange={(e) => { setJours(Number(e.target.value)); try { localStorage.setItem('skitourTexteJours', e.target.value); } catch { /* ignoré */ } }}>
             {LIMITS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
       </span>
       <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filtrer : sommet, auteur…" />
