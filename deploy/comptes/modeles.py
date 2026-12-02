@@ -46,6 +46,9 @@ class Utilisateur(Base):
     prenom: Mapped[str] = mapped_column(String(100), nullable=False, default="")
     nom: Mapped[str] = mapped_column(String(100), nullable=False, default="")
     telephone: Mapped[str | None] = mapped_column(String(50))
+    # « Mes buddies voient mon numéro » (Seb, 2/12) : pour qu'ils m'appellent par le téléphone (bouton Appeler), seulement
+    # les membres de mes groupes, jamais hors de mes groupes ni au support. Non par défaut.
+    telephone_buddies: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     # Facultatif, pour les remboursements (Buddy count) ; sans espaces, clé vérifiée (comme AppBase).
     iban: Mapped[str | None] = mapped_column(String(34))
     # Wero (Seb 26/11) : case « J'ai Wero » ; numéro (ou mail) Wero s'il diffère du portable. Comme l'IBAN, montré

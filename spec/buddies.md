@@ -1522,3 +1522,20 @@ Maquette : `maquettes/profil-pseudo` (captures `captures/pseudo/`), validée par
 - Mentions dans Mes infos et dans « Choisis ton pseudo » : le prénom et le nom ne sont jamais montrés en dehors de
   mes groupes ; le pseudo est visible par tout le monde dans la recherche de la messagerie. Aujourd'hui, la
   recherche ne trouve que les buddies de mes groupes : chercher n'importe qui par pseudo reste à faire.
+
+### 7.36 📞 Appeler par le vrai téléphone (Seb, 2 décembre 2026)
+
+Les appels par l'appli passent mal ; on peut aussi appeler un buddy par le téléphone du smartphone (lien `tel:`,
+Android et iPhone : le téléphone s'ouvre, le numéro déjà tapé).
+
+- **Même bouton Appeler** qu'avant. Profil › Réglages de l'appli › **Mes appels** : « Par l'appli » (par défaut) ou
+  « Par le téléphone ». Réglage gardé sur le téléphone.
+- Par le téléphone : dans une discussion à deux, le buddy est appelé directement. Dans un groupe ou une sortie, ou
+  sans rien d'ouvert, la feuille « Appeler qui ? » : le groupe (ou la sortie) en tête, appelé par l'appli (un appel
+  à plusieurs ne peut pas passer par le téléphone), puis ses buddies, appelés par le téléphone. Un buddy sans
+  numéro est appelé par l'appli (« pas de numéro · par l'appli »).
+- **Mon numéro** : le champ Téléphone de Mes infos (le même, pas un deuxième). Case « Mes buddies voient mon numéro,
+  pour m'appeler », non cochée par défaut. Cochée, le numéro part seulement vers les membres de mes groupes (jamais
+  hors de mes groupes, ni par le support).
+- **Fiche d'un buddy** (toucher son visage dans le groupe) : « Appeler <nom> » s'il montre son numéro.
+- « Montrer ma carte » hors appel passe par le serveur : on peut montrer sa carte pendant un appel par le téléphone.
