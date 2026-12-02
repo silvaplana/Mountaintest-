@@ -8,10 +8,11 @@ import type { LonLat } from '../src/trails/osmTrails';
 
 const URL_OP = process.env.OVERPASS ?? 'https://overpass-api.de/api/interpreter';
 const STATUS = URL_OP.replace('interpreter', 'status');
+const UA = { 'User-Agent': 'MountainBuddies-bench/1.0 (+https://github.com/silvaplana/Mountaintest-)' };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function status() {
-  try { return (await (await fetch(STATUS)).text()).split('\n').slice(2, 6).join(' | '); } catch (e) { return `${e} ${(e as Error).cause ?? ''}`; }
+  try { return (await (await fetch(STATUS, { headers: UA })).text()).split('\n').slice(2, 6).join(' | '); } catch (e) { return `${e} ${(e as Error).cause ?? ''}`; }
 }
 async function waitSlots() {
   for (let i = 0; i < 30; i++) {
@@ -23,7 +24,7 @@ async function waitSlots() {
 
 async function post(q: string) {
   const t = Date.now();
-  const res = await fetch(URL_OP, { method: 'POST', body: new URLSearchParams({ data: q }) });
+  const res = await fetch(URL_OP, { method: 'POST', headers: UA, body: new URLSearchParams({ data: q }) });
   const txt = await res.text();
   if (!res.ok) throw new Error(`HTTP ${res.status} ${txt.slice(0, 200)}`);
   return { ms: Date.now() - t, bytes: txt.length, json: JSON.parse(txt) };
@@ -60,7 +61,7 @@ function gpx(path: string): LonLat[] {
   return [...readFileSync(path, 'utf8').matchAll(/<trkpt lat="([\d.-]+)" lon="([\d.-]+)"/g)].map((m) => ({ lat: +m[1], lon: +m[2] }));
 }
 async function brouter(pts: [number, number][]): Promise<LonLat[]> {
-  const res = await fetch(`https://brouter.de/brouter?lonlats=${pts.map(([lat, lon]) => `${lon},${lat}`).join('|')}&profile=trekking&alternativeidx=0&format=geojson`);
+  const res = await fetch(`https://brouter.de/brouter?lonlats=${pts.map(([lat, lon]) => `${lon},${lat}`).join('|')}&profile=trekking&alternativeidx=0&format=geojson`, { headers: UA });
   const g = await res.json();
   return g.features[0].geometry.coordinates.map(([lon, lat]: number[]) => ({ lon, lat }));
 }
