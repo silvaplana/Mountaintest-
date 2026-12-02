@@ -160,8 +160,8 @@ export function formatDurations(d: string[]) {
   return lo === hi ? j(lo) : `${lo} à ${j(hi)}`;
 }
 
-/** Itinéraires dessinés sur la carte (façon Komoot) : les plus proches seulement, pour ne pas charger tout Camptocamp. */
-export const C2C_MAP_LINES = 40;
+/** Itinéraires dessinés sur la carte (façon Komoot) : ceux de l'écran, 100 au plus (les plus proches du centre). */
+export const C2C_MAP_LINES = 100;
 
 /**
  * Tracés des itinéraires les plus proches, fiche par fiche (4 à la fois), chacun prévenu dès qu'il arrive.

@@ -31,13 +31,25 @@ describe('Geotrek', () => {
   });
 });
 
-import { searchArea } from '../src/C2cPanel';
+import { inBox, mayCross, searchArea } from '../src/C2cPanel';
 describe('zone cherchée', () => {
-  it('donne la taille de l’écran en km et les zones des autres sources', () => {
-    const t = searchArea([5.5, 43.1, 5.7, 43.3], true);
+  it('donne la taille de l’écran en km', () => {
+    const t = searchArea([5.5, 43.1, 5.7, 43.3]);
     expect(t).toContain("l'écran, 16 × 22 km");
     expect(t).toContain('25 km autour du centre');
-    expect(searchArea([5.5, 43.1, 5.7, 43.3], false)).not.toContain('Camptocamp');
+  });
+  it('ne garde que les départs dans l’écran (liste et carte au même nombre)', () => {
+    const b: [number, number, number, number] = [5.5, 43.1, 5.7, 43.3];
+    expect(inBox({ lon: 5.6, lat: 43.2 }, b)).toBe(true);
+    expect(inBox({ lon: 5.8, lat: 43.2 }, b)).toBe(false);
+    expect(inBox({ lon: 5.6, lat: 43.35 }, b)).toBe(false);
+  });
+  it('vérifie le tracé des itinéraires partis assez près de l’écran pour y entrer', () => {
+    const b: [number, number, number, number] = [5.5, 43.1, 5.7, 43.3];
+    // Départ à environ 8 km à l'est de l'écran.
+    expect(mayCross({ lon: 5.8, lat: 43.2, lengthM: 30000 }, b)).toBe(true);
+    expect(mayCross({ lon: 5.8, lat: 43.2, lengthM: 10000 }, b)).toBe(false);
+    expect(mayCross({ lon: 5.6, lat: 43.2, lengthM: 30000 }, b)).toBe(false); // déjà dans l'écran
   });
 });
 
