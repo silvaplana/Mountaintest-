@@ -1,0 +1,231 @@
+import { useEffect, useMemo, useState } from 'react';
+import type { Map as MlMap } from 'maplibre-gl';
+import { BulletinPdf } from './BulletinPdf';
+import { MeteoIcon, ouvrirDansAppli } from './LiensCourse';
+import { chargerZoneBera, type MassifDuJour } from './weather/bera';
+import { jourIso, massifBera, MASSIFS_BERA, meteoblueUrl, meteoFranceUrl, nomRegionBera, regionBera, weekEndSuivant } from './weather/liensCourse';
+import { weatherText, DAYS } from './weather/openMeteo';
+import {
+  aLHeure, ALTI_MASSIF, chargerPrevisions, familleTemps, garderChoix, lireChoix, massifsDeSkitour, MOTS_RISQUE, neigeA, nomMassif,
+  rose, type ChoixConditions, type Prevision, type Temps,
+} from './weather/conditions';
+
+/** Le bouton de l'écran ski qui ouvre « Conditions » : montagne et soleil au trait. */
+export const ConditionsIcone = () => (
+  <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8"
+    strokeLinecap="round" strokeLinejoin="round"><path d="M2 20l7-12 4 6 3-4 6 10z" /><path d="M15 5.5l1.2 1.2M18 3v1.8M21 5.5l-1.2 1.2" /></svg>
+);
+
+/** Icône du temps au trait, en couleur (Seb, 2/12 : style B) : soleil jaune, nuage gris, pluie et neige bleues. */
+export function TempsIcone({ t, size = 48 }: { t: Temps; size?: number }) {
+  const sol = '#e8a317', nu = '#6b7f8e', eau = '#2f7fd0', flocon = '#5aa7e0';
+  const soleil = (cx: number, cy: number, r: number) => (<g stroke={sol}><circle cx={cx} cy={cy} r={r} />
+    {[[1, 0], [-1, 0], [0, 1], [0, -1], [.7, .7], [-.7, .7], [.7, -.7], [-.7, -.7]].map(([c, s], i) =>
+      <path key={i} d={`M${cx + (r + 1.5) * c} ${cy + (r + 1.5) * s}L${cx + (r + 3) * c} ${cy + (r + 3) * s}`} />)}</g>);
+  const nuage = (dy: number) => <path stroke={nu} fill="#fff" d={`M7 ${16 + dy}h10a3.5 3.5 0 0 0 0-7 5 5 0 0 0-9.5 1A3 3 0 0 0 7 ${16 + dy}z`} />;
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" fill="none" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+      {t === 'soleil' && soleil(12, 12, 4)}
+      {t === 'eclaircies' && <>{soleil(8.5, 8, 2.6)}{nuage(3)}</>}
+      {t === 'couvert' && <>{nuage(1)}<path stroke={nu} d="M5 20h12" /></>}
+      {t === 'brouillard' && <g stroke={nu}><path d="M4 9h16M3 13h18M5 17h14" /></g>}
+      {t === 'pluie' && <>{nuage(-2)}<g stroke={eau}><path d="M9 17l-1 3M13 17l-1 3M17 17l-1 3" /></g></>}
+      {t === 'neige' && <>{nuage(-2)}<g stroke={flocon}><path d="M8.5 17v3M7 18.5h3M12.5 17v3M11 18.5h3M16.5 17v3M15 18.5h3" /></g></>}
+      {t === 'orage' && <>{nuage(-2)}<path stroke={sol} d="M13 15l-2.5 4h3l-2 4" /></>}
+    </svg>
+  );
+}
+
+const H = 3_600_000;
+const minuit = (t: number) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+const heureSuivante = () => { const d = new Date(); d.setMinutes(0, 0, 0); return d.getTime() + H; };
+/** Moment par défaut : le samedi qui vient à 9 h s'il est dans les prévisions, sinon demain 9 h (ou l'heure qui vient). */
+function momentParDefaut() {
+  const [y, m, j] = weekEndSuivant().split('-').map(Number);
+  const sam = new Date(y, m - 1, j, 9).getTime();
+  const t = sam - minuit(Date.now()) < DAYS * 24 * H ? sam : minuit(Date.now()) + 24 * H + 9 * H;
+  return Math.max(t, heureSuivante());
+}
+const libJour = (t: number) => { const s = new Date(t).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }); return s[0].toUpperCase() + s.slice(1); };
+const court = (t: number) => `${new Date(t).toLocaleDateString('fr-FR', { weekday: 'long' })} ${new Date(t).getHours()} h`;
+const m = (v: number) => v.toLocaleString('fr-FR');
+const dateBulletin = (s?: string) => { const d = s ? new Date(s) : null; return d && !isNaN(d.getTime()) ? `${d.getDate()}/${d.getMonth() + 1}` : ''; };
+const PENTES: Record<string, string> = { N: 'N', NE: 'NE', E: 'E', SE: 'SE', S: 'S', SW: 'SO', W: 'O', NW: 'NO' };
+
+type Lieu = { cle: string; nom: string; lat: number; lon: number; massif: { n: number; nom: string } | null; point: boolean };
+
+/**
+ * Écran « Conditions » (Seb, 2/12), ouvert par le petit bouton à droite des onglets du ski. On choisit les massifs
+ * (ceux de Skitour, ou un autre choix) et des points nommés posés sur la carte, puis le jour et l'heure (± 1).
+ * Pour chaque lieu : risque et enneigement du dernier bulletin avalanche, prévisions Météo-France à l'heure choisie, liens.
+ */
+export function Conditions({ map, onClose, onSkitour, onStations }: {
+  map: MlMap; onClose: () => void; onSkitour: () => void; onStations: (lat: number, lon: number) => void;
+}) {
+  const [choix, setChoixState] = useState<ChoixConditions>(lireChoix);
+  const setChoix = (c: ChoixConditions) => { setChoixState(c); garderChoix(c); };
+  const [t, setT] = useState(momentParDefaut);
+  const [ajout, setAjout] = useState(false);
+  const [listeMassifs, setListeMassifs] = useState(false);
+  const [bulletins, setBulletins] = useState<Record<number, MassifDuJour>>({});
+  const [prev, setPrev] = useState<Record<string, Prevision>>({});
+  const [msg, setMsg] = useState('');
+  const [pdf, setPdf] = useState<{ n: number; nom: string } | null>(null);
+
+  const skitour = useMemo(() => { try { return JSON.parse(localStorage.getItem('skitourMassifs') ?? '[]') as string[]; } catch { return []; } }, []);
+  const centre = useMemo(() => { const c = map.getCenter(); return massifBera(c.lat, c.lng); }, [map]);
+  const ids = choix.mode === 'skitour' ? massifsDeSkitour(skitour) : choix.autres;
+  const massifs = ids.length || choix.mode === 'autre' ? ids : centre ? [centre.n] : [];
+  const lieux: Lieu[] = [
+    ...choix.points.filter((p) => p.on).map((p) => ({ cle: `p${p.lat},${p.lon}`, nom: p.nom, lat: p.lat, lon: p.lon, massif: massifBera(p.lat, p.lon), point: true })),
+    ...massifs.map((n) => { const x = MASSIFS_BERA.find((b) => b.n === n)!; return { cle: `m${n}`, nom: x.nom, lat: x.lat, lon: x.lon, massif: x, point: false }; }),
+  ];
+  const cleLieux = lieux.map((l) => l.cle).join('|');
+
+  // Bulletins (risque, enneigement) des massifs et des massifs des points ; prévisions des lieux (cache 1 h dans l'écran).
+  useEffect(() => {
+    let live = true;
+    const aLire = [...new Set(lieux.map((l) => l.massif?.n).filter((n): n is number => n != null))].filter((n) => !bulletins[n]);
+    if (aLire.length) chargerZoneBera(aLire).then((l) => { if (live) setBulletins((b) => ({ ...b, ...Object.fromEntries(l.map((x) => [x.id, x])) })); })
+      .catch((e) => { if (live) setMsg(`Bulletins indisponibles : ${e instanceof TypeError ? 'pas de réseau' : (e as Error).message}.`); });
+    const pts = lieux.filter((l) => l.point && !prev[l.cle]), ms = lieux.filter((l) => !l.point && !prev[l.cle]);
+    Promise.all([chargerPrevisions(pts), chargerPrevisions(ms, ALTI_MASSIF)])
+      .then(([a, b]) => { if (live) setPrev((p) => ({ ...p, ...Object.fromEntries([...pts.map((l, i) => [l.cle, a[i]]), ...ms.map((l, i) => [l.cle, b[i]])]) })); })
+      .catch((e) => { if (live) setMsg(`Prévisions indisponibles : ${e instanceof TypeError ? 'pas de réseau' : (e as Error).message}.`); });
+    return () => { live = false; };
+  }, [cleLieux]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (ajout) return <AjoutPoint onAnnuler={() => setAjout(false)} onAjouter={(nom) => {
+    const c = map.getCenter();
+    setChoix({ ...choix, points: [...choix.points, { nom, lat: +c.lat.toFixed(5), lon: +c.lng.toFixed(5), on: true }] });
+    setAjout(false);
+  }} />;
+
+  const debut = minuit(Date.now()), fin = debut + 7 * 24 * H;
+  const bouger = (d: number) => setT((x) => Math.min(fin - H, Math.max(debut, x + d)));
+  const basculer = (n: number) => setChoix({ ...choix, autres: choix.autres.includes(n) ? choix.autres.filter((x) => x !== n) : [...choix.autres, n] });
+  return (
+    <div className="bera-liste cond">
+      <div className="travel-head"><b className="ski-head-title"><ConditionsIcone /> Conditions</b>
+        <button className="close" onClick={onClose} aria-label="Fermer">✕</button></div>
+      <div className="cond-bloc">
+        <small>Massifs</small>
+        <div className="cond-puces">
+          <button className={choix.mode === 'skitour' ? 'on' : ''} onClick={() => setChoix({ ...choix, mode: 'skitour' })}>Mes massifs Skitour</button>
+          <button className={choix.mode === 'autre' ? 'on' : ''} onClick={() => setChoix({ ...choix, mode: 'autre' })}>Autre choix</button>
+        </div>
+        <div className="cond-puces">
+          {massifs.map((n) => <button key={n} className="on" disabled={choix.mode === 'skitour'} onClick={() => basculer(n)}
+            aria-label={choix.mode === 'autre' ? `Enlever ${nomMassif(n)}` : nomMassif(n)}>{nomMassif(n)}{choix.mode === 'autre' && ' ✕'}</button>)}
+          {choix.mode === 'autre' && <button className="ajout" onClick={() => setListeMassifs(true)} aria-label="Ajouter des massifs">+</button>}
+        </div>
+        {choix.mode === 'skitour' && !ids.length && <p className="hint">{skitour.length ? 'Tes massifs Skitour n\'ont pas de bulletin avalanche.' : 'Aucun massif choisi dans Skitour.'}
+          {centre ? ` Massif au centre de la carte : ${centre.nom}.` : ''}</p>}
+        <small>Mes points</small>
+        <div className="cond-puces">
+          {choix.points.map((p, i) => (
+            <span key={i} className={`cond-point${p.on ? ' on' : ''}`}>
+              <button onClick={() => setChoix({ ...choix, points: choix.points.map((x, k) => (k === i ? { ...x, on: !x.on } : x)) })}><Epingle />{p.nom}</button>
+              <button className="suppr" aria-label={`Supprimer ${p.nom}`} onClick={() => setChoix({ ...choix, points: choix.points.filter((_, k) => k !== i) })}>✕</button>
+            </span>))}
+          <button className="ajout" onClick={() => setAjout(true)}><Epingle />Ajouter sur la carte</button>
+        </div>
+      </div>
+      <div className="cond-bloc">
+        <small>Quand</small>
+        <div className="cond-quand"><button onClick={() => bouger(-24 * H)} aria-label="Jour d'avant">‹</button><b>{libJour(t)}</b><button onClick={() => bouger(24 * H)} aria-label="Jour d'après">›</button></div>
+        <div className="cond-quand"><button onClick={() => bouger(-H)} aria-label="Heure d'avant">‹</button><b>{new Date(t).getHours()} h</b><button onClick={() => bouger(H)} aria-label="Heure d'après">›</button></div>
+      </div>
+      {msg && <p className="hint">{msg}</p>}
+      {!lieux.length && <p className="hint">Choisis un massif ou un point.</p>}
+      {lieux.map((l) => <Carte key={l.cle} l={l} t={t} b={l.massif ? bulletins[l.massif.n] : undefined} p={prev[l.cle]}
+        onPdf={setPdf} onSkitour={onSkitour} onStations={onStations} />)}
+      {listeMassifs && <ChoixMassifs choisis={choix.autres} basculer={basculer} onClose={() => setListeMassifs(false)} />}
+      {pdf && <BulletinPdf massif={pdf} onClose={() => setPdf(null)} />}
+    </div>
+  );
+}
+
+const Epingle = () => (
+  <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M12 21s-6-6-6-11a6 6 0 0 1 12 0c0 5-6 11-6 11z" /><circle cx="12" cy="10" r="2" /></svg>
+);
+
+function Carte({ l, t, b, p, onPdf, onSkitour, onStations }: {
+  l: Lieu; t: number; b?: MassifDuJour; p?: Prevision; onPdf: (m: { n: number; nom: string }) => void; onSkitour: () => void; onStations: (lat: number, lon: number) => void;
+}) {
+  const alti = l.point ? p?.alti ?? null : ALTI_MASSIF;
+  const h = p ? aLHeure(p, t) : null;
+  const demain = b?.maxi_j2 && b.date_j2 && jourIso(new Date(b.date_j2)) === jourIso(new Date(t));
+  const r = demain ? b!.maxi_j2 : b?.maxi;
+  const e = b?.enneigement;
+  const neigePoint = l.point && alti != null && e ? neigeA(alti, e.niveaux) : null;
+  const niveaux = (e?.niveaux ?? []).filter((x) => x.alti != null && (x.n != null || x.s != null));
+  return (
+    <div className="cond-carte">
+      <h3>{l.point && <Epingle />}<span>{l.nom}</span>{l.point && <small>{alti != null ? `${m(Math.round(alti))} m` : ''}{l.massif ? ` · ${l.massif.nom}` : ''}</small>}</h3>
+      {l.massif ? <>
+        <p className="cond-part">{b?.erreur ? 'Bulletin indisponible' : b ? `Bulletin du ${dateBulletin(b.date)}${demain ? ', risque prévu pour ce jour' : ''}` : 'Bulletin…'}</p>
+        {b && !b.erreur && <div className="cond-risque">
+          <span className={`bera-r r${r ?? 0}`}>{r ?? '·'}</span>
+          <div>
+            {!demain && b.r1 && b.r2 && b.altitude && b.r1 !== b.r2
+              ? `${MOTS_RISQUE[b.r1]} sous ${m(b.altitude)} m, ${MOTS_RISQUE[b.r2].replace('Risque ', '')} au-dessus`
+              : r ? MOTS_RISQUE[r] : 'Risque inconnu'}
+            {!demain && b.pentes?.length ? <><br />Pentes {b.pentes.map((x) => PENTES[x] ?? x).join(', ')}</> : null}
+            {l.point ? (neigePoint != null && <><br />Neige : environ {neigePoint} cm à cette altitude</>)
+              : niveaux.length > 0 && <><br />Neige : {niveaux.map((x) => `${(x.n != null && x.s != null ? Math.round((x.n + x.s) / 2) : x.n ?? x.s)} cm à ${m(x.alti!)} m`).join(', ')}</>}
+          </div>
+        </div>}
+      </> : <p className="cond-part">Pas de bulletin avalanche Météo-France ici</p>}
+      <p className="cond-part">Prévu {court(t)}{alti != null ? `, à ${m(Math.round(alti))} m` : ''}</p>
+      {h ? <>
+        <button className="cond-temps" onClick={() => ouvrirDansAppli(meteoblueUrl(l.lat, l.lon, alti, jourIso(new Date(t))))} aria-label="Ouvrir Meteoblue">
+          <TempsIcone t={familleTemps(h.code)} /><span>{weatherText(h.code)}</span></button>
+        <div className="cond-grille">
+          {h.temp != null && <span>{Math.round(h.temp)}°</span>}
+          {h.iso0 != null && <span>0° vers {m(Math.round(h.iso0 / 100) * 100)} m</span>}
+          <span>{h.neige24 ? `Neige sur 24 h : ${Math.round(h.neige24)} cm` : 'Pas de neige sur 24 h'}</span>
+          {h.vent != null && <span>Vent {Math.round(h.vent)} km/h{h.dir != null ? ` ${rose(h.dir)}` : ''}</span>}
+        </div>
+      </> : <p className="hint">{p ? `Prévisions disponibles ${DAYS} jours à l'avance.` : 'Prévisions…'}</p>}
+      <div className="cond-liens">
+        {l.massif && <button onClick={() => onPdf(l.massif!)}>Bulletin (PDF)</button>}
+        <button onClick={() => ouvrirDansAppli(meteoblueUrl(l.lat, l.lon, alti, jourIso(new Date(t))))}><MeteoIcon /> Meteoblue</button>
+        <button onClick={() => void meteoFranceUrl(l.lat, l.lon).then(ouvrirDansAppli)}>Météo-France</button>
+        <button onClick={onSkitour}>Sorties Skitour</button>
+        <button onClick={() => onStations(l.lat, l.lon)}>Stations</button>
+      </div>
+    </div>
+  );
+}
+
+/** Ajouter un point : la carte réapparaît avec une mire au centre ; on la place, on donne un nom, « Ajouter ici ». */
+function AjoutPoint({ onAnnuler, onAjouter }: { onAnnuler: () => void; onAjouter: (nom: string) => void }) {
+  const [nom, setNom] = useState('');
+  // Les écrans ski en texte (plein écran) s'effacent le temps de placer le point, pour voir la carte.
+  useEffect(() => { document.body.classList.add('cond-ajout-on'); return () => document.body.classList.remove('cond-ajout-on'); }, []);
+  return (<>
+    <div className="cond-mire" aria-hidden="true" />
+    <div className="cond-ajout">
+      <p>Place le point au centre de la carte, puis donne-lui un nom.</p>
+      <input value={nom} onChange={(e) => setNom(e.target.value)} placeholder="Nom du point (ex. Col du Lautaret)" />
+      <div className="cond-ajout-btns"><button onClick={onAnnuler}>Annuler</button>
+        <button className="primary" disabled={!nom.trim()} onClick={() => onAjouter(nom.trim())}>Ajouter ici</button></div>
+    </div>
+  </>);
+}
+
+/** Tous les massifs du bulletin, par grande zone, à cocher. */
+function ChoixMassifs({ choisis, basculer, onClose }: { choisis: number[]; basculer: (n: number) => void; onClose: () => void }) {
+  const zones = ['alpes-du-nord', 'alpes-du-sud', 'pyrenees', 'corse'].map((z) => MASSIFS_BERA.filter((x) => regionBera(x) === z));
+  return (
+    <div className="bera-liste cond-liste">
+      <div className="travel-head"><b className="ski-head-title">Massifs</b><button className="primary" onClick={onClose}>OK</button></div>
+      {zones.map((ms) => (
+        <div key={ms[0].n} className="bera-zone cond-zone"><b>{nomRegionBera(ms[0])}</b>
+          {ms.map((x) => <label key={x.n} className="check"><input type="checkbox" checked={choisis.includes(x.n)} onChange={() => basculer(x.n)} /> {x.nom}</label>)}
+        </div>))}
+    </div>
+  );
+}
