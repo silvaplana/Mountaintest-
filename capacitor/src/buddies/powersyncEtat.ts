@@ -58,7 +58,11 @@ export function projeter(t: Record<string, Ligne[]>, moi: string, vus: Record<st
   const gids = new Set(groupes.map((g) => g.id as string));
   const serveur: Groupe[] = groupes.map((g) => ({
     id: g.id, nom: g.nom, nature: g.nature, photo: g.photo || null, modifie_le: iso(g.modifie_le),
-    membres: tri(membres.get(g.id) ?? [], 'rejoint_le').map((m) => ({ ...personne(m.utilisateur_id), role: m.role })),
+    // Son numéro s'il le montre (bouton Appeler par le téléphone), comme vue_groupe du serveur : pas par le support.
+    membres: tri(membres.get(g.id) ?? [], 'rejoint_le').map((m) => {
+      const tel = g.nature !== 'support' ? U.get(m.utilisateur_id as string)?.telephone : null;
+      return { ...personne(m.utilisateur_id), role: m.role, ...(tel ? { telephone: tel as string } : {}) };
+    }),
     invitations: tri(t.invitations.filter((i) => i.groupe_id === g.id && !i.sortie_id && valide(i)), 'cree_le')
       .map((i) => ({ id: i.id, code: i.code, canal: i.canal, nom: i.nom, contact: i.contact, mail: i.mail, par: i.invite_par, approbation: !!i.approbation })),
     demandes: tri(t.demandes_entree.filter((d) => d.groupe_id === g.id), 'cree_le').map((d) => personne(d.utilisateur_id)),

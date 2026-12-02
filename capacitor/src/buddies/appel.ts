@@ -83,6 +83,18 @@ export function transportCarte(): TransportCarte {
   try { return localStorage.getItem('carte-transport') === 'livekit' ? 'livekit' : 'sse'; } catch { return 'sse'; }
 }
 export function choisirTransportCarte(t: TransportCarte) { try { localStorage.setItem('carte-transport', t); } catch { /* rien */ } }
+
+/** Mes appels (Seb, 2/12) : par l'appli (LiveKit, par défaut) ou par le vrai téléphone (le numéro du buddy est tapé
+ * dans le téléphone du smartphone). Choisi dans le profil, gardé sur ce téléphone. */
+export type FaconAppel = 'appli' | 'telephone';
+export function faconAppel(): FaconAppel {
+  try { return localStorage.getItem('appels-par') === 'telephone' ? 'telephone' : 'appli'; } catch { return 'appli'; }
+}
+export function choisirFaconAppel(f: FaconAppel) { try { localStorage.setItem('appels-par', f); } catch { /* rien */ } }
+/** Ouvre le téléphone du smartphone avec le numéro déjà tapé (Android et iPhone) ; on n'a plus qu'à appuyer. */
+export function appelerAuTelephone(numero: string) {
+  window.location.href = `tel:${numero.replace(/[^\d+]/g, '')}`;
+}
 /** Je suis dans une salle (LiveKit) ou sur une carte par le serveur. */
 const branche = () => !!salle || !!parServeur;
 /** Qui je suis dans la salle, ou sur la carte par le serveur. */
