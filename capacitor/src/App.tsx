@@ -97,7 +97,7 @@ import { junctionAlongs, junctionsFor, lineKey, nextJunctionM, prefetchWays, way
 import { wayRunLines, type WayRun } from './trails/wayTypes';
 import { ACTIVITY_ICON, isBike, loadActivity, saveActivity, type Activity } from './activity';
 import { C2cPanel, isCovered } from './C2cPanel';
-import { fetchLines, type Bike, type C2cActivity, type C2cRoute } from './topos/c2c';
+import { byDistance, C2C_MAP_LINES, fetchLines, type Bike, type C2cActivity, type C2cRoute } from './topos/c2c';
 import { fetchOtherSheet, srcLabel } from './topos/sources';
 import { offTrackVibrateEnabled, setOffTrackVibrateEnabled, setTraceWakeEnabled, startTraceWake, stopTraceWake, traceWakeAvailable, traceWakeEnabled } from './trails/traceWake';
 import { NavBar } from './NavBar';
@@ -491,13 +491,28 @@ export function App() {
   /** « 🔍 Rechercher ici » : cadre de la carte affichée, et recherche en cours. */
   const [c2cView, setC2cView] = useState<[number, number, number, number] | null>(null);
   const [c2cLoading, setC2cLoading] = useState(false);
+  /** Tracés en cours de téléchargement (lots) : la recherche continue tant qu'il en reste. */
+  const [c2cLinesBusy, setC2cLinesBusy] = useState(0);
+  // Tracés dessinés dès qu'ils arrivent (Seb, 2/12) : une nouvelle recherche repart de zéro, mais l'arrivée d'une
+  // source de plus (VisuGPX, Geotrek…) ne fait que demander les tracés manquants, sans effacer ceux déjà dessinés.
+  const c2cFetch = useRef({ asked: new Set<number>(), stop: true });
   useEffect(() => {
-    if (!c2c || !c2cMap || !c2cRoutes.length) return;
-    const sig = { stop: false };
-    setC2cLines([]);
-    void fetchLines(c2cRoutes, c2c.center, (id, line) => setC2cLines((cur) => [...cur.filter((x) => x.id !== id), { id, line }]), sig,
-      (r) => fetchOtherSheet(r, [IA_MOT_DE_PASSE_INTEGRE, iaPassword].filter(Boolean).join('\n')));
-    return () => { sig.stop = true; };
+    const s = { asked: new Set<number>(), stop: false };
+    c2cFetch.current = s;
+    setC2cLines([]); setC2cLinesBusy(0);
+    return () => { s.stop = true; };
+  }, [c2c, c2cMap]);
+  useEffect(() => {
+    const s = c2cFetch.current;
+    if (!c2c || !c2cMap || s.stop) return;
+    const todo = byDistance(c2cRoutes.filter((r) => !s.asked.has(r.id)), c2c.center)
+      .slice(0, Math.max(0, C2C_MAP_LINES - s.asked.size)).map((x) => x.r);
+    if (!todo.length) return;
+    todo.forEach((r) => s.asked.add(r.id));
+    setC2cLinesBusy((n) => n + 1);
+    void fetchLines(todo, c2c.center, (id, line) => setC2cLines((cur) => [...cur.filter((x) => x.id !== id), { id, line }]), s,
+      (r) => fetchOtherSheet(r, [IA_MOT_DE_PASSE_INTEGRE, iaPassword].filter(Boolean).join('\n')))
+      .finally(() => { if (!s.stop) setC2cLinesBusy((n) => n - 1); });
   }, [c2c, c2cMap, c2cRoutes]);
   // Sur la carte, aussi les itinéraires balisés d'OpenStreetMap (randos, ou circuits VTT en 🚵) : toucher l'un ouvre son profil.
   useEffect(() => {
@@ -1714,14 +1729,18 @@ export function App() {
           setToast(`« ${sh.title} » ajoutée à tes traces : profil, 🚗 Y aller, ▶ Commencer, 📶 Hors ligne`);
         }} />}
       {c2c && c2cMap && <div className="c2c-bar">
-        <span>{ACTIVITY_ICON[activity]} {c2cRoutes.length} itinéraire{c2cRoutes.length > 1 ? 's' : ''} · touche un tracé</span>
+        <span>{ACTIVITY_ICON[activity]} {c2cLoading || c2cLinesBusy > 0
+          ? `${c2cLines.length} tracé${c2cLines.length > 1 ? 's' : ''} trouvé${c2cLines.length > 1 ? 's' : ''}…`
+          : `${c2cRoutes.length} itinéraire${c2cRoutes.length > 1 ? 's' : ''} · touche un tracé`}</span>
         <button onClick={() => setC2cMap(false)}>☰ Liste</button>
         <button className="close" onClick={closeC2c} aria-label="Fermer les itinéraires">✕</button>
       </div>}
       {c2c && c2cMap && (() => {
         const fresh = !!c2cView && !isCovered(c2c.bbox, c2cView);
-        return <button className={`search-here${c2cLoading ? ' loading' : ''}`} disabled={!fresh || c2cLoading} onClick={searchHere}>
-          {c2cLoading ? '↻ Recherche…' : '↻ Rechercher dans cette zone'}</button>;
+        const busy = c2cLoading || c2cLinesBusy > 0;
+        // Compteur qui monte pendant la recherche : un de plus à chaque tracé dessiné.
+        return <button className={`search-here${busy ? ' loading' : ''}`} disabled={!fresh || busy} onClick={searchHere}>
+          {busy ? `↻ Recherche… ${c2cLines.length}` : '↻ Rechercher dans cette zone'}</button>;
       })()}
       {/* Dans un mode 🚵 🚴 🚲 🥾, le même bouton directement sur la carte (Seb) : les itinéraires de l'écran, tracés dessus. */}
       {!c2c && activity !== 'ski' && !open && !travel && !lodging && !searching && !framing && map
