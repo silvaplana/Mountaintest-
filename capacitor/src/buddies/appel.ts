@@ -8,6 +8,7 @@ import { enDiagnostic, envoyerAuServeur, noter, noterDetail, verifierDiagnostic 
 import { api } from '../compte/auth';
 import { envoyerMessage, synchroniser } from './store';
 import { ecouterFlux } from './evenements';
+import type { EcranMontre } from './ecranMontre';
 
 export type Dest = { groupe?: string; sortie?: string };
 type Reponse = { id: string; groupe: string | null; sortie: string | null; en_ligne: string[]; url: string; jeton: string; nouveau?: boolean };
@@ -43,6 +44,8 @@ export type MsgCarte = (
   | { trait: [number, number][] }
   /** La trace dont j'ai ouvert le profil (null : fermé). */
   | { profil: { id: number; nom: string; couleur: string; ligne: [number, number][] } | null }
+  /** L'écran d'activité ouvert, sa fiche, ses filtres et où il en est (ecranMontre.ts). */
+  | { ecran: EcranMontre }
   | { carteFin: true }
   /** Posés à l'envoi : `s`, l'époque de cette carte (une par « j'allume ») ; `n`, le numéro du message dans l'époque. */
 ) & { s?: number; n?: number };
@@ -252,11 +255,11 @@ async function entrer(r: Reponse, nom: string, muette?: { carte: string; montre:
     .on(RoomEvent.TrackUnsubscribed, (t: RemoteTrack) => { t.detach().forEach((el) => el.remove()); })
     .on(RoomEvent.DataReceived, (data: Uint8Array, p?: Participant) => {
       try {
-        const m = JSON.parse(new TextDecoder().decode(data)) as { doigt?: [number, number] | null; dn?: number } & Partial<Record<'carte' | 'traces' | 'carteFin' | 'trait' | 'profil', unknown>>;
+        const m = JSON.parse(new TextDecoder().decode(data)) as { doigt?: [number, number] | null; dn?: number } & Partial<Record<'carte' | 'traces' | 'carteFin' | 'trait' | 'profil' | 'ecran', unknown>>;
         const k = natureDe(m);
         if (k !== 'carte' || ((m as { n?: number }).n ?? 0) % 4 === 0) noterDetail('←', k, `${data.length}o`, p?.name, `n${(m as { n?: number }).n ?? ''}`);
         if (p && 'doigt' in m) recevoirDoigt(m.doigt ?? null, m.dn ?? 0, { id: p.identity, pseudo: p.name || '?' });
-        if (p && (m.carte || m.traces || m.carteFin || m.trait || 'profil' in m)) recevoirCarte(m as MsgCarte, { id: p.identity, pseudo: p.name || '?' });
+        if (p && (m.carte || m.traces || m.carteFin || m.trait || 'profil' in m || m.ecran)) recevoirCarte(m as MsgCarte, { id: p.identity, pseudo: p.name || '?' });
       } catch { /* message inconnu : ignoré */ }
     })
     .on(RoomEvent.Disconnected, (r?: unknown) => { noter('salle déconnectée', String(r ?? '')); if (salle === room) fini(); })

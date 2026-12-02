@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Map as MlMap } from 'maplibre-gl';
 import { BulletinPdf } from './BulletinPdf';
+import { noterEcran, useEcranRecu } from './buddies/ecranMontre';
 import { DessinNeige } from './BulletinsAvalanche';
 import { MeteoIcon, ouvrirDansAppli } from './LiensCourse';
 import { chargerDessinBera, chargerZoneBera, type MassifDuJour } from './weather/bera';
@@ -72,7 +73,16 @@ export function Conditions({ map, onClose, onSkitour, onStations }: {
   const [msg, setMsg] = useState('');
   const [pdf, setPdf] = useState<{ n: number; nom: string } | null>(null);
 
-  const skitour = useMemo(() => { try { return JSON.parse(localStorage.getItem('skitourMassifs') ?? '[]') as string[]; } catch { return []; } }, []);
+  const mesSkitour = useMemo(() => { try { return JSON.parse(localStorage.getItem('skitourMassifs') ?? '[]') as string[]; } catch { return []; } }, []);
+  // 🗺 Montrer ma carte (Seb, 2/12) : mes massifs, mes points et le moment partent chez ceux qui suivent ; je suis :
+  // je vois les siens, sans les garder (mon choix revient quand je ne suis plus).
+  const recu = useEcranRecu()?.cond;
+  useEffect(() => { noterEcran({ cond: { choix, t, skitour: mesSkitour } }); }, [choix, t, mesSkitour]);
+  useEffect(() => () => noterEcran({ cond: null }), []);
+  const choixRecu = recu ? JSON.stringify(recu.choix) : '';
+  useEffect(() => { setChoixState(recu?.choix ?? lireChoix()); }, [choixRecu]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (recu) setT(recu.t); }, [recu?.t]);
+  const skitour = recu?.skitour ?? mesSkitour;
   const centre = useMemo(() => { const c = map.getCenter(); return massifBera(c.lat, c.lng); }, [map]);
   const ids = choix.mode === 'skitour' ? massifsDeSkitour(skitour) : choix.autres;
   const massifs = ids.length || choix.mode === 'autre' ? ids : centre ? [centre.n] : [];
