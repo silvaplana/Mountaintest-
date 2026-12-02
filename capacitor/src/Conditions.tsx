@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Map as MlMap } from 'maplibre-gl';
 import { BulletinPdf } from './BulletinPdf';
+import { DessinNeige } from './BulletinsAvalanche';
 import { MeteoIcon, ouvrirDansAppli } from './LiensCourse';
-import { chargerZoneBera, type MassifDuJour } from './weather/bera';
+import { chargerDessinBera, chargerZoneBera, type MassifDuJour } from './weather/bera';
 import { jourIso, massifBera, MASSIFS_BERA, meteoblueUrl, meteoFranceUrl, nomRegionBera, regionBera, weekEndSuivant } from './weather/liensCourse';
 import { weatherText, DAYS } from './weather/openMeteo';
 import {
@@ -178,6 +179,7 @@ function Carte({ l, t, b, p, onPdf, onSkitour, onStations }: {
           </div>
         </div>}
       </> : <p className="cond-part">Pas de bulletin avalanche Météo-France ici</p>}
+      {l.massif && b && !b.erreur && <EnneigementImage massif={l.massif} b={b} onPdf={onPdf} />}
       <p className="cond-part">Prévu {court(t)}{alti != null ? `, à ${m(Math.round(alti))} m` : ''}</p>
       {h ? <>
         <button className="cond-temps" onClick={() => ouvrirDansAppli(meteoblueUrl(l.lat, l.lon, alti, jourIso(new Date(t))))} aria-label="Ouvrir Meteoblue">
@@ -197,6 +199,25 @@ function Carte({ l, t, b, p, onPdf, onSkitour, onStations }: {
         <button onClick={() => onStations(l.lat, l.lon)}>Stations</button>
       </div>
     </div>
+  );
+}
+
+/**
+ * Dessin officiel d'enneigement du bulletin (hauteurs de neige nord et sud selon l'altitude, Seb 2/12) ; sinon le
+ * nôtre, fait depuis les chiffres du bulletin. Toucher ouvre le bulletin complet.
+ */
+function EnneigementImage({ massif, b, onPdf }: { massif: { n: number; nom: string }; b: MassifDuJour; onPdf: (m: { n: number; nom: string }) => void }) {
+  const [url, setUrl] = useState<string | false | null>(null);
+  useEffect(() => {
+    let live = true, u = '';
+    chargerDessinBera(massif.n).then((x) => { if (live) { u = x; setUrl(x); } else URL.revokeObjectURL(x); }).catch(() => { if (live) setUrl(false); });
+    return () => { live = false; if (u) URL.revokeObjectURL(u); };
+  }, [massif.n]);
+  if (url === false && !b.enneigement) return null;
+  return (
+    <button className="cond-neige" onClick={() => onPdf(massif)} aria-label={`Enneigement ${massif.nom}, ouvrir le bulletin`}>
+      {url ? <img src={url} alt={`Enneigement nord et sud, ${massif.nom}`} /> : url === false ? <DessinNeige e={b.enneigement!} /> : <span className="bera-vide">…</span>}
+    </button>
   );
 }
 

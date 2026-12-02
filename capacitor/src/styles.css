@@ -2161,3 +2161,6 @@ body:has(.accueil-voile) .quick .arrow { outline: 3px solid var(--accent); outli
 body.cond-ajout-on .ski-page { display: none; }
 .cond > *, .cond-liste > * { flex: none; }
 .cond-liste .travel-head .primary { flex: none; width: auto; min-width: 96px; min-height: 48px; }
+.cond-neige { display: block; width: 100%; padding: 4px; border: 1px solid #d5dbe2; border-radius: 12px; background: #fff; }
+.cond-neige img, .cond-neige svg { display: block; width: 100%; max-width: 360px; height: auto; margin: 0 auto; }
+.cond-neige svg { max-width: 260px; }
