@@ -52,17 +52,22 @@ export function garderChoix(c: ChoixConditions) { try { localStorage.setItem(CLE
 export interface Prevision {
   start: number; alti: number | null;
   code: (number | null)[]; temp: (number | null)[]; iso0: (number | null)[]; neige: (number | null)[]; vent: (number | null)[]; dir: (number | null)[];
+  /** Heures venues du modèle européen (au-delà des modèles Météo-France) : une tendance, comme sur le site Météo-France. */
+  tendance?: boolean[];
 }
+
+/** Jours de tendance (Seb, 2/12 : « Météo-France propose la météo à 14 j ») : modèle européen ECMWF après Météo-France. */
+export const JOURS_TENDANCE = 14;
 
 /**
  * Adresse Open-Meteo pour des lieux. Avec `altitude`, les températures sont ramenées à cette altitude ; sans,
  * Open-Meteo prend le relief à 90 m du point (et le renvoie dans « elevation »).
  */
-export function urlPrevisions(lieux: { lat: number; lon: number }[], altitude?: number): string {
+export function urlPrevisions(lieux: { lat: number; lon: number }[], altitude?: number, tendance = false): string {
   const q = new URLSearchParams({
     latitude: lieux.map((p) => p.lat.toFixed(4)).join(','), longitude: lieux.map((p) => p.lon.toFixed(4)).join(','),
     hourly: 'weather_code,temperature_2m,freezing_level_height,snowfall,wind_speed_10m,wind_direction_10m',
-    models: 'meteofrance_seamless', forecast_days: String(DAYS), timezone: 'auto',
+    models: tendance ? 'ecmwf_ifs025' : 'meteofrance_seamless', forecast_days: String(tendance ? JOURS_TENDANCE : DAYS), timezone: 'auto',
   });
   if (altitude != null) q.set('elevation', lieux.map(() => String(altitude)).join(','));
   return `${OPEN_METEO}?${q}`;
@@ -86,13 +91,37 @@ export function lirePrevisions(json: unknown): Prevision[] {
   });
 }
 
-export async function chargerPrevisions(lieux: { lat: number; lon: number }[], altitude?: number): Promise<Prevision[]> {
-  if (!lieux.length) return [];
-  const r = await fetch(urlPrevisions(lieux, altitude));
+async function charger(url: string): Promise<Prevision[]> {
+  const r = await fetch(url);
   let json: unknown = null;
   try { json = await r.json(); } catch { /* pas JSON */ }
   if (!r.ok) throw new Error((json as { reason?: string } | null)?.reason ?? `Open-Meteo : HTTP ${r.status}`);
   return lirePrevisions(json);
+}
+
+/**
+ * Prolonge une prévision Météo-France par la tendance ECMWF : mêmes heures que Météo-France tant qu'il en donne,
+ * puis celles du modèle européen, marquées « tendance ».
+ */
+export function prolonger(mf: Prevision, ec: Prevision): Prevision {
+  const decal = Math.round((mf.start - ec.start) / 3_600_000);
+  const n = Math.max(mf.code.length, ec.code.length - decal);
+  const out: Prevision = { start: mf.start, alti: mf.alti, code: [], temp: [], iso0: [], neige: [], vent: [], dir: [], tendance: [] };
+  const champs = ['code', 'temp', 'iso0', 'neige', 'vent', 'dir'] as const;
+  for (let i = 0; i < n; i++) {
+    const deMf = mf.code[i] != null;
+    // Le modèle européen est moins fin dans le temps (pas de 3 h puis 6 h) : on prend l'heure donnée la plus proche.
+    const j = deMf ? i : [0, -1, 1, -2, 2, -3, 3].map((k) => i + decal + k).find((k) => ec.code[k] != null) ?? i + decal;
+    for (const c of champs) out[c].push(deMf ? mf[c][i] ?? null : ec[c][j] ?? null);
+    out.tendance!.push(!deMf);
+  }
+  return out;
+}
+
+export async function chargerPrevisions(lieux: { lat: number; lon: number }[], altitude?: number): Promise<Prevision[]> {
+  if (!lieux.length) return [];
+  const [mf, ec] = await Promise.all([charger(urlPrevisions(lieux, altitude)), charger(urlPrevisions(lieux, altitude, true)).catch(() => null)]);
+  return ec ? mf.map((p, i) => (ec[i] ? prolonger(p, ec[i]) : p)) : mf;
 }
 
 /** Ce qu'on montre à l'heure `t` : temps, température, isotherme 0 °C, neige tombée sur les 24 h d'avant, vent. */
@@ -101,7 +130,7 @@ export function aLHeure(p: Prevision, t: number) {
   if (i < 0 || i >= p.code.length || p.code[i] == null) return null;
   let neige24: number | null = null;
   for (let k = Math.max(0, i - 23); k <= i; k++) if (p.neige[k] != null) neige24 = (neige24 ?? 0) + (p.neige[k] as number);
-  return { code: p.code[i] as number, temp: p.temp[i], iso0: p.iso0[i], neige24, vent: p.vent[i], dir: p.dir[i] };
+  return { code: p.code[i] as number, temp: p.temp[i], iso0: p.iso0[i], neige24, vent: p.vent[i], dir: p.dir[i], tendance: !!p.tendance?.[i] };
 }
 
 /** D'où vient le vent, en lettres (« N », « SO »). */
