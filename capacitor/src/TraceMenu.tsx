@@ -25,7 +25,7 @@ function hours(h: number) {
  * Menu du bas de la trace violette (tracée au doigt ou chargée) : on y coche la pente et le profil,
  * on l'enregistre sur le téléphone ou on l'efface de la carte. Même menu côté Kotlin.
  */
-export function TraceMenu({ trail, onFilm, onEdit, lien, onAssocier, pique, onPique, pin, onPinText, onPinDone, onPinDelete, elevated, slopes, onSlopes, showProfile, onShowProfile, cursor, onCursor, savedId, onSave, onDelete, onShare, onClose, navigating, onNavigate, onStopNav, paused, onPause, onResume, offline, onOffline, onGo, vtt, ways, wayTypes, onWayTypes, runs }: {
+export function TraceMenu({ trail, onFilm, onEdit, lien, onAssocier, pique, onPique, pin, onPinText, onPinDone, onPinDelete, elevated, slopes, onSlopes, showProfile, onShowProfile, cursor, onCursor, savedId, onSave, onDelete, onShare, onClose, navigating, onNavigate, onStopNav, paused, onPause, onResume, offline, onOffline, onGo, onTopo, vtt, ways, wayTypes, onWayTypes, runs }: {
   trail: Trail; elevated: ElevatedTrail | 'loading' | 'error' | null;
   /** 🎥 Survol 3D le long de la trace (grisé tant que la trace n'a pas deux points). */
   onFilm: () => void;
@@ -50,6 +50,8 @@ export function TraceMenu({ trail, onFilm, onEdit, lien, onAssocier, pique, onPi
   offline: string | null; onOffline: () => void;
   /** 🚗 Y aller : Google Maps en voiture jusqu'au départ de la trace. */
   onGo: () => void;
+  /** 📖 Topo de l'itinéraire trouvé d'où vient la trace (absent sinon). */
+  onTopo?: () => void;
   /** 🚵 Mode VTT : durée à vélo, pente en %, et case « type de chemin » (carte + bande sous le profil + légende). */
   vtt: boolean; /** Coche « Type de chemin » : en 🚵 et 🥾, pas en ⛷. */ ways: boolean; wayTypes: boolean; onWayTypes: (v: boolean) => void;
   runs: WayRun[] | 'loading' | 'error' | null;
@@ -103,6 +105,7 @@ export function TraceMenu({ trail, onFilm, onEdit, lien, onAssocier, pique, onPi
         <button onClick={onSave} disabled={savedId != null}>{savedId != null ? '✓ Enregistrée' : '💾 Sauvegarder'}</button>
         <button className="danger" onClick={onDelete}><TrashIcon size={20} /> Supprimer</button>
       </div>
+      {onTopo && <div className="row"><button onClick={onTopo}>📖 Topo</button></div>}
       {/* 👥 Tout en bas du menu (Seb, 25/11). */}
       <LigneLien lien={lien} onClick={onAssocier} />
     </section>

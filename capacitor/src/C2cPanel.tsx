@@ -293,3 +293,31 @@ export function C2cPanel({ act, bike, bbox, center, onRoutes, onLoading, onPlace
     </div>
   );
 }
+
+/**
+ * Topo d'une trace venue d'un itinéraire trouvé (Seb, 2/12) : « 📖 Topo » du menu de la trace.
+ * Même fiche que dans la liste, sans « Sur la carte » (la trace y est déjà) ; gardée sur le téléphone.
+ */
+export function C2cTopo({ route, password, onClose }: { route: C2cRoute; password: string; onClose: () => void }) {
+  const [sheet, setSheet] = useState<C2cSheet | C2cRoute>(() => (route.src ? savedOtherSheet(route) : savedSheet(route.id)) ?? route);
+  const [msg, setMsg] = useState('');
+  useEffect(() => {
+    (route.src ? fetchOtherSheet(route, password) : fetchSheet(route.id)).then(setSheet)
+      .catch((e) => setMsg(`Fiche complète indisponible (pas de réseau ?) : ${(e as Error).message}`));
+  }, [route.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const desc = ('line' in sheet ? sheet.description : '') || (sheet.src ? sheet.vdesc : '');
+  return (
+    <div className="ski-page">
+      <div className="travel-head"><b className="ski-head-title">📖 Topo</b>
+        <button className="close" onClick={onClose} aria-label="Fermer le topo">✕</button></div>
+      <div className="ski-title"><h2>{sheet.title}</h2></div>
+      <p className="ski-meta">{routeInfo(sheet)}</p>
+      {msg && <p className="hint">{msg}</p>}
+      {sheet.summary && <p className="ski-text"><b>{sheet.summary}</b></p>}
+      {desc && <><h3>Description</h3><p className="ski-text">{desc}</p></>}
+      {srcLink(sheet).url && <div className="row"><button onClick={() => window.open(srcLink(sheet).url, '_system')}>{srcLink(sheet).label}</button></div>}
+      <LiensCourse lat={sheet.lat} lon={sheet.lon} altitude={sheet.elevMaxM} />
+      <p className="hint">{srcAttribution(sheet)}</p>
+    </div>
+  );
+}
