@@ -2074,7 +2074,11 @@ def zone_bra(massifs: list) -> list:
     def un(m):
         try:
             b = bulletin_massif(m)
-            return {"id": m, "maxi": b["risque"]["maxi"], "date": b["date"], "enneigement": b["enneigement"]}
+            r = b["risque"]
+            return {"id": m, "maxi": r["maxi"], "date": b["date"], "enneigement": b["enneigement"],
+                    # Écran « Conditions » : risque bas/haut et altitude de séparation, pentes, risque de demain.
+                    "r1": r["r1"], "r2": r["r2"], "altitude": r["altitude"], "pentes": b["pentes"],
+                    "maxi_j2": r["maxi_j2"], "date_j2": r["date_j2"]}
         except urllib.error.HTTPError as ex:
             return {"id": m, "erreur": f"Météo-France HTTP {ex.code}"}
         except Exception as ex:  # noqa: BLE001

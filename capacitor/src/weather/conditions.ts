@@ -1,0 +1,138 @@
+// Écran « Conditions » du ski (Seb, 2/12) : pour des massifs et des points choisis, le risque et l'enneigement du
+// dernier bulletin avalanche, puis les prévisions Météo-France (via Open-Meteo) au jour et à l'heure choisis.
+import { DAYS, OPEN_METEO } from './openMeteo';
+import { MASSIFS_BERA } from './liensCourse';
+
+/** Altitude des prévisions d'un massif (un point nommé garde la sienne). */
+export const ALTI_MASSIF = 2000;
+
+/**
+ * Massifs de skitour.fr → massifs du bulletin Météo-France (numéros officiels). Les découpages ne sont pas les mêmes :
+ * un massif skitour peut toucher deux massifs du bulletin, et certains n'en ont aucun (Jura, Vosges, Préalpes…).
+ */
+const SKITOUR_BERA: Record<string, number[]> = {
+  'bornes - aravis': [2], 'chablais - faucigny': [1], 'haut giffre - aiguilles rouges': [1, 3], 'mont blanc': [3],
+  'alpes grees n': [6], 'alpes grees s': [11], 'bauges': [4], 'beaufortain': [5], 'lauziere - cheval noir': [9], 'vanoise': [10],
+  'belledonne': [8], 'chartreuse': [7], 'grandes rousses - arves': [12], 'taillefer - matheysine': [15], 'vercors': [14],
+  'cerces - thabor - mont cenis': [13], 'devoluy': [18], 'ecrins': [16, 15], 'queyras - alpes cozie n': [17],
+  'corse': [40, 41], 'mercantour - alpes maritimes italiennes': [23], 'prealpes de digne': [22],
+  'ubaye - parpaillon - alpes cozie s': [21, 20],
+  'andorre - ariege': [70, 71], 'canigo - catalogne est': [74], 'cerdagne - capcir - conflent': [73, 74],
+  'couserans - catalogne ouest': [69], 'luchon - posets - maladeta': [68], 'mont-perdu - gavarnie - bigorre': [66, 67],
+  'navarre - bearn': [64, 65],
+};
+const sansAccents = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+
+/** Massifs du bulletin couverts par des massifs skitour (dans l'ordre, sans doublon). */
+export function massifsDeSkitour(noms: string[]): number[] {
+  const out: number[] = [];
+  for (const n of noms) for (const b of SKITOUR_BERA[sansAccents(n)] ?? []) if (!out.includes(b)) out.push(b);
+  return out;
+}
+
+export const nomMassif = (n: number) => MASSIFS_BERA.find((m) => m.n === n)?.nom ?? `Massif ${n}`;
+
+export const MOTS_RISQUE = ['', 'Risque faible', 'Risque limité', 'Risque marqué', 'Risque fort', 'Risque très fort'];
+
+/** Point nommé posé sur la carte (skieurs experts). */
+export interface PointNomme { nom: string; lat: number; lon: number; on: boolean }
+/** Choix retenu sur le téléphone : massifs skitour ou autre choix, et les points. */
+export interface ChoixConditions { mode: 'skitour' | 'autre'; autres: number[]; points: PointNomme[] }
+const CLE = 'conditionsChoix';
+export function lireChoix(): ChoixConditions {
+  try {
+    const c = JSON.parse(localStorage.getItem(CLE) ?? 'null') as ChoixConditions | null;
+    if (c && Array.isArray(c.autres) && Array.isArray(c.points)) return c;
+  } catch { /* rien de gardé */ }
+  return { mode: 'skitour', autres: [], points: [] };
+}
+export function garderChoix(c: ChoixConditions) { try { localStorage.setItem(CLE, JSON.stringify(c)); } catch { /* ignoré */ } }
+
+/** Prévision horaire d'un lieu. `alti` : altitude des prévisions (celle demandée, ou celle du relief au point). */
+export interface Prevision {
+  start: number; alti: number | null;
+  code: (number | null)[]; temp: (number | null)[]; iso0: (number | null)[]; neige: (number | null)[]; vent: (number | null)[]; dir: (number | null)[];
+}
+
+/**
+ * Adresse Open-Meteo pour des lieux. Avec `altitude`, les températures sont ramenées à cette altitude ; sans,
+ * Open-Meteo prend le relief à 90 m du point (et le renvoie dans « elevation »).
+ */
+export function urlPrevisions(lieux: { lat: number; lon: number }[], altitude?: number): string {
+  const q = new URLSearchParams({
+    latitude: lieux.map((p) => p.lat.toFixed(4)).join(','), longitude: lieux.map((p) => p.lon.toFixed(4)).join(','),
+    hourly: 'weather_code,temperature_2m,freezing_level_height,snowfall,wind_speed_10m,wind_direction_10m',
+    models: 'meteofrance_seamless', forecast_days: String(DAYS), timezone: 'auto',
+  });
+  if (altitude != null) q.set('elevation', lieux.map(() => String(altitude)).join(','));
+  return `${OPEN_METEO}?${q}`;
+}
+
+interface Reponse {
+  elevation?: number; error?: boolean; reason?: string;
+  hourly: { time: string[]; weather_code: (number | null)[]; temperature_2m: (number | null)[]; freezing_level_height?: (number | null)[];
+    snowfall?: (number | null)[]; wind_speed_10m: (number | null)[]; wind_direction_10m: (number | null)[] };
+}
+export function lirePrevisions(json: unknown): Prevision[] {
+  const l = (Array.isArray(json) ? json : [json]) as Reponse[];
+  if (l[0]?.error) throw new Error(l[0].reason ?? 'Open-Meteo : erreur');
+  return l.map((a) => {
+    const h = a.hourly, vide = h.time.map(() => null);
+    return {
+      start: new Date(h.time[0]).getTime(), alti: typeof a.elevation === 'number' ? a.elevation : null,
+      code: h.weather_code, temp: h.temperature_2m, iso0: h.freezing_level_height ?? vide, neige: h.snowfall ?? vide,
+      vent: h.wind_speed_10m, dir: h.wind_direction_10m,
+    };
+  });
+}
+
+export async function chargerPrevisions(lieux: { lat: number; lon: number }[], altitude?: number): Promise<Prevision[]> {
+  if (!lieux.length) return [];
+  const r = await fetch(urlPrevisions(lieux, altitude));
+  let json: unknown = null;
+  try { json = await r.json(); } catch { /* pas JSON */ }
+  if (!r.ok) throw new Error((json as { reason?: string } | null)?.reason ?? `Open-Meteo : HTTP ${r.status}`);
+  return lirePrevisions(json);
+}
+
+/** Ce qu'on montre à l'heure `t` : temps, température, isotherme 0 °C, neige tombée sur les 24 h d'avant, vent. */
+export function aLHeure(p: Prevision, t: number) {
+  const i = Math.floor((t - p.start) / 3_600_000);
+  if (i < 0 || i >= p.code.length || p.code[i] == null) return null;
+  let neige24: number | null = null;
+  for (let k = Math.max(0, i - 23); k <= i; k++) if (p.neige[k] != null) neige24 = (neige24 ?? 0) + (p.neige[k] as number);
+  return { code: p.code[i] as number, temp: p.temp[i], iso0: p.iso0[i], neige24, vent: p.vent[i], dir: p.dir[i] };
+}
+
+/** D'où vient le vent, en lettres (« N », « SO »). */
+export function rose(dir: number) {
+  return ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'][Math.round((((dir % 360) + 360) % 360) / 45) % 8];
+}
+
+/** Famille d'icône pour un code temps OMM. */
+export type Temps = 'soleil' | 'eclaircies' | 'couvert' | 'brouillard' | 'pluie' | 'neige' | 'orage';
+export function familleTemps(code: number): Temps {
+  if (code === 0) return 'soleil';
+  if (code === 1 || code === 2) return 'eclaircies';
+  if (code === 45 || code === 48) return 'brouillard';
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return 'neige';
+  if (code >= 95) return 'orage';
+  if (code >= 51) return 'pluie';
+  return 'couvert';
+}
+
+/**
+ * Hauteur de neige estimée à une altitude, d'après les niveaux du bulletin (moyenne nord/sud, interpolée entre deux
+ * niveaux) ; null sous le plus bas niveau donné ou si le bulletin ne donne rien d'utile.
+ */
+export function neigeA(alti: number, niveaux: { alti: number | null; n: number | null; s: number | null }[]): number | null {
+  const pts = niveaux
+    .map((x) => ({ a: x.alti, h: x.n != null && x.s != null ? (x.n + x.s) / 2 : x.n ?? x.s }))
+    .filter((x): x is { a: number; h: number } => x.a != null && x.h != null)
+    .sort((a, b) => a.a - b.a);
+  if (!pts.length) return null;
+  if (alti < pts[0].a) return null;
+  for (let k = 1; k < pts.length; k++)
+    if (alti <= pts[k].a) return Math.round(pts[k - 1].h + (alti - pts[k - 1].a) * (pts[k].h - pts[k - 1].h) / (pts[k].a - pts[k - 1].a));
+  return pts[pts.length - 1].h;
+}
