@@ -99,10 +99,10 @@ async function maquetteEtiquette(navigateur) {
   await page.addStyleTag({ content: '.accueil-voile{display:none!important}' });
   await page.waitForTimeout(5000);
   await page.screenshot({ path: path.join(DIR, 'etiquette-debut.png') });
-  for (let i = 0; i < 3 && !(await page.locator('button[aria-label="Rechercher un lieu"]').isVisible()); i++) {
-    await page.locator('button.toggle.arrow').click({ timeout: 5000 }).catch((e) => console.log('Flèche : ' + e.message.split('\n')[0]));
-    await page.waitForTimeout(700);
-  }
+  await page.waitForTimeout(3000);
+  await page.click('button[aria-label="Toutes les icônes"]');
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: path.join(DIR, 'etiquette-debut2.png') });
   await page.click('button[aria-label="Rechercher un lieu"]', { timeout: 10_000 });
   await page.waitForTimeout(500);
   await page.fill('input[placeholder^="Ville"]', 'Arre');
