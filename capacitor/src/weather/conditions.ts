@@ -1,6 +1,7 @@
 // Écran « Conditions » du ski (Seb, 2/12) : pour des massifs et des points choisis, le risque et l'enneigement du
 // dernier bulletin avalanche, puis les prévisions Météo-France (via Open-Meteo) au jour et à l'heure choisis.
 import { DAYS, OPEN_METEO } from './openMeteo';
+import type { EcheanceBulletin, MeteoBulletin } from './bera';
 import { MASSIFS_BERA } from './liensCourse';
 
 /** Altitude des prévisions d'un massif (un point nommé garde la sienne). */
@@ -180,4 +181,52 @@ export function libelleMeteoFrance(code: number): string {
     95: 'Orages', 96: 'Orages avec grêle', 99: 'Orages avec grêle',
   };
   return t[code] ?? 'Temps inconnu';
+}
+
+/**
+ * Échéance du bulletin avalanche qui couvre le moment `t` (Seb, 2/12 : « le plus exact possible ») : chaque échéance
+ * (6 h, 12 h, 18 h, minuit) vaut pour les 3 h avant et les 3 h après. null hors des échéances données.
+ */
+export function echeanceBulletin(m: MeteoBulletin | null | undefined, t: number): EcheanceBulletin | null {
+  let best: EcheanceBulletin | null = null, d = Infinity;
+  for (const e of m?.echeances ?? []) {
+    const x = Math.abs(new Date(e.date).getTime() - t);
+    if (e.temps != null && x < d) { d = x; best = e; }
+  }
+  return d < 3 * 3_600_000 ? best : null;
+}
+
+/** Temps sensible du bulletin (codes de la notice Météo-France) : libellé et famille d'icône. */
+const TEMPS_BULLETIN: Record<number, [string, Temps]> = {
+  0: ['Clair', 'soleil'], 1: ['Peu nuageux', 'eclaircies'], 2: ['Nuageux', 'eclaircies'], 3: ['Très nuageux', 'couvert'],
+  4: ['Couvert', 'couvert'], 6: ['Voilé', 'eclaircies'], 7: ['Mer de nuages', 'brouillard'], 32: ['Brouillard', 'brouillard'],
+  38: ['Brouillard givrant', 'brouillard'], 51: ['Pluie faible', 'pluie'], 53: ['Pluie forte', 'pluie'], 58: ['Pluie et neige mêlées', 'neige'],
+  59: ['Pluie verglaçante', 'pluie'], 61: ['Neige faible', 'neige'], 63: ['Neige forte', 'neige'], 70: ['Averses', 'pluie'],
+  71: ['Rares averses', 'pluie'], 77: ['Averses de pluie et neige mêlées', 'neige'], 80: ['Averses de neige', 'neige'],
+  85: ['Averses de grêle', 'orage'], 90: ['Orages', 'orage'], 99: ['Orages violents', 'orage'],
+};
+export const libelleBulletin = (c: number) => TEMPS_BULLETIN[c]?.[0] ?? 'Temps inconnu';
+export const familleBulletin = (c: number): Temps => TEMPS_BULLETIN[c]?.[1] ?? 'couvert';
+/** Direction du bulletin (« SO », « Vrb », « _ ») en mots de l'écran. */
+export const directionBulletin = (d: string | null) => (!d || d === '_' || d.toLowerCase() === 'vrb' ? 'variable' : d.replace(/W/g, 'O'));
+
+/**
+ * Cases du sélecteur (Seb, 2/12) : aujourd'hui (dès l'heure en cours) et demain heure par heure, puis 4 quarts par
+ * jour (nuit 3 h, matin 9 h, après-midi 15 h, soir 21 h) jusqu'à `jours` jours.
+ */
+export interface CaseMoment { t: number; jour: number; libelle: string; heure: string }
+export const QUARTS: [string, number][] = [['Nuit', 3], ['Matin', 9], ['Aprèm', 15], ['Soir', 21]];
+export function casesMoment(maintenant: number, jours: number): CaseMoment[] {
+  const j0 = new Date(maintenant); j0.setHours(0, 0, 0, 0);
+  const h0 = new Date(maintenant); h0.setMinutes(0, 0, 0);
+  const out: CaseMoment[] = [];
+  for (let j = 0; j < jours; j++) {
+    const d = new Date(j0); d.setDate(d.getDate() + j);
+    if (j < 2) {
+      for (let h = 0; h < 24; h++) { const x = new Date(d); x.setHours(h); if (x.getTime() >= h0.getTime()) out.push({ t: x.getTime(), jour: j, libelle: `${h} h`, heure: '' }); }
+    } else {
+      for (const [nom, h] of QUARTS) { const x = new Date(d); x.setHours(h); out.push({ t: x.getTime(), jour: j, libelle: nom, heure: `${h} h` }); }
+    }
+  }
+  return out;
 }

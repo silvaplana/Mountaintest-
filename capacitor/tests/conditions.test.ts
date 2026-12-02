@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aLHeure, familleTemps, prolonger, type Prevision, lirePrevisions, massifsDeSkitour, neigeA, rose, urlPrevisions } from '../src/weather/conditions';
+import { aLHeure, casesMoment, echeanceBulletin, familleBulletin, libelleBulletin, familleTemps, prolonger, type Prevision, lirePrevisions, massifsDeSkitour, neigeA, rose, urlPrevisions } from '../src/weather/conditions';
 
 describe('écran Conditions', () => {
   it('massifs skitour → massifs du bulletin, sans doublon, accents ignorés', () => {
@@ -39,6 +39,21 @@ describe('écran Conditions', () => {
     expect(aLHeure(p, t0 + 10 * H)).toMatchObject({ code: 0, temp: -3, tendance: false });
     expect(aLHeure(p, t0 + 200 * H)).toMatchObject({ code: 3, temp: -8, tendance: true }); // 200 h : pas d'heure ECMWF, 201 h prise
     expect(aLHeure(p, t0 + 13 * 24 * H)?.tendance).toBe(true);
+  });
+  it('météo du bulletin : échéance la plus proche à moins de 3 h, libellés de la notice', () => {
+    const m = { alt_vent1: 2000, alt_vent2: 3000, echeances: [6, 12, 18].map((h) => ({ date: `2026-12-03T${String(h).padStart(2, '0')}:00:00`, temps: h === 12 ? 80 : 1,
+      ff1: 10, dd1: 'NW', ff2: 30, dd2: 'N', iso0: 1400, pluie_neige: null, mer_nuages: null })) };
+    expect(echeanceBulletin(m, new Date('2026-12-03T13:00').getTime())?.temps).toBe(80);
+    expect(echeanceBulletin(m, new Date('2026-12-03T09:30').getTime())?.date).toBe('2026-12-03T12:00:00');
+    expect(echeanceBulletin(m, new Date('2026-12-04T09:00').getTime())).toBeNull();
+    expect(libelleBulletin(80)).toBe('Averses de neige'); expect(familleBulletin(7)).toBe('brouillard');
+  });
+  it('sélecteur : heures aujourd’hui et demain, puis 4 quarts par jour', () => {
+    const c = casesMoment(new Date('2026-12-02T20:30').getTime(), 14);
+    expect(c.filter((x) => x.jour === 0).map((x) => x.libelle)).toEqual(['20 h', '21 h', '22 h', '23 h']);
+    expect(c.filter((x) => x.jour === 1)).toHaveLength(24);
+    expect(c.filter((x) => x.jour === 2).map((x) => `${x.libelle} ${x.heure}`)).toEqual(['Nuit 3 h', 'Matin 9 h', 'Aprèm 15 h', 'Soir 21 h']);
+    expect(c.filter((x) => x.jour === 13)).toHaveLength(4);
   });
   it('vent et icône', () => {
     expect(rose(270)).toBe('O'); expect(rose(10)).toBe('N'); expect(rose(225)).toBe('SO');
