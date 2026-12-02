@@ -3,6 +3,7 @@ import { fetchList, fetchMassifs, linkText, fetchSheet, filterRows, groupMassifs
   type Massif, type Outing, type OutingRow, type SkiPhoto, type OutingSheet, type SavedList, type TopoSheet } from './ski/skitour';
 
 import { LIMITS, MASSIF_GROUPS } from './ski/massifs';
+import { PhotosZoom } from './PhotosZoom';
 import { storedPhoto } from './ski/photoStore';
 import { App as CapApp } from '@capacitor/app';
 import { TopoView } from './TopoView';
@@ -172,16 +173,7 @@ export function SkiTextPanel({ password, start, onShowOnMap, onOpenMap, onMode, 
         {f?.recit && <><h3>Récit</h3><p className="ski-text"><BbText text={f.recit} onLink={(url, nom) => openTopo({ nom, url })} /></p></>}
         {photos.length > 0 && <><h3>Photos</h3>
           <div className="ski-photos">{photos.map((p, i) => <figure key={p.url}><Photo p={p} onOpen={() => setBig(i)} /><figcaption>© {p.auteur}</figcaption></figure>)}</div></>}
-        {big != null && photos[big] && <div className="ski-big" onClick={() => setBig(null)}>
-          <button className="ski-big-close" onClick={() => setBig(null)} aria-label="Fermer la photo">✕</button>
-          <Photo p={photos[big]} />
-          <p>{photos[big].legende}{photos[big].legende ? ' · ' : ''}© {photos[big].auteur} · skitour.fr</p>
-          <div className="row">
-            <button disabled={big === 0} onClick={(e) => { e.stopPropagation(); setBig(big - 1); }}>‹</button>
-            <span>{big + 1} / {photos.length}</span>
-            <button disabled={big === photos.length - 1} onClick={(e) => { e.stopPropagation(); setBig(big + 1); }}>›</button>
-          </div>
-        </div>}
+        {big != null && photos[big] && <PhotosZoom photos={photos} i={big} onClose={() => setBig(null)} />}
         <div className="row">
           <button className="primary" onClick={() => window.open(o.url, '_system')}>Voir sur skitour.fr</button>
           {o.lat != null && o.lon != null && <button onClick={() => onMap()}>Sur la carte</button>}
