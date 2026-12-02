@@ -93,6 +93,6 @@ Overpass (avec un User-Agent identifié) et garde la réponse 30 jours dans `ia-
 Base des chemins (une fois) : `bash ~/mountainbuddies/www/ia/installer-chemins.sh`. Elle télécharge chez
 Geofabrik les extraits PACA et Rhône-Alpes, n'en garde que les voies et les GR (`osmium tags-filter`), les range
 dans `ia-data/osm/chemins.sqlite` (index spatial R*Tree), puis recommence chaque lundi à 4 h (journal :
-`ia-data/osm/journal.txt`). Autres régions : variable `CHEMINS_REGIONS` (chemins Geofabrik séparés par des
-espaces, ex. `europe/switzerland`). Place et date des données : `POST /chemins-info`, visibles par le Super User
+`ia-data/osm/journal.txt`). Autres régions : liste `REGIONS` de `chemins_osm.py` (chemins Geofabrik, ex.
+`europe/switzerland`). Place et date des données : `POST /chemins-info`, visibles par le Super User
 dans « Stockage téléphone ». Données © contributeurs OpenStreetMap (ODbL).
