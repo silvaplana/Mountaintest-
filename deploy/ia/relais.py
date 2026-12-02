@@ -13,6 +13,7 @@ Garde-fous :
 Coût : chaque recherche payante est notée dans /data/couts.jsonl (date, zone, jetons, coût en dollars) ;
 la réponse donne son coût et les cumuls du mois et depuis le début, affichés dans l'appli.
 """
+import gzip
 import hashlib
 import sys
 import traceback
@@ -879,6 +880,65 @@ def refuges_info(o: float, s: float, e: float, n: float, nature: str) -> list:
     j = _geotrek_json(f"https://www.refuges.info/api/bbox?{q}")
     garder = REFUGES_NATURES[nature]
     return [x for x in (_refuge(f, garder) for f in (j.get("features") or [])) if x][:100]
+
+
+# 🚵 Types de chemin et ⑂ carrefours d'une trace : chemins OSM du couloir de la trace, demandés à Overpass
+# par le serveur (il s'identifie, ce que les serveurs publics exigent désormais) et gardés 30 jours :
+# une trace déjà vue (par n'importe qui) répond tout de suite. Même requête que corridorQuery (junctions.ts).
+OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]
+CHEMINS_JOURS = 30
+_CHEMINS_SLOTS = threading.Semaphore(2)  # Overpass : 2 requêtes simultanées par adresse
+_CHEMINS_VERROUS: dict = {}
+_CHEMINS_VERROU = threading.Lock()
+
+
+def requete_chemins(boites: list, cadre: list, gr: bool) -> str:
+    f = lambda b: ",".join(f"{float(v):.5f}" for v in b)  # noqa: E731
+    q = "[out:json][timeout:60];(" + "".join(f'way["highway"]({f(b)});' for b in boites) + f")->.w;.w out body geom({f(cadre)}) qt;"
+    if gr:
+        q += 'rel(bw.w)["route"~"^(hiking|foot)$"]["network"~"^(iwn|nwn|rwn)$"];out body qt;'
+    return q
+
+
+def _boite_ok(b) -> bool:
+    return (isinstance(b, list) and len(b) == 4 and all(isinstance(v, (int, float)) for v in b)
+            and -90 <= b[0] < b[2] <= 90 and -180 <= b[1] < b[3] <= 180)
+
+
+def chemins_osm(boites: list, cadre: list, gr: bool) -> bytes:
+    """Réponse Overpass (JSON brut) pour le couloir ; en cache disque 30 jours."""
+    q = requete_chemins(boites, cadre, gr)
+    cle = hashlib.sha256(q.encode()).hexdigest()[:32]
+    dossier = os.path.join(DOSSIER, "chemins")
+    fichier = os.path.join(dossier, cle + ".json")
+    with _CHEMINS_VERROU:
+        verrou = _CHEMINS_VERROUS.setdefault(cle, threading.Lock())
+    with verrou:  # deux téléphones qui demandent la même trace : une seule requête Overpass
+        try:
+            if time.time() - os.path.getmtime(fichier) < CHEMINS_JOURS * 86400:
+                with open(fichier, "rb") as fh:
+                    return fh.read()
+        except OSError:
+            pass
+        derniere = None
+        with _CHEMINS_SLOTS:
+            for url in OVERPASS:
+                req = urllib.request.Request(url, data=urllib.parse.urlencode({"data": q}).encode(), headers={
+                    "User-Agent": "MountainBuddies/1.0 (relais du VPS; +https://silvaplana.cloud/mountaintest/)"})
+                try:
+                    with urllib.request.urlopen(req, timeout=70) as r:
+                        data = r.read(60_000_000)
+                    json.loads(data)  # réponse complète et lisible
+                    break
+                except Exception as ex:  # noqa: BLE001
+                    derniere = ex
+            else:
+                raise derniere or RuntimeError("Overpass ne répond pas")
+        os.makedirs(dossier, exist_ok=True)
+        with open(fichier + ".tmp", "wb") as fh:
+            fh.write(data)
+        os.replace(fichier + ".tmp", fichier)
+        return data
 
 
 def _geotrek_essai(api: str) -> bool:
@@ -2408,9 +2468,36 @@ class Relais(BaseHTTPRequestHandler):
         except Exception as ex:  # noqa: BLE001
             return self._json(502, {"erreur": f"refuges.info ne répond pas : {ex}"})
 
+    def _chemins(self):
+        """🚵 ⑂ Chemins OSM du couloir d'une trace (Overpass par le serveur, gardés 30 jours)."""
+        try:
+            d = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length", 0)), 100_000)) or b"{}")
+            boites, cadre, gr = d["boites"], d["cadre"], bool(d.get("gr", True))
+            if not (isinstance(boites, list) and 0 < len(boites) <= 1500 and all(_boite_ok(b) for b in boites) and _boite_ok(cadre)
+                    and all(b[2] - b[0] <= 0.02 and b[3] - b[1] <= 0.5 for b in boites)
+                    and cadre[2] - cadre[0] <= 1.5 and cadre[3] - cadre[1] <= 2):
+                raise ValueError
+        except (ValueError, KeyError, TypeError):
+            return self._json(400, {"erreur": "trace invalide"})
+        try:
+            data = chemins_osm(boites, cadre, gr)
+        except Exception as ex:  # noqa: BLE001
+            return self._json(502, {"erreur": f"Overpass ne répond pas : {ex}"})
+        gz = "gzip" in self.headers.get("Accept-Encoding", "")
+        if gz:
+            data = gzip.compress(data, 5)
+        self.send_response(200)
+        self._cors()
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        if gz:
+            self.send_header("Content-Encoding", "gzip")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
     def do_POST(self):
         chemin = self.path.rstrip("/")
-        if not chemin.endswith(("/randos", "/bud", "/voiture", "/voyage", "/invitation", "/hebergement", "/facture", "/photos-choix", "/skitour", "/skitour-liste", "/skitour-sortie", "/skitour-massifs", "/skitour-photo", "/skitour-tout", "/skitour-details", "/skitour-topo", "/skitour-topos", "/visugpx-liste", "/visugpx-trace", "/geotrek-liste", "/geotrek-trace", "/refuges", "/skitour-chercher", "/bera", "/bera-pdf", "/bera-zone", "/bera-image", "/stations-meteo")):
+        if not chemin.endswith(("/randos", "/bud", "/voiture", "/voyage", "/invitation", "/hebergement", "/facture", "/photos-choix", "/skitour", "/skitour-liste", "/skitour-sortie", "/skitour-massifs", "/skitour-photo", "/skitour-tout", "/skitour-details", "/skitour-topo", "/skitour-topos", "/visugpx-liste", "/visugpx-trace", "/geotrek-liste", "/geotrek-trace", "/refuges", "/skitour-chercher", "/bera", "/bera-pdf", "/bera-zone", "/bera-image", "/stations-meteo", "/chemins")):
             return self._json(404, {"erreur": "inconnu"})
         if not MOT_DE_PASSE or not hmac.compare_digest(self.headers.get("X-Mot-De-Passe", ""), MOT_DE_PASSE):
             return self._json(401, {"erreur": "Mot de passe IA incorrect"})
@@ -2420,6 +2507,8 @@ class Relais(BaseHTTPRequestHandler):
             return self._facture()
         if chemin.endswith("/refuges"):
             return self._refuges()
+        if chemin.endswith("/chemins"):
+            return self._chemins()
         if chemin.endswith(("/bera-zone", "/bera-image")):
             if not (METEOFRANCE_CLE or METEOFRANCE_APP):
                 return self._json(503, {"erreur": "accès Météo-France pas encore installé sur le serveur"})
