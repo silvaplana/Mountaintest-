@@ -6,16 +6,17 @@ import { corridorQuery, junctionQueries, parseJunctions } from '../src/trails/ju
 import { wayRuns, wayTotals } from '../src/trails/wayTypes';
 import type { LonLat } from '../src/trails/osmTrails';
 
-const URL_OP = 'https://overpass-api.de/api/interpreter';
+const URL_OP = process.env.OVERPASS ?? 'https://overpass-api.de/api/interpreter';
+const STATUS = URL_OP.replace('interpreter', 'status');
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function status() {
-  try { return (await (await fetch('https://overpass-api.de/api/status')).text()).split('\n').slice(2, 6).join(' | '); } catch (e) { return String(e); }
+  try { return (await (await fetch(STATUS)).text()).split('\n').slice(2, 6).join(' | '); } catch (e) { return `${e} ${(e as Error).cause ?? ''}`; }
 }
 async function waitSlots() {
   for (let i = 0; i < 30; i++) {
     const s = await status();
-    if (/2 slots available now/.test(s)) return;
+    if (/2 slots available now/.test(s) || !/slot/.test(s)) return;
     await sleep(5000);
   }
 }
@@ -88,7 +89,7 @@ for (const [name, get] of traces) {
   for (let tour = 1; tour <= 2; tour++) {
     for (const [label, f] of [['nouveau', nouveau], ['ancien ', ancien]] as const) {
       await waitSlots();
-      try { resume(`${label} (tour ${tour})`, line, await f(line)); } catch (e) { console.log(`  ${label} (tour ${tour}) : ÉCHEC ${e}`); }
+      try { resume(`${label} (tour ${tour})`, line, await f(line)); } catch (e) { console.log(`  ${label} (tour ${tour}) : ÉCHEC ${e} ${(e as Error).cause ?? ''}`); }
     }
   }
 }

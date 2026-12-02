@@ -158,40 +158,32 @@ export function avecDelai(signal: AbortSignal | undefined, ms: number): { signal
   return { signal: c.signal, fin: () => { clearTimeout(t); signal?.removeEventListener('abort', stop); } };
 }
 
-/** Appel réseau : chemins autour de la trace (plusieurs requêtes si elle est longue). */
-async function fetchWays(line: LonLat[], signal?: AbortSignal, aroundM = AROUND_M, gr = true, delaiMs = 0): Promise<OsmWay[]> {
-  const elements: OsmWay[] = [];
-  // Deux morceaux à la fois (Overpass accepte deux requêtes simultanées par appareil).
-  const qs = junctionQueries(line, aroundM, gr);
-  let next = 0;
-  const worker = async () => { while (next < qs.length) await fetchOne(qs[next++]); };
-  const fetchOne = async (q: string) => {
-    const body = new URLSearchParams({ data: q });
-    let last: unknown = null, ok = false;
-    for (const url of OVERPASS_URLS) {
-      const d = delaiMs ? avecDelai(signal, delaiMs) : null;
-      try {
-        const res = await fetch(url, { method: 'POST', body, signal: d?.signal ?? signal });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        elements.push(...((await res.json()).elements ?? []));
-        ok = true;
-        break;
-      } catch (e) {
-        if (signal?.aborted) throw e;
-        last = e;
-      } finally { d?.fin(); }
-    }
-    if (!ok) throw last instanceof Error ? last : new Error(String(last));
-  };
-  await Promise.all([worker(), worker()]);
-  return elements;
+/** Un serveur Overpass qui ne répond pas dans ce délai laisse la place au suivant. */
+const SERVER_WAIT_MS = 25_000;
+
+/** Appel réseau : chemins autour de la trace, en une seule requête (corridorQuery). */
+async function fetchWays(line: LonLat[], signal?: AbortSignal, aroundM = AROUND_M, gr = true): Promise<OsmWay[]> {
+  const body = new URLSearchParams({ data: corridorQuery(line, aroundM, gr) });
+  let last: unknown = null;
+  for (const url of OVERPASS_URLS) {
+    const d = avecDelai(signal, SERVER_WAIT_MS);
+    try {
+      const res = await fetch(url, { method: 'POST', body, signal: d.signal });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return (await res.json()).elements ?? [];
+    } catch (e) {
+      if (signal?.aborted) throw e;
+      last = e;
+    } finally { d.fin(); }
+  }
+  throw last instanceof Error ? last : new Error(String(last));
 }
 
 /** ✏ Recoller : forme des chemins et routes utiles à moins de `aroundM` d'un morceau de trace (réseau). */
 export async function fetchWayLines(line: LonLat[], aroundM: number, signal?: AbortSignal): Promise<LonLat[][]> {
   const seen = new Set<number>(), out: LonLat[][] = [];
-  // Sans les relations GR, et un serveur qui ne répond pas en 25 s laisse la place au suivant (Seb, 25/11 : « ça rame »).
-  for (const w of await fetchWays(line, signal, aroundM, false, 25_000)) {
+  // Sans les relations GR (Seb, 25/11 : « ça rame »).
+  for (const w of await fetchWays(line, signal, aroundM, false)) {
     if (w.type !== 'way' || !w.geometry || seen.has(w.id) || !usefulWay(w.tags ?? {})) continue;
     seen.add(w.id);
     let run: LonLat[] = [];
@@ -291,8 +283,11 @@ export async function wayRunsFor(line: LonLat[], signal?: AbortSignal): Promise<
  */
 export function prefetchWays(line: LonLat[]) {
   if (line.length < 2) return;
-  void cachedWayRuns(line).then((c) => (c ? null : fetchAndKeep(line))).catch(() => null);
+  // Une trace à la fois (Overpass : 2 requêtes simultanées par appareil) : la trace qu'on regarde
+  // (wayRunsFor, hors file) garde un créneau libre au lieu d'attendre derrière toutes les autres.
+  prefetchQueue = prefetchQueue.then(() => cachedWayRuns(line)).then((c) => (c ? null : fetchAndKeep(line))).catch(() => null);
 }
+let prefetchQueue: Promise<unknown> = Promise.resolve();
 
 /** Position de chaque carrefour le long de la trace (m depuis le départ), calculée une fois par trace. */
 export function junctionAlongs(line: LonLat[], junctions: LonLat[]): number[] {

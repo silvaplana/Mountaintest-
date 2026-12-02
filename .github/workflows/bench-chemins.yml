@@ -13,10 +13,8 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm, cache-dependency-path: capacitor/package-lock.json }
       - run: npm ci
-      - run: npx -y tsx e2e/bench-chemins.ts 2>&1 | tee banc.txt
-      - name: Ranger le résultat dans la branche « captures-banc »
-        if: always()
-        run: |
-          mkdir /tmp/b && cp banc.txt /tmp/b/ && cd /tmp/b && git init -q && git checkout -q -b captures-banc && git add -A
-          git -c user.name="github-actions" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Banc ${GITHUB_SHA::7}"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" captures-banc
+      - run: curl -sS -m 20 -o /dev/null -w "%{http_code} %{time_total}s\n" https://overpass-api.de/api/status || true
+      - run: curl -sS -m 20 -o /dev/null -w "%{http_code} %{time_total}s\n" https://overpass.kumi.systems/api/status || true
+      - run: npx -y tsx e2e/bench-chemins.ts 2>&1
+      - run: npx -y tsx e2e/bench-chemins.ts 2>&1
+        env: { OVERPASS: 'https://overpass.kumi.systems/api/interpreter' }
