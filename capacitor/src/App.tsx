@@ -126,6 +126,14 @@ registerSwissProtocol({ cacheViewedTiles: () => prefs.cacheViewed });
 registerSpainProtocol({ cacheViewedTiles: () => prefs.cacheViewed });
 registerItalyProtocol();
 
+/** En dessous (vue de loin, échelle au-delà d'environ 500 m), l'étiquette du lieu se replie en losange sur le point. */
+const ZOOM_LIEU_REPLIE = 12.5;
+/** Flèche de navigation (losange avec une flèche qui tourne) : « y aller ». */
+const LOSANGE_Y_ALLER = (
+  <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M12 2.5 21.5 12 12 21.5 2.5 12z" /><path d="M9 15v-3.5h6M12.5 9 15 11.5 12.5 14" /></svg>
+);
+
 /** Ouvre Google Maps (appli si installée) en itinéraire voiture vers le point. */
 function openDirections(lat: number, lon: number) {
   const url = `https://www.google.com/maps/dir/?api=1&destination=${lat.toFixed(6)},${lon.toFixed(6)}&travelmode=driving`;
@@ -747,19 +755,52 @@ export function App() {
     const t = setTimeout(() => map.once('click', off), 700);
     return () => { clearTimeout(t); map.off('click', off); };
   }, [map, target]);
-  // Plus de gros repère rouge (Seb, 25/11) ni de bandeau en haut (Seb, 1/12, maquettes/panneaux-discrets) : une petite
-  // bulle dont la pointe montre le lieu, avec son nom court et la voiture (Google Maps). Elle part au toucher de la carte.
+  // Plus de gros repère rouge (Seb, 25/11) ni de bandeau en haut (Seb, 1/12, maquettes/panneaux-discrets).
+  // Seb, 2/12 (maquette B) : un point sur le lieu exact, l'étiquette « ✕ · nom · Y aller » à côté, reliée par un trait,
+  // pour ne plus cacher le lieu ; repliée en losange quand on voit de loin. Elle part au ✕ ou au toucher de la carte.
   const [bulleLieu, setBulleLieu] = useState<HTMLElement | null>(null);
+  const [lieuOuvertLoin, setLieuOuvertLoin] = useState(false);
   useEffect(() => {
     marker.current?.remove();
     marker.current = null;
     setBulleLieu(null);
+    setLieuOuvertLoin(false);
     if (!map || !target || searching) return;
     const el = document.createElement('div');
-    el.className = 'lieu-bulle';
-    marker.current = new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat([target.lon, target.lat]).addTo(map);
+    el.className = 'lieu';
+    // Les touchers sur l'étiquette ne doivent pas compter comme un toucher de la carte (qui la ferme).
+    el.addEventListener('click', (e) => e.stopPropagation());
+    marker.current = new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat([target.lon, target.lat]).addTo(map);
     setBulleLieu(el);
   }, [map, target, searching]);
+  useEffect(() => {
+    if (!map || !bulleLieu || !target) return;
+    const placer = () => {
+      const bulle = bulleLieu.querySelector<HTMLElement>('.lieu-bulle');
+      const trait = bulleLieu.querySelector('line');
+      if (!bulle || !trait) return;
+      const replie = map.getZoom() < ZOOM_LIEU_REPLIE && !lieuOuvertLoin;
+      bulleLieu.classList.toggle('replie', replie);
+      if (replie) return;
+      // Au-dessus du point, décalée du côté libre, jamais sous la colonne d'icônes ni hors de l'écran.
+      const p = map.project([target.lon, target.lat]);
+      const c = map.getContainer().getBoundingClientRect();
+      const q = document.querySelector('.quick')?.getBoundingClientRect();
+      let min = 8, max = c.width - 8;
+      if (q && q.width) { if (q.left - c.left > c.width / 2) max = q.left - c.left - 8; else min = q.right - c.left + 8; }
+      const w = bulle.offsetWidth, h = bulle.offsetHeight;
+      let x = p.x + 16;
+      if (x + w > max) x = p.x - 16 - w;
+      x = Math.max(min, Math.min(x, max - w));
+      const y = p.y - 52 - h < 70 ? p.y + 52 : p.y - 52 - h;
+      bulle.style.transform = `translate(${Math.round(x - p.x)}px, ${Math.round(y - p.y)}px)`;
+      trait.setAttribute('x2', String(Math.max(x + 28, Math.min(p.x, x + w - 28)) - p.x));
+      trait.setAttribute('y2', String((y > p.y ? y : y + h) - p.y));
+    };
+    placer();
+    map.on('move', placer);
+    return () => { map.off('move', placer); };
+  }, [map, bulleLieu, target, lieuOuvertLoin]);
 
   async function startRecording() {
     setStatus('');
@@ -1781,12 +1822,19 @@ export function App() {
       ) : null}
 
       {target && bulleLieu && createPortal(<>
-        <span>{target.label.split(',')[0]}</span>
-        <button onClick={(e) => { e.stopPropagation(); openDirections(target.lat, target.lon); }} aria-label={`Y aller : ${target.label} (Google Maps)`}>
-          <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M12 2.5 21.5 12 12 21.5 2.5 12z" /><path d="M9 15v-3.5h6M12.5 9 15 11.5 12.5 14" /></svg>
-          Y aller
-        </button>
+        <svg className="lieu-trait" width="1" height="1" aria-hidden="true"><line x1="0" y1="0" x2="0" y2="0" /></svg>
+        <div className="lieu-bulle">
+          <button className="lieu-fermer" onClick={() => setTarget(null)} aria-label="Enlever l'étiquette">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
+          </button>
+          <span>{target.label.split(',')[0]}</span>
+          <button className="lieu-aller" onClick={() => openDirections(target.lat, target.lon)} aria-label={`Y aller : ${target.label} (Google Maps)`}>
+            {LOSANGE_Y_ALLER}
+            Y aller
+          </button>
+        </div>
+        <button className="lieu-mini" onClick={() => setLieuOuvertLoin(true)} aria-label={`${target.label} : montrer l'étiquette`}>{LOSANGE_Y_ALLER}</button>
+        <span className="lieu-point" />
       </>, bulleLieu)}
 
       <section className={`sheet ${open ? 'open' : ''}${sheet.classe}`} hidden={!bandeau}>
