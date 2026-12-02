@@ -125,6 +125,10 @@ function rasterSource(layerId: string): maplibregl.RasterSourceSpecification {
   return { type: 'raster', tiles: [`ign://${l.id}/{z}/{x}/{y}`], tileSize: 256, maxzoom: l.maxNativeZoom, attribution: l.attribution };
 }
 
+/** Itinéraires trouvés : une couleur par itinéraire (Seb, 2/12), la même pour son point de départ et son tracé. */
+const C2C_COLORS = ['#e53935', '#1e88e5', '#43a047', '#8e24aa', '#fb8c00', '#00897b', '#d81b60', '#3949ab', '#6d4c41', '#c0ca33'];
+const c2cColor = (id: number) => C2C_COLORS[Math.abs(id) % C2C_COLORS.length];
+
 export function MapView(props: MapViewProps) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<MlMap | null>(null);
@@ -227,9 +231,9 @@ export function MapView(props: MapViewProps) {
           // Couche invisible plus large : le doigt n'a pas besoin de tomber pile sur le trait.
           { id: 'trails-hit', type: 'line', source: 'trails', paint: { 'line-color': '#000', 'line-width': 28, 'line-opacity': 0 } },
           { id: 'c2c-lines-casing', type: 'line', source: 'c2cLines', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#fff', 'line-width': 5 } },
-          { id: 'c2c-lines', type: 'line', source: 'c2cLines', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#00897b', 'line-width': 3 } },
+          { id: 'c2c-lines', type: 'line', source: 'c2cLines', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': 3 } },
           { id: 'c2c-lines-hit', type: 'line', source: 'c2cLines', paint: { 'line-color': '#000', 'line-width': 18, 'line-opacity': 0 } },
-          { id: 'c2c', type: 'circle', source: 'c2c', paint: { 'circle-radius': 6, 'circle-color': '#00897b', 'circle-stroke-width': 2, 'circle-stroke-color': '#fff' } },
+          { id: 'c2c', type: 'circle', source: 'c2c', paint: { 'circle-radius': 6, 'circle-color': ['get', 'color'], 'circle-stroke-width': 2, 'circle-stroke-color': '#fff' } },
           // Trace choisie bien visible (Seb, 25/11) : halo jaune large sous un liseré blanc.
           { id: 'trail-sel-halo', type: 'line', source: 'trailSel', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#ffd600', 'line-width': 20, 'line-opacity': 0.85, 'line-blur': 1 } },
           { id: 'trail-sel-casing', type: 'line', source: 'trailSel', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#fff', 'line-width': 10 } },
@@ -470,9 +474,9 @@ export function MapView(props: MapViewProps) {
     if (!ready) return;
     const m = map.current!;
     (m.getSource('c2c') as GeoJSONSource).setData({ type: 'FeatureCollection', features: (props.c2cPoints ?? []).map((p) => ({
-      type: 'Feature', properties: { id: p.id }, geometry: { type: 'Point', coordinates: [p.lon, p.lat] } })) });
+      type: 'Feature', properties: { id: p.id, color: c2cColor(p.id) }, geometry: { type: 'Point', coordinates: [p.lon, p.lat] } })) });
     (m.getSource('c2cLines') as GeoJSONSource).setData({ type: 'FeatureCollection', features: (props.c2cLines ?? []).map((l) => ({
-      type: 'Feature', properties: { id: l.id }, geometry: { type: 'LineString', coordinates: l.line.map((p) => [p.lon, p.lat]) } })) });
+      type: 'Feature', properties: { id: l.id, color: c2cColor(l.id) }, geometry: { type: 'LineString', coordinates: l.line.map((p) => [p.lon, p.lat]) } })) });
   }, [props.c2cPoints, props.c2cLines, ready]);
 
   useEffect(() => {

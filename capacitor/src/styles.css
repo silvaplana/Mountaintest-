@@ -424,7 +424,9 @@ button.micro { border: 0; border-radius: 50%; background: var(--micro-bg); color
 .wx-station-txt { font-size: 13px; font-weight: 700; color: #fff; background: #1f6fb2; border-radius: 6px; padding: 0 5px; white-space: nowrap; }
 .wx-plus { display: flex; flex-direction: column; gap: 4px; padding: 4px 10px 0; }
 .wx-simple { font-size: 17px; display: flex; align-items: center; gap: 8px; min-height: 44px; }
-.wx-day-label { flex: 1; min-width: 0; text-align: center; font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wx-jour { margin: 2px 4px 0; display: flex; flex-direction: column; gap: 2px; font-size: 17px; }
+.wx-jour span { font-size: 15px; opacity: .75; }
+.wx.wx-tendance { opacity: .65; }
 .wx-days button:disabled { opacity: 0.4; }
 
 /* ⛷💬 Sorties skitour en texte : page plein écran, tableau date / titre / auteurs, puis la fiche. */
@@ -479,11 +481,6 @@ ul.ski-text { padding-left: 18px; white-space: normal; }
 .ski-photos figure { margin: 0; position: relative; }
 .ski-photos img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 6px; display: block; background: #ddd; }
 .ski-photos figcaption { position: absolute; left: 4px; bottom: 4px; font-size: 11px; color: #fff; background: #0008; padding: 1px 5px; border-radius: 4px; }
-.ski-big { position: fixed; inset: 0; z-index: 60; background: #000e; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 10px; padding: 16px; color: #fff; }
-.ski-big img { max-width: 100%; max-height: 75vh; object-fit: contain; }
-.ski-big p { margin: 0; font-size: 14px; text-align: center; }
-.ski-big .row { display: flex; gap: 16px; align-items: center; }
-.ski-big button { min-width: 48px; font-size: 22px; }
 /* Étiquette d'une sortie skitour à côté de son point bleu. */
 /* Étiquette d'un sommet (sortie) : bien visible, fond blanc, bord bleu épais, 1re ligne en gras. */
 .ski-tag {
@@ -550,7 +547,6 @@ ul.ski-text { padding-left: 18px; white-space: normal; }
 .ski-menu.lines button.trace.on { background: #d7301f; color: #fff; }
 .ski-menu.lines button.iti.on { background: var(--accent); color: var(--on-accent); }
 /* ✕ en haut à droite de la photo en grand (le retour Android la ferme aussi). */
-.ski-big .ski-big-close { position: absolute; top: max(12px, env(safe-area-inset-top)); right: 12px; background: #fff; color: #000; border-radius: 999px; }
 
 /* ✏ Tracé au doigt : bandeau en bas, menu de la trace violette, liste des traces enregistrées. */
 .frame-banner.draw-banner { top: auto; right: 10px; bottom: calc(env(safe-area-inset-bottom) + 10px); flex-wrap: wrap; padding: 8px 10px; }
@@ -2081,7 +2077,7 @@ body:has(.accueil-voile) .quick .arrow { outline: 3px solid var(--accent); outli
 .liens-course .row { flex-wrap: wrap; }
 .liens-course button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
 .liens-jours button.on { font-weight: 700; outline: 2px solid currentColor; }
-.wx-centre { margin: 2px 0 0; display: flex; align-items: center; gap: 6px; font-size: 15px; opacity: .8; }
+.wx-centre { flex: none; width: 64px; display: flex; flex-direction: column; align-items: center; gap: 1px; font-size: 12px; line-height: 1.1; text-align: center; opacity: .8; }
 .wx-mire { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 2; pointer-events: none;
   color: #1d2b3a; filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 1px #fff); }
 .wx-liens { gap: 6px; padding-top: 2px; }
@@ -2114,7 +2110,7 @@ body:has(.accueil-voile) .quick .arrow { outline: 3px solid var(--accent); outli
   background: #fff; font-size: 16px; font-weight: 600; color: inherit; }
 .bera-case.ici { outline: 3px solid #3e5368; }
 .bera-case img, .bera-case svg { width: 100%; height: auto; display: block; }
-.bera-vide { display: grid; place-items: center; width: 100%; aspect-ratio: 160 / 125; font-weight: 400; opacity: .7; }
+.bera-vide { display: grid; place-items: center; width: 100%; aspect-ratio: 160 / 125; font-weight: 400; font-size: 15px; opacity: .75; padding: 4px; box-sizing: border-box; }
 .bera-cadre { flex: 1; min-height: 0; overflow: auto; touch-action: pan-x pan-y; -webkit-overflow-scrolling: touch; }
 .bera-pages { width: 100%; display: flex; flex-direction: column; gap: 8px; }
 .bera-pages canvas { width: 100%; height: auto; background: #fff; box-shadow: 0 1px 3px #0003; }
