@@ -498,6 +498,8 @@ export function App() {
   // Tracés dessinés dès qu'ils arrivent (Seb, 2/12) : une nouvelle recherche repart de zéro, mais l'arrivée d'une
   // source de plus (VisuGPX, Geotrek…) ne fait que demander les tracés manquants, sans effacer ceux déjà dessinés.
   const c2cFetch = useRef({ asked: new Set<number>(), stop: true });
+  /** Tracé trouvé déjà choisi → sa trace à moi (un 2e appui la rechoisit au lieu d'en ajouter une autre). */
+  const c2cMine = useRef(new Map<number, number>());
   useEffect(() => {
     const s = { asked: new Set<number>(), stop: false };
     c2cFetch.current = s;
@@ -1595,7 +1597,15 @@ export function App() {
         }}
         slopeTags={slopeTags} wayLines={wayLines}
         c2cPoints={c2c ? c2cRoutes : []} c2cLines={c2c && c2cMap ? c2cLines : []}
-        onC2cClick={(id) => { setC2cMap(false); setC2cPick({ id }); }}
+        onC2cClick={(id) => {
+          // Toucher un tracé trouvé le choisit comme une de mes traces (Seb, 2/12) : son menu s'ouvre (profil, 🚗 Y aller,
+          // ▶ Commencer, 📶 Hors ligne), les autres tracés trouvés restent. Sans tracé, sa fiche s'ouvre comme avant.
+          const line = c2cLines.find((l) => l.id === id)?.line, r = c2cRoutes.find((x) => x.id === id);
+          if (!line || !r) { setC2cMap(false); setC2cPick({ id }); return; }
+          const mine = trails.find((t) => t.id === c2cMine.current.get(id));
+          if (mine) { void selectTrail(mine); return; }
+          c2cMine.current.set(id, showMine(line, { onPaths: false, name: r.title, kind: srcLabel(r) }).id);
+        }}
         cursor={profile && profCursor != null ? pointAt(profile, profCursor) : null}
         webHikes={webHikes} selectedHike={hikeSel} onHikeClick={selectHike}
         forests={forests} forestFilter={forestFilter}
