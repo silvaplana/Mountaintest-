@@ -5,8 +5,11 @@ import type { Bbox } from '../config';
 
 export const OPEN_METEO = 'https://api.open-meteo.com/v1/forecast';
 export const ATTRIBUTION = 'Météo-France (AROME, ARPEGE) via Open-Meteo';
+export const ATTRIBUTION_TENDANCE = 'modèle européen (ECMWF) via Open-Meteo';
 /** Jours de prévision demandés (AROME couvre 2 jours, ARPEGE prend le relais). */
 export const DAYS = 4;
+/** Jours proposés dans la barre météo de la carte (Seb, 2/12) : Météo-France, puis la tendance du modèle européen. */
+export const DAYS_CARTE = 14;
 /** Au-delà, on redemande au serveur (les modèles sortent toutes les 3 h). */
 export const FRESH_MS = 60 * 60 * 1000;
 /** Nombre maximal de points demandés d'un coup (une seule requête, latitudes séparées par des virgules). */
@@ -20,6 +23,8 @@ export interface PointForecast {
   /** Heure à laquelle on a reçu la prévision, en ms. */
   fetched: number;
   code: number[]; temp: number[]; wind: number[]; gust: number[]; dir: number[]; day: boolean[]; rain: number[];
+  /** Heures venues du modèle européen ECMWF, au-delà de Météo-France : une tendance. */
+  tendance?: boolean[];
 }
 
 /** Pas de la grille (degrés) pour une vue donnée : environ 4 colonnes d'icônes à l'écran, jamais plus fin que 2 km. */
@@ -66,21 +71,46 @@ export function parseForecast(json: unknown, asked: { lat: number; lon: number }
   });
 }
 
-export function forecastUrl(points: { lat: number; lon: number }[]): string {
+export function forecastUrl(points: { lat: number; lon: number }[], tendance = false): string {
   const q = new URLSearchParams({
     latitude: points.map((p) => p.lat).join(','), longitude: points.map((p) => p.lon).join(','),
     hourly: 'weather_code,temperature_2m,wind_speed_10m,wind_gusts_10m,wind_direction_10m,is_day,precipitation',
-    models: 'meteofrance_seamless', forecast_days: String(DAYS), timezone: 'auto',
+    models: tendance ? 'ecmwf_ifs025' : 'meteofrance_seamless', forecast_days: String(tendance ? DAYS_CARTE : DAYS), timezone: 'auto',
   });
   return `${OPEN_METEO}?${q}`;
 }
 
-export async function fetchForecast(points: { lat: number; lon: number }[], signal?: AbortSignal): Promise<PointForecast[]> {
-  const res = await fetch(forecastUrl(points), { signal });
+/**
+ * Prolonge la prévision Météo-France d'un point par la tendance ECMWF (comme Conditions) : Météo-France tant qu'il
+ * donne l'heure, puis le modèle européen (pas de 3 h puis 6 h : l'heure donnée la plus proche), marqué « tendance ».
+ */
+export function prolongerPoint(mf: PointForecast, ec: PointForecast): PointForecast {
+  const decal = Math.round((mf.start - ec.start) / 3_600_000);
+  const n = Math.max(mf.code.length, ec.code.length - decal);
+  const out: PointForecast = { ...mf, code: [], temp: [], wind: [], gust: [], dir: [], day: [], rain: [], tendance: [] };
+  for (let i = 0; i < n; i++) {
+    const deMf = mf.code[i] != null;
+    const j = deMf ? i : [0, -1, 1, -2, 2, -3, 3].map((k) => i + decal + k).find((k) => ec.code[k] != null) ?? i + decal;
+    const src = deMf ? mf : ec, k = deMf ? i : j;
+    out.code.push(src.code[k]); out.temp.push(src.temp[k]); out.wind.push(src.wind[k]); out.gust.push(src.gust[k] ?? src.wind[k]);
+    out.dir.push(src.dir[k]); out.day.push(src.day[k]); out.rain.push(src.rain[k]); out.tendance!.push(!deMf);
+  }
+  return out;
+}
+
+async function lireUrl(url: string, points: { lat: number; lon: number }[], signal?: AbortSignal): Promise<PointForecast[]> {
+  const res = await fetch(url, { signal });
   let json: unknown = null;
   try { json = await res.json(); } catch { /* réponse non JSON */ }
   if (!res.ok) throw new Error((json as { reason?: string } | null)?.reason ?? `Open-Meteo : HTTP ${res.status}`);
   return parseForecast(json, points);
+}
+
+export async function fetchForecast(points: { lat: number; lon: number }[], signal?: AbortSignal): Promise<PointForecast[]> {
+  const [mf, ec] = await Promise.all([lireUrl(forecastUrl(points), points, signal),
+    lireUrl(forecastUrl(points, true), points, signal).catch((e) => { if ((e as Error).name === 'AbortError') throw e; return null; })]);
+  // Sans tendance (modèle européen injoignable), on note « aucune » pour ne pas redemander avant l'heure.
+  return mf.map((p, i) => (ec?.[i] ? prolongerPoint(p, ec[i]) : { ...p, tendance: [] }));
 }
 
 // ---------- Cache (mémoire + stockage local, pour afficher la dernière météo sans réseau) ----------
@@ -116,7 +146,8 @@ export function cached(p: { lat: number; lon: number }): PointForecast | undefin
 export async function forecastFor(points: { lat: number; lon: number }[], signal?: AbortSignal): Promise<{ list: PointForecast[]; error: string | null }> {
   const c = loadCache();
   const now = Date.now();
-  const missing = points.filter((p) => { const x = c.get(pointKey(p)); return !x || now - x.fetched > FRESH_MS; });
+  // Une prévision d'avant les 14 jours (sans « tendance ») est redemandée.
+  const missing = points.filter((p) => { const x = c.get(pointKey(p)); return !x || !x.tendance || now - x.fetched > FRESH_MS; });
   let error: string | null = null;
   if (missing.length) {
     try {
@@ -212,7 +243,7 @@ export function momentTime(dayOffset: number, hour: number, now = Date.now()): n
 /** Un moment est proposable s'il n'est pas passé (plus d'une heure) et s'il est encore dans la prévision. */
 export function momentAvailable(dayOffset: number, hour: number, now = Date.now()): boolean {
   const t = momentTime(dayOffset, hour, now);
-  const end = momentTime(DAYS, 0, now);
+  const end = momentTime(DAYS_CARTE, 0, now);
   return t >= now - 3_600_000 && t < end;
 }
 

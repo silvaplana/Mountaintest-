@@ -9,7 +9,7 @@ import { StationIcone, StationsMeteo } from './weather/StationsMeteo';
 import type { Bbox } from './config';
 import { CITIES, CITY_MIN_ZOOM } from './weather/cities';
 import {
-  ATTRIBUTION, DAYS, MOMENTS, dayLabel, forecastFor, gridPoints, hourIndex, hourLabel, momentAvailable, momentTime, pointKey, weatherIcon, weatherText, windArrow, windColor, windRotation,
+  ATTRIBUTION, ATTRIBUTION_TENDANCE, DAYS_CARTE, MOMENTS, dayLabel, forecastFor, gridPoints, hourIndex, hourLabel, momentAvailable, momentTime, pointKey, weatherIcon, weatherText, windArrow, windColor, windRotation,
   type PointForecast,
 } from './weather/openMeteo';
 
@@ -21,12 +21,6 @@ function viewBbox(m: MlMap): Bbox {
 const FlecheIcone = ({ sens }: { sens: 1 | -1 }) => <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={sens > 0 ? 'm9 5 7 7-7 7' : 'm15 5-7 7 7 7'} /></svg>;
 const TempsIcone = () => <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="9" cy="9" r="3.5" /><path d="M9 2.5v1.5M2.5 9H4M4.4 4.4l1 1M13.6 4.4l-1 1" /><path d="M9 20h8a3.5 3.5 0 0 0 0-7 5 5 0 0 0-9.3 1.6A2.8 2.8 0 0 0 9 20z" /></svg>;
 const VentIcone = () => <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9h11a3 3 0 1 0-3-3M3 15h15a3 3 0 1 1-3 3" /></svg>;
-
-/** « Mardi 2 » : le jour en court, pour tenir sur la ligne de la barre. */
-function jourCourt(dayOffset: number): string {
-  const s = new Date(momentTime(dayOffset, 0)).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric' });
-  return s.charAt(0).toUpperCase() + s.slice(1);
-}
 
 const fmtTime = (t: number) => new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 
@@ -41,7 +35,7 @@ const WORLD: GeoJSON.Feature = { type: 'Feature', properties: {}, geometry: { ty
 
 /**
  * Météo posée sur la carte : une grille d'icônes (temps ou vent, température) par-dessus la carte,
- * et un bandeau avec un curseur d'heure sur 4 jours. Données Météo-France (AROME, ARPEGE) via Open-Meteo.
+ * et un bandeau jour par jour sur 14 jours : Météo-France (AROME, ARPEGE) via Open-Meteo, puis la tendance ECMWF.
  * Carte simplifiée (fond pâle, quelques villes) tant que la météo est affichée, si la case est cochée.
  */
 export function WeatherLayer({ map, hidden, onToast, onClose }: { map: MlMap; hidden?: boolean; onToast: (m: string) => void; onClose: () => void }) {
@@ -124,6 +118,8 @@ export function WeatherLayer({ map, hidden, onToast, onClose }: { map: MlMap; hi
   }, [map, simple, hidden]);
 
   const t = momentTime(day, MOMENTS[Math.max(0, moment)]?.hour ?? 9);
+  // Au-delà de Météo-France (environ 4 jours), les icônes viennent du modèle européen : une tendance, plus pâle.
+  const tendance = points.some((p) => { const i = hourIndex(p, t); return i >= 0 && !!p.tendance?.[i]; });
   // Un marqueur HTML par point (les emoji ne passent pas par les glyphes MapLibre) : créé une fois, mis à jour à chaque moment.
   useEffect(() => {
     const keep = new Set<string>();
@@ -163,6 +159,7 @@ export function WeatherLayer({ map, hidden, onToast, onClose }: { map: MlMap; hi
         txt.textContent = `${Math.round(p.temp[i])} °C`;
       }
       el.classList.toggle('wx-wind', mode === 'vent');
+      el.classList.toggle('wx-tendance', !!p.tendance?.[i]);
       el.classList.toggle('wx-strong', p.gust[i] >= 60);
       el.style.display = hidden ? 'none' : '';
     }
@@ -212,8 +209,7 @@ export function WeatherLayer({ map, hidden, onToast, onClose }: { map: MlMap; hi
       {alerteStations && <p className="hint">{msgStations}</p>}
       <div className="barre-ligne">
         <button className="rond-barre" disabled={day <= 0} aria-label="Jour précédent" onClick={() => goDay(day - 1)}><FlecheIcone sens={-1} /></button>
-        <b className="wx-day-label" title={dayLabel(day)}>{jourCourt(day)}</b>
-        <button className="rond-barre" disabled={day >= DAYS - 1} aria-label="Jour suivant" onClick={() => goDay(day + 1)}><FlecheIcone sens={1} /></button>
+        <button className="rond-barre" disabled={day >= DAYS_CARTE - 1} aria-label="Jour suivant" onClick={() => goDay(day + 1)}><FlecheIcone sens={1} /></button>
         <button className={`rond-barre plein${loading ? ' calcul' : ''}`} data-help="Temps ou vent · appui long : carte simple, légende"
           aria-label={mode === 'vent' ? 'Vent : passer au temps' : 'Temps : passer au vent'}
           onPointerDown={appuiDebut} onPointerUp={appuiFin} onPointerLeave={appuiFin} onPointerCancel={appuiFin}
@@ -224,14 +220,17 @@ export function WeatherLayer({ map, hidden, onToast, onClose }: { map: MlMap; hi
           aria-label={stations ? 'Cacher les stations de montagne' : 'Montrer les stations de montagne'} onClick={() => setStations(!stations)}><StationIcone /></button>
         <button className="rond-barre" onClick={onClose} aria-label="Fermer la météo"><CroixIcone /></button>
       </div>
+      {/* Le jour en entier et d'où vient la prévision (Seb, 2/12 : « on ne marque pas le jour », « dire la source »). */}
+      <p className="wx-jour"><b>{dayLabel(day)}</b><span>{tendance ? `Tendance : ${ATTRIBUTION_TENDANCE}` : ATTRIBUTION}</span></p>
       <div className="row wx-days">
         {MOMENTS.map((m, i) => (
           <button key={m.key} className={moment === i ? 'on' : ''} disabled={!momentAvailable(day, m.hour)} onClick={() => setMoment(i)}>{m.label}</button>
         ))}
       </div>
       {bulletins && <BulletinsAvalanche ici={bulletins.ici} onClose={() => setBulletins(null)} />}
-      <p className="wx-centre"><MireIcone /> Au centre de la carte</p>
+      {/* En petit devant Meteoblue (Seb, 2/12) : les liens parlent du centre de la carte, là où est la mire. */}
       <div className="row wx-liens">
+        <span className="wx-centre"><MireIcone /><small>Centre de la carte</small></span>
           <button aria-label="Meteoblue au centre de la carte, ce jour-là" data-help="Meteoblue au centre de la carte"
           onClick={() => { const c = map.getCenter(), a = new Date(); ouvrirDansAppli(meteoblueUrl(c.lat, c.lng, null, jourIso(new Date(a.getFullYear(), a.getMonth(), a.getDate() + day)))); }}><MeteoIcon /> Meteoblue</button>
           <button aria-label="Météo-France de la commune au centre de la carte" data-help="Météo-France de la commune la plus proche"
