@@ -5,12 +5,26 @@
 import { useEffect, useRef, useState } from 'react';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { deposer } from './Album';
+import type { NatureAvis } from '../Avis';
+import { AvisIcon, SouciIcon } from '../icones';
 import { aujourdhui, lire, retirerPhoto, type Sortie } from './store';
 
 const Recues = registerPlugin<{ addListener(e: 'recues', cb: (r: { chemins: string[] }) => void): Promise<{ remove: () => void }> }>('PhotosRecues');
 type Ici = { lon: number; lat: number } | null;
 
-export function PhotosRecues({ ici, onToast, onAlbum }: { ici: Ici; onToast: (m: string) => void; onAlbum: (x: Sortie) => void }) {
+/** Les photos reçues, lues depuis le téléphone. */
+async function lireFichiers(chemins: string[]): Promise<File[]> {
+  const files: File[] = [];
+  for (const [i, c] of chemins.entries()) {
+    const b = await fetch(Capacitor.convertFileSrc(c)).then((r) => (r.ok ? r.blob() : null), () => null);
+    if (b) files.push(new File([b], `photo-${i + 1}.jpg`, { type: 'image/jpeg', lastModified: Date.now() }));
+  }
+  return files;
+}
+
+/** `onAvis` : pendant la phase de test, les photos peuvent aussi partir dans « Un souci » ou « Un avis » (Seb, 2/12). */
+export function PhotosRecues({ ici, onToast, onAlbum, onAvis }: { ici: Ici; onToast: (m: string) => void; onAlbum: (x: Sortie) => void;
+  onAvis?: (n: NatureAvis, photos: File[]) => void }) {
   const [lot, setLot] = useState<{ chemins: string[]; prises: boolean } | null>(null);
   const [occupe, setOccupe] = useState(false);
   const [fait, setFait] = useState<{ x: Sortie; ids: string[] } | null>(null);
@@ -20,11 +34,7 @@ export function PhotosRecues({ ici, onToast, onAlbum }: { ici: Ici; onToast: (m:
   const ranger = async (x: Sortie, l: { chemins: string[]; prises: boolean }) => {
     setOccupe(true);
     try {
-      const files: File[] = [];
-      for (const [i, c] of l.chemins.entries()) {
-        const b = await fetch(Capacitor.convertFileSrc(c)).then((r) => (r.ok ? r.blob() : null), () => null);
-        if (b) files.push(new File([b], `photo-${i + 1}.jpg`, { type: 'image/jpeg', lastModified: Date.now() }));
-      }
+      const files = await lireFichiers(l.chemins);
       // Sans position connue de l'appli (GPS pas encore lancé), on la demande au téléphone, 4 secondes au plus.
       let ou = l.prises ? position.current : null;
       if (l.prises && !ou) ou = await new Promise<Ici>((ok) => navigator.geolocation.getCurrentPosition(
@@ -33,6 +43,13 @@ export function PhotosRecues({ ici, onToast, onAlbum }: { ici: Ici; onToast: (m:
       if (!ids.length) onToast('Photos illisibles');
       else if (l.prises) setFait({ x, ids });
       else onAlbum(x);
+    } finally { setOccupe(false); setLot(null); }
+  };
+  const versAvis = async (n: NatureAvis, l: { chemins: string[] }) => {
+    setOccupe(true);
+    try {
+      const files = await lireFichiers(l.chemins);
+      if (files.length) onAvis?.(n, files); else onToast('Photos illisibles');
     } finally { setOccupe(false); setLot(null); }
   };
   const rangerRef = useRef(ranger);
@@ -60,6 +77,9 @@ export function PhotosRecues({ ici, onToast, onAlbum }: { ici: Ici; onToast: (m:
       {occupe ? <p>🕓 Préparation…</p> : albums.length
         ? <div className="bd-recues-liste">{albums.map((x) => <button key={x.id} onClick={() => void ranger(x, lot)}>📸 {x.nom}</button>)}</div>
         : <p>Crée d'abord une sortie : son album recevra les photos.</p>}
+      {!occupe && onAvis && !lot.prises && <div className="bd-recues-avis"><span>Ou pour l'équipe :</span>
+        <button onClick={() => void versAvis('souci', lot)}><SouciIcon />Un souci</button>
+        <button onClick={() => void versAvis('avis', lot)}><AvisIcon />Un avis</button></div>}
       {!occupe && <button onClick={() => setLot(null)}>{lot.prises ? 'Ne pas ranger' : 'Annuler'}</button>}
     </div>
   </div>;
