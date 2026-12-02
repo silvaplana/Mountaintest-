@@ -20,6 +20,7 @@ import { SPAIN_SOURCE, viewTouchesSpain } from './espagne/ignEspana';
 import { ITALY_SOURCE, viewTouchesItaly } from './italie/osmTopo';
 import { AUSTRIA_SOURCE, viewTouchesAustria } from './autriche/osmTopo';
 import { BAVARIA_SOURCE } from './baviere/dtk';
+import { GERMANY_SOURCE, viewTouchesGermany } from './allemagne/osmTopo';
 
 /**
  * Cartes des pays voisins (Suisse, Espagne, Italie) : vue de haut, seul le Plan IGN, uniforme partout ;
@@ -186,7 +187,7 @@ export function MapView(props: MapViewProps) {
           trails: { type: 'geojson', data: EMPTY }, trailEnds: { type: 'geojson', data: EMPTY }, trailSel: { type: 'geojson', data: EMPTY }, wayTypes: { type: 'geojson', data: EMPTY }, c2c: { type: 'geojson', data: EMPTY }, c2cLines: { type: 'geojson', data: EMPTY }, frame: { type: 'geojson', data: EMPTY },
           webHikes: { type: 'geojson', data: EMPTY }, travel: { type: 'geojson', data: EMPTY }, ski: { type: 'geojson', data: EMPTY }, skiPark: { type: 'geojson', data: EMPTY }, skiLines: { type: 'geojson', data: EMPTY }, topos: { type: 'geojson', data: EMPTY }, topoLine: { type: 'geojson', data: EMPTY },
           forests: { type: 'geojson', data: EMPTY, attribution: '© IGN – BD Forêt® V2' }, droneZones: { type: 'geojson', data: EMPTY }, offlineCover: { type: 'geojson', data: EMPTY },
-          offlineVeil: { type: 'geojson', data: EMPTY }, offlineEdge: { type: 'geojson', data: EMPTY }, offlineFill: { type: 'geojson', data: EMPTY }, offlineTraces: { type: 'geojson', data: EMPTY }, offlinePlan: { type: 'geojson', data: EMPTY }, offlineSel: { type: 'geojson', data: EMPTY }, relief: RELIEF_SOURCE, swiss: SWISS_SOURCE, espagne: SPAIN_SOURCE, italie: ITALY_SOURCE, autriche: AUSTRIA_SOURCE, baviere: BAVARIA_SOURCE },
+          offlineVeil: { type: 'geojson', data: EMPTY }, offlineEdge: { type: 'geojson', data: EMPTY }, offlineFill: { type: 'geojson', data: EMPTY }, offlineTraces: { type: 'geojson', data: EMPTY }, offlinePlan: { type: 'geojson', data: EMPTY }, offlineSel: { type: 'geojson', data: EMPTY }, relief: RELIEF_SOURCE, swiss: SWISS_SOURCE, espagne: SPAIN_SOURCE, italie: ITALY_SOURCE, autriche: AUSTRIA_SOURCE, allemagne: GERMANY_SOURCE, baviere: BAVARIA_SOURCE },
         layers: [
           { id: 'bg', type: 'background', paint: { 'background-color': '#f2efe6' } },
           // Plan IGN sous le SCAN 25 : en mode Auto, le SCAN 25 apparaît en fondu par-dessus en zoomant.
@@ -200,6 +201,8 @@ export function MapView(props: MapViewProps) {
           { id: 'italie', type: 'raster', source: 'italie', minzoom: COUNTRY_MAP_FROM, paint: { 'raster-opacity': COUNTRY_FADE }, layout: { visibility: 'none' } },
           // Autriche : même fond OSM topo, découpé à sa frontière (en ligne seulement).
           { id: 'autriche', type: 'raster', source: 'autriche', minzoom: COUNTRY_MAP_FROM, paint: { 'raster-opacity': COUNTRY_FADE }, layout: { visibility: 'none' } },
+          // Reste de l'Allemagne : même fond OSM topo, sous la carte de Bavière qui le recouvre là-bas.
+          { id: 'allemagne', type: 'raster', source: 'allemagne', minzoom: COUNTRY_MAP_FROM, paint: { 'raster-opacity': COUNTRY_FADE }, layout: { visibility: 'none' } },
           // Bavière : carte topo officielle, tuiles transparentes hors de Bavière ; la source ne demande rien ailleurs.
           { id: 'baviere', type: 'raster', source: 'baviere', minzoom: COUNTRY_MAP_FROM, paint: { 'raster-opacity': COUNTRY_FADE } },
           { id: 'slopes', type: 'raster', source: 'slopes', paint: { 'raster-opacity': 0.6 }, layout: { visibility: 'none' } },
@@ -391,6 +394,14 @@ export function MapView(props: MapViewProps) {
     };
     m.on('load', autriche);
     m.on('moveend', autriche);
+    // Fond allemand : pareil, allumé dès que la vue touche l'Allemagne.
+    const allemagne = () => {
+      if (!m.getLayer('allemagne')) return;
+      const b = m.getBounds();
+      m.setLayoutProperty('allemagne', 'visibility', viewTouchesGermany([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]) ? 'visible' : 'none');
+    };
+    m.on('load', allemagne);
+    m.on('moveend', allemagne);
     map.current = m;
     return () => m.remove();
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -18,6 +18,10 @@ const ENDROITS = [
   { nom: 'frontiere-montgenevre', lon: 6.735, lat: 44.935, zoom: 13, serveur: /opentopomap\.org/ },
   { nom: 'baviere-zugspitze', lon: 10.985, lat: 47.421, zoom: 14, serveur: /bayernwolke\.de/ },
   { nom: 'autriche-stubai', lon: 11.18, lat: 47.03, zoom: 14, serveur: /opentopomap\.org/ },
+  { nom: 'allemagne-feldberg', lon: 8.0042, lat: 47.8741, zoom: 14, serveur: /opentopomap\.org/ },
+  { nom: 'munich', lon: 11.575, lat: 48.137, zoom: 15, serveur: /bayernwolke\.de/ },
+  { nom: 'innsbruck', lon: 11.393, lat: 47.269, zoom: 15, serveur: /opentopomap\.org/ },
+  { nom: 'innsbruck-z17', lon: 11.393, lat: 47.269, zoom: 17, serveur: /opentopomap\.org/ },
   { nom: 'vue-de-haut', lon: 4.5, lat: 44.5, zoom: 5.5, serveur: /data\.geopf\.fr/ },
 ];
 
@@ -25,8 +29,11 @@ async function capture(navigateur, e) {
   const ctx = await navigateur.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'fr-FR' });
   await ctx.addInitScript((v) => localStorage.setItem('derniereVue', JSON.stringify(v)), { lon: e.lon, lat: e.lat, zoom: e.zoom });
   const page = await ctx.newPage();
-  let tuiles = 0;
+  let tuiles = 0, erreurs = 0, pages = 0;
+  page.on('requestfailed', (r) => { if (e.serveur.test(r.url()) && erreurs++ < 3) console.log(`${e.nom} : échec ${r.failure()?.errorText} ${r.url()}`); });
+  page.on('console', (m) => { if (m.type() === 'error' && erreurs++ < 3) console.log(`${e.nom} : console ${m.text().slice(0, 200)}`); });
   page.on('response', (r) => {
+    if (r.status() >= 400 && pages++ < 4) console.log(`${e.nom} : ${r.status()} ${r.url().slice(0, 160)}`);
     if (e.serveur.test(r.url()) && r.status() === 200 && (r.headers()['content-type'] || '').startsWith('image/')) tuiles++;
   });
   await page.goto(URL, { waitUntil: 'load' });
