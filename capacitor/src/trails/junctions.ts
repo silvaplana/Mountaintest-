@@ -16,8 +16,6 @@ export const JUNCTION_NEAR_M = 20;
 export const JUNCTION_MERGE_M = 30;
 /** Rayon de recherche des chemins autour de la trace. */
 const AROUND_M = 25;
-/** Points de trace par requête Overpass. */
-const CHUNK = 300;
 
 /** Chemins sans intérêt pour s'orienter : allées privées, trottoirs, chantiers… */
 export function usefulWay(tags: Record<string, string | undefined>): boolean {
@@ -51,24 +49,6 @@ export function simplify(line: LonLat[], tolM = 5): LonLat[] {
     if (far > 0) { keep[far] = 1; stack.push([a, far], [far, b]); }
   }
   return line.filter((_, i) => keep[i]);
-}
-
-/** Requêtes Overpass : chemins (highway) à moins de 25 m de la trace, par morceaux de 300 points. */
-export function junctionQueries(line: LonLat[], aroundM = AROUND_M, gr = true): string[] {
-  const pts = simplify(line);
-  const out: string[] = [];
-  for (let i = 0; pts.length; i += CHUNK - 1) {
-    const part = pts.slice(i, i + CHUNK);
-    const coords = part.map((p) => `${p.lat.toFixed(5)},${p.lon.toFixed(5)}`).join(',');
-    // Forme des chemins coupée au cadre du morceau (+ ~100 m) : une route qui croise la trace n'arrive plus en entier.
-    const lats = part.map((p) => p.lat), lons = part.map((p) => p.lon);
-    const box = [Math.min(...lats) - 0.001, Math.min(...lons) - 0.0013, Math.max(...lats) + 0.001, Math.max(...lons) + 0.0013].map((v) => v.toFixed(5)).join(',');
-    // + les relations GR / GR de Pays de ces chemins (🚵 type de chemin : portions sur GR).
-    out.push(`[out:json][timeout:${gr ? 90 : 25}];way["highway"](around:${aroundM},${coords})->.w;.w out body geom(${box}) qt;`
-      + (gr ? 'rel(bw.w)["route"~"^(hiking|foot)$"]["network"~"^(iwn|nwn|rwn)$"];out body qt;' : ''));
-    if (i + CHUNK >= pts.length) break;
-  }
-  return out;
 }
 
 /** Côté d'une case du couloir (degrés de latitude, ~330 m). */
