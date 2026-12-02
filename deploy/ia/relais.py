@@ -13,6 +13,7 @@ Garde-fous :
 Coût : chaque recherche payante est notée dans /data/couts.jsonl (date, zone, jetons, coût en dollars) ;
 la réponse donne son coût et les cumuls du mois et depuis le début, affichés dans l'appli.
 """
+import array
 import gzip
 import hashlib
 import sys
@@ -23,6 +24,7 @@ import urllib.parse
 import urllib.request
 import re
 import smtplib
+import sqlite3
 from email.mime.text import MIMEText
 from email.utils import formataddr
 import json
@@ -905,8 +907,76 @@ def _boite_ok(b) -> bool:
             and -90 <= b[0] < b[2] <= 90 and -180 <= b[1] < b[3] <= 180)
 
 
+CHEMINS_BASE = os.path.join(DOSSIER, "osm", "chemins.sqlite")
+
+
+def _dans(b, r) -> bool:
+    return r[0] <= b[0] and r[1] <= b[1] and b[2] <= r[2] and b[3] <= r[3]
+
+
+def chemins_locaux(boites: list, cadre: list, gr: bool) -> bytes | None:
+    """Même réponse qu'Overpass, lue dans la base des chemins du VPS (chemins_osm.py) ; None hors des régions."""
+    if not os.path.exists(CHEMINS_BASE):
+        return None
+    db = sqlite3.connect(f"file:{CHEMINS_BASE}?mode=ro", uri=True)
+    try:
+        regions = [r[1:5] for r in db.execute("SELECT nom, s, w, n, e FROM regions")]
+        if not all(any(_dans(b, r) for r in regions) for b in boites):
+            return None
+        ids: set = set()
+        for s_, w_, n_, e_ in boites:
+            ids.update(i for (i,) in db.execute("SELECT id FROM idx WHERE maxlat >= ? AND minlat <= ? AND maxlon >= ? AND minlon <= ?",
+                                                 (s_, n_, w_, e_)))
+        dedans = lambda la, lo: cadre[0] <= la <= cadre[2] and cadre[1] <= lo <= cadre[3]  # noqa: E731
+        elements, liste = [], sorted(ids)
+        for k in range(0, len(liste), 900):
+            part = liste[k:k + 900]
+            for i, tags, noeuds, xy in db.execute(f"SELECT id, tags, nodes, xy FROM ways WHERE id IN ({','.join('?' * len(part))})", part):
+                nd, c = array.array("q"), array.array("i")
+                nd.frombytes(noeuds)
+                c.frombytes(xy)
+                geom = []
+                for j in range(len(nd)):
+                    lo, la = c[2 * j] / 1e7, c[2 * j + 1] / 1e7
+                    geom.append({"lat": la, "lon": lo} if dedans(la, lo) else None)
+                elements.append({"type": "way", "id": i, "nodes": nd.tolist(), "geometry": geom, "tags": json.loads(tags)})
+        if gr and liste:
+            rels: set = set()
+            for k in range(0, len(liste), 900):
+                part = liste[k:k + 900]
+                rels.update(r for (r,) in db.execute(f"SELECT DISTINCT rel FROM gr WHERE way IN ({','.join('?' * len(part))})", part))
+            for r in sorted(rels):
+                (tags,) = db.execute("SELECT tags FROM rels WHERE id = ?", (r,)).fetchone() or ("{}",)
+                membres = [{"type": "way", "ref": w} for (w,) in db.execute("SELECT way FROM gr WHERE rel = ?", (r,))]
+                elements.append({"type": "relation", "id": r, "members": membres, "tags": json.loads(tags)})
+        return json.dumps({"elements": elements, "source": "base des chemins du VPS"}, separators=(",", ":")).encode()
+    finally:
+        db.close()
+
+
+def chemins_info() -> dict:
+    """Place prise par la base des chemins et date de ses données (écran de place du Super User)."""
+    if not os.path.exists(CHEMINS_BASE):
+        return {"octets": 0, "regions": []}
+    db = sqlite3.connect(f"file:{CHEMINS_BASE}?mode=ro", uri=True)
+    try:
+        regions = [{"nom": n, "date": d} for n, d in db.execute("SELECT nom, date FROM regions")]
+    finally:
+        db.close()
+    cache = os.path.join(DOSSIER, "chemins")
+    en_cache = sum(os.path.getsize(os.path.join(cache, f)) for f in os.listdir(cache)) if os.path.isdir(cache) else 0
+    return {"octets": os.path.getsize(CHEMINS_BASE), "cache": en_cache, "regions": regions,
+            "fabriquee": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(os.path.getmtime(CHEMINS_BASE)))}
+
+
 def chemins_osm(boites: list, cadre: list, gr: bool) -> bytes:
     """Réponse Overpass (JSON brut) pour le couloir ; en cache disque 30 jours."""
+    try:
+        local = chemins_locaux(boites, cadre, gr)
+    except Exception:  # noqa: BLE001 (base en cours de remplacement ou abîmée : Overpass)
+        local = None
+    if local is not None:
+        return local
     q = requete_chemins(boites, cadre, gr)
     cle = hashlib.sha256(q.encode()).hexdigest()[:32]
     dossier = os.path.join(DOSSIER, "chemins")
@@ -2497,7 +2567,7 @@ class Relais(BaseHTTPRequestHandler):
 
     def do_POST(self):
         chemin = self.path.rstrip("/")
-        if not chemin.endswith(("/randos", "/bud", "/voiture", "/voyage", "/invitation", "/hebergement", "/facture", "/photos-choix", "/skitour", "/skitour-liste", "/skitour-sortie", "/skitour-massifs", "/skitour-photo", "/skitour-tout", "/skitour-details", "/skitour-topo", "/skitour-topos", "/visugpx-liste", "/visugpx-trace", "/geotrek-liste", "/geotrek-trace", "/refuges", "/skitour-chercher", "/bera", "/bera-pdf", "/bera-zone", "/bera-image", "/stations-meteo", "/chemins")):
+        if not chemin.endswith(("/randos", "/bud", "/voiture", "/voyage", "/invitation", "/hebergement", "/facture", "/photos-choix", "/skitour", "/skitour-liste", "/skitour-sortie", "/skitour-massifs", "/skitour-photo", "/skitour-tout", "/skitour-details", "/skitour-topo", "/skitour-topos", "/visugpx-liste", "/visugpx-trace", "/geotrek-liste", "/geotrek-trace", "/refuges", "/skitour-chercher", "/bera", "/bera-pdf", "/bera-zone", "/bera-image", "/stations-meteo", "/chemins", "/chemins-info")):
             return self._json(404, {"erreur": "inconnu"})
         if not MOT_DE_PASSE or not hmac.compare_digest(self.headers.get("X-Mot-De-Passe", ""), MOT_DE_PASSE):
             return self._json(401, {"erreur": "Mot de passe IA incorrect"})
@@ -2509,6 +2579,8 @@ class Relais(BaseHTTPRequestHandler):
             return self._refuges()
         if chemin.endswith("/chemins"):
             return self._chemins()
+        if chemin.endswith("/chemins-info"):
+            return self._json(200, chemins_info())
         if chemin.endswith(("/bera-zone", "/bera-image")):
             if not (METEOFRANCE_CLE or METEOFRANCE_APP):
                 return self._json(503, {"erreur": "accès Météo-France pas encore installé sur le serveur"})

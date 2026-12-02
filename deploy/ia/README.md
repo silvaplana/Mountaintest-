@@ -83,3 +83,16 @@ Le relais donne les dernières mesures horaires des stations de 1 000 m et plus 
 (`POST /stations-meteo {"o","s","e","n"}` ; liste des stations gardée 1 jour, mesures 20 min).
 Même clé que le bulletin avalanche, mais il faut aussi s'abonner, sur https://portail-api.meteofrance.fr,
 à l'API « Paquet Observations » (DonneesPubliquesPaquetObservation). Rien à relancer après l'abonnement.
+
+## Types de chemin et carrefours (base des chemins OSM)
+
+L'appli demande les chemins autour d'une trace au relais (`POST /chemins {"boites", "cadre", "gr"}`).
+Le relais répond depuis sa base des chemins si la trace est dans une région téléchargée, sinon il interroge
+Overpass (avec un User-Agent identifié) et garde la réponse 30 jours dans `ia-data/chemins/`.
+
+Base des chemins (une fois) : `bash ~/mountainbuddies/www/ia/installer-chemins.sh`. Elle télécharge chez
+Geofabrik les extraits PACA et Rhône-Alpes, n'en garde que les voies et les GR (`osmium tags-filter`), les range
+dans `ia-data/osm/chemins.sqlite` (index spatial R*Tree), puis recommence chaque lundi à 4 h (journal :
+`ia-data/osm/journal.txt`). Autres régions : liste `REGIONS` de `chemins_osm.py` (chemins Geofabrik, ex.
+`europe/switzerland`). Place et date des données : `POST /chemins-info`, visibles par le Super User
+dans « Stockage téléphone ». Données © contributeurs OpenStreetMap (ODbL).

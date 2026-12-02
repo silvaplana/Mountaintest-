@@ -2,7 +2,10 @@
 // Réutilise la mesure de 📊 (plugin StorageUsage) ; les photos et vidéos sont dans IndexedDB, qu'on additionne ici.
 import { Capacitor } from '@capacitor/core';
 import { StorageUsage } from '../Usage';
+import { Preferences } from '@capacitor/preferences';
 import { api, connecte } from '../compte/auth';
+import { relayPost } from '../travel/travel';
+import { IA_MOT_DE_PASSE_INTEGRE } from '../trails/webHikes';
 
 export interface PhoneSpace { cartes: number; photos: number; donnees: number; total: number; libre: number | null }
 
@@ -86,4 +89,14 @@ export async function serverSpace(telephone: number): Promise<ServerSpace | null
   if (!connecte()) return null;
   await api('PUT', '/stockage/telephone', { octets: Math.round(telephone) }).catch(() => {});
   return api<ServerSpace>('GET', '/stockage').catch(() => null);
+}
+
+/** Base des chemins OSM du VPS (types de chemin, carrefours) : sa place et la date de ses données. */
+export interface CheminsInfo { octets: number; cache?: number; regions: { nom: string; date: string }[]; fabriquee?: string }
+
+/** Pour le Super User : place prise sur le serveur par la base des chemins (relais du VPS) ; null si injoignable. */
+export async function cheminsInfo(): Promise<CheminsInfo | null> {
+  const mdp = IA_MOT_DE_PASSE_INTEGRE || (await Preferences.get({ key: 'iaPassword' })).value || '';
+  if (!mdp) return null;
+  return relayPost<CheminsInfo>('chemins-info', {}, mdp).catch(() => null);
 }
