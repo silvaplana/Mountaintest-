@@ -20,6 +20,10 @@
   .logo { width: 112px; height: 112px; border-radius: 26px; box-shadow: 0 6px 20px #0003; }
   h1 { font-size: clamp(32px, 6vw, 52px); margin: 16px 0 8px; letter-spacing: -0.5px; }
   .accroche { font-size: clamp(19px, 2.4vw, 23px); color: var(--muted); max-width: 640px; margin: 0 auto; }
+  .activites { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 10px; max-width: 640px; margin: 18px auto 0; padding: 0 12px; }
+  .act { display: inline-flex; align-items: center; gap: 6px; padding: 5px 13px 5px 9px; border-radius: 99px; border: 1.5px solid var(--line);
+         background: var(--card); color: var(--fg); font-size: 16px; font-weight: 600; }
+  .act svg { width: 26px; height: 26px; color: var(--accent); flex: none; }
   .boutons { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; margin: 28px 0 8px; }
   .b { min-height: 56px; padding: 14px 28px; border-radius: 30px; text-decoration: none; font-weight: 800; font-size: 19px;
        display: inline-flex; align-items: center; background: var(--glass); color: var(--accent); border: 1.5px solid var(--line); box-shadow: 0 2px 8px #0002; }
@@ -268,6 +272,14 @@
   <img class="logo" src="img/logo.svg" alt="">
   <h1>Mountain Buddies</h1>
   <p class="accroche">La carte magique dans ta poche, même sans réseau, pour préparer, vivre et revivre tes sorties outdoor avec tes buddies.</p>
+  <!-- Les activités couvertes (Seb, 2/12) : les 5 modes de l'appli (capacitor/src/activity.ts). -->
+  <div class="activites">
+    <span class="act"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="14.5" cy="4.5" r="1.8"/><path d="M14 7.5 11.5 12l3 2.5-1 4.5M11.5 12 9 17.5M13 9l3.5 2.5 1.5 7M4 20.5l17-4"/></svg>Ski de rando</span>
+    <span class="act"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12.5" cy="4.5" r="1.8"/><path d="M12.5 7.5 11.5 13l2.5 3.5-.5 4.5M11.5 13 9 21M12 9.5l3.5 2.5M16.5 9.5 17.5 21M11 8l-2.5 1.5v4l2.5.5"/></svg>Rando</span>
+    <span class="act"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l4-7h6l2 7M10 9l2.5 7H6M12.5 16 16 9M8.5 7h3"/><path d="M16 9l-.5-2.5h2.5M2 4.5l2.5-2.5 2.5 2.5"/></svg>VTT</span>
+    <span class="act"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l4-7h6l2 7M10 9l2.5 7H6M12.5 16 16 9M8.5 7h3"/><path d="M16 9l-.5-2.5h2c1.5 0 1.5 3 0 3"/></svg>Vélo de route</span>
+    <span class="act"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l4-7h6l2 7M10 9l2.5 7H6M12.5 16 16 9M8.5 7h3"/><path d="M16 9l-.5-2.5h2.5"/><circle cx="3" cy="22" r=".4"/><circle cx="9" cy="22" r=".4"/><circle cx="15" cy="22" r=".4"/><circle cx="21" cy="22" r=".4"/></svg>Gravel</span>
+  </div>
   <div class="boutons">
     <a class="b" id="bAndroid" href="https://mountainbuddies.silvaplana.cloud/api/telecharger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11a7 7 0 0 1 14 0v7H5z"/><path d="M8 4.5 9.5 6.5M16 4.5 14.5 6.5"/><circle cx="9.5" cy="9.5" r=".6" fill="currentColor"/><circle cx="14.5" cy="9.5" r=".6" fill="currentColor"/><path d="M5 13h14"/></svg>Télécharger pour Android</a>
     <button class="b" id="bIphone" onclick="ouvrir()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 5h3"/><path d="M11 18.5h2"/></svg>Installer sur iPhone</button>
