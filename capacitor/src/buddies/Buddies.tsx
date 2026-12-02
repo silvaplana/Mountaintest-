@@ -33,7 +33,7 @@ import { AppelerQui, noterAppel } from './AppelerQui';
 import { pendant } from './positions';
 import { ARemplir, MesDispos, NouveauPlanning, Plannings, UnPlanning } from './Planning';
 import {
-  aDeux, visageEquipe, accepterDemande, annulerInvitation, renvoyerMail, appliquer, aujourdhui, autreDuDuo, demandesSupport, nomDiscussion, superUser, changerCount, creerCount, maVoiture, mesCounts, creerGroupe, creerSortie, estAdmin, estAdminPrincipal, inviter, joursAvant, lien, lire, marquerVu, nommerAdmin, retirerAdmin, transmettre, nonLus, messagesNonLus,
+  aDeux, contacts, visageEquipe, accepterDemande, annulerInvitation, renvoyerMail, appliquer, aujourdhui, autreDuDuo, demandesSupport, nomDiscussion, superUser, changerCount, creerCount, maVoiture, mesCounts, creerGroupe, creerSortie, estAdmin, estAdminPrincipal, inviter, joursAvant, lien, lire, marquerVu, nommerAdmin, retirerAdmin, transmettre, nonLus, messagesNonLus,
   inviterSortie, supprimerGroupe, bloquer, debloquer, donnerScan25, estBloque, nouveauCode, ouvrirDuo, partagerTrace, prochaine, quitter, rejoindre, rejointsEnAttente, remettreSortie, renommerGroupe, renommerSortie, retirer, supprimerSortie, suivre, synchroniser, envoyerAttente, envoyerMessage, vue as vueSorties,
   type Buddy, type Canal, type Etat, type Groupe, type Invitation, type NouvelleInvitation, type Planning, type Sortie, type TraceBuddy,
 } from './store';
@@ -794,6 +794,8 @@ export function Buddies({ onClose, onToast, onAccount, onExpenses, onLodging, on
   const cl = useCoulisse();
   // « Appeler qui ? » : tout le monde (true), ou le groupe / la sortie ouverts quand on appelle par le téléphone.
   const [appelerQui, setAppelerQui] = useState<boolean | { cle: string; ids: string[] }>(false);
+  // La fiche d'un buddy, en touchant sa pastille ou son nom dans la messagerie (Seb, 2/12).
+  const [fiche, setFiche] = useState<Buddy | null>(null);
   // 🗺 Carte montrée ou suivie en s'écrivant : la conversation descend pour laisser voir la carte.
   const ap = useAppel();
   const carteMuette = ap?.muette && (ap.jeMontre || ap.suit) ? ap.carte : null;
@@ -900,6 +902,7 @@ export function Buddies({ onClose, onToast, onAccount, onExpenses, onLodging, on
     {colonne}
     {appelerQui && <AppelerQui onClose={() => setAppelerQui(false)} onToast={onToast} parTelephone={faconAppel() === 'telephone'}
       ici={appelerQui === true ? undefined : appelerQui} />}
+    {fiche && <FicheBuddy b={fiche} onToast={onToast} onFermer={() => setFiche(null)} />}
     {vue.ecran === 'position' ? <MaPosition onToast={onToast} onClose={onClose} ici={ciblesIci(e, groupes, sorties, vue.sortie, vue.groupe)}
       onVoir={(r) => onCarte({ traces: [], positions: r.b.id })}
       onRetour={() => setVue(vue.groupe ? { ecran: 'groupe', id: vue.groupe } : { ecran: 'liste' })} />
@@ -940,10 +943,15 @@ export function Buddies({ onClose, onToast, onAccount, onExpenses, onLodging, on
         const gc = groupes.find((x) => x.id === vue.id)!;
         return <div className="bd-corps bd-corps-conv">
           <div className="xp-head"><button onClick={() => setVue(aDeux(gc) ? { ecran: ('retour' in vue && vue.retour) || 'messages' } : { ecran: 'groupe', id: gc.id })} aria-label="Retour">‹</button>
-            {aDeux(gc) && <Visage b={gc.nature === 'support' && !superUser() ? visageEquipe(gc) : autreDuDuo(gc, e) ?? { id: gc.id, nom: '?', photo: null }} taille={40} />}
+            {aDeux(gc) && (() => {
+              const autre = gc.nature !== 'support' ? autreDuDuo(gc, e) : undefined;
+              const v = <Visage b={gc.nature === 'support' && !superUser() ? visageEquipe(gc) : autreDuDuo(gc, e) ?? { id: gc.id, nom: '?', photo: null }} taille={40} />;
+              return autre ? <button className="bd-visage-bouton" aria-label={`Fiche de ${autre.pseudo}`} data-help="Voir sa fiche, l'appeler"
+                onClick={() => setFiche(autre)}>{v}</button> : v;
+            })()}
             <span className="bd-titre"><b>{nomDiscussion(gc, e)}</b>{gc.nature === 'support' ? <small>{superUser() ? relireAppareil(gc.nom) : 'Messages de l\'équipe, et tes questions'}</small> : <SousTitre g={gc} e={e} />}</span>
             <button onClick={onClose} aria-label="Fermer">✕</button></div>
-          <Conversation dest={{ groupe: gc.id }} membres={gc.membres} onToast={onToast}
+          <Conversation dest={{ groupe: gc.id }} membres={gc.membres} onToast={onToast} onBuddy={gc.nature !== 'support' ? setFiche : undefined}
             onPlanning={(id, remplir) => setVue({ ecran: remplir ? 'dispos' : 'planning', id, groupe: gc.id, conv: gc.id })}
             onNouveauPlanning={() => setVue({ ecran: 'nvPlanning', groupe: gc.id, poster: { groupe: gc.id } })}
             onPoint={(p) => onCarte({ traces: [], point: p, cache: cache() })} onTrace={(t) => onCarte({ traces: [t], cache: cache() })} />
@@ -1209,6 +1217,38 @@ function Membres({ g, onToast, onFermer, onParti }: { g: Groupe; onToast: (m: st
       if (!confirm(`Quitter « ${g.nom} » ?`)) return;
       quitter(g.id); onToast(`Tu as quitté « ${g.nom} »`); onParti();
     }}>Quitter le groupe</button>
+    <button onClick={onFermer}>Fermer</button>
+  </div></div>;
+}
+
+/**
+ * La fiche d'un buddy (Seb, 2/12) : sa pastille en grand, son nom, ses groupes, et Appeler (par le téléphone ou par
+ * l'appli, selon « Mes appels » du profil ; par l'appli s'il ne montre pas son numéro).
+ */
+function FicheBuddy({ b, onToast, onFermer }: { b: Buddy; onToast: (m: string) => void; onFermer: () => void }) {
+  const e = useBuddies();
+  const moi = b.id === e.moi || b.id === 'moi';
+  const c = contacts(e).find((x) => x.b.id === b.id);
+  const tel = (c?.b.telephone ?? b.telephone) || undefined;
+  const parTel = faconAppel() === 'telephone' && !!tel;
+  const [aSignaler, setASignaler] = useState(false);
+  const appelerLui = () => {
+    onFermer();
+    if (parTel) { appelerAuTelephone(tel!); return; }
+    void ouvrirDuo(b).then((id) => appelerBande({ groupe: id }, b.pseudo, onToast)).catch((err: Error) => onToast(err.message));
+  };
+  if (aSignaler) return <Signaler buddy={b} onFermer={onFermer} onFait={(t) => { onFermer(); onToast(t); }} />;
+  return <div className="bd-voile" onClick={onFermer}><div className="bd-feuille bd-fiche" onClick={(ev) => ev.stopPropagation()}>
+    <Visage b={b} taille={96} />
+    <h3>{b.pseudo}</h3>
+    {c && <p className="hint">{c.bandes.join(', ')}</p>}
+    {!moi && <button className="primary" data-help="Appeler ce buddy" onClick={appelerLui}>{trait(TEL)} Appeler
+      <small>{parTel ? ' par le téléphone' : ' par l’appli'}</small></button>}
+    {!moi && <button onClick={() => setASignaler(true)}><FlagIcon size={20} /> Signaler {b.pseudo}</button>}
+    {!moi && (estBloque(b.id, e)
+      ? <button onClick={() => { debloquer(b.id); onFermer(); onToast(`${b.pseudo} est débloqué`); }}><BlockIcon size={20} /> Débloquer {b.pseudo}</button>
+      : <button className="danger" onClick={() => { bloquer(b); onFermer(); void synchroniser().catch(() => undefined); onToast(`${b.pseudo} est bloqué`); }}>
+        <BlockIcon size={20} /> Bloquer {b.pseudo}</button>)}
     <button onClick={onFermer}>Fermer</button>
   </div></div>;
 }

@@ -1539,3 +1539,6 @@ Android et iPhone : le téléphone s'ouvre, le numéro déjà tapé).
   hors de mes groupes, ni par le support).
 - **Fiche d'un buddy** (toucher son visage dans le groupe) : « Appeler <nom> » s'il montre son numéro.
 - « Montrer ma carte » hors appel passe par le serveur : on peut montrer sa carte pendant un appel par le téléphone.
+- **Fiche d'un buddy depuis la messagerie** (Seb, 2/12 au soir) : toucher la pastille en haut d'une discussion à deux,
+  ou le nom au-dessus d'un message dans un groupe, ouvre sa fiche : pastille en grand, nom, groupes, « Appeler » (par
+  le téléphone ou par l'appli selon Mes appels et son numéro), Signaler, Bloquer, Fermer.
