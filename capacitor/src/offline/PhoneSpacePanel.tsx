@@ -2,7 +2,7 @@
 // et le compteur « Stockage téléphone », qui ouvre ici la place prise sur le téléphone ; la croix à droite la referme.
 import { useEffect, useState } from 'react';
 import { formatBytes } from '../Usage';
-import { measurePhoneSpace, serverSpace, type PhoneSpace, type ServerSpace } from './phoneSpace';
+import { cheminsInfo, measurePhoneSpace, serverSpace, type CheminsInfo, type PhoneSpace, type ServerSpace } from './phoneSpace';
 
 const PARTS: { key: 'cartes' | 'photos' | 'donnees'; label: string; color: string }[] = [
   { key: 'cartes', label: 'Cartes', color: '#0f7a45' },
@@ -35,9 +35,12 @@ export function PhoneSpacePanel({ cartes, squares, squaresBytes, ouvert, onOuvri
 }) {
   const [space, setSpace] = useState<PhoneSpace | null>(null);
   const [srv, setSrv] = useState<ServerSpace | null>(null);
+  const [chemins, setChemins] = useState<CheminsInfo | null>(null);
   useEffect(() => {
     void measurePhoneSpace(cartes).then((sp) => { setSpace(sp); return serverSpace(sp.total).then(setSrv); }).catch(() => {});
   }, [cartes]);
+  // Super User (Seb, 2/12) : la base des chemins OSM du serveur compte aussi dans la place prise.
+  useEffect(() => { if (srv?.tous) void cheminsInfo().then(setChemins); }, [srv?.tous]);
   const total = (x: { photos: number; fichiers: number; donnees: number }) => x.photos + x.fichiers + x.donnees;
 
   // Fermé : la consigne et le compteur, tant que le sélectionneur n'est pas ouvert (il a son propre compteur).
@@ -90,6 +93,15 @@ export function PhoneSpacePanel({ cartes, squares, squaresBytes, ouvert, onOuvri
           ))}
           <p className="phone-space-free">Total sur le serveur : {formatBytes(srv.tous.reduce((n, x) => n + total(x), 0))}.
             Téléphone : envoyé par chaque appli une fois par jour.</p>
+          {chemins && (
+            <div className="phone-space-row">
+              <span style={{ flex: 1 }}>Carte des chemins (types de chemin)</span>
+              <b style={{ whiteSpace: 'nowrap' }}>{chemins.octets ? formatBytes(chemins.octets + (chemins.cache ?? 0)) : formatBytes(chemins.cache ?? 0)}</b>
+            </div>
+          )}
+          {chemins && <p className="phone-space-free">{chemins.regions.length
+            ? `OpenStreetMap du ${new Date(chemins.regions[0].date).toLocaleDateString('fr-FR')}, mise à jour chaque lundi.`
+            : 'Pas encore de base des chemins sur le serveur : recherche par le serveur public, gardée 30 jours.'}</p>}
         </>}
       </>}
     </div>
