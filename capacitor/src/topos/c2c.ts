@@ -160,21 +160,22 @@ export function formatDurations(d: string[]) {
   return lo === hi ? j(lo) : `${lo} à ${j(hi)}`;
 }
 
-/** Itinéraires dessinés sur la carte (façon Komoot) : les plus proches seulement, pour ne pas charger tout Camptocamp. */
-export const C2C_MAP_LINES = 40;
+/** Itinéraires dessinés sur la carte (façon Komoot) : ceux de l'écran, 100 au plus (les plus proches du centre). */
+export const C2C_MAP_LINES = 100;
 
 /**
  * Tracés des itinéraires les plus proches, fiche par fiche (4 à la fois), chacun prévenu dès qu'il arrive.
  * Les fiches sont gardées sur le téléphone : une seconde ouverture marche hors ligne.
  */
 export async function fetchLines(routes: C2cRoute[], center: LonLat, onLine: (id: number, line: LonLat[]) => void, signal?: { stop: boolean },
-  other?: (r: C2cRoute) => Promise<C2cSheet | null>) {
+  other?: (r: C2cRoute) => Promise<C2cSheet | null>, onMiss?: (id: number) => void) {
   const todo = byDistance(routes, center).slice(0, C2C_MAP_LINES).map((x) => x.r);
   const next = async (): Promise<void> => {
     const r = todo.shift();
     if (!r || signal?.stop) return;
     const s = r.src ? await other?.(r).catch(() => null) : savedSheet(r.id) ?? await fetchSheet(r.id).catch(() => null);
     if (s?.line.length && !signal?.stop) onLine(r.id, s.line);
+    else if (!signal?.stop) onMiss?.(r.id);
     return next();
   };
   await Promise.all([next(), next(), next(), next()]);

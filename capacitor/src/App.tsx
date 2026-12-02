@@ -493,13 +493,15 @@ export function App() {
   const [c2cLoading, setC2cLoading] = useState(false);
   /** Tracés en cours de téléchargement (lots) : la recherche continue tant qu'il en reste. */
   const [c2cLinesBusy, setC2cLinesBusy] = useState(0);
+  /** Itinéraires dont le tracé n'a pas pu venir (verrouillé par son auteur, serveur injoignable) : dits dans le bandeau. */
+  const [c2cMissing, setC2cMissing] = useState(0);
   // Tracés dessinés dès qu'ils arrivent (Seb, 2/12) : une nouvelle recherche repart de zéro, mais l'arrivée d'une
   // source de plus (VisuGPX, Geotrek…) ne fait que demander les tracés manquants, sans effacer ceux déjà dessinés.
   const c2cFetch = useRef({ asked: new Set<number>(), stop: true });
   useEffect(() => {
     const s = { asked: new Set<number>(), stop: false };
     c2cFetch.current = s;
-    setC2cLines([]); setC2cLinesBusy(0);
+    setC2cLines([]); setC2cLinesBusy(0); setC2cMissing(0);
     return () => { s.stop = true; };
   }, [c2c, c2cMap]);
   useEffect(() => {
@@ -511,7 +513,7 @@ export function App() {
     todo.forEach((r) => s.asked.add(r.id));
     setC2cLinesBusy((n) => n + 1);
     void fetchLines(todo, c2c.center, (id, line) => setC2cLines((cur) => [...cur.filter((x) => x.id !== id), { id, line }]), s,
-      (r) => fetchOtherSheet(r, [IA_MOT_DE_PASSE_INTEGRE, iaPassword].filter(Boolean).join('\n')))
+      (r) => fetchOtherSheet(r, [IA_MOT_DE_PASSE_INTEGRE, iaPassword].filter(Boolean).join('\n')), () => setC2cMissing((n) => n + 1))
       .finally(() => { if (!s.stop) setC2cLinesBusy((n) => n - 1); });
   }, [c2c, c2cMap, c2cRoutes]);
   // Sur la carte, aussi les itinéraires balisés d'OpenStreetMap (randos, ou circuits VTT en 🚵) : toucher l'un ouvre son profil.
@@ -1731,14 +1733,14 @@ export function App() {
       {c2c && c2cMap && <div className="c2c-bar">
         <span>{ACTIVITY_ICON[activity]} {c2cLoading || c2cLinesBusy > 0
           ? (c2cRoutes.length ? `${c2cLines.length} / ${Math.min(c2cRoutes.length, C2C_MAP_LINES)} tracés…` : 'Recherche…')
-          : `${c2cRoutes.length} itinéraire${c2cRoutes.length > 1 ? 's' : ''} · touche un tracé`}</span>
+          : `${c2cRoutes.length} itinéraire${c2cRoutes.length > 1 ? 's' : ''}${c2cMissing ? ` · ${c2cMissing} sans tracé` : ''} · touche un tracé`}</span>
         <button onClick={() => setC2cMap(false)}>☰ Liste</button>
         <button className="close" onClick={closeC2c} aria-label="Fermer les itinéraires">✕</button>
       </div>}
       {c2c && c2cMap && (() => {
         const fresh = !!c2cView && !isCovered(c2c.bbox, c2cView);
         const busy = c2cLoading || c2cLinesBusy > 0;
-        // Compteur qui monte pendant la recherche : tracés dessinés / tracés à dessiner (40 au plus).
+        // Compteur qui monte pendant la recherche : tracés dessinés / tracés à dessiner (100 au plus).
         return <button className={`search-here${busy ? ' loading' : ''}`} disabled={!fresh || busy} onClick={searchHere}>
           {busy ? `↻ Recherche…${c2cRoutes.length ? ` ${c2cLines.length} / ${Math.min(c2cRoutes.length, C2C_MAP_LINES)}` : ''}` : '↻ Rechercher dans cette zone'}</button>;
       })()}
