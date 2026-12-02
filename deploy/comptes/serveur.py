@@ -167,6 +167,7 @@ COLONNES_AJOUTEES = [
     ("utilisateurs", "pseudo_choisi", "BOOLEAN NOT NULL DEFAULT FALSE"),
     ("utilisateurs", "nom_dans_groupes", "BOOLEAN NOT NULL DEFAULT TRUE"),
     ("utilisateurs", "nom_affiche", "VARCHAR(201) NOT NULL DEFAULT ''"),
+    ("utilisateurs", "telephone_buddies", "BOOLEAN NOT NULL DEFAULT FALSE"),
 ]
 
 
@@ -268,10 +269,11 @@ def iso(d: datetime | None) -> str | None:
 
 
 def profil(u: Utilisateur) -> dict[str, Any]:
-    """Mon profil (à moi seul : téléphone et IBAN ne partent jamais chez les autres)."""
+    """Mon profil (à moi seul : l'IBAN ne part jamais chez les autres, le téléphone seulement si je coche
+    « Mes buddies voient mon numéro »)."""
     return {"id": str(u.id), "email": u.email, "pseudo": u.pseudo, "photo": u.photo, "cree_le": iso(u.cree_le),
             "pseudo_choisi": u.pseudo_choisi, "nom_dans_groupes": u.nom_dans_groupes,
-            "prenom": u.prenom, "nom": u.nom, "telephone": u.telephone, "iban": u.iban,
+            "prenom": u.prenom, "nom": u.nom, "telephone": u.telephone, "telephone_buddies": u.telephone_buddies, "iban": u.iban,
             "wero": u.wero, "wero_numero": u.wero_numero, "super_user": u.super_user,
             "voiture_modele": u.voiture_modele, "voiture_forme": u.voiture_forme, "voiture_couleur": u.voiture_couleur}
 
@@ -456,6 +458,7 @@ class Changement(BaseModel):
     prenom: str | None = Field(None, max_length=100)
     nom: str | None = Field(None, max_length=100)
     telephone: str | None = Field(None, max_length=50)  # texte libre, vide = effacé
+    telephone_buddies: bool | None = None
     iban: str | None = Field(None, max_length=60)  # vide = effacé
     wero: bool | None = None
     wero_numero: str | None = Field(None, max_length=100)  # vide = le portable du profil
@@ -494,6 +497,8 @@ def changer_moi(ch: Changement, j: dict = Depends(jeton_requis), s: Session = De
         u.nom = re.sub(r"\s+", " ", ch.nom).strip()
     if ch.telephone is not None:
         u.telephone = ch.telephone.strip() or None
+    if ch.telephone_buddies is not None:
+        u.telephone_buddies = ch.telephone_buddies
     if ch.iban is not None:
         u.iban = normaliser_iban(ch.iban)
     if ch.wero is not None:

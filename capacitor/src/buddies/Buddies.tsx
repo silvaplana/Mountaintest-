@@ -27,7 +27,7 @@ import { SuperActus } from './SuperActus';
 import { SuperMessage } from './SuperMessage';
 import { Conversation, Conversations, NouvelleDiscussion, PointSurCarte, SousTitre, type PointCarte } from './Messages';
 import { apercu, fil } from './messages';
-import { appelEnCours, appeler, proposerMaCarte, siCarteAbsente, transportCarte, type Dest, type Sonnerie } from './appel';
+import { appelEnCours, appeler, appelerAuTelephone, faconAppel, proposerMaCarte, siCarteAbsente, transportCarte, type Dest, type Sonnerie } from './appel';
 import { useAppel } from './Appel';
 import { AppelerQui, noterAppel } from './AppelerQui';
 import { pendant } from './positions';
@@ -792,7 +792,8 @@ export function Buddies({ onClose, onToast, onAccount, onExpenses, onLodging, on
   const compte = useCompte();
   // La messagerie coulisse sur la carte (Seb, 27/11).
   const cl = useCoulisse();
-  const [appelerQui, setAppelerQui] = useState(false);
+  // « Appeler qui ? » : tout le monde (true), ou le groupe / la sortie ouverts quand on appelle par le téléphone.
+  const [appelerQui, setAppelerQui] = useState<boolean | { cle: string; ids: string[] }>(false);
   // 🗺 Carte montrée ou suivie en s'écrivant : la conversation descend pour laisser voir la carte.
   const ap = useAppel();
   const carteMuette = ap?.muette && (ap.jeMontre || ap.suit) ? ap.carte : null;
@@ -876,6 +877,13 @@ export function Buddies({ onClose, onToast, onAccount, onExpenses, onLodging, on
       // 📞 : toute la bande de la sortie ouverte, sinon du groupe ouvert (spec §5.7).
       const x = sortieIci ? sorties.find((y) => y.id === sortieIci) : undefined;
       const gr = vue.ecran === 'groupe' || vue.ecran === 'conv' ? groupes.find((y) => y.id === vue.id) : undefined;
+      // Par le vrai téléphone (Seb, 2/12) : on n'appelle qu'une personne ; à deux, directement, sinon on choisit qui.
+      if (faconAppel() === 'telephone') {
+        const autre = gr && aDeux(gr) && gr.nature !== 'support' ? autreDuDuo(gr, e) : undefined;
+        if (autre?.telephone) { appelerAuTelephone(autre.telephone); return; }
+        if (x) { setAppelerQui({ cle: `s:${x.id}`, ids: x.participants.map((b) => b.id) }); return; }
+        if (gr && gr.nature === 'bande') { setAppelerQui({ cle: `g:${gr.id}`, ids: gr.membres.map((b) => b.id) }); return; }
+      }
       if (x) appelerBande({ sortie: x.id }, x.nom, onToast);
       else if (gr && gr.nature !== 'me_time') appelerBande({ groupe: gr.id }, gr.nom, onToast);
       else setAppelerQui(true); // « Appeler qui ? » (Seb, 27/11)
@@ -890,7 +898,8 @@ export function Buddies({ onClose, onToast, onAccount, onExpenses, onLodging, on
   return <div className={`buddies${coulisse ? ` bd-avec-poignee${cl.classe}` : ''}`} style={coulisse ? cl.style : undefined}>
     {coulisse && <div {...cl.prise} />}
     {colonne}
-    {appelerQui && <AppelerQui onClose={() => setAppelerQui(false)} onToast={onToast} />}
+    {appelerQui && <AppelerQui onClose={() => setAppelerQui(false)} onToast={onToast} parTelephone={faconAppel() === 'telephone'}
+      ici={appelerQui === true ? undefined : appelerQui} />}
     {vue.ecran === 'position' ? <MaPosition onToast={onToast} onClose={onClose} ici={ciblesIci(e, groupes, sorties, vue.sortie, vue.groupe)}
       onVoir={(r) => onCarte({ traces: [], positions: r.b.id })}
       onRetour={() => setVue(vue.groupe ? { ecran: 'groupe', id: vue.groupe } : { ecran: 'liste' })} />
@@ -1169,6 +1178,9 @@ function Membres({ g, onToast, onFermer, onParti }: { g: Groupe; onToast: (m: st
     </div>)}
     {choisi && <div className="bd-actions">
       <b>{choisi.pseudo}</b>
+      {/* Son numéro, s'il le montre à ses buddies (Seb, 2/12) : le téléphone s'ouvre, numéro déjà tapé. */}
+      {choisi.telephone && <button data-help="Appeler ce buddy par le téléphone" onClick={() => { appelerAuTelephone(choisi.telephone!); setChoisi(null); }}>
+        {trait(TEL)} Appeler {choisi.pseudo}</button>}
       {principal && choisi.role === 'membre' && <button onClick={() => { nommerAdmin(g.id, choisi.id); setChoisi(null); }}>Nommer admin</button>}
       {principal && choisi.role === 'admin' && <button onClick={() => { retirerAdmin(g.id, choisi.id); setChoisi(null); }}>N'est plus admin</button>}
       {principal && <button onClick={() => { transmettre(g.id, choisi.id); setChoisi(null); onToast(`${choisi.pseudo} devient admin principal`); }}>

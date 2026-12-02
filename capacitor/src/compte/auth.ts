@@ -29,6 +29,8 @@ export type Profil = {
   nom_dans_groupes?: boolean;
   /** Fiche du membre, comme AppBase (spec §7.18) : vue seulement par moi. Téléphone et IBAN facultatifs. */
   prenom?: string; nom?: string; telephone?: string | null; iban?: string | null; super_user?: boolean;
+  /** « Mes buddies voient mon numéro » (Seb, 2/12) : pour qu'ils m'appellent par le téléphone. */
+  telephone_buddies?: boolean;
   /** Wero (Seb 26/11) : la case, et le numéro (ou mail) s'il diffère du portable. */
   wero?: boolean; wero_numero?: string | null;
   /** 🚗 Ma voiture (Seb, 27/11) : marque et modèle, silhouette et couleur, vus par mes buddies sur la carte. */
@@ -58,7 +60,7 @@ export type Etat = {
   email?: string | null;
   profil?: Profil;
   /** Changements faits hors ligne, envoyés au retour du réseau. */
-  attente?: { pseudo?: string; wero?: boolean; photo?: string; nom_dans_groupes?: boolean } & Infos & Partial<MaVoitureInfos>;
+  attente?: { pseudo?: string; wero?: boolean; photo?: string; nom_dans_groupes?: boolean; telephone_buddies?: boolean } & Infos & Partial<MaVoitureInfos>;
   /** Dernier échange réussi avec le serveur (ms). */
   synchro?: number;
   /** Logto a refusé le jeton : se reconnecter (quand il y aura du réseau). */
@@ -338,6 +340,13 @@ export async function changerInfos(infos: Infos): Promise<Etat> {
 export async function changerWero(oui: boolean): Promise<Etat> {
   const e = lire();
   ecrire({ ...e, profil: e.profil && { ...e.profil, wero: oui }, attente: { ...e.attente, wero: oui } });
+  try { return await synchroniser(); } catch { return lire(); }
+}
+
+/** « Mes buddies voient mon numéro » : tout de suite sur le téléphone, envoyé dès que possible. */
+export async function changerTelephoneBuddies(oui: boolean): Promise<Etat> {
+  const e = lire();
+  ecrire({ ...e, profil: e.profil && { ...e.profil, telephone_buddies: oui }, attente: { ...e.attente, telephone_buddies: oui } });
   try { return await synchroniser(); } catch { return lire(); }
 }
 

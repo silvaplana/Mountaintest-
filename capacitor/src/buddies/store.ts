@@ -23,7 +23,9 @@ const CLE_ATTENTE = 'buddies-attente';
 
 export type Canal = 'sms' | 'mail' | 'contacts' | 'qr' | 'lien';
 /** role : dans un groupe (spec §7.17) ; un seul admin_principal, le créateur, qui peut transmettre. */
-export type Buddy = { id: string; pseudo: string; photo: string | null; initiales?: string; role?: 'admin_principal' | 'admin' | 'membre' };
+export type Buddy = { id: string; pseudo: string; photo: string | null; initiales?: string; role?: 'admin_principal' | 'admin' | 'membre';
+  /** Son numéro, s'il a coché « Mes buddies voient mon numéro » (pour l'appeler par le téléphone). */
+  telephone?: string };
 export type Invitation = { id: string; code: string; canal: Canal; nom: string; contact: string; par: string; attente?: boolean;
   /** Invitation par mail, envoyée par le serveur : « envoye », « erreur », ou rien tant qu'il ne l'a pas envoyée. */
   mail?: 'envoye' | 'erreur' | null;

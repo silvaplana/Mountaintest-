@@ -1520,6 +1520,12 @@ def personne(u: Utilisateur, public: bool = False) -> dict[str, Any]:
     return {"id": str(u.id), "pseudo": vrai or u.pseudo or (u.email or "").split("@")[0], "photo": u.photo, "initiales": initiales}
 
 
+def telephone_pour_buddies(g: Groupe, u: Utilisateur) -> dict[str, str]:
+    """Bouton « Appeler » (Seb, 2/12) : le numéro part seulement vers les membres de ses groupes, si la personne l'a
+    choisi ; jamais par le support (une discussion avec le Super User, pas un groupe de copains)."""
+    return {"telephone": u.telephone} if u.telephone and u.telephone_buddies and g.nature != "support" else {}
+
+
 def vue_groupe(s: Session, g: Groupe) -> dict[str, Any]:
     membres = s.execute(select(Membre, Utilisateur).join(Utilisateur, Utilisateur.id == Membre.utilisateur_id)
                         .where(Membre.groupe_id == g.id).order_by(Membre.rejoint_le)).all()
@@ -1529,7 +1535,7 @@ def vue_groupe(s: Session, g: Groupe) -> dict[str, Any]:
     return {
         "id": str(g.id), "nom": g.nom, "nature": g.nature, "photo": g.photo, "modifie_le": iso(g.modifie_le),
         "organisation": str(g.organisation_id) if g.organisation_id else None,
-        "membres": [{**personne(u), "role": m.role} for m, u in membres],
+        "membres": [{**personne(u), "role": m.role, **telephone_pour_buddies(g, u)} for m, u in membres],
         "invitations": [{"id": str(i.id), "code": i.code, "canal": i.canal, "nom": i.nom, "contact": i.contact, "mail": i.mail,
                          "par": str(i.invite_par), "approbation": i.approbation} for i in invitations],
         "demandes": [personne(x, public=True) for x in s.scalars(select(Utilisateur).join(DemandeEntree, DemandeEntree.utilisateur_id == Utilisateur.id)
