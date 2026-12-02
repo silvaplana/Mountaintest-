@@ -61,6 +61,7 @@ import { registerReliefProtocol } from './shade/terrain';
 import { registerSwissProtocol, SWISS_LAYER, swissPart, swissTileUrl, swissTiles } from './suisse/swisstopo';
 import { registerSpainProtocol, SPAIN_LAYER, spainPart, spainTileUrl, spainTiles } from './espagne/ignEspana';
 import { registerItalyProtocol } from './italie/osmTopo';
+import { registerAustriaProtocol } from './autriche/osmTopo';
 import { CORRIDOR_M, lineBbox, tilesForBbox, tilesForCorridor, type TileCoord } from './tiles/tileMath';
 import { parseGpx, type TrackPoint } from './track/gpx';
 import { SearchBar } from './SearchBar';
@@ -126,6 +127,7 @@ registerReliefProtocol();
 registerSwissProtocol({ cacheViewedTiles: () => prefs.cacheViewed });
 registerSpainProtocol({ cacheViewedTiles: () => prefs.cacheViewed });
 registerItalyProtocol();
+registerAustriaProtocol();
 
 /** En dessous (vue de loin, échelle au-delà d'environ 500 m), l'étiquette du lieu se replie en losange sur le point. */
 const ZOOM_LIEU_REPLIE = 12.5;
