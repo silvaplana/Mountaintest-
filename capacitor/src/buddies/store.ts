@@ -21,7 +21,8 @@ export const LIEN_INVITATION = `${API_URL}/i?c=`;
 const CLE = 'buddies';
 const CLE_ATTENTE = 'buddies-attente';
 
-export type Canal = 'sms' | 'mail' | 'contacts' | 'qr' | 'lien';
+/** buddy : invitation dans l'appli d'un buddy qui a déjà un compte (Seb, 2/12, §7.37). */
+export type Canal = 'sms' | 'mail' | 'contacts' | 'qr' | 'lien' | 'buddy';
 /** role : dans un groupe (spec §7.17) ; un seul admin_principal, le créateur, qui peut transmettre. */
 export type Buddy = { id: string; pseudo: string; photo: string | null; initiales?: string; role?: 'admin_principal' | 'admin' | 'membre';
   /** Son numéro, s'il a coché « Mes buddies voient mon numéro » (pour l'appeler par le téléphone). */
@@ -30,7 +31,9 @@ export type Invitation = { id: string; code: string; canal: Canal; nom: string; 
   /** Invitation par mail, envoyée par le serveur : « envoye », « erreur », ou rien tant qu'il ne l'a pas envoyée. */
   mail?: 'envoye' | 'erreur' | null;
   /** Lien du groupe « un admin accepte » (Seb, 27/11, §7.29) : il ne périme pas, chaque entrée est une demande. */
-  approbation?: boolean };
+  approbation?: boolean;
+  /** Canal « buddy » (§7.37) : l'identifiant du buddy invité dans l'appli. */
+  buddy?: string };
 export type Groupe = {
   /** duo : discussion à deux (§7.13), sans nom : on montre l'autre buddy. */
   id: string; nom: string; nature: 'bande' | 'me_time' | 'duo' | 'support'; photo: string | null; modifie_le: string;
@@ -133,6 +136,8 @@ export type AppelBuddy = { id: string; groupe: string | null; sortie: string | n
 export type Etat = {
   /** Mes demandes pour entrer dans un groupe, en attente d'un admin (§7.29). */
   demandes?: { groupe: string; nom: string }[];
+  /** Invitations reçues dans l'appli (§7.37) : « Seb t'invite dans « groupe » », Rejoindre / Non merci. */
+  invitations_recues?: InvitationRecue[];
   /** Dernière version reçue du serveur. */
   serveur: Groupe[];
   sorties: Sortie[];
@@ -544,7 +549,8 @@ export function appliquer(e: Etat): Groupe[] {
       case 'inviter':
         if (!op.sortie && g && !g.invitations.some((i) => i.id === op.invitation)) {
           g.invitations.push({ id: String(op.invitation), code: String(op.code), canal: op.canal as Canal, nom: String(op.nom ?? ''),
-            contact: String(op.contact ?? ''), par: e.moi ?? 'moi', attente: true, approbation: !!op.approbation });
+            contact: String(op.contact ?? ''), par: e.moi ?? 'moi', attente: true, approbation: !!op.approbation,
+            buddy: op.buddy ? String(op.buddy) : undefined });
           g.modifie_le = quand(op);
         }
         break;
@@ -651,7 +657,10 @@ export async function envoyerAttente(): Promise<void> {
   if (lire().attente.length) await synchroniser().catch(() => undefined);
 }
 
-export type NouvelleInvitation = { canal: Canal; nom: string; contact: string; code: string; approbation?: boolean };
+export type NouvelleInvitation = { canal: Canal; nom: string; contact: string; code: string; approbation?: boolean;
+  /** Canal « buddy » : son identifiant (§7.37). */
+  buddy?: string };
+export type InvitationRecue = { id: string; code: string; groupe: string; nom: string; photo: string | null; par: Buddy };
 
 /** Nouveau groupe avec ses premières invitations (déjà envoyées par SMS, mail ou QR). */
 export function creerGroupe(nom: string, photo: string | null, invitations: NouvelleInvitation[]): string {
@@ -1010,6 +1019,20 @@ export const retenirHebergement = (hebergement: string, retenu: boolean) => ajou
 export const retirerHebergement = (hebergement: string) => ajouter({ type: 'retirer_hebergement', hebergement });
 export const retirerDepense = (depense: string) => ajouter({ type: 'retirer_depense', depense });
 export const annulerInvitation = (invitation: string) => ajouter({ type: 'annuler_invitation', invitation });
+/** « Non merci » sur une invitation reçue dans l'appli (§7.37). */
+export const refuserInvitation = (invitation: string) => ajouter({ type: 'refuser_invitation', invitation });
+/** Les invitations reçues encore à montrer : sans celles que je viens d'accepter ou de refuser (hors ligne). */
+export function invitationsRecues(e: Etat = lire()): InvitationRecue[] {
+  const mes = new Set(e.serveur.map((g) => g.id));
+  return (e.invitations_recues ?? []).filter((i) => !mes.has(i.groupe) && !e.attente.some((o) =>
+    (o.type === 'rejoindre' && o.code === i.code) || (o.type === 'refuser_invitation' && o.invitation === i.id)));
+}
+/** La personne qui a exactement ce pseudo (majuscules ignorées), ou null : pas de liste des comptes (§7.37). */
+export async function chercherPseudo(p: string): Promise<Buddy | null> {
+  const q = p.replace(/\s+/g, ' ').trim();
+  if (!q || !connecte()) return null;
+  try { return await api<Buddy>('GET', `/buddies/pseudo?p=${encodeURIComponent(q)}`); } catch { return null; }
+}
 export const renvoyerMail = (invitation: string) => ajouter({ type: 'renvoyer_mail', invitation });
 export const quitter = (groupe: string) => ajouter({ type: 'quitter', groupe });
 export const retirer = (groupe: string, buddy: string) => ajouter({ type: 'retirer', groupe, buddy });
@@ -1043,6 +1066,7 @@ type Reponse = {
   signalements?: Signalement[];
   scan25?: boolean; scan25_ids?: string[];
   demandes?: Etat['demandes'];
+  invitations_recues?: InvitationRecue[];
 };
 /** Garde la version reçue de chaque objet encore visible ; `manque` si un objet n'a jamais été reçu. */
 function fusion<T extends { id: string }>(avant: T[], recus: T[], ids: string[]) {
@@ -1116,7 +1140,7 @@ export function synchroniser(): Promise<string[]> {
         counts: r.counts ?? e.counts, positions: r.positions ?? e.positions, voitures: r.voitures ?? e.voitures, hebergements: hb.liste, messages: mg.liste, appels: r.appels ?? [], paiements: r.paiements ?? e.paiements,
         lectures: r.lectures ?? e.lectures, ecrivent: r.ecrivent ?? [],
         bloques: r.bloques ?? e.bloques, signalements: r.signalements ?? e.signalements,
-        scan25: r.scan25 ?? e.scan25, scan25_ids: r.scan25_ids ?? e.scan25_ids, demandes: r.demandes ?? e.demandes,
+        scan25: r.scan25 ?? e.scan25, scan25_ids: r.scan25_ids ?? e.scan25_ids, demandes: r.demandes ?? e.demandes, invitations_recues: r.invitations_recues ?? e.invitations_recues,
         attente: e.attente.filter((o) => !envoyees.has(o.id)),
       });
       if (premiere) {
