@@ -2183,3 +2183,5 @@ body.cond-ajout-on .ski-page { display: none; }
 .cond-titre .cond-ns { font-size: 15px; color: #2a5fae; font-weight: 600; }
 .cond-vent { display: inline-flex; align-items: center; gap: 2px; font-size: 17px; margin-left: 8px; }
 .cond-temps .cond-vent { margin-left: auto; padding-left: 12px; }
+/* Tendance du modèle européen au-delà des prévisions Météo-France (Seb, 2/12) : plus clair. */
+.cond-tendance { opacity: 0.6; }
