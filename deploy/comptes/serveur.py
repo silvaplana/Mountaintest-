@@ -16,6 +16,7 @@ Routes (préfixe /api, ou l ancien /mountaintest-api, retiré par le gateway Cad
   GET  /moi      mon profil (créé à la première visite, e-mail repris de Logto)
   PUT  /moi      changer mon pseudo (unique, 409 s'il est pris) / ma photo
   GET  /pseudo-libre?p=…  ce pseudo est-il libre ?
+  GET  /buddies/pseudo?p=…  inviter un buddy : la personne qui a exactement ce pseudo (404 sinon)
   POST /buddies/sync          Buddies : envoyer ce que le téléphone a fait, recevoir les nouveautés (buddies.py)
   POST /buddies/ecrit         « écrit… » dans une conversation (gardé 12 s en mémoire)
   POST /ouverture            l'appli vient d'être ouverte (jours et ouvertures, plateforme, version)
@@ -110,6 +111,7 @@ COLONNES_AJOUTEES = [
     ("invitations", "sortie_id", "UUID REFERENCES sorties(id) ON DELETE CASCADE"),
     ("invitations", "mail", "VARCHAR(10)"),
     ("invitations", "approbation", "BOOLEAN NOT NULL DEFAULT FALSE"),
+    ("invitations", "invite_id", "UUID REFERENCES utilisateurs(id) ON DELETE CASCADE"),
     ("messages_buddies", "bud", "BOOLEAN NOT NULL DEFAULT FALSE"),
     ("messages_buddies", "repond_a", "UUID"),
     ("messages_buddies", "edite_le", "TIMESTAMP WITH TIME ZONE"),
@@ -450,6 +452,15 @@ def pseudo_est_libre(p: str = "", u: Utilisateur = Depends(moi_requis), s: Sessi
     return {"pseudo": q, "libre": bool(q) and not pseudo_pris(s, q, u)}
 
 
+@app.get("/buddies/pseudo")
+def chercher_pseudo(p: str = "", u: Utilisateur = Depends(moi_requis), s: Session = Depends(db)):
+    """Inviter un buddy par son pseudo (Seb, 2/12, §7.37) : le pseudo exact seulement, 404 sinon."""
+    x = buddies.chercher_pseudo(s, u, p)
+    if x is None:
+        raise HTTPException(404, "Personne avec ce pseudo")
+    return x
+
+
 @app.put("/moi")
 def changer_moi(ch: Changement, j: dict = Depends(jeton_requis), s: Session = Depends(db)):
     u = utilisateur(s, j)
@@ -582,7 +593,8 @@ def buddies_sync(corps: Synchro, j: dict = Depends(jeton_requis), s: Session = D
     r = buddies.synchroniser(s, u, corps.ops, corps.depuis)
     # Événement à tous ceux que ces opérations touchent : ceux d'avant aussi (un buddy retiré, un groupe quitté).
     if len(r["refus"]) < len(corps.ops):
-        secouer(s, u, avant | buddies.concernes(s, u), corps.appareil)
+        # Un buddy invité dans l'appli (§7.37) n'est dans aucun de mes groupes : il est secoué aussi.
+        secouer(s, u, avant | buddies.concernes(s, u) | s.info.pop("invites", set()), corps.appareil)
     # 🔔 Nouveaux messages : une notification aux autres (en arrière-plan, sans clé Firebase : rien).
     for qui, data in buddies.a_prevenir(s, u, s.info.pop("nouveaux_messages", [])):
         appels.sonner(Sessions, qui, data, ttl="86400s")

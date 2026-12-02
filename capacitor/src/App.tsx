@@ -606,6 +606,8 @@ export function App() {
     const x = c.sortie ? v.sorties.find((y) => y.id === c.sortie) : undefined;
     if (x) montrerBuddies({ sortie: x, traces: v.traces.filter((t) => t.sortie === x.id), parler: true });
     else if (c.groupe) { setCarteSortie(null); setBuddiesDepart({ ecran: 'conv', id: c.groupe }); setBuddies(true); }
+    // Invitation dans un groupe reçue dans l'appli (§7.37) : la liste des groupes, où on rejoint ou refuse.
+    else if (c.cle.startsWith('invitation:')) { setCarteSortie(null); setBuddiesDepart(undefined); setBuddies(true); }
     // 🗺 « Suivre » sur la notification d'une carte partagée : la carte suit tout de suite (Seb, 27/11).
     if (c.carte) {
       const nom = x?.nom ?? groupesBuddies(lireBuddies()).find((g) => g.id === c.groupe)?.nom ?? '';
