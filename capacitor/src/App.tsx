@@ -35,7 +35,8 @@ import { partagerMaCarteAvec } from './buddies/Buddies';
 import { IconeSuisCarte } from './buddies/IconeSuisCarte';
 import { appliquer as groupesBuddies, aujourdhui, lire as lireBuddies, envoyerMessage, mesEpingles, nouveautes, ouvrirSupport, reponsesSupport, partagerTrace, vue as vueBuddies, type Sortie, type TraceBuddy } from './buddies/store';
 import { AssocierPanel } from './buddies/Associer';
-import { setJourSortie } from './weather/liensCourse';
+import { jourIso, meteoblueUrl, setJourSortie } from './weather/liensCourse';
+import { MeteoIcon, ouvrirDansAppli } from './LiensCourse';
 import { appareilLisible } from './buddies/appareil';
 import { nomLien, noterOuvert } from './buddies/recents';
 import { useNotifMessages, useNotifsAExpliquer, type ConversationNotif } from './buddies/notifs';
@@ -130,8 +131,8 @@ registerItalyProtocol();
 const ZOOM_LIEU_REPLIE = 12.5;
 /** Flèche de navigation (losange avec une flèche qui tourne) : « y aller ». */
 const LOSANGE_Y_ALLER = (
-  <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M12 2.5 21.5 12 12 21.5 2.5 12z" /><path d="M9 15v-3.5h6M12.5 9 15 11.5 12.5 14" /></svg>
+  <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M12 2.5 12 12 21.5 2.5 12z" /><path d="M9 15v-3.5h6M12.5 9 15 11.5 12.5 14" /></svg>
 );
 
 /** Ouvre Google Maps (appli si installée) en itinéraire voiture vers le point. */
@@ -756,7 +757,7 @@ export function App() {
     return () => { clearTimeout(t); map.off('click', off); };
   }, [map, target]);
   // Plus de gros repère rouge (Seb, 25/11) ni de bandeau en haut (Seb, 1/12, maquettes/panneaux-discrets).
-  // Seb, 2/12 (maquette B) : un point sur le lieu exact, l'étiquette « nom · Y aller · ✕ » à côté (croix à droite, Seb 2/12), reliée par un trait,
+  // Seb, 2/12 (maquette B) : un point sur le lieu exact, l'étiquette « nom · itinéraire · météo · ✕ » à côté (Seb 2/12, maquette v3 A), reliée par un trait,
   // pour ne plus cacher le lieu ; repliée en losange quand on voit de loin. Elle part au ✕ ou au toucher de la carte.
   const [bulleLieu, setBulleLieu] = useState<HTMLElement | null>(null);
   const [lieuOuvertLoin, setLieuOuvertLoin] = useState(false);
@@ -1827,8 +1828,9 @@ export function App() {
           <span>{target.label.split(',')[0]}</span>
           <button className="lieu-aller" onClick={() => openDirections(target.lat, target.lon)} aria-label={`Y aller : ${target.label} (Google Maps)`}>
             {LOSANGE_Y_ALLER}
-            Y aller
           </button>
+          <button className="lieu-meteo" onClick={() => ouvrirDansAppli(meteoblueUrl(target.lat, target.lon, null, jourIso(new Date())))}
+            aria-label={`Météo Meteoblue : ${target.label}`}><MeteoIcon /></button>
           <button className="lieu-fermer" onClick={() => setTarget(null)} aria-label="Enlever l'étiquette">
             <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
           </button>

@@ -106,15 +106,16 @@ button.micro { border: 0; border-radius: 50%; background: var(--micro-bg); color
 .lieu-trait { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
 .lieu-trait line { stroke: var(--accent); stroke-width: 2.5; stroke-linecap: round; }
 .lieu-bulle {
-  position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 4px; padding: 4px;
+  position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 6px; padding: 4px;
   background: var(--bg); color: var(--fg); border-radius: 28px; box-shadow: 0 2px 8px #0005; font-size: 17px; font-weight: 600; white-space: nowrap;
 }
-.lieu-bulle span { max-width: 40vw; overflow: hidden; text-overflow: ellipsis; padding: 0 6px 0 12px; }
+.lieu-bulle span { max-width: 40vw; overflow: hidden; text-overflow: ellipsis; padding: 0 4px 0 12px; }
 .lieu-bulle .lieu-fermer { width: 40px; height: 48px; min-height: 48px; padding: 0; display: grid; place-items: center;
   background: none; border: 0; color: var(--fg); opacity: .75; }
-/* « Y aller » : verbe + flèche de navigation, sinon la voiture seule faisait penser à « ma voiture garée » (Seb, 2/12). */
-.lieu-bulle .lieu-aller { height: 48px; min-height: 48px; padding: 0 16px 0 12px; border-radius: 24px; display: flex; align-items: center; gap: 6px;
-  font-size: 17px; font-weight: 700; background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+/* Itinéraire (losange, seul bouton plein) puis météo Meteoblue cerclée (Seb, 2/12, maquette v3 A, icônes un peu plus petites). */
+.lieu-bulle .lieu-aller, .lieu-bulle .lieu-meteo { width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%; display: grid; place-items: center; }
+.lieu-bulle .lieu-aller { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.lieu-bulle .lieu-meteo { background: #fff; border: 2px solid var(--accent); color: var(--accent); }
 .lieu-mini { display: none; position: absolute; left: -24px; top: -60px; width: 48px; height: 48px; min-height: 48px; padding: 0; border-radius: 50%;
   place-items: center; background: var(--accent); border-color: var(--accent); color: var(--on-accent); box-shadow: 0 2px 6px #0006; }
 .lieu.replie .lieu-mini { display: grid; }
