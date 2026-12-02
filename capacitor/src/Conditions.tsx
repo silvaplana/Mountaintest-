@@ -144,7 +144,7 @@ export function Conditions({ map, onClose, onSkitour, onStations }: {
       {msg && <p className="hint">{msg}</p>}
       {!lieux.length && <p className="hint">Choisis un massif ou un point.</p>}
       {lieux.map((l) => <Carte key={l.cle} l={l} t={t} b={l.massif ? bulletins[l.massif.n] : undefined} p={prev[l.cle]}
-        onPlier={() => (l.point ? plierPoint(choix.points.findIndex((x) => `p${x.lat},${x.lon}` === l.cle)) : plier(l.massif!.n))} onPdf={setPdf} onSkitour={onSkitour} onStations={onStations} />)}
+        onPlier={() => (l.point ? plierPoint(choix.points.findIndex((x) => `p${x.lat},${x.lon}` === l.cle)) : plier(l.massif!.n))} onPdf={setPdf} onSkitour={onSkitour} onStations={onStations} bouger={bouger} />)}
       {listeMassifs && <ChoixMassifs choisis={choix.autres} basculer={basculer} onClose={() => setListeMassifs(false)} />}
       {pdf && <BulletinPdf massif={pdf} onClose={() => setPdf(null)} />}
     </div>
@@ -156,8 +156,8 @@ const Epingle = () => (
     <path d="M12 21s-6-6-6-11a6 6 0 0 1 12 0c0 5-6 11-6 11z" /><circle cx="12" cy="10" r="2" /></svg>
 );
 
-function Carte({ l, t, b, p, onPlier, onPdf, onSkitour, onStations }: {
-  l: Lieu; t: number; b?: MassifDuJour; p?: Prevision; onPlier: () => void; onPdf: (m: { n: number; nom: string }) => void; onSkitour: () => void; onStations: (lat: number, lon: number) => void;
+function Carte({ l, t, b, p, onPlier, onPdf, onSkitour, onStations, bouger }: {
+  l: Lieu; t: number; b?: MassifDuJour; p?: Prevision; onPlier: () => void; bouger: (d: number) => void; onPdf: (m: { n: number; nom: string }) => void; onSkitour: () => void; onStations: (lat: number, lon: number) => void;
 }) {
   const alti = l.point ? p?.alti ?? null : ALTI_MASSIF;
   const h = p ? aLHeure(p, t) : null;
@@ -191,6 +191,11 @@ function Carte({ l, t, b, p, onPlier, onPdf, onSkitour, onStations }: {
       {l.massif && b && !b.erreur && <EnneigementImage massif={l.massif} b={b} onPdf={onPdf} />}
       {b?.neige_fraiche && b.neige_fraiche.length > 0 && <NeigeFraiche jours={b.neige_fraiche} />}
       <p className="cond-part">Prévu {court(t)}{alti != null ? `, à ${m(Math.round(alti))} m` : ''}</p>
+      {/* Jour et heure aussi dans chaque carte (Seb, 2/12) : ils changent le moment de toutes les cartes. */}
+      <div className="cond-pas">
+        <button onClick={() => bouger(-24 * H)} aria-label="Jour d'avant">‹</button><b>{new Date(t).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' })}</b><button onClick={() => bouger(24 * H)} aria-label="Jour d'après">›</button>
+        <button onClick={() => bouger(-H)} aria-label="Heure d'avant">‹</button><b>{new Date(t).getHours()} h</b><button onClick={() => bouger(H)} aria-label="Heure d'après">›</button>
+      </div>
       {h ? <>
         <button className="cond-temps" onClick={() => ouvrirDansAppli(meteoblueUrl(l.lat, l.lon, alti, jourIso(new Date(t))))} aria-label="Ouvrir Meteoblue">
           <TempsIcone t={familleTemps(h.code)} /><span>{libelleMeteoFrance(h.code)}</span></button>
