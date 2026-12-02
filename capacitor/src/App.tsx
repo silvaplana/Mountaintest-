@@ -96,7 +96,7 @@ import { loadShown, saveShown } from './trails/shownTraces';
 import { junctionAlongs, junctionsFor, lineKey, nextJunctionM, prefetchWays, wayRunsFor } from './trails/junctions';
 import { wayRunLines, type WayRun } from './trails/wayTypes';
 import { ACTIVITY_ICON, isBike, loadActivity, saveActivity, type Activity } from './activity';
-import { C2cPanel, isCovered } from './C2cPanel';
+import { C2cPanel, isCovered, C2cTopo } from './C2cPanel';
 import { byDistance, C2C_MAP_LINES, fetchLines, type Bike, type C2cActivity, type C2cRoute } from './topos/c2c';
 import { fetchOtherSheet, srcLabel } from './topos/sources';
 import { offTrackVibrateEnabled, setOffTrackVibrateEnabled, setTraceWakeEnabled, startTraceWake, stopTraceWake, traceWakeAvailable, traceWakeEnabled } from './trails/traceWake';
@@ -497,7 +497,11 @@ export function App() {
   const [c2cMissing, setC2cMissing] = useState(0);
   // Tracés dessinés dès qu'ils arrivent (Seb, 2/12) : une nouvelle recherche repart de zéro, mais l'arrivée d'une
   // source de plus (VisuGPX, Geotrek…) ne fait que demander les tracés manquants, sans effacer ceux déjà dessinés.
+  /** 📖 Topo ouvert depuis le menu d'une trace venue d'un itinéraire trouvé. */
+  const [topoTrace, setTopoTrace] = useState<C2cRoute | null>(null);
   const c2cFetch = useRef({ asked: new Set<number>(), stop: true });
+  /** Tracé trouvé déjà choisi → sa trace à moi (un 2e appui la rechoisit au lieu d'en ajouter une autre). */
+  const c2cMine = useRef(new Map<number, number>());
   useEffect(() => {
     const s = { asked: new Set<number>(), stop: false };
     c2cFetch.current = s;
@@ -1221,10 +1225,10 @@ export function App() {
   }
 
   /** Ajoute une de mes traces (dessinée, enregistrée ou chargée), avec sa propre couleur, et ouvre son menu en bas. */
-  function showMine(line: LonLat[], o: { onPaths: boolean; name?: string; savedId?: number | null; kind?: string; pins?: Pin[]; lien?: Trail['lien'] }) {
+  function showMine(line: LonLat[], o: { onPaths: boolean; name?: string; savedId?: number | null; kind?: string; pins?: Pin[]; lien?: Trail['lien']; topo?: C2cRoute }) {
     const { id, color } = nextMine(trails);
     const base = drawnTrail(line, o.onPaths, id, color);
-    const t: Trail = { ...base, name: o.name ?? base.name, kind: o.kind ?? base.kind, savedId: o.savedId ?? null, pins: o.pins ?? [], lien: o.lien ?? null };
+    const t: Trail = { ...base, name: o.name ?? base.name, kind: o.kind ?? base.kind, savedId: o.savedId ?? null, pins: o.pins ?? [], lien: o.lien ?? null, topo: o.topo ?? null };
     setTrails((prev) => [t, ...prev]);
     void selectTrail(t);
     return t;
@@ -1595,7 +1599,15 @@ export function App() {
         }}
         slopeTags={slopeTags} wayLines={wayLines}
         c2cPoints={c2c ? c2cRoutes : []} c2cLines={c2c && c2cMap ? c2cLines : []}
-        onC2cClick={(id) => { setC2cMap(false); setC2cPick({ id }); }}
+        onC2cClick={(id) => {
+          // Toucher un tracé trouvé le choisit comme une de mes traces (Seb, 2/12) : son menu s'ouvre (profil, 🚗 Y aller,
+          // ▶ Commencer, 📶 Hors ligne), les autres tracés trouvés restent. Sans tracé, sa fiche s'ouvre comme avant.
+          const line = c2cLines.find((l) => l.id === id)?.line, r = c2cRoutes.find((x) => x.id === id);
+          if (!line || !r) { setC2cMap(false); setC2cPick({ id }); return; }
+          const mine = trails.find((t) => t.id === c2cMine.current.get(id));
+          if (mine) { void selectTrail(mine); return; }
+          c2cMine.current.set(id, showMine(line, { onPaths: false, name: r.title, kind: srcLabel(r), topo: r }).id);
+        }}
         cursor={profile && profCursor != null ? pointAt(profile, profCursor) : null}
         webHikes={webHikes} selectedHike={hikeSel} onHikeClick={selectHike}
         forests={forests} forestFilter={forestFilter}
@@ -1665,6 +1677,7 @@ export function App() {
           offline={traceOffline?.id === selected.id ? traceOffline.msg + (downloading && progress ? ` ${progress.done + progress.failed}/${progress.total}` : '') : null}
           onOffline={() => void downloadTrace(selected)}
           onGo={() => { const p = selected.segments[0][0]; openDirections(p.lat, p.lon); }}
+          onTopo={selected.topo ? () => setTopoTrace(selected.topo ?? null) : undefined}
           vtt={vtt} ways={activity !== 'ski'} wayTypes={wayTypesOn} onWayTypes={setWayTypesOn} runs={selRuns} />
       )}
       {traceList && !drawing && (
@@ -1727,9 +1740,10 @@ export function App() {
         hidden={c2cMap} onMap={() => setC2cMap(true)} onClose={closeC2c}
         onShowLine={(sh) => {
           closeC2c();
-          showMine(sh.line, { onPaths: false, name: sh.title, kind: srcLabel(sh) });
+          showMine(sh.line, { onPaths: false, name: sh.title, kind: srcLabel(sh), topo: sh });
           setToast(`« ${sh.title} » ajoutée à tes traces : profil, 🚗 Y aller, ▶ Commencer, 📶 Hors ligne`);
         }} />}
+      {topoTrace && <C2cTopo route={topoTrace} password={[IA_MOT_DE_PASSE_INTEGRE, iaPassword].filter(Boolean).join('\n')} onClose={() => setTopoTrace(null)} />}
       {c2c && c2cMap && <div className="c2c-bar">
         <span>{ACTIVITY_ICON[activity]} {c2cLoading || c2cLinesBusy > 0
           ? (c2cRoutes.length ? `${c2cLines.length} / ${Math.min(c2cRoutes.length, C2C_MAP_LINES)} tracés…` : 'Recherche…')
