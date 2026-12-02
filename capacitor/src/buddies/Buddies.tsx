@@ -1164,15 +1164,14 @@ function InviterUnBuddy({ deja, onChoisi, onFermer }: { deja: Set<string>; onCho
   const q = cherche.trim().toLowerCase();
   const mes = contacts().filter((c) => !deja.has(c.b.id) && !estBloque(c.b.id));
   const l = mes.filter((c) => !q || c.b.pseudo.toLowerCase().includes(q));
-  const connu = usePseudo(q);
-  if (connu && !l.some((c) => c.b.id === connu.id) && !deja.has(connu.id)) l.push({ b: connu, bandes: ['trouvé par son pseudo'] });
+  for (const b of usePseudo(q)) if (!l.some((c) => c.b.id === b.id) && !deja.has(b.id) && !estBloque(b.id)) l.push({ b, bandes: ['trouvé par son pseudo'] });
   return <div className="bd-voile" onClick={onFermer}><div className="bd-feuille" onClick={(ev) => ev.stopPropagation()}>
     <h3>Inviter un buddy</h3>
     <input className="bd-cherche" type="search" value={cherche} onChange={(ev) => setCherche(ev.target.value)} placeholder="Son pseudo" autoFocus />
     {l.map((c) => <button key={c.b.id} className="bd-ligne petite" onClick={() => onChoisi(c.b)}>
       <Visage b={c.b} /><span className="bd-texte"><b>{c.b.pseudo}</b><small>{c.bandes.join(', ')}</small></span>
     </button>)}
-    {!l.length && <p className="hint">{q ? 'Personne avec ce pseudo. Tape-le en entier, comme il l’a choisi.' : 'Tape le pseudo de ton copain : il le voit dans son profil.'}</p>}
+    {!l.length && <p className="hint">{q ? 'Personne avec un pseudo qui commence ainsi.' : 'Tape le pseudo de ton copain : il le voit dans son profil.'}</p>}
     <button onClick={onFermer}>Annuler</button>
   </div></div>;
 }
