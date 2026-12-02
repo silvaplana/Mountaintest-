@@ -37,7 +37,7 @@ export const MOTS_RISQUE = ['', 'Risque faible', 'Risque limité', 'Risque marqu
 /** Point nommé posé sur la carte (skieurs experts). */
 export interface PointNomme { nom: string; lat: number; lon: number; on: boolean }
 /** Choix retenu sur le téléphone : massifs skitour ou autre choix, et les points. */
-export interface ChoixConditions { mode: 'skitour' | 'autre'; autres: number[]; points: PointNomme[] }
+export interface ChoixConditions { mode: 'skitour' | 'autre'; autres: number[]; points: PointNomme[]; replies?: number[] }
 const CLE = 'conditionsChoix';
 export function lireChoix(): ChoixConditions {
   try {
@@ -135,4 +135,20 @@ export function neigeA(alti: number, niveaux: { alti: number | null; n: number |
   for (let k = 1; k < pts.length; k++)
     if (alti <= pts[k].a) return Math.round(pts[k - 1].h + (alti - pts[k - 1].a) * (pts[k].h - pts[k - 1].h) / (pts[k].a - pts[k - 1].a));
   return pts[pts.length - 1].h;
+}
+
+/**
+ * Libellé du temps avec les mots de Météo-France (Seb, 2/12 : « Averses », « Pluie faible »…), d'après le code
+ * temps OMM des modèles AROME/ARPEGE.
+ */
+export function libelleMeteoFrance(code: number): string {
+  const t: Record<number, string> = {
+    0: 'Ensoleillé', 1: 'Éclaircies', 2: 'Éclaircies', 3: 'Très nuageux', 45: 'Brouillard', 48: 'Brouillard givrant',
+    51: 'Bruine', 53: 'Bruine', 55: 'Bruine', 56: 'Bruine verglaçante', 57: 'Bruine verglaçante',
+    61: 'Pluie faible', 63: 'Pluie modérée', 65: 'Pluie forte', 66: 'Pluie verglaçante', 67: 'Pluie verglaçante',
+    71: 'Neige faible', 73: 'Neige modérée', 75: 'Neige forte', 77: 'Grésil',
+    80: 'Averses', 81: 'Averses de pluie', 82: 'Averses de pluie forte', 85: 'Averses de neige', 86: 'Averses de neige forte',
+    95: 'Orages', 96: 'Orages avec grêle', 99: 'Orages avec grêle',
+  };
+  return t[code] ?? 'Temps inconnu';
 }
