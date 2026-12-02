@@ -105,7 +105,9 @@ button.micro { border: 0; border-radius: 50%; background: var(--micro-bg); color
 }
 .lieu-bulle::after { content: ''; position: absolute; left: 50%; bottom: -8px; margin-left: -8px; border: 8px solid transparent; border-bottom: 0; border-top-color: var(--bg); }
 .lieu-bulle span { max-width: 52vw; overflow: hidden; text-overflow: ellipsis; }
-.lieu-bulle button { width: 48px; height: 48px; min-height: 48px; padding: 0; border-radius: 50%; display: grid; place-items: center;
+/* « Y aller » : verbe + flèche de navigation, sinon la voiture seule faisait penser à « ma voiture garée » (Seb, 2/12). */
+.lieu-bulle button { height: 48px; min-height: 48px; padding: 0 16px 0 12px; border-radius: 24px; display: flex; align-items: center; gap: 6px;
+  font-size: 17px; font-weight: 700;
   background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .app.nature .lieu-bulle { display: none; }
 

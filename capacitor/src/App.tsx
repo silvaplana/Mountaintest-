@@ -1783,8 +1783,9 @@ export function App() {
       {target && bulleLieu && createPortal(<>
         <span>{target.label.split(',')[0]}</span>
         <button onClick={(e) => { e.stopPropagation(); openDirections(target.lat, target.lon); }} aria-label={`Y aller : ${target.label} (Google Maps)`}>
-          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M5 17v2M19 17v2M3 17h18v-4l-2-5H5l-2 5z" /><path d="M7 13.5h.01M17 13.5h.01" /></svg>
+          <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M12 2.5 21.5 12 12 21.5 2.5 12z" /><path d="M9 15v-3.5h6M12.5 9 15 11.5 12.5 14" /></svg>
+          Y aller
         </button>
       </>, bulleLieu)}
 
