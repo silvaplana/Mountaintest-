@@ -2034,10 +2034,27 @@ def lire_bra(xml: bytes) -> dict:
         "enneigement": {"sud": ent(a(enn, "LimiteSud")), "nord": ent(a(enn, "LimiteNord")),
                         "niveaux": [{"alti": ent(n.get("ALTI")), "n": ent(n.get("N")), "s": ent(n.get("S"))}
                                     for n in (enn.findall("NIVEAU") if enn is not None else [])]},
-        # Neige fraîche des derniers jours (historique du bulletin : NEIGE24H DATE, SS241 mini, SS242 maxi, en cm).
-        "neige_fraiche": [{"date": n.get("DATE", ""), "mini": ent(n.get("SS241")), "maxi": ent(n.get("SS242"))}
+        # Neige fraîche des derniers jours (historique du bulletin : NEIGE24H DATE, mini et maxi en cm). La notice
+        # Météo-France (XML, 26/10/2023) dit SS24Min / SS24Max ; on lit aussi SS241 / SS242 au cas où.
+        "neige_fraiche": [{"date": n.get("DATE", ""), "mini": ent(n.get("SS24Min") or n.get("SS241")),
+                           "maxi": ent(n.get("SS24Max") or n.get("SS242"))}
                           for n in r.iter() if str(n.tag).endswith("NEIGE24H")],
+        # Aperçu météo des prévisionnistes pour le massif (Seb, 2/12 : « le plus exact possible ») : 4 échéances
+        # (6 h, 12 h, 18 h, minuit), temps sensible (code Météo-France), vent bas et haut, isotherme 0, pluie-neige.
+        "meteo_prevue": meteo_bra(r.find("METEO")),
     }
+
+
+def meteo_bra(m):
+    """Bloc METEO du bulletin (pas celui de l'historique BSH) ; None s'il manque."""
+    if m is None:
+        return None
+    ent = lambda v: int(v) if v not in (None, "", "-1") and str(v).lstrip("-").isdigit() else None  # noqa: E731
+    return {"alt_vent1": ent(m.get("ALTITUDEVENT1")), "alt_vent2": ent(m.get("ALTITUDEVENT2")),
+            "echeances": [{"date": e.get("DATE", ""), "temps": ent(e.get("TEMPSSENSIBLE")),
+                           "ff1": ent(e.get("FF1")), "dd1": e.get("DD1") or None, "ff2": ent(e.get("FF2")), "dd2": e.get("DD2") or None,
+                           "iso0": ent(e.get("ISO0")), "pluie_neige": ent(e.get("PLUIENEIGE")), "mer_nuages": ent(e.get("MERNUAGES"))}
+                          for e in m.findall("ECHEANCE")]}
 
 
 def bulletin_massif(massif: int) -> dict:
@@ -2081,7 +2098,8 @@ def zone_bra(massifs: list) -> list:
             return {"id": m, "maxi": r["maxi"], "date": b["date"], "enneigement": b["enneigement"],
                     # Écran « Conditions » : risque bas/haut et altitude de séparation, pentes, risque de demain.
                     "r1": r["r1"], "r2": r["r2"], "altitude": r["altitude"], "pentes": b["pentes"],
-                    "maxi_j2": r["maxi_j2"], "date_j2": r["date_j2"], "neige_fraiche": b["neige_fraiche"]}
+                    "maxi_j2": r["maxi_j2"], "date_j2": r["date_j2"], "neige_fraiche": b["neige_fraiche"],
+                    "meteo_prevue": b.get("meteo_prevue")}
         except urllib.error.HTTPError as ex:
             return {"id": m, "erreur": f"Météo-France HTTP {ex.code}"}
         except Exception as ex:  # noqa: BLE001

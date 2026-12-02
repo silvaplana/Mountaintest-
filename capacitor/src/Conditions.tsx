@@ -1,13 +1,13 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Map as MlMap } from 'maplibre-gl';
 import { BulletinPdf } from './BulletinPdf';
 import { DessinNeige } from './BulletinsAvalanche';
 import { MeteoIcon, ouvrirDansAppli } from './LiensCourse';
 import { chargerDessinBera, chargerZoneBera, type MassifDuJour } from './weather/bera';
 import { jourIso, massifBera, MASSIFS_BERA, meteoblueUrl, meteoFranceUrl, nomRegionBera, regionBera, weekEndSuivant } from './weather/liensCourse';
-import { windColor } from './weather/openMeteo';
+import { DAYS, windColor } from './weather/openMeteo';
 import {
-  aLHeure, ALTI_MASSIF, JOURS_TENDANCE, libelleMeteoFrance, chargerPrevisions, familleTemps, garderChoix, lireChoix, massifsDeSkitour, MOTS_RISQUE, neigeA, nomMassif,
+  aLHeure, ALTI_MASSIF, casesMoment, directionBulletin, echeanceBulletin, familleBulletin, JOURS_TENDANCE, libelleBulletin, libelleMeteoFrance, chargerPrevisions, familleTemps, garderChoix, lireChoix, massifsDeSkitour, MOTS_RISQUE, neigeA, nomMassif,
   rose, type ChoixConditions, type Prevision, type Temps,
 } from './weather/conditions';
 
@@ -47,7 +47,6 @@ function momentParDefaut() {
   const t = sam - minuit(Date.now()) < JOURS_TENDANCE * 24 * H ? sam : minuit(Date.now()) + 24 * H + 9 * H;
   return Math.max(t, heureSuivante());
 }
-const libJour = (t: number) => { const s = new Date(t).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }); return s[0].toUpperCase() + s.slice(1); };
 const court = (t: number) => `${new Date(t).toLocaleDateString('fr-FR', { weekday: 'long' })} ${new Date(t).getHours()} h`;
 const m = (v: number) => v.toLocaleString('fr-FR');
 const dateBulletin = (s?: string) => { const d = s ? new Date(s) : null; return d && !isNaN(d.getTime()) ? `${d.getDate()}/${d.getMonth() + 1}` : ''; };
@@ -113,6 +112,7 @@ export function Conditions({ map, onClose, onSkitour, onStations }: {
     <div className="bera-liste cond">
       <div className="travel-head"><b className="ski-head-title"><ConditionsIcone /> Conditions</b>
         <button className="close" onClick={onClose} aria-label="Fermer">✕</button></div>
+      <Selecteur t={t} setT={setT} bouger={bouger} />
       <div className="cond-bloc">
         <small>Massifs</small>
         <div className="cond-puces">
@@ -136,15 +136,10 @@ export function Conditions({ map, onClose, onSkitour, onStations }: {
           <button className="ajout" onClick={() => setAjout(true)}><Epingle />Ajouter sur la carte</button>
         </div>
       </div>
-      <div className="cond-bloc">
-        <small>Quand</small>
-        <div className="cond-quand"><button onClick={() => bouger(-24 * H)} aria-label="Jour d'avant">‹</button><b>{libJour(t)}</b><button onClick={() => bouger(24 * H)} aria-label="Jour d'après">›</button></div>
-        <div className="cond-quand"><button onClick={() => bouger(-H)} aria-label="Heure d'avant">‹</button><b>{new Date(t).getHours()} h</b><button onClick={() => bouger(H)} aria-label="Heure d'après">›</button></div>
-      </div>
       {msg && <p className="hint">{msg}</p>}
       {!lieux.length && <p className="hint">Choisis un massif ou un point.</p>}
       {lieux.map((l) => <Carte key={l.cle} l={l} t={t} b={l.massif ? bulletins[l.massif.n] : undefined} p={prev[l.cle]}
-        onPlier={() => (l.point ? plierPoint(choix.points.findIndex((x) => `p${x.lat},${x.lon}` === l.cle)) : plier(l.massif!.n))} onPdf={setPdf} onSkitour={onSkitour} onStations={onStations} bouger={bouger} />)}
+        onPlier={() => (l.point ? plierPoint(choix.points.findIndex((x) => `p${x.lat},${x.lon}` === l.cle)) : plier(l.massif!.n))} onPdf={setPdf} onSkitour={onSkitour} onStations={onStations} />)}
       {listeMassifs && <ChoixMassifs choisis={choix.autres} basculer={basculer} onClose={() => setListeMassifs(false)} />}
       {pdf && <BulletinPdf massif={pdf} onClose={() => setPdf(null)} />}
     </div>
@@ -156,11 +151,14 @@ const Epingle = () => (
     <path d="M12 21s-6-6-6-11a6 6 0 0 1 12 0c0 5-6 11-6 11z" /><circle cx="12" cy="10" r="2" /></svg>
 );
 
-function Carte({ l, t, b, p, onPlier, onPdf, onSkitour, onStations, bouger }: {
-  l: Lieu; t: number; b?: MassifDuJour; p?: Prevision; onPlier: () => void; bouger: (d: number) => void; onPdf: (m: { n: number; nom: string }) => void; onSkitour: () => void; onStations: (lat: number, lon: number) => void;
+function Carte({ l, t, b, p, onPlier, onPdf, onSkitour, onStations }: {
+  l: Lieu; t: number; b?: MassifDuJour; p?: Prevision; onPlier: () => void; onPdf: (m: { n: number; nom: string }) => void; onSkitour: () => void; onStations: (lat: number, lon: number) => void;
 }) {
   const alti = l.point ? p?.alti ?? null : ALTI_MASSIF;
   const h = p ? aLHeure(p, t) : null;
+  // Aujourd'hui et demain, un massif prend la météo du bulletin (prévisionnistes, tout le massif) ; sinon le modèle.
+  const eb = !l.point ? echeanceBulletin(b?.meteo_prevue, t) : null;
+  const mb = b?.meteo_prevue;
   const demain = b?.maxi_j2 && b.date_j2 && jourIso(new Date(b.date_j2)) === jourIso(new Date(t));
   const r = demain ? b!.maxi_j2 : b?.maxi;
   const e = b?.enneigement;
@@ -173,7 +171,8 @@ function Carte({ l, t, b, p, onPlier, onPdf, onSkitour, onStations, bouger }: {
       <button className="cond-titre" onClick={onPlier} aria-expanded={l.ouvert}>
         <span className="chev">{l.ouvert ? '▾' : '▸'}</span>{l.point && <Epingle />}<b className="cond-nom">{l.nom}</b>
         {l.ouvert ? l.point && <small>{alti != null ? `${m(Math.round(alti))} m` : ''}{l.massif ? ` · ${l.massif.nom}` : ''}</small>
-          : <>{b && !b.erreur && <span className={`bera-r r${r ?? 0}`}>{r ?? '·'}</span>}{h && <span className={h.tendance ? 'cond-tendance' : ''}><TempsIcone t={familleTemps(h.code)} size={32} /></span>}{h?.vent != null && <Vent v={h.vent} dir={h.dir} court />}</>}
+          : <>{b && !b.erreur && <span className={`bera-r r${r ?? 0}`}>{r ?? '·'}</span>}{eb ? <><TempsIcone t={familleBulletin(eb.temps!)} size={32} />{eb.ff1 != null && <Vent v={eb.ff1} dir={degres(eb.dd1)} court />}</>
+            : <>{h && <span className={h.tendance ? 'cond-tendance' : ''}><TempsIcone t={familleTemps(h.code)} size={32} /></span>}{h?.vent != null && <Vent v={h.vent} dir={h.dir} court />}</>}</>}
       
         <span className="cond-ns-bloc">{/* Limite de la neige nord et sud du bulletin, toujours visible (Seb, 2/12). */}
           {e && (e.nord != null || e.sud != null) && <small className="cond-ns">Neige dès N {e.nord != null ? `${m(e.nord)} m` : '?'} · S {e.sud != null ? `${m(e.sud)} m` : '?'}</small>}
@@ -196,13 +195,22 @@ function Carte({ l, t, b, p, onPlier, onPdf, onSkitour, onStations, bouger }: {
       </> : <p className="cond-part">Pas de bulletin avalanche Météo-France ici</p>}
       {l.massif && b && !b.erreur && <EnneigementImage massif={l.massif} b={b} onPdf={onPdf} />}
       {b?.neige_fraiche && b.neige_fraiche.length > 0 && <NeigeFraiche jours={b.neige_fraiche} />}
-      <p className="cond-part">{h?.tendance ? 'Tendance' : 'Prévu'} {court(t)}{alti != null ? `, à ${m(Math.round(alti))} m` : ''}</p>
-      {/* Jour et heure aussi dans chaque carte (Seb, 2/12) : ils changent le moment de toutes les cartes. */}
-      <div className="cond-pas">
-        <button onClick={() => bouger(-24 * H)} aria-label="Jour d'avant">‹</button><b>{new Date(t).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' })}</b><button onClick={() => bouger(24 * H)} aria-label="Jour d'après">›</button>
-        <button onClick={() => bouger(-H)} aria-label="Heure d'avant">‹</button><b>{new Date(t).getHours()} h</b><button onClick={() => bouger(H)} aria-label="Heure d'après">›</button>
-      </div>
-      {h ? <>
+      <p className="cond-part">{h?.tendance && !eb ? 'Tendance' : 'Prévu'} {court(t)}{!eb && alti != null ? `, à ${m(Math.round(alti))} m` : ''}
+        {/* D'où vient la météo (Seb, 2/12) : bulletin des prévisionnistes, modèle Météo-France ou modèle européen. */}
+        <span className={`cond-source${eb ? ' bulletin' : h?.tendance ? ' europe' : ''}`}>{eb ? 'Bulletin Météo-France' : h?.tendance ? 'Modèle européen' : 'Modèle Météo-France'}</span></p>
+      {eb ? <>
+        <button className="cond-temps" onClick={() => ouvrirDansAppli(meteoblueUrl(l.lat, l.lon, alti, jourIso(new Date(t))))} aria-label="Ouvrir Meteoblue">
+          <TempsIcone t={familleBulletin(eb.temps!)} /><span>{libelleBulletin(eb.temps!)}</span></button>
+        <div className="cond-grille">
+          {eb.ff1 != null && <span>Vent {mb?.alt_vent1 ? `${m(mb.alt_vent1)} m` : 'bas'} : <Vent v={eb.ff1} dir={degres(eb.dd1)} lettres={directionBulletin(eb.dd1)} /></span>}
+          {eb.ff2 != null && <span>Vent {mb?.alt_vent2 ? `${m(mb.alt_vent2)} m` : 'haut'} : <Vent v={eb.ff2} dir={degres(eb.dd2)} lettres={directionBulletin(eb.dd2)} /></span>}
+          {eb.iso0 != null && <span>0° vers {m(eb.iso0)} m</span>}
+          {eb.pluie_neige != null && <span>Pluie-neige vers {m(eb.pluie_neige)} m</span>}
+          {eb.mer_nuages != null && eb.mer_nuages > 0 && <span>Mer de nuages vers {m(eb.mer_nuages)} m</span>}
+          {h?.temp != null && <span>{Math.round(h.temp)}° à {m(ALTI_MASSIF)} m (modèle)</span>}
+        </div>
+        <p className="cond-ou">Prévision des prévisionnistes pour tout le massif, échéance de {new Date(eb.date).getHours()} h.</p>
+      </> : h ? <>
         <button className={`cond-temps${h.tendance ? ' cond-tendance' : ''}`} onClick={() => ouvrirDansAppli(meteoblueUrl(l.lat, l.lon, alti, jourIso(new Date(t))))} aria-label="Ouvrir Meteoblue">
           <TempsIcone t={familleTemps(h.code)} /><span>{libelleMeteoFrance(h.code)}</span>{h.vent != null && <Vent v={h.vent} dir={h.dir} />}</button>
         <div className="cond-grille">
@@ -210,6 +218,7 @@ function Carte({ l, t, b, p, onPlier, onPdf, onSkitour, onStations, bouger }: {
           {h.iso0 != null && <span>0° vers {m(Math.round(h.iso0 / 100) * 100)} m</span>}
           <span>{h.neige24 ? `Neige sur 24 h : ${Math.round(h.neige24)} cm` : 'Pas de neige sur 24 h'}</span>
         </div>
+        <p className="cond-ou">{l.point ? `Prise à ce point${alti != null ? `, à ${m(Math.round(alti))} m` : ''}.` : `Prise au centre du massif, ramenée à ${m(ALTI_MASSIF)} m.`}</p>
       </> : <p className="hint">{p ? `Prévisions disponibles ${JOURS_TENDANCE} jours à l'avance.` : 'Prévisions…'}</p>}
       <div className="cond-liens">
         {l.massif && <button onClick={() => onPdf(l.massif!)}>Bulletin (PDF)</button>}
@@ -266,13 +275,13 @@ function NeigeFraiche({ jours }: { jours: { date: string; mini: number | null; m
 }
 
 /** Vent à côté du temps (Seb, 2/12) : flèche vers où va le vent, couleur selon la force, vitesse et provenance. */
-function Vent({ v, dir, court: c }: { v: number; dir: number | null; court?: boolean }) {
+function Vent({ v, dir, court: c, lettres }: { v: number; dir: number | null; court?: boolean; lettres?: string }) {
   const col = windColor(v);
   return (
     <span className="cond-vent" style={{ color: col }} aria-label={`Vent ${Math.round(v)} km/h${dir != null ? ` de ${rose(dir)}` : ''}`}>
       {dir != null && <svg viewBox="0 0 24 24" width={c ? 22 : 26} height={c ? 22 : 26} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2"
         strokeLinecap="round" strokeLinejoin="round" style={{ transform: `rotate(${dir + 180}deg)` }}><path d="M12 4v16M6 10l6-6 6 6" /></svg>}
-      <b>{Math.round(v)}</b>{c ? <small> km/h</small> : ' km/h'}{!c && dir != null ? ` ${rose(dir)}` : ''}
+      <b>{Math.round(v)}</b>{c ? <small> km/h</small> : ' km/h'}{!c && (lettres ? ` ${lettres}` : dir != null ? ` ${rose(dir)}` : '')}
     </span>
   );
 }
@@ -303,6 +312,47 @@ function ChoixMassifs({ choisis, basculer, onClose }: { choisis: number[]; bascu
         <div key={ms[0].n} className="bera-zone cond-zone"><b>{nomRegionBera(ms[0])}</b>
           {ms.map((x) => <label key={x.n} className="check"><input type="checkbox" checked={choisis.includes(x.n)} onChange={() => basculer(x.n)} /> {x.nom}</label>)}
         </div>))}
+    </div>
+  );
+}
+
+/** Direction en lettres du bulletin → degrés (d'où vient le vent) ; null si variable. */
+const DEG: Record<string, number> = { N: 0, NE: 45, E: 90, SE: 135, S: 180, SO: 225, SW: 225, O: 270, W: 270, NO: 315, NW: 315 };
+const degres = (d: string | null) => (d ? DEG[d.toUpperCase()] ?? null : null);
+
+/**
+ * Sélecteur du moment, toujours visible en haut (Seb, 2/12) : flèches du jour et de l'heure, puis une ligne qui défile
+ * au doigt : aujourd'hui et demain heure par heure, ensuite 4 quarts par jour ; au-delà de Météo-France, en pointillé.
+ */
+function Selecteur({ t, setT, bouger }: { t: number; setT: (t: number) => void; bouger: (d: number) => void }) {
+  const cases = useMemo(() => casesMoment(Date.now(), JOURS_TENDANCE), []);
+  const ligne = useRef<HTMLDivElement>(null);
+  const finMf = minuit(Date.now()) + DAYS * 24 * H;
+  // Case choisie : l'heure exacte, ou le quart de journée qui contient le moment.
+  const choisie = cases.reduce((best, c) => (Math.abs(c.t - t) < Math.abs(best.t - t) ? c : best), cases[0]);
+  useEffect(() => { ligne.current?.querySelector('.on')?.scrollIntoView({ inline: 'center', block: 'nearest' }); }, [choisie?.t]);
+  const jours: { j: number; cs: typeof cases }[] = [];
+  for (const c of cases) { const d = jours[jours.length - 1]; if (d?.j === c.jour) d.cs.push(c); else jours.push({ j: c.jour, cs: [c] }); }
+  const nomJour = (j: number, t0: number) => (j === 0 ? 'Aujourd\'hui' : j === 1 ? `Demain ${new Date(t0).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric' })}`
+    : (s => s[0].toUpperCase() + s.slice(1))(new Date(t0).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric' })));
+  const jourT = Math.round((minuit(t) - minuit(Date.now())) / (24 * H));
+  return (
+    <div className="cond-sel">
+      <div className="cond-pas">
+        <button onClick={() => bouger(-24 * H)} aria-label="Jour d'avant">‹</button>
+        <b>{jourT === 0 ? 'Aujourd\'hui' : jourT === 1 ? 'Demain' : new Date(t).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' })}</b>
+        <button onClick={() => bouger(24 * H)} aria-label="Jour d'après">›</button>
+        <button onClick={() => bouger(-H)} aria-label="Heure d'avant">‹</button><b>{new Date(t).getHours()} h</b><button onClick={() => bouger(H)} aria-label="Heure d'après">›</button>
+      </div>
+      <div className="cond-ligne" ref={ligne}>
+        {jours.map(({ j, cs }) => (
+          <div key={j} className="cond-jour">
+            <small className={cs[0].t >= finMf ? 'tend' : ''}>{nomJour(j, cs[0].t)}{cs[0].t >= finMf ? ' · tendance' : ''}</small>
+            <div>{cs.map((c) => (
+              <button key={c.t} className={`${c === choisie ? 'on' : ''}${c.t >= finMf ? ' tend' : ''}`} onClick={() => setT(c.t)}
+                aria-label={`${nomJour(j, c.t)} ${c.heure || c.libelle}`}>{c.libelle}{c.heure && <i>{c.heure}</i>}</button>))}</div>
+          </div>))}
+      </div>
     </div>
   );
 }
