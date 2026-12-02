@@ -1340,6 +1340,14 @@ div.bd-rembourser { background: var(--card); border-radius: 16px; padding: 10px 
 }
 .variants button.txt { width: auto; border-radius: 22px; font-size: 17px; padding: 0 14px; }
 .variants button.sel { box-shadow: 0 0 0 3px var(--accent), 0 1px 6px #0004; }
+/* VTT, Route, Gravel : l'icône un peu plus petite et le mot dessous, dans la pastille (Seb, 2/12, version B). */
+.velo-ico { display: block; font-size: 18px; line-height: 1; }
+.velo-mot { display: block; font-size: 10px; font-weight: 700; line-height: 1; margin-top: 1px; letter-spacing: -.2px; }
+.variants button.velo, html:not(.apprentissage) .quick button.velo-col { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; }
+html:not(.apprentissage) .quick button.velo-col .mot { position: absolute; }
+/* Avec les mots de la 3e marche, le mot est déjà à côté : pas de petit mot dans la pastille. */
+.apprentissage .quick button.velo-col .velo-mot { display: none; }
+.apprentissage .quick button.velo-col .velo-ico { display: inline; font-size: inherit; }
 
 /* Petits écrans : la colonne étendue doit rester au-dessus du ☰ du bas. */
 @media (max-height: 720px) {
