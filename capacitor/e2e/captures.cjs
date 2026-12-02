@@ -89,6 +89,91 @@ async function panneaux(navigateur) {
   await ctx.close();
 }
 
+/** Maquettes de l'étiquette de lieu (Seb, 2/12) : croix, étiquette à côté du point reliée par un trait, zooms. */
+async function maquetteEtiquette(navigateur) {
+  const ctx = await navigateur.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'fr-FR' });
+  await ctx.addInitScript(() => localStorage.setItem('derniereVue', JSON.stringify({ lon: 3.52, lat: 43.97, zoom: 13 })));
+  const page = await ctx.newPage();
+  await page.goto(URL, { waitUntil: 'load' });
+  await page.locator('button.acc-plus-tard').click({ timeout: 10_000 }).catch(() => {});
+  await page.addStyleTag({ content: '.accueil-voile{display:none!important}' });
+  await page.waitForTimeout(5000);
+  if (!(await page.locator('button[aria-label="Rechercher un lieu"]').isVisible())) await page.click('button[aria-label="Toutes les icônes"]');
+  await page.click('button[aria-label="Rechercher un lieu"]');
+  await page.waitForTimeout(500);
+  await page.fill('input[placeholder^="Ville"]', 'Arre');
+  await page.waitForTimeout(3000);
+  console.log('Résultats : ' + (await page.locator('body').innerText()).split('\n').filter((l) => /Arre/.test(l)).slice(0, 6).join(' | '));
+  await page.getByText(/^Arre, 30/).first().click({ timeout: 15_000 });
+  await page.waitForTimeout(6000);
+  await page.screenshot({ path: path.join(DIR, 'etiquette-0-aujourdhui.png') });
+  const CSS = `
+    .lieu-bulle{visibility:hidden!important}
+    #maq{position:absolute;inset:0;pointer-events:none;z-index:1;font-family:inherit}
+    #maq .pt{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:var(--accent);border:3px solid #fff;box-shadow:0 1px 4px #0006;box-sizing:border-box}
+    #maq svg.trait{position:absolute;left:0;top:0;overflow:visible}
+    #maq .pill{position:absolute;display:flex;align-items:center;gap:4px;padding:4px;background:var(--bg);color:var(--fg);border-radius:28px;box-shadow:0 2px 8px #0005;font-size:17px;font-weight:600;white-space:nowrap}
+    #maq .pill.pointe::after{content:'';position:absolute;left:50%;bottom:-8px;margin-left:-8px;border:8px solid transparent;border-bottom:0;border-top-color:var(--bg)}
+    #maq .x{width:40px;height:48px;display:grid;place-items:center;color:var(--fg);opacity:.75}
+    #maq .nom{padding-right:6px}
+    #maq .go{height:48px;border-radius:24px;background:var(--accent);color:var(--on-accent);display:flex;align-items:center;gap:6px;padding:0 16px 0 12px;font-weight:700}
+    #maq .mini{position:absolute;width:40px;height:40px;margin:-48px 0 0 -20px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;box-shadow:0 2px 6px #0006}
+    #maq .mini::after{content:'';position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:var(--accent)}`;
+  await page.addStyleTag({ content: CSS });
+  const pointLieu = () => page.evaluate(() => {
+    const r = document.querySelector('.lieu-bulle').getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.bottom + 9 };
+  });
+  const dessiner = (mode) => page.evaluate((mode) => {
+    document.getElementById('maq')?.remove();
+    const r = document.querySelector('.lieu-bulle').getBoundingClientRect();
+    const px = r.left + r.width / 2, py = r.bottom + 9;
+    const carte = document.querySelector('.maplibregl-map');
+    const c = carte.getBoundingClientRect();
+    const x = px - c.left, y = py - c.top;
+    const d = document.createElement('div'); d.id = 'maq';
+    const losange = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5 21.5 12 12 21.5 2.5 12z"/><path d="M9 15v-3.5h6M12.5 9 15 11.5 12.5 14"/></svg>';
+    const croix = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+    const pill = `<div class="x">${croix}</div><span class="nom">Arre</span><div class="go">${losange}Y aller</div>`;
+    if (mode === 'surpoint') {
+      d.innerHTML = `<div class="pill pointe">${pill}</div>`;
+      document.body.appendChild(d); carte.appendChild(d);
+      const p = d.firstChild; p.style.left = (x - p.offsetWidth / 2) + 'px'; p.style.top = (y - 9 - p.offsetHeight) + 'px';
+    } else if (mode === 'replie') {
+      d.innerHTML = `<div class="mini" style="left:${x}px;top:${y}px">${losange}</div><div class="pt" style="left:${x}px;top:${y}px"></div>`;
+      carte.appendChild(d);
+    } else {
+      d.innerHTML = `<svg class="trait" width="1" height="1"><line stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round"/></svg><div class="pill">${pill}</div><div class="pt" style="left:${x}px;top:${y}px"></div>`;
+      carte.appendChild(d);
+      const p = d.querySelector('.pill'); const w = p.offsetWidth, h = p.offsetHeight;
+      // Côté libre : au-dessus à droite, sinon à gauche (colonne d'icônes à droite), sinon en dessous.
+      const marge = 64; let bx = x + 22, by = y - 46 - h;
+      if (bx + w > c.width - marge) bx = x - 22 - w;
+      if (by < 60) by = y + 46;
+      p.style.left = bx + 'px'; p.style.top = by + 'px';
+      const ax = bx > x ? bx + 24 : bx + w - 24, ay = by > y ? by : by + h;
+      const l = d.querySelector('line'); l.setAttribute('x1', x); l.setAttribute('y1', y); l.setAttribute('x2', ax); l.setAttribute('y2', ay);
+    }
+  }, mode);
+  const cap = async (nom, mode) => { await dessiner(mode); await page.waitForTimeout(300); await page.screenshot({ path: path.join(DIR, `etiquette-${nom}.png`) }); };
+  const zoomer = async (crans) => {
+    const p = await pointLieu();
+    await page.mouse.move(p.x, p.y);
+    for (let i = 0; i < Math.abs(crans); i++) { await page.mouse.wheel(0, crans > 0 ? -120 : 120); await page.waitForTimeout(250); }
+    await page.waitForTimeout(5000);
+  };
+  await cap('1-sur-le-point', 'surpoint');
+  await cap('2-a-cote', 'acote');
+  await zoomer(6);
+  await cap('3-a-cote-zoom-pres', 'acote');
+  await zoomer(-12);
+  await cap('4-a-cote-zoom-loin', 'acote');
+  await cap('5-replie-zoom-loin', 'replie');
+  await zoomer(-6);
+  await cap('6-replie-tres-loin', 'replie');
+  await ctx.close();
+}
+
 (async () => {
   fs.mkdirSync(DIR, { recursive: true });
   const navigateur = await chromium.launch();
@@ -98,6 +183,7 @@ async function panneaux(navigateur) {
     console.log(`${e.nom} : ${n} tuiles de ${e.serveur.source}`);
     if (n === 0) vides.push(e.nom);
   }
+  await maquetteEtiquette(navigateur).catch((e) => console.log(`Maquette : ${e.message.split('\n')[0]}`));
   await panneaux(navigateur).catch((e) => console.log(`Panneaux : ${e.message.split('\n')[0]}`));
   await navigateur.close();
   if (vides.length) {
