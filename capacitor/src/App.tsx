@@ -132,7 +132,7 @@ const ZOOM_LIEU_REPLIE = 12.5;
 /** Flèche de navigation (losange avec une flèche qui tourne) : « y aller ». */
 const LOSANGE_Y_ALLER = (
   <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M12 2.5 12 12 21.5 2.5 12z" /><path d="M9 15v-3.5h6M12.5 9 15 11.5 12.5 14" /></svg>
+    <path d="M12 2.5 21.5 12 12 21.5 2.5 12z" /><path d="M9 15v-3.5h6M12.5 9 15 11.5 12.5 14" /></svg>
 );
 
 /** Ouvre Google Maps (appli si installée) en itinéraire voiture vers le point. */
