@@ -1271,3 +1271,74 @@ def test_numero_vu_par_les_buddies_seulement_si_choisi(client):
     # Décoché : il ne part plus.
     client.put("/moi", headers=entete(sub="seb"), json={"telephone_buddies": False})
     assert "telephone" not in seb()
+
+
+# ---------------------------------------------------------------- inviter un buddy qui a déjà un compte (§7.37)
+
+def test_inviter_un_buddy_par_son_pseudo_dans_l_appli(client, monkeypatch):
+    """Seb, 2/12 : inviter dans un groupe quelqu'un qui a déjà Mountain Buddies, sans lien : il est prévenu, il voit
+    l'invitation dans l'appli, il rejoint ou refuse. On ne trouve que le pseudo exact."""
+    import appels
+    sonne = []
+    monkeypatch.setattr(appels, "sonner", lambda S, qui, data, ttl="45s": sonne.append(([str(q) for q in qui], data)))
+    julie = client.get("/moi", headers=entete(sub="julie")).json()
+    client.put("/moi", headers=entete(sub="julie"), json={"pseudo": "JulieM"})
+    trouve = lambda p, sub="seb": client.get("/buddies/pseudo", params={"p": p}, headers=entete(sub=sub))  # noqa: E731
+    assert trouve(" juliem ").json()["id"] == julie["id"]
+    assert trouve("julie").status_code == 404  # pas de début de pseudo : on ne parcourt pas les comptes
+    assert trouve("").status_code == 404
+    op = nouveau_groupe()
+    inv = {**invitation(op["groupe"], code="CodeBuddy0123456789", canal="buddy", nom="JulieM"), "buddy": julie["id"]}
+    seb = sync(client, ops=[op, inv])
+    g = par_nom(seb, "Ski du dimanche")
+    assert [(i["canal"], i["nom"], i["contact"]) for i in g["invitations"]] == [("buddy", "JulieM", "")]
+    assert sonne and sonne[-1][0] == [julie["id"]] and sonne[-1][1]["texte"] == "t'invite dans le groupe"
+    assert sonne[-1][1]["cle"] == f"invitation:{op['groupe']}"
+    # Une 2e invitation de la même personne ne fait rien.
+    sync(client, ops=[{**inv, "id": "bis", "invitation": str(uuid.uuid4()), "code": "CodeBuddyBis0123456789"}])
+    assert len(par_nom(sync(client), "Ski du dimanche")["invitations"]) == 1
+    # Julie la voit ; Luc, qui aurait le code, ne peut pas s'en servir.
+    r = sync(client, sub="julie")
+    assert [(x["nom"], x["par"]["pseudo"]) for x in r["invitations_recues"]] == [("Ski du dimanche", "seb")]
+    luc = sync(client, sub="luc", ops=[{"id": "l", "type": "rejoindre", "code": "CodeBuddy0123456789"}])
+    assert luc["refus"] and luc["ids"] == [] and luc["invitations_recues"] == []
+    r = sync(client, sub="julie", ops=[{"id": "j", "type": "rejoindre", "code": "CodeBuddy0123456789"}])
+    assert r["invitations_recues"] == [] and len(par_nom(r, "Ski du dimanche")["membres"]) == 2
+
+
+def test_refuser_une_invitation_dans_l_appli(client):
+    julie = client.get("/moi", headers=entete(sub="julie")).json()
+    op = nouveau_groupe()
+    inv = {**invitation(op["groupe"], canal="buddy"), "buddy": julie["id"]}
+    sync(client, ops=[op, inv])
+    r = sync(client, sub="julie", ops=[{"id": "n", "type": "refuser_invitation", "invitation": inv["invitation"]}])
+    assert r["invitations_recues"] == [] and r["ids"] == []
+    assert par_nom(sync(client), "Ski du dimanche")["invitations"] == []
+
+
+def test_inviter_un_buddy_qui_m_a_bloque(client, monkeypatch):
+    """Celui qui m'a bloqué : introuvable par pseudo, et une invitation (par ses groupes d'avant) ne lui arrive pas."""
+    import appels
+    sonne = []
+    monkeypatch.setattr(appels, "sonner", lambda S, qui, data, ttl="45s": sonne.append(data.get("cle")))
+    gid, julie = bande_avec_julie(client)
+    seb = sync(client)["moi"]
+    sync(client, sub="julie", ops=[{"id": "b", "type": "bloquer", "buddy": seb}])
+    pseudo = client.get("/moi", headers=entete(sub="julie")).json()["pseudo"]
+    assert client.get("/buddies/pseudo", params={"p": pseudo}, headers=entete(sub="seb")).status_code == 404
+    op = nouveau_groupe("Autre")
+    sonne.clear()
+    sync(client, ops=[op, {**invitation(op["groupe"], canal="buddy"), "buddy": julie}])
+    assert not any(str(c).startswith("invitation:") for c in sonne)
+    assert sync(client, sub="julie")["invitations_recues"] == []
+
+
+def test_ecrire_a_quelqu_un_trouve_par_son_pseudo(client):
+    """Seb, 2/12 : « le gros s » est inscrit, la recherche de la messagerie doit le trouver par son pseudo, même hors
+    de mes groupes ; on peut alors lui écrire à deux. Sans le bon pseudo, toujours refusé."""
+    luc = client.get("/moi", headers=entete(sub="luc")).json()
+    client.put("/moi", headers=entete(sub="luc"), json={"pseudo": "le gros s"})
+    assert client.get("/buddies/pseudo", params={"p": "Le  Gros S"}, headers=entete(sub="seb")).json()["pseudo"] == "le gros s"
+    assert sync(client, ops=[{"id": "x", "type": "duo", "buddy": luc["id"], "pseudo": "gros"}])["refus"]
+    r = sync(client, ops=[{"id": "d", "type": "duo", "buddy": luc["id"], "pseudo": "le gros s"}])
+    assert r["refus"] == [] and len(r["ids"]) == 1

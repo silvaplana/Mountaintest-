@@ -162,6 +162,9 @@ class Invitation(Base):
     cree_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=maintenant)
     # Lien du groupe « un admin accepte » (Seb, 27/11, §7.29) : sans fin ; celui qui le touche fait une demande.
     approbation: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # Invitation dans l'appli d'un buddy qui a déjà un compte (canal « buddy », Seb 2/12, §7.37) : lui seul la voit,
+    # l'accepte (rejoindre avec le code) ou la refuse.
+    invite_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("utilisateurs.id", ondelete="CASCADE"), index=True)
 
 
 class DemandeEntree(Base):

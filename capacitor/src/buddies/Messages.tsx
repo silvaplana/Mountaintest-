@@ -13,7 +13,7 @@ import { adresse, estImage, estVideo, ouvrir, preparer, taille } from './fichier
 import {
   appliquer, autreDuDuo, contacts, DELAI_MODIFIER, presence, envoyerMessage, estAdmin, lire, marquerLu, modifierMessage, noterActionsBud, nonLus, proposerHebergement, reagir, retirerMessage, signalerEcrit, statut,
   synchroniser, transferer, voter, vue, type Buddy, type FichierMessage, type Groupe, type Hebergement, type Lecture, type MessageBuddy, type Sortie, type TraceBuddy,
-  nomDiscussion, estBloque, superUser, visageEquipe,
+  nomDiscussion, estBloque, superUser, visageEquipe, chercherPseudo,
 } from './store';
 import { TrashIcon } from '../icones';
 import { FlagIcon, Signaler } from './Moderation';
@@ -590,6 +590,22 @@ export function PointSurCarte({ map, p }: { map: MlMap | null; p: (PointCarte & 
 }
 
 /**
+ * La personne qui a exactement ce pseudo, hors de mes groupes (Seb, 2/12, §7.37) : demandée au serveur un instant
+ * après la frappe. Pas de début de pseudo ni de liste, pour qu'on ne puisse pas parcourir les comptes.
+ */
+export function usePseudo(q: string): Buddy | null {
+  const [trouve, setTrouve] = useState<Buddy | null>(null);
+  useEffect(() => {
+    setTrouve(null);
+    if (q.trim().length < 2) return;
+    let fini = false;
+    const t = window.setTimeout(() => { void chercherPseudo(q).then((b) => { if (!fini) setTrouve(b); }); }, 400);
+    return () => { fini = true; clearTimeout(t); };
+  }, [q]);
+  return trouve;
+}
+
+/**
  * 💬 Toutes mes conversations, comme la liste d'AppBase : la plus récente en haut (heure, « hier », date), non lus,
  * recherche (Discussions puis Contacts : toucher un buddy ouvre la discussion à deux), gros + pour une nouvelle discussion.
  */
@@ -619,7 +635,10 @@ export function Conversations({ groupes, sorties, onGroupe, onSortie, onContact,
   const q = cherche.trim().toLowerCase();
   const trouvees = q ? l.filter((c) => c.nom.toLowerCase().includes(q)) : l;
   const deja = new Set(l.filter((c) => c.duo).map((c) => c.nom));
+  const connu = usePseudo(q);
   const autres = q ? contacts(e).filter((c) => c.b.pseudo.toLowerCase().includes(q) && !deja.has(c.b.pseudo)) : [];
+  // Trouvé par son pseudo exact, hors de mes groupes : on peut lui écrire à deux (§7.37).
+  if (connu && !autres.some((c) => c.b.id === connu.id) && !deja.has(connu.pseudo)) autres.push({ b: connu, bandes: ['trouvé par son pseudo'] });
   return <div className="bd-corps bd-convs">
     <div className="xp-head"><button onClick={onRetour} aria-label="Retour">‹</button><h2>💬 Messages</h2><button onClick={onClose} aria-label="Fermer">✕</button></div>
     <input className="bd-cherche" type="search" value={cherche} onChange={(ev) => setCherche(ev.target.value)} placeholder="🔍 Rechercher" />
@@ -636,6 +655,7 @@ export function Conversations({ groupes, sorties, onGroupe, onSortie, onContact,
     {autres.map((c) => <button key={c.b.id} className="bd-ligne" onClick={() => onContact(c.b)}>
       <Visage b={c.b} taille={48} /><span className="bd-texte"><b>{c.b.pseudo}</b><small>{c.bandes.join(', ')}</small></span>
     </button>)}
+    {q.length > 0 && !trouvees.length && !autres.length && <p className="hint">Rien trouvé. Pour un buddy hors de tes groupes, tape son pseudo en entier.</p>}
     <button className="bd-fab" aria-label="Nouvelle discussion" onClick={onNouvelle}>＋</button>
   </div>;
 }
@@ -648,10 +668,13 @@ export function NouvelleDiscussion({ onContact, onNouveauGroupe, onRetour, onClo
   const [cherche, setCherche] = useState('');
   const q = cherche.trim().toLowerCase();
   const l = contacts(e).filter((c) => !q || c.b.pseudo.toLowerCase().includes(q));
+  const connu = usePseudo(q);
+  if (connu && !l.some((c) => c.b.id === connu.id)) l.push({ b: connu, bandes: ['trouvé par son pseudo'] });
   return <div className="bd-corps">
     <div className="xp-head"><button onClick={onRetour} aria-label="Retour">‹</button><h2>Nouvelle discussion</h2><button onClick={onClose} aria-label="Fermer">✕</button></div>
     <input className="bd-cherche" type="search" value={cherche} onChange={(ev) => setCherche(ev.target.value)} placeholder="🔍 Rechercher un buddy" />
     <button className="bd-ligne" onClick={onNouveauGroupe}><span className="bd-faces"><i /><i /><i /></span><span className="bd-texte"><b>Nouveau groupe</b></span></button>
+    {q.length > 0 && !l.length && <p className="hint">Tape son pseudo en entier pour trouver un buddy hors de tes groupes.</p>}
     {!contacts(e).length && <p className="bd-vide">Invite des copains dans un groupe : tu pourras ensuite leur écrire à deux.</p>}
     {l.map((c) => <button key={c.b.id} className="bd-ligne" onClick={() => onContact(c.b)}>
       <Visage b={c.b} taille={48} /><span className="bd-texte"><b>{c.b.pseudo}</b><small>{c.bandes.join(', ')}</small></span>
