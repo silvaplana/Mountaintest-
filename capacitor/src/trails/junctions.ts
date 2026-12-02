@@ -69,6 +69,51 @@ export function junctionQueries(line: LonLat[], aroundM = AROUND_M, gr = true): 
   return out;
 }
 
+/** Côté d'une case du couloir (degrés de latitude, ~330 m). */
+const CELL_DEG = 0.003;
+
+/**
+ * Une seule requête Overpass pour toute la trace : les chemins des cases de ~330 m que la trace touche
+ * (à `aroundM` près), cases voisines d'une même rangée réunies en un rectangle. Une recherche par
+ * rectangle passe par l'index spatial d'Overpass, bien plus vite que `around` le long de centaines de
+ * points ; on reçoit un peu plus de chemins, triés ensuite sur le téléphone (à 15-20 m de la trace).
+ */
+export function corridorQuery(line: LonLat[], aroundM = AROUND_M, gr = true): string {
+  if (!line.length) return '';
+  const pts = simplify(line);
+  const lat0 = pts[0].lat, cy = CELL_DEG, cx = CELL_DEG / Math.cos((lat0 * Math.PI) / 180);
+  const padY = (aroundM + 5) / 111_320, padX = padY / Math.cos((lat0 * Math.PI) / 180);
+  const cells = new Set<string>();
+  const mark = (p: LonLat) => {
+    for (let x = Math.floor((p.lon - padX) / cx); x <= Math.floor((p.lon + padX) / cx); x++)
+      for (let y = Math.floor((p.lat - padY) / cy); y <= Math.floor((p.lat + padY) / cy); y++) cells.add(`${y},${x}`);
+  };
+  // Un point tous les ~50 m sur chaque segment : aucune case traversée n'est oubliée.
+  pts.forEach((p, i) => {
+    if (i === 0) { mark(p); return; }
+    const a = pts[i - 1], n = Math.max(1, Math.ceil(distanceM(a, p) / 50));
+    for (let k = 1; k <= n; k++) mark({ lon: a.lon + ((p.lon - a.lon) * k) / n, lat: a.lat + ((p.lat - a.lat) * k) / n });
+  });
+  // Rangée par rangée, les cases qui se suivent ne font qu'un rectangle.
+  const rows = new Map<number, number[]>();
+  for (const c of cells) { const [y, x] = c.split(',').map(Number); (rows.get(y) ?? rows.set(y, []).get(y)!).push(x); }
+  const boxes: string[] = [];
+  for (const [y, xs] of [...rows].sort((a, b) => a[0] - b[0])) {
+    xs.sort((a, b) => a - b);
+    for (let i = 0; i < xs.length;) {
+      let j = i;
+      while (j + 1 < xs.length && xs[j + 1] === xs[j] + 1) j++;
+      boxes.push([y * cy, xs[i] * cx, (y + 1) * cy, (xs[j] + 1) * cx].map((v) => v.toFixed(5)).join(','));
+      i = j + 1;
+    }
+  }
+  // Forme des chemins coupée au cadre de la trace (+ ~100 m), comme avant.
+  const lats = pts.map((p) => p.lat), lons = pts.map((p) => p.lon);
+  const box = [Math.min(...lats) - 0.001, Math.min(...lons) - 0.0013, Math.max(...lats) + 0.001, Math.max(...lons) + 0.0013].map((v) => v.toFixed(5)).join(',');
+  return `[out:json][timeout:60];(${boxes.map((b) => `way["highway"](${b});`).join('')})->.w;.w out body geom(${box}) qt;`
+    + (gr ? 'rel(bw.w)["route"~"^(hiking|foot)$"]["network"~"^(iwn|nwn|rwn)$"];out body qt;' : '');
+}
+
 interface OsmWay { type: string; id: number; nodes?: number[]; geometry?: (LonLat | null)[]; tags?: Record<string, string | undefined>; members?: { type: string; ref: number }[] }
 
 /**
