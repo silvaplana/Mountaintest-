@@ -1520,8 +1520,8 @@ Maquette : `maquettes/profil-pseudo` (captures `captures/pseudo/`), validée par
 - **Dans mes groupes, on me voit sous** : « Mon vrai nom » (prénom nom, par défaut) ou « Mon pseudo ». Hors de mes
   groupes (aperçu d'une invitation, mails d'invitation, demandes pour entrer, personnes bloquées), toujours le pseudo.
 - Mentions dans Mes infos et dans « Choisis ton pseudo » : le prénom et le nom ne sont jamais montrés en dehors de
-  mes groupes ; le pseudo est visible par tout le monde dans la recherche de la messagerie. Aujourd'hui, la
-  recherche ne trouve que les buddies de mes groupes : chercher n'importe qui par pseudo reste à faire.
+  mes groupes ; le pseudo est visible par tout le monde dans la recherche de la messagerie. Depuis le 2 décembre
+  (§7.37), la recherche trouve aussi quelqu'un hors de mes groupes, par son pseudo exact.
 
 ### 7.36 📞 Appeler par le vrai téléphone (Seb, 2 décembre 2026)
 
@@ -1539,3 +1539,28 @@ Android et iPhone : le téléphone s'ouvre, le numéro déjà tapé).
   hors de mes groupes, ni par le support).
 - **Fiche d'un buddy** (toucher son visage dans le groupe) : « Appeler <nom> » s'il montre son numéro.
 - « Montrer ma carte » hors appel passe par le serveur : on peut montrer sa carte pendant un appel par le téléphone.
+
+### 7.37 Inviter un buddy qui a déjà Mountain Buddies (Seb, 2 décembre 2026)
+
+Seb veut faire entrer dans un groupe quelqu'un qui a déjà un compte, sans passer par un lien ; et la recherche de la
+messagerie doit trouver un inscrit (« le gros s ») qui n'est dans aucun de ses groupes.
+
+- **« Inviter mes copains »** : un 5e bouton, **Buddy** (icône au trait, en premier), seulement pour un groupe (pas
+  pour une sortie). Il ouvre « Inviter un buddy » : les buddies de mes autres groupes (pas ceux déjà dedans ni déjà
+  invités, ni ceux que j'ai bloqués), filtrés pendant la frappe, et la personne qui a **exactement** le pseudo tapé
+  (« trouvé par son pseudo »). Le toucher l'invite : il apparaît dans « Dans le groupe » avec « invité dans
+  l'appli » et la croix pour annuler.
+- **Confidentialité** : pas d'annuaire. Le serveur ne trouve que le pseudo entier (majuscules et espaces en trop
+  ignorés), jamais un début de pseudo ni une liste ; il rend seulement le pseudo, la photo et les initiales (jamais
+  le prénom et le nom). Celui qui m'a bloqué est introuvable, et mon invitation ne lui arrive pas.
+- **L'invité** reçoit une notification « <pseudo> : t'invite dans le groupe » (la toucher ouvre Buddies) et, en
+  haut de la liste des groupes, une carte avec le groupe, « <pseudo> t'invite dans ce groupe », **Rejoindre** /
+  **Non merci**. Rejoindre le fait entrer comme par un lien (les membres sont prévenus) ; Non merci efface
+  l'invitation, chez lui comme dans le groupe. Elle sert 30 jours, et à lui seul : le code ne fait entrer personne
+  d'autre.
+- **Messagerie** : dans la recherche et dans « Nouvelle discussion », taper le pseudo entier de quelqu'un hors de
+  mes groupes le montre sous Contacts (« trouvé par son pseudo ») ; le toucher ouvre la discussion à deux. Sans
+  résultat : « Rien trouvé. Pour un buddy hors de tes groupes, tape son pseudo en entier. »
+- Serveur : canal `buddy` de l'op `inviter` (avec `buddy`), colonne `invitations.invite_id`, op
+  `refuser_invitation`, `invitations_recues` dans la synchro, `GET /buddies/pseudo?p=…` ; l'op `duo` accepte
+  quelqu'un hors de mes groupes si `pseudo` est son pseudo exact.

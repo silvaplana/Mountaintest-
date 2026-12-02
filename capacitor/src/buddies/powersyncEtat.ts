@@ -41,6 +41,7 @@ const tri = <T extends Ligne>(l: T[], ...cles: string[]) => [...l].sort((a, b) =
 export type Reste = {
   maintenant: number; moi: string; ecrivent: { cle: string; qui: string }[]; paiements: Etat['paiements']; vus: Record<string, string | null>;
   signalements: Signalement[]; scan25: boolean; scan25_ids: string[]; demandes: Etat['demandes'];
+  invitations_recues?: Etat['invitations_recues'];
 };
 
 /** Les tables de SQLite → ce que les écrans lisent. Mêmes règles que les `vue_*` du serveur (deploy/comptes/buddies.py). */
@@ -64,7 +65,8 @@ export function projeter(t: Record<string, Ligne[]>, moi: string, vus: Record<st
       return { ...personne(m.utilisateur_id), role: m.role, ...(tel ? { telephone: tel as string } : {}) };
     }),
     invitations: tri(t.invitations.filter((i) => i.groupe_id === g.id && !i.sortie_id && valide(i)), 'cree_le')
-      .map((i) => ({ id: i.id, code: i.code, canal: i.canal, nom: i.nom, contact: i.contact, mail: i.mail, par: i.invite_par, approbation: !!i.approbation })),
+      .map((i) => ({ id: i.id, code: i.code, canal: i.canal, nom: i.nom, contact: i.contact, mail: i.mail, par: i.invite_par, approbation: !!i.approbation,
+        buddy: (i.invite_id as string | null) || undefined })),
     demandes: tri(t.demandes_entree.filter((d) => d.groupe_id === g.id), 'cree_le').map((d) => personne(d.utilisateur_id)),
   }));
 
@@ -375,7 +377,8 @@ function lireReste(): Promise<void> {
       vus = r.vus;
       const e = acces!.lire();
       acces!.ecrire({ ...e, moi: r.moi, decalage: Math.round(r.maintenant - (parti + Date.now()) / 2), ecrivent: r.ecrivent, paiements: r.paiements,
-        signalements: r.signalements, scan25: r.scan25, scan25_ids: r.scan25_ids, demandes: r.demandes });
+        signalements: r.signalements, scan25: r.scan25, scan25_ids: r.scan25_ids, demandes: r.demandes,
+        invitations_recues: r.invitations_recues });
       if (e.moi !== r.moi || !e.serveur.length) await rafraichir();
     } finally { resteEnCours = null; }
   })();
