@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aLHeure, familleTemps, lirePrevisions, massifsDeSkitour, neigeA, rose, urlPrevisions } from '../src/weather/conditions';
+import { aLHeure, familleTemps, prolonger, type Prevision, lirePrevisions, massifsDeSkitour, neigeA, rose, urlPrevisions } from '../src/weather/conditions';
 
 describe('écran Conditions', () => {
   it('massifs skitour → massifs du bulletin, sans doublon, accents ignorés', () => {
@@ -26,6 +26,19 @@ describe('écran Conditions', () => {
     expect(h.neige24).toBe(5); // 10 heures depuis minuit
     expect(aLHeure(p, new Date('2026-12-07T05:00').getTime())!.neige24).toBe(12);
     expect(aLHeure(p, new Date('2026-12-08T09:00').getTime())).toBeNull();
+  });
+  it('tendance à 14 jours : Météo-France d’abord, puis le modèle européen, heure la plus proche', () => {
+    const H = 3_600_000, t0 = new Date('2026-12-02T00:00').getTime();
+    const vide = (n: number) => Array.from({ length: n }, () => null as number | null);
+    const mf: Prevision = { start: t0, alti: 2000, code: [...Array(96).fill(0), ...vide(4)], temp: Array(100).fill(-3), iso0: vide(100), neige: vide(100), vent: vide(100), dir: vide(100) };
+    const ec: Prevision = { start: t0, alti: 2000, code: Array.from({ length: 336 }, (_, i) => (i % 3 === 0 ? 3 : null)), temp: Array(336).fill(-8),
+      iso0: vide(336), neige: vide(336), vent: vide(336), dir: vide(336) };
+    expect(new URL(urlPrevisions([{ lat: 44.9, lon: 6.4 }], 2000, true)).searchParams.get('models')).toBe('ecmwf_ifs025');
+    const p = prolonger(mf, ec);
+    expect(p.code.length).toBe(336);
+    expect(aLHeure(p, t0 + 10 * H)).toMatchObject({ code: 0, temp: -3, tendance: false });
+    expect(aLHeure(p, t0 + 200 * H)).toMatchObject({ code: 3, temp: -8, tendance: true }); // 200 h : pas d'heure ECMWF, 201 h prise
+    expect(aLHeure(p, t0 + 13 * 24 * H)?.tendance).toBe(true);
   });
   it('vent et icône', () => {
     expect(rose(270)).toBe('O'); expect(rose(10)).toBe('N'); expect(rose(225)).toBe('SO');

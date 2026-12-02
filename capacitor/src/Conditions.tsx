@@ -5,9 +5,9 @@ import { DessinNeige } from './BulletinsAvalanche';
 import { MeteoIcon, ouvrirDansAppli } from './LiensCourse';
 import { chargerDessinBera, chargerZoneBera, type MassifDuJour } from './weather/bera';
 import { jourIso, massifBera, MASSIFS_BERA, meteoblueUrl, meteoFranceUrl, nomRegionBera, regionBera, weekEndSuivant } from './weather/liensCourse';
-import { DAYS, windColor } from './weather/openMeteo';
+import { windColor } from './weather/openMeteo';
 import {
-  aLHeure, ALTI_MASSIF, libelleMeteoFrance, chargerPrevisions, familleTemps, garderChoix, lireChoix, massifsDeSkitour, MOTS_RISQUE, neigeA, nomMassif,
+  aLHeure, ALTI_MASSIF, JOURS_TENDANCE, libelleMeteoFrance, chargerPrevisions, familleTemps, garderChoix, lireChoix, massifsDeSkitour, MOTS_RISQUE, neigeA, nomMassif,
   rose, type ChoixConditions, type Prevision, type Temps,
 } from './weather/conditions';
 
@@ -44,7 +44,7 @@ const heureSuivante = () => { const d = new Date(); d.setMinutes(0, 0, 0); retur
 function momentParDefaut() {
   const [y, m, j] = weekEndSuivant().split('-').map(Number);
   const sam = new Date(y, m - 1, j, 9).getTime();
-  const t = sam - minuit(Date.now()) < DAYS * 24 * H ? sam : minuit(Date.now()) + 24 * H + 9 * H;
+  const t = sam - minuit(Date.now()) < JOURS_TENDANCE * 24 * H ? sam : minuit(Date.now()) + 24 * H + 9 * H;
   return Math.max(t, heureSuivante());
 }
 const libJour = (t: number) => { const s = new Date(t).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }); return s[0].toUpperCase() + s.slice(1); };
@@ -106,7 +106,7 @@ export function Conditions({ map, onClose, onSkitour, onStations }: {
     setAjout(false);
   }} />;
 
-  const debut = minuit(Date.now()), fin = debut + 7 * 24 * H;
+  const debut = minuit(Date.now()), fin = debut + JOURS_TENDANCE * 24 * H;
   const bouger = (d: number) => setT((x) => Math.min(fin - H, Math.max(debut, x + d)));
   const basculer = (n: number) => setChoix({ ...choix, autres: choix.autres.includes(n) ? choix.autres.filter((x) => x !== n) : [...choix.autres, n] });
   return (
@@ -173,7 +173,7 @@ function Carte({ l, t, b, p, onPlier, onPdf, onSkitour, onStations, bouger }: {
       <button className="cond-titre" onClick={onPlier} aria-expanded={l.ouvert}>
         <span className="chev">{l.ouvert ? '▾' : '▸'}</span>{l.point && <Epingle />}<b className="cond-nom">{l.nom}</b>
         {l.ouvert ? l.point && <small>{alti != null ? `${m(Math.round(alti))} m` : ''}{l.massif ? ` · ${l.massif.nom}` : ''}</small>
-          : <>{b && !b.erreur && <span className={`bera-r r${r ?? 0}`}>{r ?? '·'}</span>}{h && <TempsIcone t={familleTemps(h.code)} size={32} />}{h?.vent != null && <Vent v={h.vent} dir={h.dir} court />}</>}
+          : <>{b && !b.erreur && <span className={`bera-r r${r ?? 0}`}>{r ?? '·'}</span>}{h && <span className={h.tendance ? 'cond-tendance' : ''}><TempsIcone t={familleTemps(h.code)} size={32} /></span>}{h?.vent != null && <Vent v={h.vent} dir={h.dir} court />}</>}
       
         <span className="cond-ns-bloc">{/* Limite de la neige nord et sud du bulletin, toujours visible (Seb, 2/12). */}
           {e && (e.nord != null || e.sud != null) && <small className="cond-ns">Neige dès N {e.nord != null ? `${m(e.nord)} m` : '?'} · S {e.sud != null ? `${m(e.sud)} m` : '?'}</small>}
@@ -196,21 +196,21 @@ function Carte({ l, t, b, p, onPlier, onPdf, onSkitour, onStations, bouger }: {
       </> : <p className="cond-part">Pas de bulletin avalanche Météo-France ici</p>}
       {l.massif && b && !b.erreur && <EnneigementImage massif={l.massif} b={b} onPdf={onPdf} />}
       {b?.neige_fraiche && b.neige_fraiche.length > 0 && <NeigeFraiche jours={b.neige_fraiche} />}
-      <p className="cond-part">Prévu {court(t)}{alti != null ? `, à ${m(Math.round(alti))} m` : ''}</p>
+      <p className="cond-part">{h?.tendance ? 'Tendance' : 'Prévu'} {court(t)}{alti != null ? `, à ${m(Math.round(alti))} m` : ''}</p>
       {/* Jour et heure aussi dans chaque carte (Seb, 2/12) : ils changent le moment de toutes les cartes. */}
       <div className="cond-pas">
         <button onClick={() => bouger(-24 * H)} aria-label="Jour d'avant">‹</button><b>{new Date(t).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' })}</b><button onClick={() => bouger(24 * H)} aria-label="Jour d'après">›</button>
         <button onClick={() => bouger(-H)} aria-label="Heure d'avant">‹</button><b>{new Date(t).getHours()} h</b><button onClick={() => bouger(H)} aria-label="Heure d'après">›</button>
       </div>
       {h ? <>
-        <button className="cond-temps" onClick={() => ouvrirDansAppli(meteoblueUrl(l.lat, l.lon, alti, jourIso(new Date(t))))} aria-label="Ouvrir Meteoblue">
+        <button className={`cond-temps${h.tendance ? ' cond-tendance' : ''}`} onClick={() => ouvrirDansAppli(meteoblueUrl(l.lat, l.lon, alti, jourIso(new Date(t))))} aria-label="Ouvrir Meteoblue">
           <TempsIcone t={familleTemps(h.code)} /><span>{libelleMeteoFrance(h.code)}</span>{h.vent != null && <Vent v={h.vent} dir={h.dir} />}</button>
         <div className="cond-grille">
           {h.temp != null && <span>{Math.round(h.temp)}°</span>}
           {h.iso0 != null && <span>0° vers {m(Math.round(h.iso0 / 100) * 100)} m</span>}
           <span>{h.neige24 ? `Neige sur 24 h : ${Math.round(h.neige24)} cm` : 'Pas de neige sur 24 h'}</span>
         </div>
-      </> : <p className="hint">{p ? `Prévisions disponibles ${DAYS} jours à l'avance.` : 'Prévisions…'}</p>}
+      </> : <p className="hint">{p ? `Prévisions disponibles ${JOURS_TENDANCE} jours à l'avance.` : 'Prévisions…'}</p>}
       <div className="cond-liens">
         {l.massif && <button onClick={() => onPdf(l.massif!)}>Bulletin (PDF)</button>}
         <button onClick={() => ouvrirDansAppli(meteoblueUrl(l.lat, l.lon, alti, jourIso(new Date(t))))}><MeteoIcon /> Meteoblue</button>
