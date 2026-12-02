@@ -1738,7 +1738,7 @@ export function App() {
       {c2c && c2cMap && (() => {
         const fresh = !!c2cView && !isCovered(c2c.bbox, c2cView);
         const busy = c2cLoading || c2cLinesBusy > 0;
-        // Compteur qui monte pendant la recherche : tracés dessinés / tracés à dessiner (40 au plus).
+        // Compteur qui monte pendant la recherche : tracés dessinés / tracés à dessiner (100 au plus).
         return <button className={`search-here${busy ? ' loading' : ''}`} disabled={!fresh || busy} onClick={searchHere}>
           {busy ? `↻ Recherche…${c2cRoutes.length ? ` ${c2cLines.length} / ${Math.min(c2cRoutes.length, C2C_MAP_LINES)}` : ''}` : '↻ Rechercher dans cette zone'}</button>;
       })()}
