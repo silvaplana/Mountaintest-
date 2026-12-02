@@ -866,6 +866,15 @@ Un bloc = une PR, dans les deux applis (Capacitor et Kotlin), chacun utilisable 
   (`GET /cartes/{id}/etat`) en arrivant et à chaque réouverture du flux. Repères : `POST /cartes/{id}/doigt`. Choix
   provisoire (Super User › Utilisateurs › Journaux) : « par le serveur » (par défaut) ou « par la salle des appels » ;
   le mode choisi par celui qui montre est porté par le message (texte `sse`) et suivi par les autres.
+- **Écrans d'activité montrés avec la carte (Seb, 2/12 : « que les écrans activité (ski, etc.) soient partageables,
+  comme la carte »)** : quand je montre ma carte (par le serveur ou pendant un appel), l'écran d'activité que j'ouvre
+  s'ouvre chez ceux qui suivent : Sorties, Carte sorties, Topos, Carte topos, Conditions (par-dessus), itinéraires
+  vélo et rando (même zone cherchée, liste ou carte). Même fiche ouverte (sortie, topo, itinéraire), mêmes massifs et
+  même nombre de jours dans les listes Skitour, mêmes massifs, points, jour et heure dans Conditions ; la page défile
+  avec la mienne (en proportion). Une nature de plus, `ecran` (`buddies/ecranMontre.ts`, `EcranSuivi.tsx`), renvoyée
+  avec le reste toutes les 4 s. Chez ceux qui suivent, rien n'est gardé : leurs propres massifs, jours et choix de
+  Conditions reviennent quand ils ne suivent plus. Ils peuvent fermer l'écran : il ne se rouvre qu'au prochain
+  changement de celui qui montre. Pas encore suivis : la photo en grand, le bulletin PDF, le choix des massifs en cours.
 
 ### 7.11 Bloc 11 : ce qui est construit (23 novembre 2026)
 

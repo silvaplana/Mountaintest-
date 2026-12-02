@@ -3,6 +3,7 @@ import { fetchMassifs, fetchTopoList, filterTopos, groupMassifs, readMassifs, re
 import { MASSIF_GROUPS } from './ski/massifs';
 import { SkiTabs, type SkiMode } from './SkiTabs';
 import { TopoView } from './TopoView';
+import { noterEcran, useEcranRecu } from './buddies/ecranMontre';
 
 /**
  * 📖 Topos : liste des topos skitour.fr des massifs choisis (mêmes massifs que la liste des sorties), avec recherche ;
@@ -49,6 +50,20 @@ export function TopoTextPanel({ password, start, onMode, onClose, onShowOnMap }:
     return () => { live = false; };
   }, [idsKey, password, picking]);
   const rows = useMemo(() => filterTopos(topos, q), [topos, q]);
+  // 🗺 Montrer ma carte (Seb, 2/12) : mon topo ouvert et mes massifs partent chez ceux qui suivent ; je suis : les siens.
+  useEffect(() => { noterEcran(start ? { topo: open } : { topo: open, massifs }); }, [open, massifs]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => noterEcran({ topo: null }), []);
+  const recu = useEcranRecu();
+  const massifsRecus = recu ? JSON.stringify(recu.massifs) : '';
+  useEffect(() => {
+    if (start) return;
+    try { setMassifs(recu?.massifs ?? JSON.parse(localStorage.getItem('skitourMassifs') ?? '[]')); } catch { /* ignoré */ }
+  }, [massifsRecus]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!recu || start) return;
+    const t = recu.topo ?? null;
+    if ((t?.id ?? null) !== (open?.id ?? null)) setOpen(t);
+  }, [recu?.topo?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (open) return <TopoView topo={open} password={password} backLabel={start && open.id === start.id ? 'Carte' : 'Topos'}
     onBack={() => { if (start && open.id === start.id) onMode('carteTopos'); else setOpen(null); }} onClose={onClose} onMap={onShowOnMap} />;
