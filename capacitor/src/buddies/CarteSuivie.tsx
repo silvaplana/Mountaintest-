@@ -115,7 +115,7 @@ export function CarteSuivie({ map, fond, onFond, calques, onCalques, profil, onP
         const p = m.profil;
         if (p && p.ligne.length >= 2) onProfilRef.current({ ...tracesInvitees([p], suitRef.current?.pseudo ?? '')[0], id: ID_PROFIL });
         else if (profilRef.current?.id === ID_PROFIL) onProfilRef.current(null);
-      } else { setRecues([]); setTrait([]); }
+      } else if ('carteFin' in m) { setRecues([]); setTrait([]); } // « ecran » : EcranSuivi
     }, () => undefined);
   }, [map]);
   useEffect(() => {

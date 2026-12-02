@@ -8,6 +8,7 @@ import type { LonLat } from './trails/osmTrails';
 import { searchPlaces, type Place } from './search';
 import { fetchVgpx, VGPX_ATTRIBUTION } from './topos/visugpx';
 import { LiensCourse } from './LiensCourse';
+import { noterEcran, useEcranRecu } from './buddies/ecranMontre';
 
 const km = (m: number) => `${(m / 1000).toFixed(1).replace('.', ',')} km`;
 const LIST_KEY = (act: C2cActivity) => `c2cListe:${act}`;
@@ -171,6 +172,18 @@ export function C2cPanel({ act, bike, bbox, center, onRoutes, onLoading, onPlace
     const r = pick ? all?.find((x) => x.id === pick.id) : null;
     if (r) open(r);
   }, [pick]); // eslint-disable-line react-hooks/exhaustive-deps
+  // 🗺 Montrer ma carte (Seb, 2/12) : ma fiche ouverte part chez ceux qui suivent ; je suis : la sienne s'ouvre.
+  useEffect(() => { noterEcran({ ficheIti: sheet?.id ?? null }); }, [sheet?.id]);
+  useEffect(() => () => noterEcran({ ficheIti: null }), []);
+  const recu = useEcranRecu();
+  useEffect(() => {
+    if (!recu) return;
+    const id = recu.ficheIti ?? null;
+    if (id === (sheet?.id ?? null)) return;
+    if (id == null) { setSheet(null); return; }
+    const r = all?.find((x) => x.id === id);
+    if (r) open(r);
+  }, [recu?.ficheIti, all]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (hidden) return null;
   if (sheet) {

@@ -49,15 +49,17 @@ def test_montrer_suivre_rattraper_finir(client, recus):
     assert client.post(f"/cartes/{mid}/etat", headers=entete(sub="seb"), json=vue(10, n=0)).json() == {"ok": False}
     assert recus == []
     client.post(f"/cartes/{mid}/etat", headers=entete(sub="seb"), json={"traces": [], "s": 1000, "n": 2})
+    # L'écran d'activité ouvert (Seb, 2/12) : une nature comme les autres.
+    assert client.post(f"/cartes/{mid}/etat", headers=entete(sub="seb"), json={"ecran": {"e": "sorties", "defil": 0.5}, "s": 1000, "n": 3}).json() == {"ok": True}
     # Reconnexion du flux de Julie : elle relit tout, le dernier état de chaque nature.
     lu = client.get(f"/cartes/{mid}/etat", headers=entete(sub="julie")).json()
-    assert lu["par"]["id"] == seb and sorted(next(iter(k for k in m if k not in "sn")) for m in lu["messages"]) == ["carte", "traces"]
+    assert lu["par"]["id"] == seb and sorted(next(iter(k for k in m if k not in "sn")) for m in lu["messages"]) == ["carte", "ecran", "traces"]
     # Ce n'est pas la carte de Julie : elle ne peut pas envoyer d'état.
     assert client.post(f"/cartes/{mid}/etat", headers=entete(sub="julie"), json=vue(3, n=9)).status_code == 403
     # Fin : poussée à Julie, l'état est oublié.
     recus.clear()
-    client.post(f"/cartes/{mid}/etat", headers=entete(sub="seb"), json={"carteFin": True, "s": 1000, "n": 3})
-    assert [e["m"] for _, e in recus] == [{"carteFin": True, "s": 1000, "n": 3}]
+    client.post(f"/cartes/{mid}/etat", headers=entete(sub="seb"), json={"carteFin": True, "s": 1000, "n": 4})
+    assert [e["m"] for _, e in recus] == [{"carteFin": True, "s": 1000, "n": 4}]
     assert client.get(f"/cartes/{mid}/etat", headers=entete(sub="julie")).json()["messages"] == []
 
 

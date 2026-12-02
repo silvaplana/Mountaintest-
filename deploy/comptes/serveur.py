@@ -843,7 +843,7 @@ def salle_carte(mid: str, j: dict = Depends(jeton_requis), s: Session = Depends(
 # 🗺 « Montrer ma carte » hors appel par REST + SSE (Seb, 29/11) : cartes_montrees.py.
 class MorceauCarte(BaseModel):
     """Un morceau de l'état de celui qui montre, tel que l'appli l'envoie (appel.ts, MsgCarte) : une seule nature
-    (carte, traces, trait, profil ou carteFin), son époque `s` et son numéro `n`."""
+    (carte, traces, trait, profil, ecran ou carteFin), son époque `s` et son numéro `n`."""
     model_config = {"extra": "allow"}
     s: int = 0
     n: int = 0
