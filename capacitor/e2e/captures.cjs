@@ -16,6 +16,8 @@ const ENDROITS = [
   { nom: 'espagne-panticosa', lon: -0.3207, lat: 42.769, zoom: 14, serveur: /ign\.es/ },
   { nom: 'italie-courmayeur', lon: 6.9733, lat: 45.7967, zoom: 14, serveur: /opentopomap\.org/ },
   { nom: 'frontiere-montgenevre', lon: 6.735, lat: 44.935, zoom: 13, serveur: /opentopomap\.org/ },
+  { nom: 'baviere-zugspitze', lon: 10.985, lat: 47.421, zoom: 14, serveur: /bayernwolke\.de/ },
+  { nom: 'autriche-stubai', lon: 11.18, lat: 47.03, zoom: 14, serveur: /opentopomap\.org/ },
   { nom: 'vue-de-haut', lon: 4.5, lat: 44.5, zoom: 5.5, serveur: /data\.geopf\.fr/ },
 ];
 
