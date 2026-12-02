@@ -1342,3 +1342,27 @@ def test_ecrire_a_quelqu_un_trouve_par_son_pseudo(client):
     assert sync(client, ops=[{"id": "x", "type": "duo", "buddy": luc["id"], "pseudo": "gros"}])["refus"]
     r = sync(client, ops=[{"id": "d", "type": "duo", "buddy": luc["id"], "pseudo": "le gros s"}])
     assert r["refus"] == [] and len(r["ids"]) == 1
+
+
+def test_debut_du_pseudo_sans_majuscules_ni_accents(client):
+    """Seb, 2/12 au soir : « Le gros » doit trouver « le gros s » et « Ben (le gros) » (le pseudo entier ne marchait
+    pas pour lui). Majuscules,
+    accents et espaces en trop ignorés ; moi et ceux qui m'ont bloqué, jamais ; 2 lettres au moins."""
+    luc = client.get("/moi", headers=entete(sub="luc")).json()
+    client.put("/moi", headers=entete(sub="luc"), json={"pseudo": "le gros s"})
+    client.get("/moi", headers=entete(sub="ana"))
+    client.put("/moi", headers=entete(sub="ana"), json={"pseudo": "Légère"})
+    client.put("/moi", headers=entete(sub="seb"), json={"pseudo": "le gros chef"})
+    cherche = lambda p, sub="seb": [x["pseudo"] for x in client.get("/buddies/pseudos", params={"p": p}, headers=entete(sub=sub)).json()["trouves"]]  # noqa: E731
+    assert cherche("Le gros") == ["le gros s"]  # pas moi
+    assert cherche("  LE   GROS S ") == ["le gros s"]
+    assert cherche("lege") == ["Légère"]
+    client.get("/moi", headers=entete(sub="ben"))
+    client.put("/moi", headers=entete(sub="ben"), json={"pseudo": "Ben (le gros)"})  # le vrai cas de Seb
+    assert cherche("Le gros") == ["le gros s", "Ben (le gros)"]
+    assert cherche("l") == [] and cherche("zz") == []
+    assert cherche("le", sub="ana") == ["le gros chef", "le gros s", "Ben (le gros)"]  # ceux qui commencent ainsi d'abord
+    seb = sync(client)["moi"]
+    sync(client, sub="luc", ops=[{"id": "b", "type": "bloquer", "buddy": seb}])
+    assert cherche("le gros") == ["Ben (le gros)"]  # luc, qui m'a bloqué, a disparu
+    assert luc["id"]
