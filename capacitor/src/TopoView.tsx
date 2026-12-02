@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { App as CapApp } from '@capacitor/app';
 import { fetchTopo, savedTopo, topoId, topoRowOf, type TopoSheet } from './ski/skitour';
 import { BbText } from './ski/bbcode';
+import { PhotosZoom } from './PhotosZoom';
 import { storedPhoto } from './ski/photoStore';
 import { LiensCourse } from './LiensCourse';
 
@@ -86,16 +87,7 @@ export function TopoView({ topo: first, password, backLabel, onBack, onClose, on
       {sections.filter(([, v]) => v).map(([k, v]) => <div key={k}><h3>{k}</h3><p className="ski-text"><BbText text={v} onLink={onLink} /></p></div>)}
       {photos.length > 0 && <><h3>Photos</h3>
         <div className="ski-photos">{photos.map((p, i) => <figure key={p.url}><Photo url={p.url} alt={p.legende || `Photo de ${p.auteur}`} onOpen={() => setBig(i)} /><figcaption>© {p.auteur}</figcaption></figure>)}</div></>}
-      {big != null && photos[big] && <div className="ski-big" onClick={() => setBig(null)}>
-        <button className="ski-big-close" onClick={() => setBig(null)} aria-label="Fermer la photo">✕</button>
-        <Photo url={photos[big].url} alt={photos[big].legende} />
-        <p>{photos[big].legende}{photos[big].legende ? ' · ' : ''}© {photos[big].auteur} · skitour.fr</p>
-        <div className="row">
-          <button disabled={big === 0} onClick={(e) => { e.stopPropagation(); setBig(big - 1); }}>‹</button>
-          <span>{big + 1} / {photos.length}</span>
-          <button disabled={big === photos.length - 1} onClick={(e) => { e.stopPropagation(); setBig(big + 1); }}>›</button>
-        </div>
-      </div>}
+      {big != null && photos[big] && <PhotosZoom photos={photos} i={big} onClose={() => setBig(null)} />}
       <div className="row">
         {onMap && t && topoRowOf(t) && <button className="primary" onClick={() => onMap(t)}>🗺 Sur la carte</button>}
         <button className={onMap && t && topoRowOf(t) ? '' : 'primary'} onClick={() => go(topo.url)}>Voir sur skitour.fr</button>
