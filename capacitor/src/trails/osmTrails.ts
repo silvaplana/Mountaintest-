@@ -4,6 +4,7 @@
 import type { Bbox } from '../config';
 import { distanceM } from '../gps/adaptive';
 import type { Pin } from './edit';
+import type { C2cRoute } from '../topos/c2c';
 
 export const OSM_ATTRIBUTION = '© contributeurs OpenStreetMap (licence ODbL)';
 
@@ -30,6 +31,8 @@ export interface Trail {
   pins?: Pin[];
   /** 👥 Groupe et sortie auxquels la trace est associée (traces à moi seulement). */
   lien?: { groupe: string; sortie: string | null } | null;
+  /** 📖 Itinéraire trouvé (Camptocamp, VisuGPX, Geotrek) d'où vient la trace : son topo s'ouvre du menu. */
+  topo?: C2cRoute | null;
 }
 
 export function zoneTooBig(b: Bbox) { return b[2] - b[0] > MAX_ZONE_DEG || b[3] - b[1] > MAX_ZONE_DEG; }
