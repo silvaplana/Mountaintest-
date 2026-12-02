@@ -1,0 +1,14 @@
+
+=== La Ciotat (rando synthétique du dépôt) : 4.9 km, 3952 points
+  nouveau (tour 1) : ÉCHEC TypeError: fetch failed
+  ancien  (tour 1) : ÉCHEC TypeError: fetch failed
+  nouveau (tour 2) : ÉCHEC TypeError: fetch failed
+  ancien  (tour 2) : ÉCHEC TypeError: fetch failed
+
+=== Le Castellet, boucle VTT : 39.9 km, 13299 points
+  nouveau (tour 1) : ÉCHEC TypeError: fetch failed
+  ancien  (tour 1) : ÉCHEC TypeError: fetch failed
+  nouveau (tour 2) : ÉCHEC TypeError: fetch failed
+  ancien  (tour 2) : ÉCHEC TypeError: fetch failed
+
+État Overpass : TypeError: fetch failed
