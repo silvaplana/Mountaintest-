@@ -1730,7 +1730,7 @@ export function App() {
         }} />}
       {c2c && c2cMap && <div className="c2c-bar">
         <span>{ACTIVITY_ICON[activity]} {c2cLoading || c2cLinesBusy > 0
-          ? `${c2cLines.length} tracé${c2cLines.length > 1 ? 's' : ''} trouvé${c2cLines.length > 1 ? 's' : ''}…`
+          ? (c2cRoutes.length ? `${c2cLines.length} / ${Math.min(c2cRoutes.length, C2C_MAP_LINES)} tracés…` : 'Recherche…')
           : `${c2cRoutes.length} itinéraire${c2cRoutes.length > 1 ? 's' : ''} · touche un tracé`}</span>
         <button onClick={() => setC2cMap(false)}>☰ Liste</button>
         <button className="close" onClick={closeC2c} aria-label="Fermer les itinéraires">✕</button>
@@ -1738,9 +1738,9 @@ export function App() {
       {c2c && c2cMap && (() => {
         const fresh = !!c2cView && !isCovered(c2c.bbox, c2cView);
         const busy = c2cLoading || c2cLinesBusy > 0;
-        // Compteur qui monte pendant la recherche : un de plus à chaque tracé dessiné.
+        // Compteur qui monte pendant la recherche : tracés dessinés / tracés à dessiner (40 au plus).
         return <button className={`search-here${busy ? ' loading' : ''}`} disabled={!fresh || busy} onClick={searchHere}>
-          {busy ? `↻ Recherche… ${c2cLines.length}` : '↻ Rechercher dans cette zone'}</button>;
+          {busy ? `↻ Recherche…${c2cRoutes.length ? ` ${c2cLines.length} / ${Math.min(c2cRoutes.length, C2C_MAP_LINES)}` : ''}` : '↻ Rechercher dans cette zone'}</button>;
       })()}
       {/* Dans un mode 🚵 🚴 🚲 🥾, le même bouton directement sur la carte (Seb) : les itinéraires de l'écran, tracés dessus. */}
       {!c2c && activity !== 'ski' && !open && !travel && !lodging && !searching && !framing && map
