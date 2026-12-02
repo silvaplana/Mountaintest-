@@ -166,10 +166,15 @@ function Carte({ l, t, b, p, onPlier, onPdf, onSkitour, onStations, bouger }: {
   const e = b?.enneigement;
   const neigePoint = l.point && alti != null && e ? neigeA(alti, e.niveaux) : null;
   const niveaux = (e?.niveaux ?? []).filter((x) => x.alti != null && (x.n != null || x.s != null));
+  // Hauteurs nord et sud au plus haut niveau donné par le bulletin.
+  const haut = [...niveaux].sort((x, y) => y.alti! - x.alti!)[0];
   return (
     <div className={`cond-carte${l.ouvert ? '' : ' replie'}`}>
       <button className="cond-titre" onClick={onPlier} aria-expanded={l.ouvert}>
-        <span className="chev">{l.ouvert ? '▾' : '▸'}</span>{l.point && <Epingle />}<b>{l.nom}</b>
+        <span className="chev">{l.ouvert ? '▾' : '▸'}</span>{l.point && <Epingle />}<span className="cond-nom"><b>{l.nom}</b>
+          {/* Limite de la neige nord et sud du bulletin, toujours visible (Seb, 2/12). */}
+          {e && (e.nord != null || e.sud != null) && <small className="cond-ns">Neige dès N {e.nord != null ? `${m(e.nord)} m` : '?'} · S {e.sud != null ? `${m(e.sud)} m` : '?'}</small>}
+          {haut && <small className="cond-ns">À {m(haut.alti!)} m : N {haut.n ?? '?'} cm · S {haut.s ?? '?'} cm</small>}</span>
         {l.ouvert ? l.point && <small>{alti != null ? `${m(Math.round(alti))} m` : ''}{l.massif ? ` · ${l.massif.nom}` : ''}</small>
           : <>{b && !b.erreur && <span className={`bera-r r${r ?? 0}`}>{r ?? '·'}</span>}{h && <TempsIcone t={familleTemps(h.code)} size={32} />}</>}
       </button>
