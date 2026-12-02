@@ -151,29 +151,31 @@ async function maquetteEtiquette(navigateur) {
       carte.appendChild(d);
       const p = d.querySelector('.pill'); const w = p.offsetWidth, h = p.offsetHeight;
       // Côté libre : au-dessus à droite, sinon à gauche (colonne d'icônes à droite), sinon en dessous.
-      const marge = 64; let bx = x + 22, by = y - 46 - h;
-      if (bx + w > c.width - marge) bx = x - 22 - w;
-      if (by < 60) by = y + 46;
+      // Au-dessus du point, décalée sur le côté libre, jamais sous la colonne d'icônes ni hors de l'écran.
+      const droite = c.width - 72; let bx = x + 16, by = y - 52 - h;
+      if (bx + w > droite) bx = x - 16 - w;
+      bx = Math.max(8, Math.min(bx, droite - w));
+      if (by < 70) by = y + 52;
       p.style.left = bx + 'px'; p.style.top = by + 'px';
-      const ax = bx > x ? bx + 24 : bx + w - 24, ay = by > y ? by : by + h;
+      const ax = Math.max(bx + 28, Math.min(x, bx + w - 28)), ay = by > y ? by : by + h;
       const l = d.querySelector('line'); l.setAttribute('x1', x); l.setAttribute('y1', y); l.setAttribute('x2', ax); l.setAttribute('y2', ay);
     }
   }, mode);
-  const cap = async (nom, mode) => { await dessiner(mode); await page.waitForTimeout(300); await page.screenshot({ path: path.join(DIR, `etiquette-${nom}.png`) }); };
+  const cap = async (nom, mode) => { console.log('Échelle ' + nom + ' : ' + (await page.locator('.maplibregl-ctrl-scale').innerText().catch(() => '?'))); await dessiner(mode); await page.waitForTimeout(300); await page.screenshot({ path: path.join(DIR, `etiquette-${nom}.png`) }); };
   const zoomer = async (crans) => {
     const p = await pointLieu();
     await page.mouse.move(p.x, p.y);
-    for (let i = 0; i < Math.abs(crans); i++) { await page.mouse.wheel(0, crans > 0 ? -120 : 120); await page.waitForTimeout(250); }
-    await page.waitForTimeout(5000);
+    for (let i = 0; i < Math.abs(crans); i++) { await page.mouse.wheel(0, crans > 0 ? -300 : 300); await page.waitForTimeout(500); }
+    await page.waitForTimeout(6000);
   };
   await cap('1-sur-le-point', 'surpoint');
   await cap('2-a-cote', 'acote');
-  await zoomer(6);
+  await zoomer(4);
   await cap('3-a-cote-zoom-pres', 'acote');
-  await zoomer(-12);
+  await zoomer(-9);
   await cap('4-a-cote-zoom-loin', 'acote');
   await cap('5-replie-zoom-loin', 'replie');
-  await zoomer(-6);
+  await zoomer(-5);
   await cap('6-replie-tres-loin', 'replie');
   await ctx.close();
 }
