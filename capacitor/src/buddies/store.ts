@@ -1012,7 +1012,8 @@ export const annulerInvitation = (invitation: string) => ajouter({ type: 'annule
 export const refuserInvitation = (invitation: string) => ajouter({ type: 'refuser_invitation', invitation });
 /** Les invitations reçues encore à montrer : sans celles que je viens d'accepter ou de refuser (hors ligne). */
 export function invitationsRecues(e: Etat = lire()): InvitationRecue[] {
-  return (e.invitations_recues ?? []).filter((i) => !e.attente.some((o) =>
+  const mes = new Set(e.serveur.map((g) => g.id));
+  return (e.invitations_recues ?? []).filter((i) => !mes.has(i.groupe) && !e.attente.some((o) =>
     (o.type === 'rejoindre' && o.code === i.code) || (o.type === 'refuser_invitation' && o.invitation === i.id)));
 }
 /** La personne qui a exactement ce pseudo (majuscules ignorées), ou null : pas de liste des comptes (§7.37). */
