@@ -419,6 +419,7 @@ export function App() {
   const avisOuvertRef = useRef(avisOuvert);
   avisOuvertRef.current = avisOuvert;
   const ouvrirAvis = () => {
+    noter('signaler : demandé');
     if (avisOuvertRef.current) { noter('signaler : fenêtre déjà ouverte'); return; }
     void captureEcran().then((f) => { noter('signaler : capture', f ? 'ok' : 'aucune'); setAvisPhotos(f ? [f] : []); setAvisOuvert('souci'); });
   };
