@@ -7,7 +7,7 @@ import type { Map as MlMap } from 'maplibre-gl';
 import { adresse, choisirPhotos, choixNatif, garder, preparer } from './album';
 import { heurePhoto, lireHistorique, ouEtaisJe, type Passage } from '../track/historique';
 import { annulerChoix, budChoisit, COMBIEN, COMBIEN_MAX } from './budPhotos';
-import { aujourdhui, deposerPhotos, lire, mettreEtoile, parJour, peutRetirer, placerPhoto, retirerPhoto, uuid, type PhotoBuddy, type Sortie } from './store';
+import { aujourdhui, deposerPhotos, lire, mettreEtoile, vue, parJour, peutRetirer, placerPhoto, retirerPhoto, uuid, type PhotoBuddy, type Sortie } from './store';
 import { Capacitor } from '@capacitor/core';
 import { Directory, Filesystem } from '@capacitor/filesystem';
 import { dates, Natif, Visage } from './Buddies';
@@ -248,6 +248,9 @@ export function Visionneuse({ l, i, onI, onFermer, onPlacer }: { l: PhotoBuddy[]
   const p = l[i];
   const moi = peutRetirer(p.par.id, p.sortie);
   const [plein, setPlein] = useState(false);
+  const [partage, setPartage] = useState<Sortie | null>(null);
+  const [mot, setMot] = useState('');
+  useEffect(() => { if (!mot) return; const t = setTimeout(() => setMot(''), 2500); return () => clearTimeout(t); }, [mot]);
   const etat = useRef({ l, i, onI, onFermer });
   etat.current = { l, i, onI, onFermer };
   const ids = l.map((x) => x.id).join();
@@ -310,11 +313,15 @@ export function Visionneuse({ l, i, onI, onFermer, onPlacer }: { l: PhotoBuddy[]
       <button aria-label="Fermer" onClick={onFermer}>✕</button>
     </div>
     <div className="bd-vis-bas">
-      <button aria-label="Partager" className="bd-vis-icone" onClick={() => void partagerPhoto(p)}><ShareIcon /></button>
+      {/* Partager : la photo en carte dans Mountain Buddies, ou son fichier ailleurs (Seb, 3/12). */}
+      <button aria-label="Partager" className="bd-vis-icone" onClick={() => { const so = vue(lire()).sorties.find((y) => y.id === p.sortie); if (so && !p.video) setPartage(so); else void partagerPhoto(p); }}><ShareIcon /></button>
       <button className={p.etoile ? 'oui' : ''} onClick={() => mettreEtoile(p.id, !p.etoile)}>{p.etoile ? '⭐ Dans le carnet' : '☆ Pour le carnet'}</button>
       {onPlacer && !p.video && <button onClick={() => onPlacer(p)}>📍 Déplacer</button>}
       {moi && <button onClick={() => { retirerPhoto(p.id); onFermer(); }}>Retirer</button>}
     </div>
+    {partage && <div className="pa-sur-photo"><PartageAlbum x={partage} nPhotos={1} onFermer={() => setPartage(null)} onToast={setMot}
+      photo={{ id: p.id, ailleurs: () => partagerPhoto(p, setMot) }} /></div>}
+    {mot && <div className="pa-mot">{mot}</div>}
   </div>, document.body);
 }
 

@@ -12,7 +12,8 @@ import { EcoLocation } from './gps/ecoLocation';
 import { filterForMode } from './gps/filter';
 import { defaultSource, ReplaySource, type LocationSource } from './gps/sources';
 import type { GpsFix, GpsMode, GpsSettings } from './gps/types';
-import { MapView } from './MapView';
+import { COUNTRY_MAP_FROM, MapView } from './MapView';
+import { paysCarte } from './paysCarte';
 import { QuickButtons } from './QuickButtons';
 import { ScaleBar } from './map/ScaleBar';
 import { TravelPanel } from './TravelPanel';
@@ -746,6 +747,15 @@ export function App() {
     map.on('moveend', seen);
     return () => { map.off('moveend', seen); };
   }, [map, c2c, c2cMap]);
+  // Hors de France, la carte du pays au centre remplace le fond choisi (Seb, 3/12).
+  const [pays, setPays] = useState<string | null>(null);
+  useEffect(() => {
+    if (!map) { setPays(null); return; }
+    const seen = () => { const c = map.getCenter(); setPays(map.getZoom() < COUNTRY_MAP_FROM ? null : paysCarte(c.lng, c.lat)); };
+    seen();
+    map.on('moveend', seen);
+    return () => { map.off('moveend', seen); };
+  }, [map]);
   /** Lieu choisi dans le champ de la liste des itinéraires : la carte y va, la recherche s'y refait. */
   const placeC2c = (p: { lon: number; lat: number; zoom: number }) => {
     if (!map || !c2c) return;
@@ -1779,7 +1789,7 @@ export function App() {
           const next = fonds[(fonds.indexOf(baseLayer) + 1) % fonds.length];
           setBaseLayer(next); setToast(`Fond de carte : ${BASE_MODES[next]}`);
         }}
-        fonds={fonds} baseLayer={baseLayer} onPickBaseLayer={(m) => { setBaseLayer(m); setToast(`Fond de carte : ${BASE_MODES[m]}`); }}
+        pays={pays} fonds={fonds} baseLayer={baseLayer} onPickBaseLayer={(m) => { setBaseLayer(m); setToast(`Fond de carte : ${BASE_MODES[m]}`); }}
         slopes={showSlopes} onSlopes={setShowSlopes} drones={showDrones} onDrones={setShowDrones} offline={showOffline} onOffline={toggleOffline} shade={showShade} onShade={setShowShade}
         tilted={tilted} onTilt3d={() => map?.easeTo({ pitch: 60, duration: 900 })} onFlat={() => map?.easeTo({ pitch: 0, bearing: 0, duration: 700 })}
         forests={forests.length > 0 || forestsLoading} onForests={() => {

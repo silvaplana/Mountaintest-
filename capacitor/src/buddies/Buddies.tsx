@@ -828,7 +828,7 @@ function useChoix(e: Etat, groupes: Groupe[], onToast: (m: string) => void, supp
   const partage = album && <PartageAlbum x={album.x} nPhotos={(e.photos ?? []).filter((p) => p.sortie === album.x.id && !p.video).length} onToast={onToast}
     onFermer={() => setAlbum(null)} onInviter={() => { void partagerChoix({ sortie: album.x }, album.nomGroupe, onToast); setAlbum(null); }} />;
   const partageSortie = sortieP && <PartageAlbum x={sortieP.x} nPhotos={0} onToast={onToast} onFermer={() => setSortieP(null)}
-    sortie={{ texte: () => texteChoix({ sortie: sortieP.x }, sortieP.nomGroupe).texte, ailleurs: () => partagerChoix({ sortie: sortieP.x }, sortieP.nomGroupe, onToast) }} />;
+    sortie={{ lien: () => lienReutilisable({ sortie: sortieP.x }), ailleurs: () => partagerChoix({ sortie: sortieP.x }, sortieP.nomGroupe, onToast) }} />;
   return { appui, choisi, barre: <>{barre}{confirmation}{partage}{partageSortie}</> };
 }
 
@@ -1030,6 +1030,7 @@ export function Buddies({ onClose, onToast, onAccount, onExpenses, onLodging, on
             <button onClick={onClose} aria-label="Fermer">✕</button></div>
           <Conversation dest={{ groupe: gc.id }} membres={gc.membres} onToast={onToast} onBuddy={gc.nature !== 'support' ? setFiche : undefined}
             onAlbumSortie={(sid) => setVue({ ecran: 'album', id: sid })}
+            onSortie={(sid) => { const so = sorties.find((y) => y.id === sid); if (so) voir(so); }}
             onPlanning={(id, remplir) => setVue({ ecran: remplir ? 'dispos' : 'planning', id, groupe: gc.id, conv: gc.id })}
             onNouveauPlanning={() => setVue({ ecran: 'nvPlanning', groupe: gc.id, poster: { groupe: gc.id } })}
             onPoint={(p) => onCarte({ traces: [], point: p, cache: cache() })} onTrace={(t) => onCarte({ traces: [t], cache: cache() })} />

@@ -1430,6 +1430,7 @@ const P={json.dumps(a["photos"])},B={json.dumps(rel)},v=document.getElementById(
 if(!/Android/i.test(navigator.userAgent)){{const o=document.getElementById('o');o.textContent='Découvrir Mountain Buddies';o.href={json.dumps(SITE + "/")};}}
 const montre=k=>{{i=(k+P.length)%P.length;im.src=B+'/photos/'+P[i]+'/grande';v.style.display='flex';}};
 document.querySelectorAll('.g img').forEach(e=>e.onclick=()=>montre(+e.dataset.i));
+const h=location.hash.match(/p=([A-Za-z0-9_-]+)/);if(h&&P.indexOf(h[1])>=0)montre(P.indexOf(h[1]));
 x.onclick=()=>v.style.display='none';av.onclick=()=>montre(i-1);ap.onclick=()=>montre(i+1);
 let t0=null;v.addEventListener('touchstart',e=>t0=e.touches[0].clientX);v.addEventListener('touchend',e=>{{if(t0==null)return;const d=e.changedTouches[0].clientX-t0;if(Math.abs(d)>50)montre(i+(d<0?1:-1));t0=null;}});
 </script></body></html>"""

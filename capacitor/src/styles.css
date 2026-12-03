@@ -186,6 +186,8 @@ button.micro { border: 0; border-radius: 50%; background: var(--micro-bg); color
 /* La flèche, l'icône la plus utilisée (demande de Seb) : plus grosse. */
 .quick button.toggle.arrow { width: 56px; height: 56px; border-radius: 50%; font-size: 30px; }
 .quick button.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+/* Calques qui ne marchent qu'en France, vus ailleurs (Seb, 3/12). */
+.quick button.gris { opacity: 0.4; filter: grayscale(1); }
 /* Duos ✈ / 👖 et Calques / pente : se déplient vers la gauche (✈ et Calques restent à leur place) ; en aide, l'un sous l'autre. */
 .quick button.ring.on { background: var(--bg); box-shadow: 0 0 0 3px var(--accent), 0 1px 6px #0004; }
 .quick button.ring.off svg { opacity: .45; filter: grayscale(1); }
@@ -983,7 +985,8 @@ body:has(.sel-barre, .sel-panneau) .draw-banner { display: none; }
 .bd-vis-bas button:disabled { opacity: .3; }
 .bd-vis-bas button.oui { background: #f2c94c; color: #1d2421; }
 .bd-vis-image { flex: 1; min-height: 0; width: 100%; object-fit: contain; display: grid; place-items: center; font-size: 40px; }
-.bd-photo-carte { width: 46px; height: 46px; border-radius: 10px; border: 3px solid #fff; box-shadow: 0 2px 6px #0005; background: #dde center/cover; padding: 0; min-height: 0; position: relative; }
+.bd-photo-carte { width: 46px; height: 46px; border-radius: 10px; border: 3px solid #fff; box-shadow: 0 2px 6px #0005; background: #dde center/cover; padding: 0; min-height: 0; }
+/* (Pas de position: relative ici : le marqueur de la carte doit rester en absolute, sinon les photos se décalent.) */
 .bd-photo-heure { position: absolute; right: -10px; bottom: -10px; width: 22px; height: 22px; border-radius: 50%; background: #fff; color: #3d5068;
   border: 1.5px solid #3d5068; display: grid; place-items: center; }
 .bd-photo-heure svg { width: 14px; height: 14px; }
@@ -2318,15 +2321,12 @@ small > .bd-periode { margin: 0 4px 0 0; font-size: 15px; }
 .pa-ligne input { width: 26px; height: 26px; accent-color: var(--accent); }
 .pa-ailleurs { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; font-size: 17px; font-weight: 600; color: var(--accent); background: none; border: 0; }
 .pa-arreter { align-self: center; font-size: 15px; color: var(--muted); }
-.pa-bulle { display: flex; flex-direction: column; align-items: stretch; gap: 2px; background: none; border: 0; padding: 0; text-align: left; color: inherit; width: 240px; max-width: 100%; }
-.pa-mos { display: grid; gap: 3px; height: 150px; border-radius: 12px; overflow: hidden; grid-template-columns: 2fr 1fr; grid-template-rows: 1fr 1fr; }
-.pa-mos.n1 { grid-template-columns: 1fr; grid-template-rows: 1fr; }
-.pa-mos.n2 { grid-template-rows: 1fr; grid-template-columns: 1fr 1fr; }
-.pa-mos.n3 .pa-mos-img:first-child { grid-row: span 2; }
-.pa-mos-img { position: relative; background: #cfd8e0; }
-.pa-mos-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.pa-mos-img b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: #0007; color: #fff; font-size: 20px; }
-.pa-t { margin-top: 6px; font-size: 17px; }
+.pa-bulle { display: flex; align-items: center; gap: 10px; background: none; border: 0; padding: 2px 0; text-align: left; color: inherit; width: 250px; max-width: 100%; min-height: 0; box-shadow: none; }
+.pa-vign { flex: none; width: 56px; height: 56px; border-radius: 10px; overflow: hidden; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
+.pa-vign img, .pa-vign .bd-img-vide { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pa-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.pa-nat { font-size: 13px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: .04em; }
+.pa-t { font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pa-s { color: var(--muted); font-size: 14px; }
 .bd-titre { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .pa-regarder > .bd-defile-ecran { z-index: 2000; }
@@ -2351,3 +2351,5 @@ small > .bd-periode { margin: 0 4px 0 0; font-size: 15px; }
 .avis-fenetre .avis-ajouts .avis-photo { flex: 1; }
 .avis-fenetre .avis-ecoute { color: #d33; font-weight: 700; }
 .avis-fenetre .avis-titre .avis-choix button { padding: 0 6px; gap: 6px; }
+.pa-sur-photo { pointer-events: auto; color: var(--fg); }
+.pa-mot { position: absolute; left: 50%; top: 45%; transform: translateX(-50%); background: #000c; color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 17px; pointer-events: none; }
