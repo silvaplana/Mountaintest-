@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LA_CIOTAT_BBOX, OFFLINE_MAX_ZOOM, type Bbox } from '../src/config';
 import { austriaPart, inAustria, viewTouchesAustria } from '../src/autriche/osmTopo';
-import { BAVARIA_BBOX, bavariaTileUrls } from '../src/baviere/dtk';
+import { BAVARIA_BBOX, bavariaPart, bavariaTileUrls, inBavaria } from '../src/baviere/dtk';
 import { tilesForBbox } from '../src/tiles/tileMath';
 
 const overlaps = (a: Bbox, b: Bbox) => a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1];
@@ -23,6 +23,16 @@ describe('Autriche (OSM topo) et Bavière (carte topo officielle)', () => {
     expect(tilesForBbox(ecrins, 12, OFFLINE_MAX_ZOOM).filter((t) => austriaPart(t) !== 'out')).toEqual([]);
     expect(overlaps(ecrins, BAVARIA_BBOX)).toBe(false);
     expect(overlaps(LA_CIOTAT_BBOX, BAVARIA_BBOX)).toBe(false);
+  });
+
+  it('reconnaît la Bavière (découpe de ses tuiles)', () => {
+    expect(inBavaria(11.575, 48.137)).toBe(true); // Munich
+    expect(inBavaria(11.0953, 47.4920)).toBe(true); // Garmisch
+    expect(inBavaria(11.3928, 47.2692)).toBe(false); // Innsbruck
+    expect(inBavaria(9.1829, 48.7758)).toBe(false); // Stuttgart
+    expect(inBavaria(13.0550, 47.8095)).toBe(false); // Salzbourg
+    expect(bavariaPart({ z: 12, x: 2179, y: 1421 })).toBe('in'); // Munich
+    expect(bavariaPart({ z: 12, x: 2152, y: 1428 })).toBe('out'); // Stuttgart
   });
 
   it('URL des tuiles de Bavière (Web Mercator)', () => {
