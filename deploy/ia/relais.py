@@ -2358,9 +2358,14 @@ def eaws_regions(ids: list) -> list:
 
 
 def _eaws_decouverte():
-    """Au démarrage : quelles régions ont un fichier (lu dans GET /ia/, « eaws »)."""
+    """Toutes les 25 min (gardé 30 min) : toutes les régions sont déjà en mémoire quand l'appli demande, réponse
+    immédiate. Dit aussi quelles régions ont un fichier (lu dans GET /ia/, « eaws »)."""
     time.sleep(5)
-    eaws_regions(list(EAWS_REGIONS))
+    while True:
+        with _EAWS_VERROU:
+            _EAWS_CACHE.clear()
+        eaws_regions(list(EAWS_REGIONS))
+        time.sleep(1500)
 
 
 # ---------- Stations de montagne Météo-France : dernières mesures (API Paquet Observations, Seb 1/12) ----------
