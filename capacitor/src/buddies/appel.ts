@@ -3,11 +3,13 @@
  * Le son passe par LiveKit (sur le VPS) ; le serveur des comptes donne le jeton d'entrée et fait sonner les autres.
  * Même rôle côté Kotlin (Appel.kt).
  */
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { LogLevel, Room, RoomEvent, setLogExtension, Track, type Participant, type RemoteTrack } from 'livekit-client';
 import { enDiagnostic, envoyerAuServeur, noter, noterDetail, verifierDiagnostic } from './journal';
 import { api } from '../compte/auth';
 import { envoyerMessage, synchroniser } from './store';
 import { ecouterFlux } from './evenements';
+import type { EcranMontre } from './ecranMontre';
 
 export type Dest = { groupe?: string; sortie?: string };
 type Reponse = { id: string; groupe: string | null; sortie: string | null; en_ligne: string[]; url: string; jeton: string; nouveau?: boolean };
@@ -43,6 +45,8 @@ export type MsgCarte = (
   | { trait: [number, number][] }
   /** La trace dont j'ai ouvert le profil (null : fermé). */
   | { profil: { id: number; nom: string; couleur: string; ligne: [number, number][] } | null }
+  /** L'écran d'activité ouvert, sa fiche, ses filtres et où il en est (ecranMontre.ts). */
+  | { ecran: EcranMontre }
   | { carteFin: true }
   /** Posés à l'envoi : `s`, l'époque de cette carte (une par « j'allume ») ; `n`, le numéro du message dans l'époque. */
 ) & { s?: number; n?: number };
@@ -80,6 +84,22 @@ export function transportCarte(): TransportCarte {
   try { return localStorage.getItem('carte-transport') === 'livekit' ? 'livekit' : 'sse'; } catch { return 'sse'; }
 }
 export function choisirTransportCarte(t: TransportCarte) { try { localStorage.setItem('carte-transport', t); } catch { /* rien */ } }
+
+/** Mes appels (Seb, 2/12) : par l'appli (LiveKit, par défaut) ou par le vrai téléphone (le numéro du buddy est tapé
+ * dans le téléphone du smartphone). Choisi dans le profil, gardé sur ce téléphone. */
+export type FaconAppel = 'appli' | 'telephone';
+export function faconAppel(): FaconAppel {
+  try { return localStorage.getItem('appels-par') === 'telephone' ? 'telephone' : 'appli'; } catch { return 'appli'; }
+}
+export function choisirFaconAppel(f: FaconAppel) { try { localStorage.setItem('appels-par', f); } catch { /* rien */ } }
+/** Ouvre le téléphone du smartphone avec le numéro déjà tapé (Android et iPhone) ; on n'a plus qu'à appuyer. */
+export function appelerAuTelephone(numero: string) {
+  const n = numero.replace(/[^\d+]/g, '');
+  // Android (Seb, 3/12) : l'appel part sans le composeur et l'appli revient devant. iPhone et web : le lien tel:.
+  if (Capacitor.getPlatform() === 'android') { void VraiAppel.appeler({ numero: n }).catch(() => { window.location.href = `tel:${n}`; }); return; }
+  window.location.href = `tel:${n}`;
+}
+const VraiAppel = registerPlugin<{ appeler(o: { numero: string }): Promise<void> }>('VraiAppel');
 /** Je suis dans une salle (LiveKit) ou sur une carte par le serveur. */
 const branche = () => !!salle || !!parServeur;
 /** Qui je suis dans la salle, ou sur la carte par le serveur. */
@@ -252,11 +272,11 @@ async function entrer(r: Reponse, nom: string, muette?: { carte: string; montre:
     .on(RoomEvent.TrackUnsubscribed, (t: RemoteTrack) => { t.detach().forEach((el) => el.remove()); })
     .on(RoomEvent.DataReceived, (data: Uint8Array, p?: Participant) => {
       try {
-        const m = JSON.parse(new TextDecoder().decode(data)) as { doigt?: [number, number] | null; dn?: number } & Partial<Record<'carte' | 'traces' | 'carteFin' | 'trait' | 'profil', unknown>>;
+        const m = JSON.parse(new TextDecoder().decode(data)) as { doigt?: [number, number] | null; dn?: number } & Partial<Record<'carte' | 'traces' | 'carteFin' | 'trait' | 'profil' | 'ecran', unknown>>;
         const k = natureDe(m);
         if (k !== 'carte' || ((m as { n?: number }).n ?? 0) % 4 === 0) noterDetail('←', k, `${data.length}o`, p?.name, `n${(m as { n?: number }).n ?? ''}`);
         if (p && 'doigt' in m) recevoirDoigt(m.doigt ?? null, m.dn ?? 0, { id: p.identity, pseudo: p.name || '?' });
-        if (p && (m.carte || m.traces || m.carteFin || m.trait || 'profil' in m)) recevoirCarte(m as MsgCarte, { id: p.identity, pseudo: p.name || '?' });
+        if (p && (m.carte || m.traces || m.carteFin || m.trait || 'profil' in m || m.ecran)) recevoirCarte(m as MsgCarte, { id: p.identity, pseudo: p.name || '?' });
       } catch { /* message inconnu : ignoré */ }
     })
     .on(RoomEvent.Disconnected, (r?: unknown) => { noter('salle déconnectée', String(r ?? '')); if (salle === room) fini(); })

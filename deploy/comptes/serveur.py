@@ -16,6 +16,8 @@ Routes (préfixe /api, ou l ancien /mountaintest-api, retiré par le gateway Cad
   GET  /moi      mon profil (créé à la première visite, e-mail repris de Logto)
   PUT  /moi      changer mon pseudo (unique, 409 s'il est pris) / ma photo
   GET  /pseudo-libre?p=…  ce pseudo est-il libre ?
+  GET  /buddies/pseudo?p=…  inviter un buddy : la personne qui a exactement ce pseudo (404 sinon)
+  GET  /buddies/pseudos?p=…  inviter un buddy, lui écrire : les pseudos qui commencent ainsi (8 au plus)
   POST /buddies/sync          Buddies : envoyer ce que le téléphone a fait, recevoir les nouveautés (buddies.py)
   POST /buddies/ecrit         « écrit… » dans une conversation (gardé 12 s en mémoire)
   POST /ouverture            l'appli vient d'être ouverte (jours et ouvertures, plateforme, version)
@@ -61,7 +63,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
 from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, RedirectResponse, StreamingResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
-from sqlalchemy import create_engine, func, inspect, select, text
+from sqlalchemy import create_engine, func, inspect, select, text, update
 from sqlalchemy.orm import Session, sessionmaker
 
 import appels
@@ -95,6 +97,7 @@ async def cycle(_app: FastAPI):
     Base.metadata.create_all(moteur)  # crée les tables manquantes (pas encore de migrations)
     ajouter_colonnes()
     roles_de_groupe()
+    cocher_numeros_une_fois()
     flux.demarrer(asyncio.get_running_loop())
     yield
 
@@ -110,6 +113,7 @@ COLONNES_AJOUTEES = [
     ("invitations", "sortie_id", "UUID REFERENCES sorties(id) ON DELETE CASCADE"),
     ("invitations", "mail", "VARCHAR(10)"),
     ("invitations", "approbation", "BOOLEAN NOT NULL DEFAULT FALSE"),
+    ("invitations", "invite_id", "UUID REFERENCES utilisateurs(id) ON DELETE CASCADE"),
     ("messages_buddies", "bud", "BOOLEAN NOT NULL DEFAULT FALSE"),
     ("messages_buddies", "repond_a", "UUID"),
     ("messages_buddies", "edite_le", "TIMESTAMP WITH TIME ZONE"),
@@ -144,6 +148,7 @@ COLONNES_AJOUTEES = [
     ("utilisateurs", "voiture_couleur", "VARCHAR(10)"),
     ("utilisateurs", "pseudo_choisi", "BOOLEAN NOT NULL DEFAULT FALSE"),
     ("utilisateurs", "nom_dans_groupes", "BOOLEAN NOT NULL DEFAULT TRUE"),
+    ("utilisateurs", "telephone_buddies", "BOOLEAN NOT NULL DEFAULT FALSE"),
 ]
 
 
@@ -171,6 +176,20 @@ def roles_de_groupe():
             if choix is not None:
                 choix.role = "admin_principal"
         s.commit()
+
+
+def cocher_numeros_une_fois():
+    """Seb, 3/12 : « Mes buddies voient mon numéro » coché pour tous les comptes d'avant (cochée par défaut depuis).
+    Une seule fois (réglage témoin `numeros_coches`) : qui décoche ensuite reste décoché."""
+    with Sessions() as s:
+        if s.get(Reglage, "numeros_coches"):
+            return
+        n = s.execute(update(Utilisateur).where(Utilisateur.telephone_buddies.is_(False)).values(telephone_buddies=True)).rowcount
+        # Les buddies reçoivent les numéros à leur prochaine synchro (groupes touchés).
+        s.execute(update(Groupe).values(modifie_le=maintenant()))
+        s.add(Reglage(cle="numeros_coches", valeur=maintenant().isoformat()))
+        s.commit()
+        print(f"Numéros visibles des buddies : {n} comptes cochés", flush=True)
 
 
 def ajouter_colonnes():
@@ -245,10 +264,11 @@ def iso(d: datetime | None) -> str | None:
 
 
 def profil(u: Utilisateur) -> dict[str, Any]:
-    """Mon profil (à moi seul : téléphone et IBAN ne partent jamais chez les autres)."""
+    """Mon profil (à moi seul : l'IBAN ne part jamais chez les autres, le téléphone seulement si je coche
+    « Mes buddies voient mon numéro »)."""
     return {"id": str(u.id), "email": u.email, "pseudo": u.pseudo, "photo": u.photo, "cree_le": iso(u.cree_le),
             "pseudo_choisi": u.pseudo_choisi, "nom_dans_groupes": u.nom_dans_groupes,
-            "prenom": u.prenom, "nom": u.nom, "telephone": u.telephone, "iban": u.iban,
+            "prenom": u.prenom, "nom": u.nom, "telephone": u.telephone, "telephone_buddies": u.telephone_buddies, "iban": u.iban,
             "wero": u.wero, "wero_numero": u.wero_numero, "super_user": u.super_user,
             "voiture_modele": u.voiture_modele, "voiture_forme": u.voiture_forme, "voiture_couleur": u.voiture_couleur}
 
@@ -431,6 +451,7 @@ class Changement(BaseModel):
     prenom: str | None = Field(None, max_length=100)
     nom: str | None = Field(None, max_length=100)
     telephone: str | None = Field(None, max_length=50)  # texte libre, vide = effacé
+    telephone_buddies: bool | None = None
     iban: str | None = Field(None, max_length=60)  # vide = effacé
     wero: bool | None = None
     wero_numero: str | None = Field(None, max_length=100)  # vide = le portable du profil
@@ -445,6 +466,21 @@ def pseudo_est_libre(p: str = "", u: Utilisateur = Depends(moi_requis), s: Sessi
     """Pendant qu'on tape son pseudo : « Ce pseudo est à toi » ou « déjà pris » (Seb, 1/12). PUT /moi revérifie."""
     q = propre_pseudo(p)[:40]
     return {"pseudo": q, "libre": bool(q) and not pseudo_pris(s, q, u)}
+
+
+@app.get("/buddies/pseudo")
+def chercher_pseudo(p: str = "", u: Utilisateur = Depends(moi_requis), s: Session = Depends(db)):
+    """Inviter un buddy par son pseudo (Seb, 2/12, §7.37) : le pseudo exact seulement, 404 sinon."""
+    x = buddies.chercher_pseudo(s, u, p)
+    if x is None:
+        raise HTTPException(404, "Personne avec ce pseudo")
+    return x
+
+
+@app.get("/buddies/pseudos")
+def chercher_pseudos(p: str = "", u: Utilisateur = Depends(moi_requis), s: Session = Depends(db)):
+    """Inviter un buddy, lui écrire (§7.37) : ceux dont le pseudo commence par ce qui est tapé, 8 au plus."""
+    return {"trouves": buddies.chercher_pseudos(s, u, p)}
 
 
 @app.put("/moi")
@@ -469,6 +505,8 @@ def changer_moi(ch: Changement, j: dict = Depends(jeton_requis), s: Session = De
         u.nom = re.sub(r"\s+", " ", ch.nom).strip()
     if ch.telephone is not None:
         u.telephone = ch.telephone.strip() or None
+    if ch.telephone_buddies is not None:
+        u.telephone_buddies = ch.telephone_buddies
     if ch.iban is not None:
         u.iban = normaliser_iban(ch.iban)
     if ch.wero is not None:
@@ -577,7 +615,8 @@ def buddies_sync(corps: Synchro, j: dict = Depends(jeton_requis), s: Session = D
     r = buddies.synchroniser(s, u, corps.ops, corps.depuis)
     # Événement à tous ceux que ces opérations touchent : ceux d'avant aussi (un buddy retiré, un groupe quitté).
     if len(r["refus"]) < len(corps.ops):
-        secouer(s, u, avant | buddies.concernes(s, u), corps.appareil)
+        # Un buddy invité dans l'appli (§7.37) n'est dans aucun de mes groupes : il est secoué aussi.
+        secouer(s, u, avant | buddies.concernes(s, u) | s.info.pop("invites", set()), corps.appareil)
     # 🔔 Nouveaux messages : une notification aux autres (en arrière-plan, sans clé Firebase : rien).
     for qui, data in buddies.a_prevenir(s, u, s.info.pop("nouveaux_messages", [])):
         appels.sonner(Sessions, qui, data, ttl="86400s")
@@ -777,7 +816,7 @@ def salle_carte(mid: str, j: dict = Depends(jeton_requis), s: Session = Depends(
 # 🗺 « Montrer ma carte » hors appel par REST + SSE (Seb, 29/11) : cartes_montrees.py.
 class MorceauCarte(BaseModel):
     """Un morceau de l'état de celui qui montre, tel que l'appli l'envoie (appel.ts, MsgCarte) : une seule nature
-    (carte, traces, trait, profil ou carteFin), son époque `s` et son numéro `n`."""
+    (carte, traces, trait, profil, ecran ou carteFin), son époque `s` et son numéro `n`."""
     model_config = {"extra": "allow"}
     s: int = 0
     n: int = 0

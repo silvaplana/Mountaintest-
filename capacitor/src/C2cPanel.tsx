@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { type Bike, byDistance, C2C_ATTRIBUTION, fetchRoutes, fetchSheet, formatDurations, savedSheet,
   type C2cActivity, type C2cRoute, type C2cSheet } from './topos/c2c';
 import { fetchGeotrek, GEOTREK_ATTRIBUTION } from './topos/geotrek';
@@ -8,6 +8,7 @@ import type { LonLat } from './trails/osmTrails';
 import { searchPlaces, type Place } from './search';
 import { fetchVgpx, VGPX_ATTRIBUTION } from './topos/visugpx';
 import { LiensCourse } from './LiensCourse';
+import { noterEcran, useEcranRecu } from './buddies/ecranMontre';
 
 const km = (m: number) => `${(m / 1000).toFixed(1).replace('.', ',')} km`;
 const LIST_KEY = (act: C2cActivity) => `c2cListe:${act}`;
@@ -40,18 +41,35 @@ function useRelaySource(name: string, storeKey: string, load: () => Promise<C2cR
 }
 
 /**
- * Zone cherchée par chaque source, autour de l'écran affiché à l'ouverture : Camptocamp le rectangle de l'écran,
- * VisuGPX un cercle de 25 km autour du centre, Geotrek un carré d'environ 50 km centré (relais : ± 0,23° de latitude).
+ * Zone cherchée : l'écran affiché à l'ouverture, pour toutes les sources (Seb, 2/12 : la liste et la carte donnent
+ * le même nombre). VisuGPX et Geotrek répondent autour du centre (25 km, carré de 50 km) : on garde les itinéraires
+ * qui passent dans l'écran, même pour un bout (départ dedans, ou tracé qui y entre).
  */
-export function searchArea(b: [number, number, number, number], withC2c: boolean) {
+export function searchArea(b: [number, number, number, number]) {
   const lat = (b[1] + b[3]) / 2;
   const w = Math.round((b[2] - b[0]) * 111.32 * Math.cos((lat * Math.PI) / 180));
   const h = Math.round((b[3] - b[1]) * 111.32);
   // Limites des services : VisuGPX 1000 demandes / jour (doc de l'API) ; Camptocamp et Geotrek n'en annoncent pas.
-  return [withC2c ? `Camptocamp : l'écran, ${w} × ${h} km, sans limite annoncée` : '',
-    'VisuGPX : 25 km autour du centre, 1000 demandes par jour', 'Geotrek : carré de 50 × 50 km, sans limite annoncée']
-    .filter(Boolean).join(' · ');
+  return `l'écran, ${w} × ${h} km (itinéraires qui y passent ; VisuGPX : 25 km autour du centre au plus, 1000 demandes par jour)`;
 }
+
+/** Point (départ d'un itinéraire, point d'un tracé) dans le cadre [ouest, sud, est, nord]. */
+export const inBox = (r: { lon: number; lat: number }, b: [number, number, number, number]) =>
+  r.lon >= b[0] && r.lon <= b[2] && r.lat >= b[1] && r.lat <= b[3];
+
+/** Distance (km) du départ au cadre ; 0 s'il est dedans. */
+export function kmToBox(r: { lon: number; lat: number }, b: [number, number, number, number]) {
+  const dx = Math.max(b[0] - r.lon, 0, r.lon - b[2]) * 111.32 * Math.cos((r.lat * Math.PI) / 180);
+  const dy = Math.max(b[1] - r.lat, 0, r.lat - b[3]) * 111.32;
+  return Math.hypot(dx, dy);
+}
+
+/** Départ hors de l'écran mais assez près pour que le tracé y entre : à moins de la moitié de la longueur (10 km si inconnue). */
+export const mayCross = (r: { lon: number; lat: number; lengthM: number | null }, b: [number, number, number, number]) =>
+  !inBox(r, b) && kmToBox(r, b) <= (r.lengthM != null ? r.lengthM / 2000 : 10);
+
+/** Tracés vérifiés par recherche (départ hors de l'écran) : les plus proches de l'écran, pour ménager VisuGPX (1000 / jour). */
+export const CROSS_CHECKS = 100;
 
 type Box = [number, number, number, number];
 /**
@@ -146,13 +164,36 @@ export function C2cPanel({ act, bike, bbox, center, onRoutes, onLoading, onPlace
     }, 400);
     return () => { clearTimeout(timer); ctrl.abort(); };
   }, [q]); // eslint-disable-line react-hooks/exhaustive-deps
-  /** Itinéraires du mode (🚵 VTT, 🚴 route, 🚲 gravel), toutes sources : comptés sur les pastilles. */
-  const ofMode = useMemo(() => (all ?? []).filter((r) => !bike || (r.src ? r.bike : 'vtt') === bike), [all, bike]);
+  // Itinéraires VisuGPX / Geotrek partis hors de l'écran : on télécharge le tracé (gardé sur le téléphone) et on garde
+  // ceux qui entrent dans l'écran, même pour un bout (Seb, 2/12). Camptocamp cherche déjà dans l'écran.
+  const cross = useRef({ bbox, done: new Set<number>() });
+  const [crossIds, setCrossIds] = useState<number[]>([]);
+  const [crossBusy, setCrossBusy] = useState(0);
+  useEffect(() => { cross.current = { bbox, done: new Set() }; setCrossIds([]); setCrossBusy(0); }, [bbox]);
+  useEffect(() => {
+    const c = cross.current;
+    const todo = (all ?? []).filter((r) => r.src && !c.done.has(r.id) && (!bike || r.bike === bike) && mayCross(r, bbox))
+      .sort((x, y) => kmToBox(x, bbox) - kmToBox(y, bbox)).slice(0, Math.max(0, CROSS_CHECKS - c.done.size));
+    if (!todo.length) return;
+    todo.forEach((r) => c.done.add(r.id));
+    setCrossBusy((n) => n + 1);
+    const next = async (): Promise<void> => {
+      const r = todo.shift();
+      if (!r || cross.current !== c) return;
+      const s = await fetchOtherSheet(r, password).catch(() => null);
+      if (s && cross.current === c && s.line.some((p) => inBox(p, bbox))) setCrossIds((x) => [...x, r.id]);
+      return next();
+    };
+    void Promise.all([next(), next(), next(), next()]).finally(() => { if (cross.current === c) setCrossBusy((n) => n - 1); });
+  }, [all, bbox]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** Itinéraires du mode (🚵 VTT, 🚴 route, 🚲 gravel) qui passent dans l'écran, toutes sources : comptés sur les pastilles. */
+  const ofMode = useMemo(() => (all ?? []).filter((r) => (!bike || (r.src ? r.bike : 'vtt') === bike)
+    && (!r.src || inBox(r, bbox) || crossIds.includes(r.id))), [all, bike, bbox, crossIds]);
   const rows = useMemo(() => {
     const t = q.trim().toLowerCase();
     return byDistance(ofMode.filter((r) => (!t || r.title.toLowerCase().includes(t)) && !hiddenSrc.includes(srcKey(r))), center);
   }, [ofMode, q, center, hiddenSrc]);
-  const loading = busy || vgpx == null || geotrek == null;
+  const loading = busy || vgpx == null || geotrek == null || crossBusy > 0;
   useEffect(() => onLoading?.(loading), [loading]); // eslint-disable-line react-hooks/exhaustive-deps
   // Sur la carte, seulement ceux du mode (🚵 VTT, 🚴 route, 🚲 gravel).
   useEffect(() => onRoutes(rows.map((x) => x.r)), [rows]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -171,6 +212,18 @@ export function C2cPanel({ act, bike, bbox, center, onRoutes, onLoading, onPlace
     const r = pick ? all?.find((x) => x.id === pick.id) : null;
     if (r) open(r);
   }, [pick]); // eslint-disable-line react-hooks/exhaustive-deps
+  // 🗺 Montrer ma carte (Seb, 2/12) : ma fiche ouverte part chez ceux qui suivent ; je suis : la sienne s'ouvre.
+  useEffect(() => { noterEcran({ ficheIti: sheet?.id ?? null }); }, [sheet?.id]);
+  useEffect(() => () => noterEcran({ ficheIti: null }), []);
+  const recu = useEcranRecu();
+  useEffect(() => {
+    if (!recu) return;
+    const id = recu.ficheIti ?? null;
+    if (id === (sheet?.id ?? null)) return;
+    if (id == null) { setSheet(null); return; }
+    const r = all?.find((x) => x.id === id);
+    if (r) open(r);
+  }, [recu?.ficheIti, all]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (hidden) return null;
   if (sheet) {
@@ -225,7 +278,7 @@ export function C2cPanel({ act, bike, bbox, center, onRoutes, onLoading, onPlace
       {vgpxMsg && <p className="hint">{vgpxMsg}</p>}
       {geotrekMsg && <p className="hint">{geotrekMsg}</p>}
       {all && !busy && <p className="hint">{rows.length} itinéraire{rows.length > 1 ? 's' : ''}, toutes dates, du plus proche au plus loin du centre de l'écran.</p>}
-      <p className="hint">Zone cherchée : {searchArea(bbox, withC2c)}.</p>
+      <p className="hint">Zone cherchée : {searchArea(bbox)}.</p>
       <table className="ski-table">
         <tbody>
           {rows.map(({ r, d }) => (
@@ -237,6 +290,34 @@ export function C2cPanel({ act, bike, bbox, center, onRoutes, onLoading, onPlace
         </tbody>
       </table>
       <p className="hint">Données {C2C_ATTRIBUTION}. {VGPX_ATTRIBUTION}. {GEOTREK_ATTRIBUTION}.</p>
+    </div>
+  );
+}
+
+/**
+ * Topo d'une trace venue d'un itinéraire trouvé (Seb, 2/12) : « 📖 Topo » du menu de la trace.
+ * Même fiche que dans la liste, sans « Sur la carte » (la trace y est déjà) ; gardée sur le téléphone.
+ */
+export function C2cTopo({ route, password, onClose }: { route: C2cRoute; password: string; onClose: () => void }) {
+  const [sheet, setSheet] = useState<C2cSheet | C2cRoute>(() => (route.src ? savedOtherSheet(route) : savedSheet(route.id)) ?? route);
+  const [msg, setMsg] = useState('');
+  useEffect(() => {
+    (route.src ? fetchOtherSheet(route, password) : fetchSheet(route.id)).then(setSheet)
+      .catch((e) => setMsg(`Fiche complète indisponible (pas de réseau ?) : ${(e as Error).message}`));
+  }, [route.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const desc = ('line' in sheet ? sheet.description : '') || (sheet.src ? sheet.vdesc : '');
+  return (
+    <div className="ski-page">
+      <div className="travel-head"><b className="ski-head-title">📖 Topo</b>
+        <button className="close" onClick={onClose} aria-label="Fermer le topo">✕</button></div>
+      <div className="ski-title"><h2>{sheet.title}</h2></div>
+      <p className="ski-meta">{routeInfo(sheet)}</p>
+      {msg && <p className="hint">{msg}</p>}
+      {sheet.summary && <p className="ski-text"><b>{sheet.summary}</b></p>}
+      {desc && <><h3>Description</h3><p className="ski-text">{desc}</p></>}
+      {srcLink(sheet).url && <div className="row"><button onClick={() => window.open(srcLink(sheet).url, '_system')}>{srcLink(sheet).label}</button></div>}
+      <LiensCourse lat={sheet.lat} lon={sheet.lon} altitude={sheet.elevMaxM} />
+      <p className="hint">{srcAttribution(sheet)}</p>
     </div>
   );
 }

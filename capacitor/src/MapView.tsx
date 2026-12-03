@@ -1,4 +1,5 @@
 import * as maplibregl from 'maplibre-gl';
+import { couleursPistes, SANS_LONGUEUR } from './topos/couleurs';
 import type { GeoJSONSource, Map as MlMap } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { useEffect, useRef, useState } from 'react';
@@ -18,6 +19,10 @@ import { RELIEF_SOURCE } from './shade/terrain';
 import { SWISS_SOURCE, viewTouchesSwitzerland } from './suisse/swisstopo';
 import { SPAIN_SOURCE, viewTouchesSpain } from './espagne/ignEspana';
 import { ITALY_SOURCE, viewTouchesItaly } from './italie/osmTopo';
+import { AUSTRIA_SOURCE, viewTouchesAustria } from './autriche/osmTopo';
+import { BAVARIA_BBOX, BAVARIA_SOURCE } from './baviere/dtk';
+import { GERMANY_SOURCE, viewTouchesGermany } from './allemagne/osmTopo';
+import { noter } from './buddies/journal';
 
 /**
  * Cartes des pays voisins (Suisse, Espagne, Italie) : vue de haut, seul le Plan IGN, uniforme partout ;
@@ -71,7 +76,9 @@ export interface MapViewProps {
   /** 🚵 Type de chemin le long de la trace choisie (mode VTT) : un bout de trait par portion, de sa couleur. */
   wayLines?: { type: WayType; gr: boolean; coords: [number, number][] }[];
   /** 🥾 / 🚵 Itinéraires Camptocamp : un point au départ de chacun, et le tracé des plus proches (façon Komoot). */
-  c2cPoints?: { id: number; lon: number; lat: number }[];
+  c2cPoints?: { id: number; lon: number; lat: number; lengthM?: number | null }[];
+  /** Seuils (km) des couleurs des pistes : vert, bleu, rouge, noir selon la longueur (Seb, 3/12). */
+  c2cSeuils?: [number, number, number];
   c2cLines?: { id: number; line: { lon: number; lat: number }[] }[];
   onC2cClick?: (id: number) => void;
   /** Randos trouvées sur le web par Claude : un point par rando, celle choisie en surbrillance. */
@@ -180,7 +187,7 @@ export function MapView(props: MapViewProps) {
           trails: { type: 'geojson', data: EMPTY }, trailEnds: { type: 'geojson', data: EMPTY }, trailSel: { type: 'geojson', data: EMPTY }, wayTypes: { type: 'geojson', data: EMPTY }, c2c: { type: 'geojson', data: EMPTY }, c2cLines: { type: 'geojson', data: EMPTY }, frame: { type: 'geojson', data: EMPTY },
           webHikes: { type: 'geojson', data: EMPTY }, travel: { type: 'geojson', data: EMPTY }, ski: { type: 'geojson', data: EMPTY }, skiPark: { type: 'geojson', data: EMPTY }, skiLines: { type: 'geojson', data: EMPTY }, topos: { type: 'geojson', data: EMPTY }, topoLine: { type: 'geojson', data: EMPTY },
           forests: { type: 'geojson', data: EMPTY, attribution: '© IGN – BD Forêt® V2' }, droneZones: { type: 'geojson', data: EMPTY }, offlineCover: { type: 'geojson', data: EMPTY },
-          offlineVeil: { type: 'geojson', data: EMPTY }, offlineEdge: { type: 'geojson', data: EMPTY }, offlineFill: { type: 'geojson', data: EMPTY }, offlineTraces: { type: 'geojson', data: EMPTY }, offlinePlan: { type: 'geojson', data: EMPTY }, offlineSel: { type: 'geojson', data: EMPTY }, relief: RELIEF_SOURCE, swiss: SWISS_SOURCE, espagne: SPAIN_SOURCE, italie: ITALY_SOURCE },
+          offlineVeil: { type: 'geojson', data: EMPTY }, offlineEdge: { type: 'geojson', data: EMPTY }, offlineFill: { type: 'geojson', data: EMPTY }, offlineTraces: { type: 'geojson', data: EMPTY }, offlinePlan: { type: 'geojson', data: EMPTY }, offlineSel: { type: 'geojson', data: EMPTY }, relief: RELIEF_SOURCE, swiss: SWISS_SOURCE, espagne: SPAIN_SOURCE, italie: ITALY_SOURCE, autriche: AUSTRIA_SOURCE, allemagne: GERMANY_SOURCE, baviere: BAVARIA_SOURCE },
         layers: [
           { id: 'bg', type: 'background', paint: { 'background-color': '#f2efe6' } },
           // Plan IGN sous le SCAN 25 : en mode Auto, le SCAN 25 apparaît en fondu par-dessus en zoomant.
@@ -192,6 +199,12 @@ export function MapView(props: MapViewProps) {
           { id: 'espagne', type: 'raster', source: 'espagne', minzoom: COUNTRY_MAP_FROM, paint: { 'raster-opacity': COUNTRY_FADE }, layout: { visibility: 'none' } },
           // Fond OpenStreetMap topo en Italie, pareil (en ligne seulement).
           { id: 'italie', type: 'raster', source: 'italie', minzoom: COUNTRY_MAP_FROM, paint: { 'raster-opacity': COUNTRY_FADE }, layout: { visibility: 'none' } },
+          // Autriche : même fond OSM topo, découpé à sa frontière (en ligne seulement).
+          { id: 'autriche', type: 'raster', source: 'autriche', minzoom: COUNTRY_MAP_FROM, paint: { 'raster-opacity': COUNTRY_FADE }, layout: { visibility: 'none' } },
+          // Reste de l'Allemagne : même fond OSM topo, sous la carte de Bavière qui le recouvre là-bas.
+          { id: 'allemagne', type: 'raster', source: 'allemagne', minzoom: COUNTRY_MAP_FROM, paint: { 'raster-opacity': COUNTRY_FADE }, layout: { visibility: 'none' } },
+          // Bavière : carte topo officielle, tuiles transparentes hors de Bavière ; la source ne demande rien ailleurs.
+          { id: 'baviere', type: 'raster', source: 'baviere', minzoom: COUNTRY_MAP_FROM, paint: { 'raster-opacity': COUNTRY_FADE } },
           { id: 'slopes', type: 'raster', source: 'slopes', paint: { 'raster-opacity': 0.6 }, layout: { visibility: 'none' } },
           { id: 'drones', type: 'raster', source: 'drones', paint: { 'raster-opacity': 0.7 }, layout: { visibility: 'none' } },
           { id: 'drone-zones', type: 'fill', source: 'droneZones', paint: { 'fill-color': ['get', 'color'], 'fill-opacity': 0.4 }, layout: { visibility: 'none' } },
@@ -208,6 +221,9 @@ export function MapView(props: MapViewProps) {
           // Rectangle de sélection, calque allumé : carrés gardés surlignés, manquants en pointillés, cadre aligné sur les carrés.
           { id: 'offline-sel-own', type: 'fill', source: 'offlineSel', filter: ['==', ['get', 'k'], 'own'], paint: { 'fill-color': OFFLINE_GREEN, 'fill-opacity': 0.4 } },
           { id: 'offline-sel-miss', type: 'line', source: 'offlineSel', filter: ['==', ['get', 'k'], 'miss'], paint: { 'line-color': OFFLINE_GREEN, 'line-width': 2, 'line-dasharray': [3, 2] } },
+          // Pastille hors ligne d'une trace (Seb, 03/12) : tuiles qui manquent le long de la trace, pointillés rouges.
+          { id: 'offline-sel-manque', type: 'fill', source: 'offlineSel', filter: ['==', ['get', 'k'], 'manque'], paint: { 'fill-color': '#c62828', 'fill-opacity': 0.15 } },
+          { id: 'offline-sel-manque-line', type: 'line', source: 'offlineSel', filter: ['==', ['get', 'k'], 'manque'], paint: { 'line-color': '#c62828', 'line-width': 2.5, 'line-dasharray': [3, 2] } },
           { id: 'offline-sel-frame', type: 'line', source: 'offlineSel', filter: ['==', ['get', 'k'], 'frame'], paint: { 'line-color': '#16222f', 'line-width': 3 } },
           { id: 'offline-traces-casing', type: 'line', source: 'offlineTraces', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#fff', 'line-width': 6.5, 'line-opacity': 0.9 } },
           { id: 'offline-traces', type: 'line', source: 'offlineTraces', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': OFFLINE_GREEN, 'line-width': 4 } },
@@ -220,10 +236,10 @@ export function MapView(props: MapViewProps) {
           { id: 'trails-sens', type: 'symbol', source: 'trails', layout: SENS_LAYOUT },
           // Couche invisible plus large : le doigt n'a pas besoin de tomber pile sur le trait.
           { id: 'trails-hit', type: 'line', source: 'trails', paint: { 'line-color': '#000', 'line-width': 28, 'line-opacity': 0 } },
-          { id: 'c2c-lines-casing', type: 'line', source: 'c2cLines', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#fff', 'line-width': 5 } },
-          { id: 'c2c-lines', type: 'line', source: 'c2cLines', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#00897b', 'line-width': 3 } },
+          { id: 'c2c-lines-casing', type: 'line', source: 'c2cLines', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#fff', 'line-width': 6.5 } },
+          { id: 'c2c-lines', type: 'line', source: 'c2cLines', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': 3.5 } },
           { id: 'c2c-lines-hit', type: 'line', source: 'c2cLines', paint: { 'line-color': '#000', 'line-width': 18, 'line-opacity': 0 } },
-          { id: 'c2c', type: 'circle', source: 'c2c', paint: { 'circle-radius': 6, 'circle-color': '#00897b', 'circle-stroke-width': 2, 'circle-stroke-color': '#fff' } },
+          { id: 'c2c', type: 'circle', source: 'c2c', paint: { 'circle-radius': 6, 'circle-color': ['get', 'color'], 'circle-stroke-width': 2, 'circle-stroke-color': '#fff' } },
           // Trace choisie bien visible (Seb, 25/11) : halo jaune large sous un liseré blanc.
           { id: 'trail-sel-halo', type: 'line', source: 'trailSel', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#ffd600', 'line-width': 20, 'line-opacity': 0.85, 'line-blur': 1 } },
           { id: 'trail-sel-casing', type: 'line', source: 'trailSel', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#fff', 'line-width': 10 } },
@@ -373,6 +389,42 @@ export function MapView(props: MapViewProps) {
     };
     m.on('load', italie);
     m.on('moveend', italie);
+    // Fond autrichien : rien en France, allumé dès que la vue touche l'Autriche.
+    const autriche = () => {
+      if (!m.getLayer('autriche')) return;
+      const b = m.getBounds();
+      m.setLayoutProperty('autriche', 'visibility', viewTouchesAustria([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]) ? 'visible' : 'none');
+    };
+    m.on('load', autriche);
+    m.on('moveend', autriche);
+    // Fond allemand : pareil, allumé dès que la vue touche l'Allemagne.
+    const allemagne = () => {
+      if (!m.getLayer('allemagne')) return;
+      const b = m.getBounds();
+      m.setLayoutProperty('allemagne', 'visibility', viewTouchesGermany([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]) ? 'visible' : 'none');
+    };
+    m.on('load', allemagne);
+    m.on('moveend', allemagne);
+    // Tuiles des cartes étrangères qui n'arrivent pas : notées dans le journal (« Envoyer le journal »), 30 au plus.
+    let erreursPays = 0;
+    m.on('error', (e: maplibregl.ErrorEvent & { sourceId?: string; tile?: { tileID?: { canonical?: { z: number; x: number; y: number } } } }) => {
+      if (!['swiss', 'espagne', 'italie', 'autriche', 'allemagne', 'baviere'].includes(e.sourceId ?? '') || erreursPays++ >= 30) return;
+      const c = e.tile?.tileID?.canonical;
+      noter('carte', e.sourceId, c ? `${c.z}/${c.x}/${c.y}` : '', `zoom ${m.getZoom().toFixed(1)}`, String(e.error?.message ?? e.error).slice(0, 200));
+    });
+    // Et, hors de France en gros plan, quelles cartes étrangères sont allumées et chargées (20 lignes au plus).
+    let vuesPays = 0;
+    m.on('moveend', () => {
+      const c = m.getCenter();
+      if (m.getZoom() < 11 || vuesPays >= 20) return;
+      const b = BAVARIA_BBOX, enBaviere = c.lng >= b[0] && c.lng <= b[2] && c.lat >= b[1] && c.lat <= b[3];
+      const etat = ['swiss', 'espagne', 'italie', 'autriche', 'allemagne', ...(enBaviere ? ['baviere'] : [])]
+        .filter((id) => m.getLayer(id) && m.getLayoutProperty(id, 'visibility') !== 'none')
+        .map((id) => `${id}${m.isSourceLoaded(id) ? '' : ' (en cours)'}`);
+      if (!etat.length) return;
+      vuesPays++;
+      noter('carte', `${c.lng.toFixed(3)},${c.lat.toFixed(3)} zoom ${m.getZoom().toFixed(1)}`, etat.join(', '));
+    });
     map.current = m;
     return () => m.remove();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -455,11 +507,14 @@ export function MapView(props: MapViewProps) {
   useEffect(() => {
     if (!ready) return;
     const m = map.current!;
+    // Couleur des pistes selon la longueur, la même pour le point de départ et le tracé.
+    const seuils = props.c2cSeuils ?? [20, 35, 55];
+    const coul = couleursPistes(props.c2cPoints ?? [], seuils);
     (m.getSource('c2c') as GeoJSONSource).setData({ type: 'FeatureCollection', features: (props.c2cPoints ?? []).map((p) => ({
-      type: 'Feature', properties: { id: p.id }, geometry: { type: 'Point', coordinates: [p.lon, p.lat] } })) });
+      type: 'Feature', properties: { id: p.id, color: coul.get(p.id) }, geometry: { type: 'Point', coordinates: [p.lon, p.lat] } })) });
     (m.getSource('c2cLines') as GeoJSONSource).setData({ type: 'FeatureCollection', features: (props.c2cLines ?? []).map((l) => ({
-      type: 'Feature', properties: { id: l.id }, geometry: { type: 'LineString', coordinates: l.line.map((p) => [p.lon, p.lat]) } })) });
-  }, [props.c2cPoints, props.c2cLines, ready]);
+      type: 'Feature', properties: { id: l.id, color: coul.get(l.id) ?? SANS_LONGUEUR }, geometry: { type: 'LineString', coordinates: l.line.map((p) => [p.lon, p.lat]) } })) });
+  }, [props.c2cPoints, props.c2cLines, props.c2cSeuils, ready]);
 
   useEffect(() => {
     if (!ready) return;

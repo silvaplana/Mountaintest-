@@ -66,7 +66,20 @@ export async function chargerPdfBera(n: number): Promise<ArrayBuffer> {
 }
 
 export interface Enneigement { sud: number | null; nord: number | null; niveaux: { alti: number | null; n: number | null; s: number | null }[] }
-export interface MassifDuJour { id: number; maxi?: number | null; date?: string; enneigement?: Enneigement; erreur?: string }
+export interface MassifDuJour {
+  id: number; maxi?: number | null; date?: string; enneigement?: Enneigement; erreur?: string;
+  // Écran « Conditions » : risque bas (r1) et haut (r2) séparés à `altitude`, pentes, risque de demain.
+  r1?: number | null; r2?: number | null; altitude?: number | null; pentes?: string[]; maxi_j2?: number | null; date_j2?: string;
+  /** Neige fraîche des derniers jours (cm, mini et maxi du massif). */
+  neige_fraiche?: { date: string; mini: number | null; maxi: number | null }[];
+  /** Aperçu météo des prévisionnistes (bloc METEO du bulletin) : 4 échéances, 6 h, 12 h, 18 h et minuit. */
+  meteo_prevue?: MeteoBulletin | null;
+}
+export interface EcheanceBulletin {
+  date: string; temps: number | null; ff1: number | null; dd1: string | null; ff2: number | null; dd2: string | null;
+  iso0: number | null; pluie_neige: number | null; mer_nuages: number | null;
+}
+export interface MeteoBulletin { alt_vent1: number | null; alt_vent2: number | null; echeances: EcheanceBulletin[] }
 
 /** Risque du jour et enneigement de plusieurs massifs (une zone), gardés 30 min sur le serveur. */
 export async function chargerZoneBera(ids: number[]): Promise<MassifDuJour[]> {

@@ -109,6 +109,53 @@ export function profileScale(totalM: number, dzM: number, plotW: number) {
   return { s, plotH, contentW: totalM * s, vPxPerM: k * s };
 }
 
+/** Hauteur minimale de la boîte quand toute une trace plate tient à l'écran (elle y est centrée). */
+export const PROFILE_H_FLAT = 24;
+
+/** Plus grand écart d'altitude sur une fenêtre de spanM mètres glissée le long du profil. */
+export function maxRiseOver(p: ProfileData, spanM: number): number {
+  const qMax: number[] = [], qMin: number[] = [];
+  let best = 0, j = 0;
+  for (let i = 0; i < p.d.length; i++) {
+    while (qMax.length && p.z[qMax[qMax.length - 1]] <= p.z[i]) qMax.pop();
+    while (qMin.length && p.z[qMin[qMin.length - 1]] >= p.z[i]) qMin.pop();
+    qMax.push(i); qMin.push(i);
+    while (p.d[i] - p.d[j] > spanM) { j++; if (qMax[0] < j) qMax.shift(); if (qMin[0] < j) qMin.shift(); }
+    best = Math.max(best, p.z[qMax[0]] - p.z[qMin[0]]);
+  }
+  return best;
+}
+
+/** Altitudes mini et maxi entre deux distances. */
+export function windowRange(p: ProfileData, from: number, to: number) {
+  let min = Infinity, max = -Infinity;
+  p.d.forEach((d, i) => { if (d >= from && d <= to) { min = Math.min(min, p.z[i]); max = Math.max(max, p.z[i]); } });
+  if (min > max) { const a = pointAt(p, (from + to) / 2).z; min = max = a; }
+  return { min, max };
+}
+
+/**
+ * Zoom du profil, comme un graphique boursier mais sans fausser les pentes (Seb, 3/12) : largeur et
+ * hauteur changent ensemble (hauteurs toujours ×PROFILE_EXAG), donc une pente garde son angle.
+ * wantS = px par mètre voulu (boutons 2 km / 5 km, pincement) ; null = « Tout » : toute la trace
+ * d'un coup (plate → basse, raide → étroite). Le zoom est borné pour que la portion visible tienne
+ * en hauteur (PROFILE_H_MAX) et pour ne pas zoomer au-delà de PROFILE_PX_PER_M_MAX.
+ */
+export function profileZoom(p: ProfileData, plotW: number, wantS: number | null) {
+  const k = PROFILE_EXAG, total = Math.max(1, p.d[p.d.length - 1] - p.d[0]);
+  const dzAll = Math.max(1, Math.max(...p.z) - Math.min(...p.z));
+  const sAll = Math.min(plotW / total, PROFILE_H_MAX / (dzAll * k));
+  let s = wantS == null ? sAll : Math.max(sAll, Math.min(wantS, PROFILE_PX_PER_M_MAX));
+  for (let i = 0; i < 12 && s > sAll; i++) {
+    const r = maxRiseOver(p, plotW / s);
+    if (r * k * s <= PROFILE_H_MAX + 0.5) break;
+    s = Math.max(sAll, PROFILE_H_MAX / (r * k));
+  }
+  const rise = s <= sAll ? dzAll : maxRiseOver(p, plotW / s);
+  const plotH = Math.min(PROFILE_H_MAX, Math.max(PROFILE_H_FLAT, rise * k * s));
+  return { s, plotH, contentW: total * s, vPxPerM: k * s, all: s <= sAll };
+}
+
 /** Pas des graduations en km : au moins ~45 px entre deux. */
 export function kmTick(pxPerM: number) {
   return [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50].find((k) => k * 1000 * pxPerM >= 45) ?? 100;

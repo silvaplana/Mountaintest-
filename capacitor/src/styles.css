@@ -234,6 +234,17 @@ button.micro { border: 0; border-radius: 50%; background: var(--micro-bg); color
 .profile-area { fill: #e4572e33; }
 .hike-card { border-color: #f28c28; }
 .profile { touch-action: none; }
+.profile-overview { display: block; touch-action: none; margin-bottom: 4px; }
+.profile-overview .ov-bg { fill: var(--muted); opacity: .18; }
+.profile-overview .ov-area { fill: var(--muted); opacity: .25; }
+.profile-overview .ov-line { fill: none; stroke: var(--muted); stroke-width: 1.2; }
+.profile-overview .ov-frame { fill: #1a73e822; stroke: #1a73e8; stroke-width: 2.5; }
+.profile-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-bottom: 4px; }
+.profile-head .profile-info { flex: 1 1 140px; }
+.profile-zoom { display: flex; gap: 4px; margin-left: auto; }
+.profile-zoom button { height: 30px; min-height: 0; padding: 0 12px; font-size: 14px; border-radius: 15px; position: relative; }
+.profile-zoom button::after { content: ''; position: absolute; inset: -8px -2px; } /* doigt : 46 px de haut */
+.profile-zoom button.on { background: #1a73e8; color: #fff; border-color: #1a73e8; font-weight: 600; }
 .profile-info { margin: 0; font-size: 13px; color: var(--muted); }
 .profile-info b { color: var(--fg); }
 .profile-cursor { stroke: var(--fg); stroke-width: 1; stroke-dasharray: 3 2; }
@@ -424,7 +435,9 @@ button.micro { border: 0; border-radius: 50%; background: var(--micro-bg); color
 .wx-station-txt { font-size: 13px; font-weight: 700; color: #fff; background: #1f6fb2; border-radius: 6px; padding: 0 5px; white-space: nowrap; }
 .wx-plus { display: flex; flex-direction: column; gap: 4px; padding: 4px 10px 0; }
 .wx-simple { font-size: 17px; display: flex; align-items: center; gap: 8px; min-height: 44px; }
-.wx-day-label { flex: 1; min-width: 0; text-align: center; font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wx-jour { margin: 2px 4px 0; display: flex; flex-direction: column; gap: 2px; font-size: 17px; }
+.wx-jour span { font-size: 15px; opacity: .75; }
+.wx.wx-tendance { opacity: .65; }
 .wx-days button:disabled { opacity: 0.4; }
 
 /* ⛷💬 Sorties skitour en texte : page plein écran, tableau date / titre / auteurs, puis la fiche. */
@@ -479,11 +492,6 @@ ul.ski-text { padding-left: 18px; white-space: normal; }
 .ski-photos figure { margin: 0; position: relative; }
 .ski-photos img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 6px; display: block; background: #ddd; }
 .ski-photos figcaption { position: absolute; left: 4px; bottom: 4px; font-size: 11px; color: #fff; background: #0008; padding: 1px 5px; border-radius: 4px; }
-.ski-big { position: fixed; inset: 0; z-index: 60; background: #000e; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 10px; padding: 16px; color: #fff; }
-.ski-big img { max-width: 100%; max-height: 75vh; object-fit: contain; }
-.ski-big p { margin: 0; font-size: 14px; text-align: center; }
-.ski-big .row { display: flex; gap: 16px; align-items: center; }
-.ski-big button { min-width: 48px; font-size: 22px; }
 /* Étiquette d'une sortie skitour à côté de son point bleu. */
 /* Étiquette d'un sommet (sortie) : bien visible, fond blanc, bord bleu épais, 1re ligne en gras. */
 .ski-tag {
@@ -550,7 +558,6 @@ ul.ski-text { padding-left: 18px; white-space: normal; }
 .ski-menu.lines button.trace.on { background: #d7301f; color: #fff; }
 .ski-menu.lines button.iti.on { background: var(--accent); color: var(--on-accent); }
 /* ✕ en haut à droite de la photo en grand (le retour Android la ferme aussi). */
-.ski-big .ski-big-close { position: absolute; top: max(12px, env(safe-area-inset-top)); right: 12px; background: #fff; color: #000; border-radius: 999px; }
 
 /* ✏ Tracé au doigt : bandeau en bas, menu de la trace violette, liste des traces enregistrées. */
 .frame-banner.draw-banner { top: auto; right: 10px; bottom: calc(env(safe-area-inset-bottom) + 10px); flex-wrap: wrap; padding: 8px 10px; }
@@ -638,6 +645,11 @@ body:has(.sel-barre, .sel-panneau) .draw-banner { display: none; }
 .acc-lecture { background: var(--card) !important; color: var(--muted) !important; }
 .acc-bandeau { display: flex; gap: 8px; border-radius: 10px; padding: 9px 12px; font-size: 13px; line-height: 1.4; }
 .acc-bandeau.orange { background: #fdf0d5; color: #6b4a00; }
+/* Invitation reçue dans l'appli (§7.37) : « Seb t'invite dans « groupe » », Rejoindre / Non merci. */
+.bd-recue { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: center; padding: 12px; border-radius: 14px; background: var(--accent-soft); }
+.bd-recue .bd-texte { font-size: 17px; }
+.bd-recue-boutons { grid-column: 1 / -1; display: flex; gap: 10px; }
+.bd-recue-boutons button { flex: 1; min-height: 48px; font-size: 17px; }
 .acc-bandeau.vert { background: var(--accent-soft); color: var(--fg); }
 .acc-deco { color: var(--danger); border-color: #e7b6b2; }
 .quick .acc-dot { position: absolute; right: -2px; bottom: -2px; width: 14px; height: 14px; border-radius: 50%; border: 2px solid #fff; pointer-events: none; }
@@ -649,6 +661,10 @@ body:has(.sel-barre, .sel-panneau) .draw-banner { display: none; }
   padding: 6px 8px 6px 12px; box-shadow: 0 2px 8px #0003; font-size: 15px; }
 .c2c-bar span { flex: 1; min-width: 0; }
 .c2c-bar button { min-height: 44px; }
+/* Légende des couleurs des pistes (longueur des itinéraires) sous le nombre. */
+.c2c-legende { display: flex; flex-wrap: wrap; gap: 2px 10px; margin-top: 4px; font-size: 13px; }
+.c2c-legende b { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-weight: normal; }
+.c2c-legende i { flex: 0 0 18px; width: 18px; height: 5px; border-radius: 3px; display: inline-block; }
 
 /* 👥 Buddies (spec/buddies.md, écrans 2, 3, 20) : plein écran, colonne d'icônes verticale à droite. */
 .quick .nb-dot { position: absolute; right: -4px; top: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px;
@@ -1340,6 +1356,14 @@ div.bd-rembourser { background: var(--card); border-radius: 16px; padding: 10px 
 }
 .variants button.txt { width: auto; border-radius: 22px; font-size: 17px; padding: 0 14px; }
 .variants button.sel { box-shadow: 0 0 0 3px var(--accent), 0 1px 6px #0004; }
+/* VTT, Route, Gravel : l'icône un peu plus petite et le mot dessous, dans la pastille (Seb, 2/12, version B). */
+.velo-ico { display: block; font-size: 18px; line-height: 1; }
+.velo-mot { display: block; font-size: 10px; font-weight: 700; line-height: 1; margin-top: 1px; letter-spacing: -.2px; }
+.variants button.velo, html:not(.apprentissage) .quick button.velo-col { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; }
+html:not(.apprentissage) .quick button.velo-col .mot { position: absolute; }
+/* Avec les mots de la 3e marche, le mot est déjà à côté : pas de petit mot dans la pastille. */
+.apprentissage .quick button.velo-col .velo-mot { display: none; }
+.apprentissage .quick button.velo-col .velo-ico { display: inline; font-size: inherit; }
 
 /* Petits écrans : la colonne étendue doit rester au-dessus du ☰ du bas. */
 @media (max-height: 720px) {
@@ -2073,7 +2097,7 @@ body:has(.accueil-voile) .quick .arrow { outline: 3px solid var(--accent); outli
 .liens-course .row { flex-wrap: wrap; }
 .liens-course button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
 .liens-jours button.on { font-weight: 700; outline: 2px solid currentColor; }
-.wx-centre { margin: 2px 0 0; display: flex; align-items: center; gap: 6px; font-size: 15px; opacity: .8; }
+.wx-centre { flex: none; width: 64px; display: flex; flex-direction: column; align-items: center; gap: 1px; font-size: 12px; line-height: 1.1; text-align: center; opacity: .8; }
 .wx-mire { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 2; pointer-events: none;
   color: #1d2b3a; filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 1px #fff); }
 .wx-liens { gap: 6px; padding-top: 2px; }
@@ -2101,15 +2125,140 @@ body:has(.accueil-voile) .quick .arrow { outline: 3px solid var(--accent); outli
 .bera-r { width: 28px; height: 28px; border-radius: 6px; display: grid; place-items: center; font-weight: 700; font-size: 16px; background: #d5dbe2; color: #1d2b3a; flex: none; }
 .bera-r.r1 { background: #ccf266; } .bera-r.r2 { background: #ffe94a; } .bera-r.r3 { background: #f7952d; color: #fff; }
 .bera-r.r4 { background: #e0312a; color: #fff; } .bera-r.r5 { background: repeating-conic-gradient(#e0312a 0 25%, #111 0 50%) 0 0 / 14px 14px; color: #fff; }
+.eaws-zone { background: #fff; border-radius: 12px; margin-bottom: 6px; flex: none; text-align: left; }
+.eaws-bulletin { display: flex; flex-direction: column; gap: 8px; }
+.eaws-carte { background: #fff; border-radius: 14px; padding: 12px; }
+.eaws-carte h3 { margin: 0 0 8px; font-size: 17px; }
+.eaws-alt { display: flex; align-items: center; gap: 12px; }
+.eaws-alt svg { width: 110px; flex: none; }
+.eaws-alt p { margin: 0 0 4px; }
+.eaws-prob { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.eaws-prob div { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; font-size: 16px; }
+.eaws-prob small { font-size: 15px; opacity: .8; }
+.eaws-texte { margin: 0 0 8px; font-size: 16px; line-height: 1.35; white-space: pre-line; }
+.eaws-officiel { min-height: 52px; border-radius: 26px; border: 0; background: var(--accent, #3e5368); color: #fff; font-size: 17px; font-weight: 600; flex: none; }
 .bera-grille { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-bottom: 16px; }
 .bera-case { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 6px 8px; border-radius: 12px; border: 0;
   background: #fff; font-size: 16px; font-weight: 600; color: inherit; }
 .bera-case.ici { outline: 3px solid #3e5368; }
 .bera-case img, .bera-case svg { width: 100%; height: auto; display: block; }
-.bera-vide { display: grid; place-items: center; width: 100%; aspect-ratio: 160 / 125; font-weight: 400; opacity: .7; }
+.bera-vide { display: grid; place-items: center; width: 100%; aspect-ratio: 160 / 125; font-weight: 400; font-size: 15px; opacity: .75; padding: 4px; box-sizing: border-box; }
 .bera-cadre { flex: 1; min-height: 0; overflow: auto; touch-action: pan-x pan-y; -webkit-overflow-scrolling: touch; }
 .bera-pages { width: 100%; display: flex; flex-direction: column; gap: 8px; }
 .bera-pages canvas { width: 100%; height: auto; background: #fff; box-shadow: 0 1px 3px #0003; }
+
+/* Écran « Conditions » du ski (Conditions.tsx, Seb 2/12) : massifs et points, jour et heure, une carte par lieu. */
+.ski-tabs .ski-tabs-cond { flex: 0 0 44px; display: grid; place-items: center; padding: 0; }
+.cond { gap: 10px; }
+.cond-bloc { background: #f6f8fa; border-radius: 16px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.cond-bloc small { color: #4a5761; font-size: 15px; }
+.cond-puces { display: flex; flex-wrap: wrap; gap: 8px; }
+.cond-puces > button, .cond-point button { min-height: 48px; padding: 0 14px; border-radius: 24px; border: 1.5px solid #3e5368; background: #fff;
+  color: #3e5368; font-size: 17px; display: inline-flex; align-items: center; gap: 6px; }
+.cond-puces > button.on, .cond-point.on button { background: #3e5368; color: #fff; }
+.cond-puces > button:disabled { opacity: 1; }
+.cond-puces > button.ajout { border-style: dashed; }
+.cond-point { display: inline-flex; }
+.cond-point button:first-child { border-radius: 24px 0 0 24px; border-right: 0; }
+.cond-point button.suppr { border-radius: 0 24px 24px 0; padding: 0 12px; }
+.cond-quand { display: flex; align-items: center; gap: 8px; }
+.cond-quand b { flex: 1; text-align: center; font-size: 19px; }
+.cond-quand button { width: 52px; height: 52px; border-radius: 12px; border: 1.5px solid #b3c2cf; background: #fff; font-size: 24px; }
+.cond-carte { background: #fff; border-radius: 16px; padding: 10px 12px; box-shadow: 0 1px 3px #0002; display: flex; flex-direction: column; gap: 6px; }
+.cond-carte h3 { margin: 0; font-size: 19px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.cond-carte h3 span { flex: 1; }
+.cond-carte h3 small { font-size: 15px; color: #4a5761; font-weight: 600; }
+.cond-part { margin: 4px 0 0; font-size: 14px; letter-spacing: .03em; text-transform: uppercase; color: #6b7883; }
+.cond-risque { display: flex; gap: 12px; align-items: center; font-size: 16px; line-height: 1.35; }
+.cond-risque .bera-r { width: 52px; height: 52px; font-size: 26px; border-radius: 10px; }
+.cond-temps { display: flex; align-items: center; gap: 12px; background: none; border: 0; padding: 0; font-size: 17px; color: inherit; text-align: left; min-height: 48px; }
+.cond-grille { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; font-size: 16px; }
+.cond-liens { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.cond-liens button { min-height: 48px; padding: 0 12px; border-radius: 10px; border: 1.5px solid #b3c2cf; background: #fff; color: #3e5368;
+  font-size: 15px; display: inline-flex; align-items: center; gap: 6px; }
+.cond-zone { padding: 8px 14px; display: flex; flex-direction: column; gap: 4px; }
+.cond-zone .check { min-height: 44px; display: flex; align-items: center; gap: 10px; font-size: 17px; }
+.cond-mire { position: fixed; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px; z-index: 61; pointer-events: none;
+  background: linear-gradient(#d32f2f, #d32f2f) center / 2px 100% no-repeat, linear-gradient(#d32f2f, #d32f2f) center / 100% 2px no-repeat; }
+.cond-ajout { position: fixed; left: 0; right: 0; bottom: 0; z-index: 61; background: #f6f8fa; border-radius: 16px 16px 0 0; box-shadow: 0 -2px 12px #0003;
+  padding: 12px 14px calc(env(safe-area-inset-bottom) + 12px); display: flex; flex-direction: column; gap: 10px; font-size: 17px; }
+.cond-ajout p { margin: 0; }
+.cond-ajout input { min-height: 48px; font-size: 17px; }
+.cond-ajout-btns { display: flex; gap: 10px; }
+.cond-ajout-btns button { flex: 1; min-height: 52px; font-size: 17px; }
+body.cond-ajout-on .ski-page { display: none; }
+.cond > *, .cond-liste > * { flex: none; }
+.cond-liste .travel-head .primary { flex: none; width: auto; min-width: 96px; min-height: 48px; }
+.cond-neige { display: block; width: 100%; padding: 4px; border: 1px solid #d5dbe2; border-radius: 12px; background: #fff; }
+.cond-neige img, .cond-neige svg { display: block; width: 100%; max-width: 360px; height: auto; margin: 0 auto; }
+.cond-neige svg { max-width: 260px; }
+.cond-titre { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 0; border: 0; background: none; color: inherit; text-align: left; font-size: 19px; }
+.cond-titre b { flex: 1; }
+.cond-titre small { font-size: 15px; color: #4a5761; font-weight: 600; }
+.cond-titre .chev { width: 18px; }
+.cond-titre .bera-r { width: 32px; height: 32px; }
+.cond-carte.replie { padding-top: 4px; padding-bottom: 4px; }
+.cond-barres { display: flex; gap: 6px; align-items: flex-end; }
+.cond-barre { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 14px; color: #4a5761; }
+.cond-barre span { display: block; width: 70%; min-height: 2px; background: #5aa7e0; border-radius: 4px 4px 0 0; }
+.cond-pas { display: flex; align-items: center; gap: 6px; }
+.cond-pas button { width: 48px; height: 48px; border-radius: 10px; border: 1.5px solid #b3c2cf; background: #fff; font-size: 22px; flex: none; }
+.cond-pas b { font-size: 17px; min-width: 56px; text-align: center; }
+.cond-pas b:nth-of-type(2) { margin-left: auto; }
+.cond-nom { flex: 1; min-width: 0; }
+.cond-titre { flex-wrap: wrap; }
+.cond-ns-bloc { flex-basis: 100%; display: flex; flex-direction: column; padding-left: 26px; }
+.cond-titre .cond-ns { font-size: 15px; color: #2a5fae; font-weight: 600; }
+.cond-vent { display: inline-flex; align-items: center; gap: 2px; font-size: 17px; margin-left: 8px; }
+.cond-temps .cond-vent { margin-left: auto; padding-left: 12px; }
+/* Tendance du modèle européen au-delà des prévisions Météo-France (Seb, 2/12) : plus clair. */
+.cond-tendance { opacity: 0.6; }
+/* Sélecteur du moment, toujours en haut (Seb, 2/12) : flèches jour et heure, puis une ligne qui défile au doigt. */
+.cond-sel { position: sticky; top: 0; z-index: 3; background: #fff; border-radius: 16px; padding: 8px 10px; box-shadow: 0 2px 6px #0002; display: flex; flex-direction: column; gap: 6px; }
+.cond-sel .cond-pas b { flex: 1; }
+.cond-sel .cond-pas b:nth-of-type(2) { margin-left: 0; }
+.cond-ligne { display: flex; overflow-x: auto; gap: 10px; scrollbar-width: none; padding-bottom: 2px; }
+.cond-ligne::-webkit-scrollbar { display: none; }
+.cond-jour { flex: none; display: flex; flex-direction: column; gap: 4px; padding-right: 10px; border-right: 1px solid #e1e6ea; }
+.cond-jour small { position: sticky; left: 0; align-self: flex-start; font-size: 14px; color: #4a5761; font-weight: 600; white-space: nowrap; }
+.cond-jour small.tend { color: #8a969f; }
+.cond-jour > div { display: flex; gap: 6px; }
+.cond-jour button { min-width: 48px; height: 48px; padding: 0 8px; border-radius: 10px; border: 1.5px solid #b3c2cf; background: #fff; font-size: 17px; font-weight: 600; color: #1d2a33; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; }
+.cond-jour button i { font-style: normal; font-size: 13px; font-weight: 500; color: #4a5761; }
+.cond-jour button.tend { border-style: dashed; color: #6b7a85; }
+.cond-jour button.on { background: #3d5166; border-color: #3d5166; color: #fff; }
+.cond-jour button.on i { color: #dfe6ec; }
+.cond-source { display: inline-block; margin-left: 6px; font-size: 13px; text-transform: none; letter-spacing: 0; border-radius: 6px; padding: 1px 7px; background: #e8f0fb; color: #2a5fae; font-weight: 600; }
+.cond-source.bulletin { background: #e4f4e8; color: #237a3b; }
+.cond-source.europe { background: #eef0f2; color: #66737d; }
+.cond-ou { margin: 0; font-size: 14px; color: #66737d; }
+.cond-grille .cond-vent { display: inline-flex; }
+
+/* Pastille hors ligne au départ de la trace choisie (Seb, 03/12) : pleine = complète, à moitié = en partie. */
+.hl-pastille { width: 30px; height: 30px; min-width: 0; min-height: 0; max-height: 30px; box-sizing: border-box; padding: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  border: 2px solid #0f7a45; box-shadow: 0 1px 3px rgba(0,0,0,.45); cursor: pointer; }
+/* Zone de toucher plus grande que le dessin. */
+.hl-pastille::after { content: ''; position: absolute; inset: -9px; }
+.hl-pastille.hl-complete { background: #0f7a45; color: #fff; }
+.hl-pastille.hl-partie { background: linear-gradient(90deg, #0f7a45 50%, #fff 50%); color: #1d2733; }
+.hl-pastille.hl-partie svg { background: #fff; border-radius: 50%; }
+.hl-trace-info { position: absolute; z-index: 8; left: 8px; right: 72px; top: calc(env(safe-area-inset-top) + 8px); display: flex; align-items: center; gap: 10px;
+  background: #1d2733; color: #fff; border-radius: 14px; padding: 8px 8px 8px 14px; font-size: 17px; min-height: 48px; box-sizing: border-box; box-shadow: 0 2px 8px #0005; }
+.icones-gauche .hl-trace-info { left: 72px; right: 8px; }
+.hl-trace-info > button { margin-left: auto; min-height: 44px; border: 0; border-radius: 10px; background: #fff; color: #1d2733; font: inherit; font-weight: 700; padding: 0 14px; }
+
+/* Mes traces dans le sélectionneur et la légende du calque Hors ligne (Seb, 03/12). */
+.sel-traces { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--line, #c9d3de); min-height: 52px; }
+.sel-traces > .sel-effacer { margin-left: auto; width: 48px; height: 48px; flex: none; border-radius: 12px; border: 1.5px solid #c6282888; background: var(--bg, #fff); color: #c62828;
+  display: flex; align-items: center; justify-content: center; padding: 0; }
+.sel-trace-ico, .hl-trace-ico { flex: none; color: var(--hl-traces, #0f7a45); }
+.hl-consigne .hl-ligne + .hl-ligne { border-top: 1px solid #ffffff33; padding-top: 4px; }
+
+/* Fiche d'un buddy (Seb, 2/12) : la pastille de la messagerie s'ouvre sur sa fiche. */
+.bd-visage-bouton { background: none; border: 0; padding: 0; border-radius: 50%; box-shadow: none; min-width: 48px; min-height: 48px; display: flex; align-items: center; justify-content: center; }
+.bd-fiche { align-items: center; text-align: center; }
+.bd-fiche > button { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.bd-qui-ecrit[role="button"] { cursor: pointer; }
 .avis-fenetre .avis-photo { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border-radius: 12px;
   border: 1.5px dashed var(--glass-line); background: none; color: var(--fg); font-size: 17px; }
 .avis-fenetre .avis-photos { display: flex; gap: 8px; flex-wrap: wrap; }

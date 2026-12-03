@@ -6,12 +6,13 @@ import { App as CapApp } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
 import { Capacitor } from '@capacitor/core';
 import {
-  api, changerInfos, changerNomDansGroupes, changerPhoto, changerPseudo, changerWero, chargerConfig, connecte, debutConnexion, deconnecter, finConnexion, HorsLigne, lire,
+  api, changerInfos, changerNomDansGroupes, changerPhoto, changerPseudo, changerTelephoneBuddies, changerWero, chargerConfig, connecte, debutConnexion, deconnecter, finConnexion, HorsLigne, lire,
   initiales, nomAffiche, nomComplet, pseudoLibre, retourWeb, retourWebEnAttente, SCHEMA, suivre, synchroniser, type Etat, type Fournisseur, type Infos,
 } from './compte/auth';
 import { appliquer, lire as lireBuddies, oublierTout, suivre as suivreBuddies } from './buddies/store';
 import { BlockIcon, PersonnesBloquees } from './buddies/Moderation';
 import { TrashIcon } from './icones';
+import { choisirFaconAppel, faconAppel, type FaconAppel } from './buddies/appel';
 import { reduire, Visage } from './buddies/Buddies';
 
 /** Pages publiques exigées par le Play Store (dans deploy/site, servies par le VPS). */
@@ -109,6 +110,7 @@ function ChoixMain() {
   const [n, setN] = useState(nouvellesIcones);
   const [aide, setAide] = useState(aideAOuverture);
   const [facon, setFacon] = useState(faconIcones);
+  const [appels, setAppels] = useState<FaconAppel>(faconAppel);
   return (
     <div className="acc-main">
       <p className="acc-main-titre">Main pour tracer</p>
@@ -130,6 +132,14 @@ function ChoixMain() {
       </div>
       <p className="hint">{facon === 'fleche' ? 'Chaque appui : rien, puis les icônes, puis les icônes avec leur mot.'
         : 'À gauche : plus d’icônes, puis leur mot. À droite : moins. En haut : la croix.'}</p>
+      {/* Mes appels (Seb, 2/12) : le même 📞, mais par l'appli ou par le vrai téléphone. */}
+      <p className="acc-main-titre">Mes appels</p>
+      <div className="acc-main-choix">
+        {([['appli', 'Par l’appli'], ['telephone', 'Par le téléphone']] as [FaconAppel, string][]).map(([v, t]) => (
+          <button key={v} className={appels === v ? 'on' : ''} onClick={() => { choisirFaconAppel(v); setAppels(v); }}>{t}</button>))}
+      </div>
+      <p className="hint">{appels === 'appli' ? 'Appeler passe par Mountain Buddies, à plusieurs si tu veux.'
+        : 'Appeler ouvre le téléphone avec le numéro de ton buddy. Pour un groupe, tu choisis qui appeler. Sans numéro, l’appel passe par l’appli.'}</p>
       <label className="acc-case acc-interrupteur"><input type="checkbox" checked={n} onChange={(ev) => { choisirNouvellesIcones(ev.target.checked); setN(ev.target.checked); }} />Nouvelles icônes Buddies</label>
       <label className="acc-case acc-interrupteur"><input type="checkbox" checked={aide} onChange={(ev) => { choisirAideAOuverture(ev.target.checked); setAide(ev.target.checked); }} />Aide à l'ouverture</label>
     </div>
@@ -435,6 +445,12 @@ export function Account({ onClose, onToast, onSupport, onGroupe }: {
           </div>
           <MentionsPseudo />
           <Champ titre="Téléphone (facultatif)" valeur={p?.telephone ?? ''} cle="telephone" type="tel" inputMode="tel" placeholder="06 12 34 56 78" onToast={onToast} />
+          {/* Pour le 📞 par le téléphone (Seb, 2/12 et 3/12) : on encourage à mettre son numéro ; vu par défaut des
+              buddies de mes groupes, jamais en dehors. */}
+          <p className="hint">{p?.telephone ? 'Ton numéro n’est jamais visible en dehors de tes groupes.'
+            : 'Mets ton numéro : tes buddies pourront t’appeler par le téléphone. Il n’est jamais visible en dehors de tes groupes.'}</p>
+          {p?.telephone && <label className="acc-case acc-interrupteur"><input type="checkbox" checked={!!p?.telephone_buddies}
+            onChange={(ev) => { void changerTelephoneBuddies(ev.target.checked); }} />Mes buddies voient mon numéro, pour m'appeler</label>}
           {/* 🚗 Ma voiture (Seb, 27/11) : chacun sa voiture sur la carte. */}
           <LigneMaVoiture p={p} />
           <Champ titre="Mon IBAN (facultatif, pour être remboursé)" valeur={p?.iban ?? ''} cle="iban" placeholder="FR76 …" onToast={onToast} />

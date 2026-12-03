@@ -25,7 +25,7 @@ function hours(h: number) {
  * Menu du bas de la trace violette (tracée au doigt ou chargée) : on y coche la pente et le profil,
  * on l'enregistre sur le téléphone ou on l'efface de la carte. Même menu côté Kotlin.
  */
-export function TraceMenu({ trail, onFilm, onEdit, lien, onAssocier, pique, onPique, pin, onPinText, onPinDone, onPinDelete, elevated, slopes, onSlopes, showProfile, onShowProfile, cursor, onCursor, savedId, onSave, onDelete, onShare, onClose, navigating, onNavigate, onStopNav, paused, onPause, onResume, offline, onOffline, onGo, vtt, ways, wayTypes, onWayTypes, runs }: {
+export function TraceMenu({ trail, onFilm, onEdit, lien, onAssocier, pique, onPique, pin, onPinText, onPinDone, onPinDelete, elevated, slopes, onSlopes, showProfile, onShowProfile, cursor, onCursor, savedId, onSave, onDelete, onShare, onClose, navigating, onNavigate, onStopNav, paused, onPause, onResume, offline, onOffline, onGo, onTopo, vtt, ways, wayTypes, onWayTypes, runs }: {
   trail: Trail; elevated: ElevatedTrail | 'loading' | 'error' | null;
   /** 🎥 Survol 3D le long de la trace (grisé tant que la trace n'a pas deux points). */
   onFilm: () => void;
@@ -50,6 +50,8 @@ export function TraceMenu({ trail, onFilm, onEdit, lien, onAssocier, pique, onPi
   offline: string | null; onOffline: () => void;
   /** 🚗 Y aller : Google Maps en voiture jusqu'au départ de la trace. */
   onGo: () => void;
+  /** Topo de l'itinéraire trouvé d'où vient la trace : à gauche de la caméra, grisé s'il n'y en a pas (Seb, 2/12). */
+  onTopo?: () => void;
   /** 🚵 Mode VTT : durée à vélo, pente en %, et case « type de chemin » (carte + bande sous le profil + légende). */
   vtt: boolean; /** Coche « Type de chemin » : en 🚵 et 🥾, pas en ⛷. */ ways: boolean; wayTypes: boolean; onWayTypes: (v: boolean) => void;
   runs: WayRun[] | 'loading' | 'error' | null;
@@ -63,6 +65,7 @@ export function TraceMenu({ trail, onFilm, onEdit, lien, onAssocier, pique, onPi
       <div className="head">
         {/* Pas de titre (Seb 25/11) : l'onglet de saisie au-dessus suffit. */}
         <b />
+        <button className="close" onClick={onTopo} disabled={!onTopo} aria-label="Topo de l'itinéraire"><TopoIcon /></button>
         <button className="close" onClick={onFilm} disabled={trail.segments.flat().length < 2} aria-label="Filmer un survol 3D de la trace"><CameraIcon /></button>
         <button className="close" onClick={onEdit} disabled={trail.segments.flat().length < 2} aria-label="Modifier la trace"><PencilIcon /></button>
         <button className={`close${pique ? ' on' : ''}`} onClick={onPique} aria-pressed={pique} aria-label="Piquer des points sur la carte"><PinIcon /></button>
@@ -184,3 +187,12 @@ function ShareTraceIcon() {
   );
 }
 
+
+/** Topo : livre ouvert au trait. */
+function TopoIcon({ size = 26 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round">
+      <path d="M12 6.5C10 5 7 4.5 3 5v13c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5V5c-4-.5-7 0-9 1.5z" /><path d="M12 6.5v13" />
+    </svg>
+  );
+}

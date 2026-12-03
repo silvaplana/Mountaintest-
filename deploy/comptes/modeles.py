@@ -46,6 +46,10 @@ class Utilisateur(Base):
     prenom: Mapped[str] = mapped_column(String(100), nullable=False, default="")
     nom: Mapped[str] = mapped_column(String(100), nullable=False, default="")
     telephone: Mapped[str | None] = mapped_column(String(50))
+    # « Mes buddies voient mon numéro » (Seb, 2/12) : pour qu'ils m'appellent par le téléphone (bouton Appeler), seulement
+    # les membres de mes groupes, jamais hors de mes groupes ni au support. Oui par défaut pour un nouveau compte (Seb,
+    # 3/12) ; les comptes d'avant gardent leur réglage (non).
+    telephone_buddies: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     # Facultatif, pour les remboursements (Buddy count) ; sans espaces, clé vérifiée (comme AppBase).
     iban: Mapped[str | None] = mapped_column(String(34))
     # Wero (Seb 26/11) : case « J'ai Wero » ; numéro (ou mail) Wero s'il diffère du portable. Comme l'IBAN, montré
@@ -159,6 +163,9 @@ class Invitation(Base):
     cree_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=maintenant)
     # Lien du groupe « un admin accepte » (Seb, 27/11, §7.29) : sans fin ; celui qui le touche fait une demande.
     approbation: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # Invitation dans l'appli d'un buddy qui a déjà un compte (canal « buddy », Seb 2/12, §7.37) : lui seul la voit,
+    # l'accepte (rejoindre avec le code) ou la refuse.
+    invite_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("utilisateurs.id", ondelete="CASCADE"), index=True)
 
 
 class DemandeEntree(Base):

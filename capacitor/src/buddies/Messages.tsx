@@ -13,7 +13,7 @@ import { adresse, estImage, estVideo, ouvrir, preparer, taille } from './fichier
 import {
   appliquer, autreDuDuo, contacts, DELAI_MODIFIER, presence, envoyerMessage, estAdmin, lire, marquerLu, modifierMessage, noterActionsBud, nonLus, proposerHebergement, reagir, retirerMessage, signalerEcrit, statut,
   synchroniser, transferer, voter, vue, type Buddy, type FichierMessage, type Groupe, type Hebergement, type Lecture, type MessageBuddy, type Sortie, type TraceBuddy,
-  nomDiscussion, estBloque, superUser, visageEquipe,
+  nomDiscussion, estBloque, superUser, visageEquipe, chercherPseudos,
 } from './store';
 import { TrashIcon } from '../icones';
 import { FlagIcon, Signaler } from './Moderation';
@@ -42,6 +42,8 @@ export function maPosition(): Promise<{ lon: number; lat: number; precision: num
 
 export type Actions = {
   onPoint: (p: PointCarte) => void;
+  /** Toucher le nom d'un buddy au-dessus de son message : sa fiche (Seb, 2/12). */
+  onBuddy?: (b: Buddy) => void;
   onTrace: (t: TraceBuddy) => void;
   onHebergement?: (h: Hebergement) => void;
   onPhoto?: () => void;
@@ -209,7 +211,8 @@ export function Conversation({ dest, membres, sortie, court, onToast, ...a }: Ac
   const montrees = court ? bulles.slice(-2) : bulles;
   const lectures = e.lectures ?? [];
   const ctx: Contexte = { dest, moi, nom, photos: v.photos, plannings: v.plannings, messages: v.messages, autres, lectures, selection, aSupprimer, clignote,
-    appui: court ? undefined : appui, toast: onToast, allerA, reagir: (m, x) => { reagir(m.id, x); setSelection([]); void synchroniser().catch(() => undefined); } };
+    appui: court ? undefined : appui, toast: onToast, allerA,
+    onBuddy: a.onBuddy && ((id: string) => { const b = membres.find((x) => x.id === id); if (b) a.onBuddy!(b); }), reagir: (m, x) => { reagir(m.id, x); setSelection([]); void synchroniser().catch(() => undefined); } };
   return <div className={`bd-conv${court ? ' court' : ''}`}>
     {selection.length > 0 && <div className="bd-selection">
       <button aria-label="Annuler la sélection" onClick={() => setSelection([])}>‹</button>
@@ -305,7 +308,7 @@ function useAppuiLong(selection: string[], setSelection: (f: (s: string[]) => st
 type Contexte = {
   dest: Dest; moi: string; nom: (id: string) => string; photos: ReturnType<typeof vue>['photos']; plannings: ReturnType<typeof vue>['plannings']; messages: MessageBuddy[]; autres: string[];
   lectures: Lecture[]; selection: string[]; aSupprimer: string[]; clignote: string | null;
-  appui?: ReturnType<typeof useAppuiLong>; toast: (m: string) => void; allerA: (id: string) => void; reagir: (m: MessageBuddy, emoji: string | null) => void;
+  appui?: ReturnType<typeof useAppuiLong>; toast: (m: string) => void; allerA: (id: string) => void; onBuddy?: (id: string) => void; reagir: (m: MessageBuddy, emoji: string | null) => void;
 };
 
 /** ✓ envoyé, ✓✓ reçu, ✓✓ bleues lu (par tous les autres). */
@@ -373,7 +376,8 @@ function UneBulle({ b, c, onPoint, onTrace, onHebergement, onPhoto, onPlanning }
   const rappel = cible && !supprime && <button className="bd-rappel" onClick={(ev) => { ev.stopPropagation(); c.allerA(cible.id); }}>
     <b>{cible.bud ? '🐻 Bud' : cible.par === moi ? 'Toi' : nom(cible.par)}</b><small>{resume(cible)}</small></button>;
   const transfere = m.transfere && <small className="bd-transfere">↪️ Transféré</small>;
-  const qui = !mien && !m.bud && <b className="bd-qui-ecrit" style={{ color: couleur(m.par) }}>{nom(m.par)}</b>;
+  const qui = !mien && !m.bud && <b className="bd-qui-ecrit" style={{ color: couleur(m.par) }} role={c.onBuddy ? 'button' : undefined}
+    onClick={c.onBuddy && ((ev) => { ev.stopPropagation(); c.onBuddy!(m.par); })}>{nom(m.par)}</b>;
   if (supprime) return <div id={`m-${m.id}`} className={`bd-bulle supprime${mien ? ' mien' : ''}`}>{qui}<i>🚫 Ce message a été supprimé</i>{heure}</div>;
   // 🚫 Quelqu'un que j'ai bloqué : son message est replié, on peut le rouvrir.
   if (!mien && !m.bud && !voir && estBloque(m.par)) return <div id={`m-${m.id}`} className="bd-bulle md-masque">
@@ -590,6 +594,22 @@ export function PointSurCarte({ map, p }: { map: MlMap | null; p: (PointCarte & 
 }
 
 /**
+ * Ceux dont le pseudo commence par ce qui est tapé, hors de mes groupes aussi (Seb, 2/12, §7.37 : « Le gros » trouve
+ * « le gros s ») : demandés au serveur un instant après la frappe, 8 au plus.
+ */
+export function usePseudo(q: string): Buddy[] {
+  const [trouves, setTrouves] = useState<Buddy[]>([]);
+  useEffect(() => {
+    setTrouves([]);
+    if (q.trim().length < 2) return;
+    let fini = false;
+    const t = window.setTimeout(() => { void chercherPseudos(q).then((l) => { if (!fini) setTrouves(l); }); }, 400);
+    return () => { fini = true; clearTimeout(t); };
+  }, [q]);
+  return trouves;
+}
+
+/**
  * 💬 Toutes mes conversations, comme la liste d'AppBase : la plus récente en haut (heure, « hier », date), non lus,
  * recherche (Discussions puis Contacts : toucher un buddy ouvre la discussion à deux), gros + pour une nouvelle discussion.
  */
@@ -619,7 +639,10 @@ export function Conversations({ groupes, sorties, onGroupe, onSortie, onContact,
   const q = cherche.trim().toLowerCase();
   const trouvees = q ? l.filter((c) => c.nom.toLowerCase().includes(q)) : l;
   const deja = new Set(l.filter((c) => c.duo).map((c) => c.nom));
+  const connus = usePseudo(q);
   const autres = q ? contacts(e).filter((c) => c.b.pseudo.toLowerCase().includes(q) && !deja.has(c.b.pseudo)) : [];
+  // Trouvés par leur pseudo, hors de mes groupes : on peut leur écrire à deux (§7.37).
+  for (const b of connus) if (!autres.some((c) => c.b.id === b.id) && !deja.has(b.pseudo)) autres.push({ b, bandes: ['trouvé par son pseudo'] });
   return <div className="bd-corps bd-convs">
     <div className="xp-head"><button onClick={onRetour} aria-label="Retour">‹</button><h2>💬 Messages</h2><button onClick={onClose} aria-label="Fermer">✕</button></div>
     <input className="bd-cherche" type="search" value={cherche} onChange={(ev) => setCherche(ev.target.value)} placeholder="🔍 Rechercher" />
@@ -636,6 +659,7 @@ export function Conversations({ groupes, sorties, onGroupe, onSortie, onContact,
     {autres.map((c) => <button key={c.b.id} className="bd-ligne" onClick={() => onContact(c.b)}>
       <Visage b={c.b} taille={48} /><span className="bd-texte"><b>{c.b.pseudo}</b><small>{c.bandes.join(', ')}</small></span>
     </button>)}
+    {q.length > 0 && !trouvees.length && !autres.length && <p className="hint">Rien trouvé : ni discussion, ni buddy avec un pseudo qui commence ainsi.</p>}
     <button className="bd-fab" aria-label="Nouvelle discussion" onClick={onNouvelle}>＋</button>
   </div>;
 }
@@ -648,10 +672,12 @@ export function NouvelleDiscussion({ onContact, onNouveauGroupe, onRetour, onClo
   const [cherche, setCherche] = useState('');
   const q = cherche.trim().toLowerCase();
   const l = contacts(e).filter((c) => !q || c.b.pseudo.toLowerCase().includes(q));
+  for (const b of usePseudo(q)) if (!l.some((c) => c.b.id === b.id)) l.push({ b, bandes: ['trouvé par son pseudo'] });
   return <div className="bd-corps">
     <div className="xp-head"><button onClick={onRetour} aria-label="Retour">‹</button><h2>Nouvelle discussion</h2><button onClick={onClose} aria-label="Fermer">✕</button></div>
     <input className="bd-cherche" type="search" value={cherche} onChange={(ev) => setCherche(ev.target.value)} placeholder="🔍 Rechercher un buddy" />
     <button className="bd-ligne" onClick={onNouveauGroupe}><span className="bd-faces"><i /><i /><i /></span><span className="bd-texte"><b>Nouveau groupe</b></span></button>
+    {q.length > 0 && !l.length && <p className="hint">Personne avec un pseudo qui commence ainsi.</p>}
     {!contacts(e).length && <p className="bd-vide">Invite des copains dans un groupe : tu pourras ensuite leur écrire à deux.</p>}
     {l.map((c) => <button key={c.b.id} className="bd-ligne" onClick={() => onContact(c.b)}>
       <Visage b={c.b} taille={48} /><span className="bd-texte"><b>{c.b.pseudo}</b><small>{c.bandes.join(', ')}</small></span>
