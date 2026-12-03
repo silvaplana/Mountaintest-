@@ -1368,3 +1368,18 @@ def test_debut_du_pseudo_sans_majuscules_ni_accents(client):
     sync(client, sub="luc", ops=[{"id": "b", "type": "bloquer", "buddy": seb}])
     assert cherche("le gros") == ["Ben (le gros)"]  # luc, qui m'a bloqué, a disparu
     assert luc["id"]
+
+
+def test_numeros_coches_une_seule_fois_pour_les_comptes_d_avant(client):
+    """Seb, 3/12 : la case est cochée une fois pour les comptes d'avant ; qui décoche ensuite reste décoché."""
+    import serveur
+    from modeles import Reglage
+    client.put("/moi", headers=entete(sub="seb"), json={"telephone": "06 12 34 56 78", "telephone_buddies": False})
+    with serveur.Sessions() as s:
+        s.query(Reglage).filter_by(cle="numeros_coches").delete()
+        s.commit()
+    serveur.cocher_numeros_une_fois()
+    assert client.get("/moi", headers=entete(sub="seb")).json()["telephone_buddies"] is True
+    client.put("/moi", headers=entete(sub="seb"), json={"telephone_buddies": False})
+    serveur.cocher_numeros_une_fois()
+    assert client.get("/moi", headers=entete(sub="seb")).json()["telephone_buddies"] is False

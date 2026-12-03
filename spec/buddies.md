@@ -1508,6 +1508,11 @@ Pour les 12 testeurs du Play Store : un accès au support très discret, la cart
 - **Super User › Actus › Phase de test** : une case « Montrer « Un souci » et « Un avis » à tout le monde » ;
   décochée, les boutons disparaissent. Serveur : `GET /reglages` rend `avis_testeurs` (vrai par défaut),
   `PUT /super/reglages {avis_testeurs}`.
+- **Photos** (Seb, 2/12) : « Ajouter une photo » dans les deux fenêtres (galerie du téléphone, 4 au plus, ✕ pour
+  en enlever). Elles partent après le texte, comme des photos jointes de la messagerie (réduites à 1600 px).
+- **Partager depuis la galerie** (Android) : « Partager » une photo vers Mountain Buddies ouvre déjà « dans quel
+  album ? » ; en dessous, « Ou pour l'équipe : Un souci · Un avis » ouvre la fenêtre avec la photo jointe. iPhone :
+  il faudrait une extension de partage (cible Xcode à part), pas faite ; « Ajouter une photo » y marche.
 
 ### 7.35 Pseudo unique et obligatoire, vrai nom dans les groupes (Seb, 1er décembre 2026)
 
@@ -1540,7 +1545,7 @@ Android et iPhone : le téléphone s'ouvre, le numéro déjà tapé).
   à plusieurs ne peut pas passer par le téléphone), puis ses buddies, appelés par le téléphone. Un buddy sans
   numéro est appelé par l'appli (« pas de numéro · par l'appli »).
 - **Mon numéro** : le champ Téléphone de Mes infos (le même, pas un deuxième). Case « Mes buddies voient mon numéro,
-  pour m'appeler », cochée par défaut pour un nouveau compte (Seb, 3/12 ; les comptes d'avant gardent la leur). Sous
+  pour m'appeler », cochée par défaut pour un nouveau compte (Seb, 3/12 ; les comptes d'avant ont été cochés une fois, au démarrage du serveur, à sa demande). Sous
   le champ : « Mets ton numéro : tes buddies pourront t'appeler par le téléphone. Il n'est jamais visible en dehors de
   tes groupes. » Cochée, le numéro part seulement vers les membres de mes groupes (jamais
   hors de mes groupes, ni par le support).

@@ -239,8 +239,11 @@ button.micro { border: 0; border-radius: 50%; background: var(--micro-bg); color
 .profile-overview .ov-area { fill: var(--muted); opacity: .25; }
 .profile-overview .ov-line { fill: none; stroke: var(--muted); stroke-width: 1.2; }
 .profile-overview .ov-frame { fill: #1a73e822; stroke: #1a73e8; stroke-width: 2.5; }
-.profile-zoom { display: flex; gap: 8px; margin: 6px 0 2px; }
-.profile-zoom button { flex: 1; min-height: 48px; font-size: 17px; border-radius: 12px; }
+.profile-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-bottom: 4px; }
+.profile-head .profile-info { flex: 1 1 140px; }
+.profile-zoom { display: flex; gap: 4px; margin-left: auto; }
+.profile-zoom button { height: 30px; min-height: 0; padding: 0 12px; font-size: 14px; border-radius: 15px; position: relative; }
+.profile-zoom button::after { content: ''; position: absolute; inset: -8px -2px; } /* doigt : 46 px de haut */
 .profile-zoom button.on { background: #1a73e8; color: #fff; border-color: #1a73e8; font-weight: 600; }
 .profile-info { margin: 0; font-size: 13px; color: var(--muted); }
 .profile-info b { color: var(--fg); }
@@ -658,6 +661,10 @@ body:has(.sel-barre, .sel-panneau) .draw-banner { display: none; }
   padding: 6px 8px 6px 12px; box-shadow: 0 2px 8px #0003; font-size: 15px; }
 .c2c-bar span { flex: 1; min-width: 0; }
 .c2c-bar button { min-height: 44px; }
+/* Légende des couleurs des pistes (longueur des itinéraires) sous le nombre. */
+.c2c-legende { display: flex; flex-wrap: wrap; gap: 2px 10px; margin-top: 4px; font-size: 13px; }
+.c2c-legende b { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-weight: normal; }
+.c2c-legende i { flex: 0 0 18px; width: 18px; height: 5px; border-radius: 3px; display: inline-block; }
 
 /* 👥 Buddies (spec/buddies.md, écrans 2, 3, 20) : plein écran, colonne d'icônes verticale à droite. */
 .quick .nb-dot { position: absolute; right: -4px; top: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px;
@@ -2118,6 +2125,7 @@ body:has(.accueil-voile) .quick .arrow { outline: 3px solid var(--accent); outli
 .bera-r { width: 28px; height: 28px; border-radius: 6px; display: grid; place-items: center; font-weight: 700; font-size: 16px; background: #d5dbe2; color: #1d2b3a; flex: none; }
 .bera-r.r1 { background: #ccf266; } .bera-r.r2 { background: #ffe94a; } .bera-r.r3 { background: #f7952d; color: #fff; }
 .bera-r.r4 { background: #e0312a; color: #fff; } .bera-r.r5 { background: repeating-conic-gradient(#e0312a 0 25%, #111 0 50%) 0 0 / 14px 14px; color: #fff; }
+.eaws-zone { background: #fff; border-radius: 12px; margin-bottom: 6px; flex: none; text-align: left; }
 .eaws-bulletin { display: flex; flex-direction: column; gap: 8px; }
 .eaws-carte { background: #fff; border-radius: 14px; padding: 12px; }
 .eaws-carte h3 { margin: 0 0 8px; font-size: 17px; }
@@ -2258,3 +2266,13 @@ body.cond-ajout-on .ski-page { display: none; }
 .ailleurs .row { gap: 6px; }
 .ailleurs button { flex: 1; min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
 .ailleurs small { font-size: 12px; color: var(--muted); }
+.avis-fenetre .avis-photo { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border-radius: 12px;
+  border: 1.5px dashed var(--glass-line); background: none; color: var(--fg); font-size: 17px; }
+.avis-fenetre .avis-photos { display: flex; gap: 8px; flex-wrap: wrap; }
+.avis-fenetre .avis-photos span { position: relative; }
+.avis-fenetre .avis-photos img { width: 64px; height: 64px; object-fit: cover; border-radius: 10px; display: block; }
+.avis-fenetre .avis-photos button { position: absolute; top: -10px; right: -10px; width: 32px; height: 32px; border-radius: 50%; border: 0;
+  background: var(--fg); color: var(--bg); font-size: 15px; padding: 0; min-height: 0; min-width: 0; line-height: 1; }
+.bd-recues-avis { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; border-top: 1px solid var(--glass-line); padding-top: 8px; }
+.bd-recues-avis span { flex-basis: 100%; color: var(--muted); }
+.bd-recues .bd-recues-avis button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 700; }

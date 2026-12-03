@@ -21,6 +21,7 @@ import { Account, ChoisirPseudo, ecouterCompte, suppressionDemandee } from './Ac
 import { appliquerIcones, appliquerNiveau, faconIcones, faconParDefaut } from './doigt';
 import { Avis, type NatureAvis } from './Avis';
 import { envoyerAuServeur } from './buddies/journal';
+import { preparer } from './buddies/fichiers';
 import { API_URL } from './compte/auth';
 import { connecte } from './compte/auth';
 import { BandeauSortie, Buddies, ecouterBuddies, PartagePanel, useBuddies, type CarteBuddies, type DepartBuddies } from './buddies/Buddies';
@@ -35,7 +36,7 @@ import { partagerMaCarteAvec } from './buddies/Buddies';
 import { IconeSuisCarte } from './buddies/IconeSuisCarte';
 import { EcranSuivi } from './buddies/EcranSuivi';
 import { noterEcran, useEcranRecu } from './buddies/ecranMontre';
-import { appliquer as groupesBuddies, aujourdhui, lire as lireBuddies, envoyerMessage, mesEpingles, nouveautes, ouvrirSupport, reponsesSupport, partagerTrace, vue as vueBuddies, type Sortie, type TraceBuddy } from './buddies/store';
+import { appliquer as groupesBuddies, aujourdhui, lire as lireBuddies, envoyerMessage, mesEpingles, synchroniser, nouveautes, ouvrirSupport, reponsesSupport, partagerTrace, vue as vueBuddies, type Sortie, type TraceBuddy } from './buddies/store';
 import { AssocierPanel } from './buddies/Associer';
 import { jourIso, meteoblueUrl, setJourSortie } from './weather/liensCourse';
 import { MeteoIcon, ouvrirDansAppli } from './LiensCourse';
@@ -99,6 +100,7 @@ import { junctionAlongs, junctionsFor, lineKey, nextJunctionM, prefetchWays, way
 import { wayRunLines, type WayRun } from './trails/wayTypes';
 import { ACTIVITY_ICON, isBike, loadActivity, saveActivity, type Activity } from './activity';
 import { C2cPanel, isCovered, C2cTopo } from './C2cPanel';
+import { legende, seuilsKm } from './topos/couleurs';
 import { byDistance, C2C_MAP_LINES, fetchLines, type Bike, type C2cActivity, type C2cRoute } from './topos/c2c';
 import { fetchOtherSheet, srcLabel } from './topos/sources';
 import { offTrackVibrateEnabled, setOffTrackVibrateEnabled, setTraceWakeEnabled, startTraceWake, stopTraceWake, traceWakeAvailable, traceWakeEnabled } from './trails/traceWake';
@@ -404,13 +406,18 @@ export function App() {
   // « Un souci » / « Un avis » (Seb, 1/12, phase de test) : visibles tant que le Super User ne les cache pas.
   const [avisTesteurs, setAvisTesteurs] = useState(() => { try { return localStorage.getItem('avisTesteurs') !== '0'; } catch { return true; } });
   const [avisOuvert, setAvisOuvert] = useState<NatureAvis | null>(null);
+  // Photos partagées depuis la galerie vers « Un souci / Un avis » (Seb, 2/12) : la fenêtre s'ouvre avec elles.
+  const [avisPhotos, setAvisPhotos] = useState<File[]>([]);
   // Le message part dans la discussion avec le support, avec la façon d'ouvrir les icônes ; un souci emporte le journal.
-  const envoyerAvis = async (nature: NatureAvis, texte: string) => {
-    setAvisOuvert(null);
+  const envoyerAvis = async (nature: NatureAvis, texte: string, photos: File[]) => {
+    setAvisOuvert(null); setAvisPhotos([]);
     try {
       const id = await ouvrirSupport(await infosAppareil());
       const journal = nature === 'souci' ? await envoyerAuServeur('souci', true).then(() => ' · journal envoyé', () => ' · journal pas envoyé') : '';
       envoyerMessage({ groupe: id }, { texte: `${nature === 'souci' ? 'Souci' : 'Avis'} : ${texte.trim()}\n(${faconIcones() === 'joystick' ? 'joystick' : 'classique'}${journal})` });
+      // Les photos suivent, comme des photos jointes dans la messagerie (réduites, envoyées au retour du réseau).
+      for (const f of photos) envoyerMessage({ groupe: id }, { nature: 'fichier', fichier: await preparer(f) });
+      if (photos.length) void synchroniser().catch(() => undefined);
       setToast('Envoyé, merci !');
     } catch (err) { setToast((err as Error).message); }
   };
@@ -498,6 +505,8 @@ export function App() {
   /** « 🔍 Rechercher ici » : cadre de la carte affichée, et recherche en cours. */
   const [c2cView, setC2cView] = useState<[number, number, number, number] | null>(null);
   const [c2cLoading, setC2cLoading] = useState(false);
+  /** Zone des résultats qu'on vient de fermer : « Rechercher des itinéraires » ne revient qu'une fois la carte déplacée. */
+  const [c2cDone, setC2cDone] = useState<[number, number, number, number] | null>(null);
   /** Tracés en cours de téléchargement (lots) : la recherche continue tant qu'il en reste. */
   const [c2cLinesBusy, setC2cLinesBusy] = useState(0);
   /** Itinéraires dont le tracé n'a pas pu venir (verrouillé par son auteur, serveur injoignable) : dits dans le bandeau. */
@@ -542,7 +551,7 @@ export function App() {
     setC2cRoutes([]); setC2cLines([]); setC2cMap(onMap); setC2cPick(null);
     setC2c({ act, bike, bbox: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()], center: { lon: c.lng, lat: c.lat } });
   };
-  const closeC2c = () => { setC2c(null); setC2cRoutes([]); setC2cLines([]); setC2cMap(false); setC2cPick(null); };
+  const closeC2c = () => { if (c2c) setC2cDone(c2c.bbox); setC2c(null); setC2cRoutes([]); setC2cLines([]); setC2cMap(false); setC2cPick(null); };
   // 🗺 Montrer ma carte montre aussi l'écran d'activité ouvert (Seb, 2/12) : je note le mien (ecranMontre.ts)…
   useEffect(() => {
     noterEcran({ e: c2c ? 'itineraires' : skiText ? 'sorties' : skiOn ? 'carte' : topoText ? 'topos' : topoMapOn ? 'carteTopos' : null,
@@ -711,7 +720,7 @@ export function App() {
   useEffect(() => { if ((drawing || framing) && tilted) map?.jumpTo({ pitch: 0, bearing: 0 }); }, [drawing, framing, tilted, map]);
   // Itinéraires sur la carte : on suit les déplacements pour proposer « 🔍 Rechercher ici » hors de la zone cherchée.
   useEffect(() => {
-    if (!map || !c2c || !c2cMap) { setC2cView(null); return; }
+    if (!map) { setC2cView(null); return; }
     const seen = () => { const b = map.getBounds(); setC2cView([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]); };
     seen();
     map.on('moveend', seen);
@@ -1622,7 +1631,7 @@ export function App() {
           void selectTrail(trails.find((t) => t.id === id) ?? invitees.find((t) => t.id === id) ?? null);
         }}
         slopeTags={slopeTags} wayLines={wayLines}
-        c2cPoints={c2c ? c2cRoutes : []} c2cLines={c2c && c2cMap ? c2cLines : []}
+        c2cPoints={c2c ? c2cRoutes : []} c2cLines={c2c && c2cMap ? c2cLines : []} c2cSeuils={seuilsKm(activity)}
         onC2cClick={(id) => {
           // Toucher un tracé trouvé le choisit comme une de mes traces (Seb, 2/12) : son menu s'ouvre (profil, 🚗 Y aller,
           // ▶ Commencer, 📶 Hors ligne), les autres tracés trouvés restent. Sans tracé, sa fiche s'ouvre comme avant.
@@ -1773,7 +1782,8 @@ export function App() {
       {c2c && c2cMap && <div className="c2c-bar">
         <span>{ACTIVITY_ICON[activity]} {c2cLoading || c2cLinesBusy > 0
           ? (c2cRoutes.length ? `${c2cLines.length} / ${Math.min(c2cRoutes.length, C2C_MAP_LINES)} tracés…` : 'Recherche…')
-          : `${c2cRoutes.length} itinéraire${c2cRoutes.length > 1 ? 's' : ''}${c2cMissing ? ` · ${c2cMissing} sans tracé` : ''} · touche un tracé`}</span>
+          : `${c2cRoutes.length} itinéraire${c2cRoutes.length > 1 ? 's' : ''}${c2cMissing ? ` · ${c2cMissing} sans tracé` : ''} · touche un tracé`}
+          <div className="c2c-legende">{legende(seuilsKm(activity)).map((x) => <b key={x.texte}><i style={{ background: x.couleur }} />{x.texte}</b>)}</div></span>
         <button onClick={() => setC2cMap(false)}>☰ Liste</button>
         <button className="close" onClick={closeC2c} aria-label="Fermer les itinéraires">✕</button>
       </div>}
@@ -1781,14 +1791,19 @@ export function App() {
         const fresh = !!c2cView && !isCovered(c2c.bbox, c2cView);
         const busy = c2cLoading || c2cLinesBusy > 0;
         // Compteur qui monte pendant la recherche : tracés dessinés / tracés à dessiner (100 au plus).
-        return <button className={`search-here${busy ? ' loading' : ''}`} disabled={!fresh || busy} onClick={searchHere}>
-          {busy ? `↻ Recherche…${c2cRoutes.length ? ` ${c2cLines.length} / ${Math.min(c2cRoutes.length, C2C_MAP_LINES)}` : ''}` : '↻ Rechercher dans cette zone'}</button>;
+        // Façon Google Maps (Seb, 3/12) : le bouton ne revient que si la carte a été déplacée ou zoomée depuis la recherche,
+        // et se cache quand une trace est ouverte.
+        if (!busy && (!fresh || traceMenu)) return null;
+        return <button className={`search-here${busy ? ' loading' : ''}`} disabled={busy} onClick={searchHere}>
+          {busy ? `↻ Recherche…${c2cRoutes.length ? ` ${c2cLines.length} / ${Math.min(c2cRoutes.length, C2C_MAP_LINES)}` : ''}` : '↻ Rechercher des itinéraires'}</button>;
       })()}
       {/* Dans un mode 🚵 🚴 🚲 🥾, le même bouton directement sur la carte (Seb) : les itinéraires de l'écran, tracés dessus. */}
-      {!c2c && activity !== 'ski' && !open && !travel && !lodging && !searching && !framing && map
+      {/* Caché quand une trace est ouverte ou suivie (Seb, 3/12 : il restait indéfiniment). */}
+      {!c2c && activity !== 'ski' && !open && !travel && !lodging && !searching && !framing && map && !traceMenu && navId == null && !freeRec
+        && (!c2cDone || (!!c2cView && !isCovered(c2cDone, c2cView)))
         && <button className="search-here alone"
           onClick={() => openC2c(isBike(activity) ? 'mountain_biking' : 'hiking', isBike(activity) ? activity as Bike : undefined, true)}>
-          ↻ Rechercher dans cette zone</button>}
+          ↻ Rechercher des itinéraires</button>}
       {skiOn && map && !framing && <SkiPanel map={map} password={[IA_MOT_DE_PASSE_INTEGRE, iaPassword].filter(Boolean).join('\n')}
         outings={skiOutings} selected={skiSel} onOutings={setSkiOutings} onSelect={setSkiSel} hidden={!!skiSheet}
         onSheet={(o) => setSkiSheet(rowOf(o))} onMode={skiMode}
@@ -1844,8 +1859,8 @@ export function App() {
           setToast(navigator.onLine ? `✓ « ${selected.name} » est dans « ${n.titre} »` : `« ${selected.name} » ira dans « ${n.titre} » au retour du réseau 🕓`);
         }} />}
       {partage && <PartagePanel nom={partage.nom} ligne={partage.ligne} hebergement={partage.hebergement} onAilleurs={partage.ailleurs} onFermer={() => setPartage(null)} onToast={setToast} />}
-      {avisOuvert && <Avis nature={avisOuvert} reponses={reponsesSupport(buddiesEtat)} onLire={() => void ecrireAuSupport()}
-        onEnvoyer={(t) => void envoyerAvis(avisOuvert, t)} onClose={() => setAvisOuvert(null)} />}
+      {avisOuvert && <Avis nature={avisOuvert} reponses={reponsesSupport(buddiesEtat)} photosDepart={avisPhotos} onLire={() => void ecrireAuSupport()}
+        onEnvoyer={(t, p) => void envoyerAvis(avisOuvert, t, p)} onClose={() => { setAvisOuvert(null); setAvisPhotos([]); }} />}
       {account && <Account onToast={setToast} onClose={() => setAccount(false)} onSupport={() => void ecrireAuSupport()}
         onGroupe={(id) => { setAccount(false); setBuddiesDepart(id); setBuddies(true); }} />}
       {/* Pseudo unique et obligatoire (Seb, 1/12) : demandé à l'ouverture tant que le compte ne l'a pas choisi. */}
@@ -1871,7 +1886,8 @@ export function App() {
         onCalques={(c) => { setShowSlopes(c.pente); setShowShade(c.ombres); setShowDrones(c.drones); setShowWeather(c.meteo); }}
         profil={selected} onProfil={(t) => void selectTrail(t)} />
       <EcranSonnerie onToast={setToast} />
-      <PhotosRecues ici={position ? { lon: position.lon, lat: position.lat } : null} onToast={setToast} onAlbum={(x) => { setCarteSortie(null); setBuddiesDepart({ ecran: 'album', sortie: x.id, groupe: x.groupe }); setBuddies(true); }} />
+      <PhotosRecues ici={position ? { lon: position.lon, lat: position.lat } : null} onToast={setToast} onAlbum={(x) => { setCarteSortie(null); setBuddiesDepart({ ecran: 'album', sortie: x.id, groupe: x.groupe }); setBuddies(true); }}
+        onAvis={avisTesteurs ? (n, f) => { setAvisPhotos(f); setAvisOuvert(n); } : undefined} />
       <Restauration cache={account || accueilOuvert} />
       {toast && <div className="toast">{toast}</div>}
       {showOffline && !open && !drawing && !framing && (
