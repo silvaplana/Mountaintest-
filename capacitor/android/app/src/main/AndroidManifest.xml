@@ -135,6 +135,8 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- 📞 Appeler un buddy par le vrai téléphone sans passer par le composeur (Seb, 3/12). -->
+    <uses-permission android:name="android.permission.CALL_PHONE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- ⑂ Écran rallumé avant les carrefours pendant le suivi de trace (Android 14 et plus). -->
     <uses-permission android:name="android.permission.TURN_SCREEN_ON" />
