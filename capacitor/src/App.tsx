@@ -68,6 +68,7 @@ import { registerSpainProtocol, SPAIN_LAYER, spainPart, spainTileUrl, spainTiles
 import { registerItalyProtocol } from './italie/osmTopo';
 import { registerAustriaProtocol } from './autriche/osmTopo';
 import { registerGermanyProtocol } from './allemagne/osmTopo';
+import { registerBavariaProtocol } from './baviere/dtk';
 import { CORRIDOR_M, lineBbox, tilesForBbox, tilesForCorridor, type TileCoord } from './tiles/tileMath';
 import { parseGpx, type TrackPoint } from './track/gpx';
 import { SearchBar } from './SearchBar';
@@ -137,6 +138,7 @@ registerSpainProtocol({ cacheViewedTiles: () => prefs.cacheViewed });
 registerItalyProtocol();
 registerAustriaProtocol();
 registerGermanyProtocol();
+registerBavariaProtocol();
 
 /** En dessous (vue de loin, échelle au-delà d'environ 500 m), l'étiquette du lieu se replie en losange sur le point. */
 const ZOOM_LIEU_REPLIE = 12.5;
@@ -612,7 +614,7 @@ export function App() {
   useEffect(() => ecouterBuddies(setToast, (planning) => {
     if (planning) { setCarteSortie(null); setBuddiesDepart({ ecran: 'planning', id: planning }); }
     setBuddies(true);
-  }), []);
+  }, (x) => { setCarteSortie(null); setBuddiesDepart({ ecran: 'album', sortie: x.id, groupe: x.groupe }); setBuddies(true); }), []);
   // 📞 Appel : la sonnerie (écran 10) et, une fois en ligne, la carte à l'écran avec la barre d'appel (écran 24).
   useSonnerie(setToast);
   // 🔔 Toucher la notification d'un message : sa conversation s'ouvre (celle d'une sortie, sur sa carte).
