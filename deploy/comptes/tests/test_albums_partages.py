@@ -55,3 +55,19 @@ def test_message_sortie(client, photos):  # noqa: F811
     assert t["s"] == so["sortie"] and t["n"] != "faux nom" and t["d"] == "24-25/01/2026"
     assert sync(client, ops=[{**m, "id": "s2", "message": str(uuid.uuid4()), "texte": json.dumps({"s": str(uuid.uuid4())})}])["refus"]
     assert sync(client, ops=[{**m, "id": "s3", "message": str(uuid.uuid4()), "texte": "pas du json"}])["refus"]
+
+
+def test_message_une_photo(client, photos):  # noqa: F811
+    """📷 Une seule photo de l'album en carte : « code/photo » ; une photo hors de l'album est refusée."""
+    gid, julie = bande_avec_julie(client)
+    so = nouvelle_sortie(gid, participants=[julie])
+    ph = nouvelle_photo(so["sortie"])
+    assert sync(client, ops=[so, ph])["refus"] == []
+    for t in ("petite", "grande"):
+        client.put(f"/buddies/photos/{ph['photo']}/{t}", content=JPEG, headers=entete(sub="seb"))
+    code = client.post(f"/buddies/sorties/{so['sortie']}/lien-album", headers=entete(sub="seb")).json()["code"]
+    m = {"id": "p1", "type": "message", "message": str(uuid.uuid4()), "groupe": gid, "nature": "album", "texte": f"{code}/{ph['photo']}"}
+    assert sync(client, ops=[m])["refus"] == []
+    assert sync(client, ops=[{**m, "id": "p2", "message": str(uuid.uuid4()), "texte": f"{code}/{uuid.uuid4()}"}])["refus"]
+    page = client.get(f"/a/{code}").text
+    assert "location.hash" in page
