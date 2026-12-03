@@ -13,13 +13,11 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
-import java.io.File;
-import java.io.FileOutputStream;
 
 /**
  * Capture de l'écran de l'appli, carte comprise (Seb, 3/12 : « Un souci » s'ouvre avec la capture).
  * PixelCopy (Android 8+) copie la fenêtre telle qu'affichée, WebGL compris ; avant, dessin de la vue (carte noire).
- * CaptureEcran.prendre() → { chemin } : un JPEG dans le cache de l'appli.
+ * CaptureEcran.prendre() → { donnees } : le JPEG en base64.
  * Événement « deuxVolumes » : volume + et volume − pressés ensemble, appli à l'écran (Seb, 3/12 ; MainActivity).
  */
 @CapacitorPlugin(name = "CaptureEcran")
@@ -56,10 +54,12 @@ public class CaptureEcranPlugin extends Plugin {
     private void ecrire(PluginCall call, Bitmap b) {
         new Thread(() -> {
             try {
-                File f = new File(getContext().getCacheDir(), "capture-" + System.currentTimeMillis() + ".jpg");
-                try (FileOutputStream o = new FileOutputStream(f)) { b.compress(Bitmap.CompressFormat.JPEG, 85, o); }
+                // L'image part directement en base64 (Seb, 3/12 : relire le fichier par l'adresse locale de la WebView ne
+                // revenait parfois jamais, et la fenêtre du souci ne s'ouvrait plus).
+                java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+                b.compress(Bitmap.CompressFormat.JPEG, 80, o);
                 JSObject r = new JSObject();
-                r.put("chemin", f.getAbsolutePath());
+                r.put("donnees", android.util.Base64.encodeToString(o.toByteArray(), android.util.Base64.NO_WRAP));
                 call.resolve(r);
             } catch (Exception e) {
                 call.reject(String.valueOf(e.getMessage()));
