@@ -2363,7 +2363,9 @@ small > .bd-periode { margin: 0 4px 0 0; font-size: 15px; }
 .avis-fenetre .avis-micro.on { background: #d33; border-color: #d33; color: #fff; }
 /* Un souci / un avis en panneau du bas, qu'on descend pour voir l'écran (Seb, 3/12). */
 .avis-bas { position: fixed; inset: 0; z-index: 30; pointer-events: none; }
-.avis-bas > .sheet { pointer-events: auto; padding-bottom: calc(env(safe-area-inset-bottom) + 12px); gap: 10px; }
+/* Pas la classe .sheet : la carte « nature » cache tous les .sheet, la fenêtre restait ouverte mais invisible (Seb, 3/12). */
+.avis-bas > .avis-fenetre { position: absolute; left: 0; right: 0; bottom: 0; pointer-events: auto; background: var(--bg); border-radius: 16px 16px 0 0;
+  box-shadow: 0 -2px 12px #0003; padding: 4px 16px calc(env(safe-area-inset-bottom) + 12px); max-height: 60%; overflow-y: auto; gap: 10px; }
 .avis-fenetre .avis-titre { gap: 8px; padding-bottom: 4px; }
 .avis-fenetre .avis-titre .avis-choix { flex: 1; }
 .avis-fenetre .avis-fermer { width: 48px; height: 48px; min-height: 48px; border-radius: 50%; border: 0; background: var(--card); color: var(--fg); font-size: 22px; }

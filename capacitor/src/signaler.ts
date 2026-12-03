@@ -7,7 +7,7 @@ import { noter } from './buddies/journal';
  * était « super fatigante ».
  */
 const Capture = registerPlugin<{
-  prendre(): Promise<{ chemin: string }>;
+  prendre(): Promise<{ donnees: string }>;
   addListener(e: 'deuxVolumes', f: () => void): Promise<{ remove: () => Promise<void> }>;
 }>('CaptureEcran');
 
@@ -52,12 +52,27 @@ export function ecouterTroisDoigts(cb: () => void): () => void {
   return () => { fin(); ev.forEach(([n, f]) => window.removeEventListener(n, f as EventListener, o)); };
 }
 
-/** La capture de l'écran, carte comprise (Android) ; rien ailleurs. */
+/** Au plus `ms` d'attente : passé ce délai, `secours` (Seb, 3/12 : une capture qui ne revenait jamais bloquait la
+ * fenêtre du souci, le bouton ne faisait plus rien). */
+export function auPlus<T>(p: Promise<T>, ms: number, secours: T): Promise<T> {
+  return Promise.race([p, new Promise<T>((ok) => setTimeout(() => ok(secours), ms))]);
+}
+
+/** La capture de l'écran, carte comprise (Android) ; rien ailleurs, ni au bout de 2,5 s. */
 export async function captureEcran(): Promise<File | null> {
   if (Capacitor.getPlatform() !== 'android') return null;
+  const f = await auPlus<File | null | 'trop long'>(prendre(), 2500, 'trop long');
+  if (f === 'trop long') noter('signaler : capture trop longue, abandonnée');
+  return f instanceof File ? f : null;
+}
+
+async function prendre(): Promise<File | null> {
   try {
-    const { chemin } = await Capture.prendre();
-    const b = await fetch(Capacitor.convertFileSrc(chemin)).then((r) => (r.ok ? r.blob() : null));
-    return b ? new File([b], 'capture.jpg', { type: 'image/jpeg', lastModified: Date.now() }) : null;
-  } catch { return null; }
+    const { donnees } = await Capture.prendre();
+    const octets = Uint8Array.from(atob(donnees), (c) => c.charCodeAt(0));
+    return new File([octets], 'capture.jpg', { type: 'image/jpeg', lastModified: Date.now() });
+  } catch (e) {
+    noter('signaler : capture impossible', String(e));
+    return null;
+  }
 }
