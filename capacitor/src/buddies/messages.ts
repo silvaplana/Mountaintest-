@@ -38,7 +38,7 @@ export function apercu(b: Bulle | undefined, nom: (id: string) => string, moi: s
   const m = b.m;
   if (m.supprime) return `${qui(m.par)} : 🚫 Ce message a été supprimé`;
   if (m.bud) return `🐻 Bud : ${m.nature === 'point' ? `📍 ${m.texte}` : m.texte}`;
-  return `${qui(m.par)} : ${m.nature === 'point' ? '📍 je suis ici' : m.nature === 'photo' ? '📷 une photo' : m.nature === 'album' ? '📷 un album photo' : m.fichier || m.sondage ? resume(m) : m.texte}`;
+  return `${qui(m.par)} : ${m.nature === 'point' ? '📍 je suis ici' : m.nature === 'photo' ? '📷 une photo' : m.nature === 'album' ? '📷 un album photo' : m.nature === 'sortie' ? '🗓 une sortie' : m.fichier || m.sondage ? resume(m) : m.texte}`;
 }
 
 /** « 10 h 42 » aujourd'hui, « hier 10 h 42 », sinon « 12 déc. ». */
@@ -91,5 +91,6 @@ export function resume(m: MessageBuddy): string {
   if (m.nature === 'carte') return '🗺 Carte partagée';
   if (m.nature === 'carte_fin') return '🗺 Partage de carte arrêté';
   if (m.nature === 'album') return '📷 Album photo';
+  if (m.nature === 'sortie') return '🗓 Sortie';
   return m.nature === 'point' ? '📍 Position' : m.nature === 'photo' ? '📷 Photo' : m.texte;
 }

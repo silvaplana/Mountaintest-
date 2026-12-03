@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { Capacitor } from '@capacitor/core';
 import { api, API_URL, nomAffiche } from '../compte/auth';
 import { appliquer, envoyerAttente, envoyerMessage, lire, ouvrirDuo, synchroniser, vue, type Buddy, type PhotoBuddy, type Sortie } from './store';
-import { Defile } from './Album';
+import { Defile, Image } from './Album';
 import { dates, Natif, PartagerIcon, useBuddies, Visage } from './Buddies';
 import { usePseudo } from './Messages';
 
@@ -13,14 +13,16 @@ import { usePseudo } from './Messages';
  * en dessous, un lien pour l'extérieur (WhatsApp, mail…). Le lien ouvre la page de l'album, sans compte ; le message
  * « album » de la messagerie porte le même lien. Un buddy de la sortie peut arrêter les liens de l'album.
  */
-export function PartageAlbum({ x, nPhotos, onFermer, onToast, onInviter, onTexte, sortie }: {
+export function PartageAlbum({ x, nPhotos, onFermer, onToast, onInviter, onTexte, sortie, photo }: {
   x: Sortie; nPhotos: number; onFermer: () => void; onToast: (m: string) => void;
   /** Depuis l'appui long sur une sortie : « Inviter à rejoindre la sortie » (le partage d'avant). */
   onInviter?: () => void;
   /** Depuis le carnet : « Envoyer le récit en texte » (le partage d'avant). */
   onTexte?: () => void;
   /** Partager la sortie elle-même (appui long sur une sortie) : son résumé et son lien, en message ou ailleurs. */
-  sortie?: { texte: () => string; ailleurs: () => Promise<void> };
+  sortie?: { lien: () => string; ailleurs: () => Promise<void> };
+  /** Une seule photo de l'album (Partager de la vue en grand) : une carte « Photo », ou le fichier ailleurs. */
+  photo?: { id: string; ailleurs: () => Promise<void> };
 }) {
   const e = useBuddies();
   const moi = e.moi ?? 'moi';
@@ -43,12 +45,12 @@ export function PartageAlbum({ x, nPhotos, onFermer, onToast, onInviter, onTexte
   const envoyer = async () => {
     setEnvoi(true);
     try {
-      let message: { nature: 'album' | 'texte'; texte: string };
+      let message: { nature: 'album' | 'sortie'; texte: string };
       if (sortie) {
         // Le lien d'invitation doit être connu du serveur avant de partir.
         await Promise.race([envoyerAttente(), new Promise((r) => setTimeout(r, 4000))]);
-        message = { nature: 'texte', texte: sortie.texte() };
-      } else message = { nature: 'album', texte: await lienAlbum(x) };
+        message = { nature: 'sortie', texte: JSON.stringify({ s: x.id, n: x.nom, d: dates(x), l: sortie.lien() }) };
+      } else message = { nature: 'album', texte: await lienAlbum(x) + (photo ? `/${photo.id}` : '') };
       for (const id of choix) {
         const g = groupes.find((y) => y.id === id);
         const b = g ? undefined : [...personnes, ...trouves].find((y) => y.id === id);
@@ -56,13 +58,13 @@ export function PartageAlbum({ x, nPhotos, onFermer, onToast, onInviter, onTexte
         if (dest) envoyerMessage(dest, message);
       }
       void synchroniser().catch(() => undefined);
-      const quoi = sortie ? 'Sortie envoyée' : 'Album envoyé';
+      const quoi = sortie ? 'Sortie envoyée' : photo ? 'Photo envoyée' : 'Album envoyé';
       onToast(choix.length > 1 ? `${quoi} à ${choix.length} conversations` : quoi);
       onFermer();
     } catch (err) { onToast((err as Error).message); } finally { setEnvoi(false); }
   };
   const ailleurs = async () => {
-    if (sortie) { await sortie.ailleurs(); return; }
+    if (sortie || photo) { await (sortie ?? photo)!.ailleurs(); return; }
     try {
       const code = await lienAlbum(x);
       const texte = `${nomAffiche()} te montre l'album « ${x.nom} » (${nPhotos} photo${nPhotos > 1 ? 's' : ''}) sur Mountain Buddies : ${lienPublic(code)}`;
@@ -82,8 +84,8 @@ export function PartageAlbum({ x, nPhotos, onFermer, onToast, onInviter, onTexte
     <label key={id} className="pa-ligne">{v}<span className="pa-nom">{nom}{sous && <small>{sous}</small>}</span>
       <input type="checkbox" checked={choix.includes(id)} onChange={() => basculer(id, b)} /></label>);
   return <div className="bd-voile" onClick={onFermer}><div className="bd-feuille pa-feuille" onClick={(ev) => ev.stopPropagation()}>
-    <h3>{sortie ? 'Partager la sortie' : 'Partager l\'album'}</h3>
-    <small className="pa-sous">{x.nom} · {sortie ? dates(x) : `${nPhotos} photo${nPhotos > 1 ? 's' : ''}`}</small>
+    <h3>{sortie ? 'Partager la sortie' : photo ? 'Partager la photo' : 'Partager l\'album'}</h3>
+    <small className="pa-sous">{x.nom} · {sortie || photo ? dates(x) : `${nPhotos} photo${nPhotos > 1 ? 's' : ''}`}</small>
     <input type="search" className="pa-chercher" value={q} onChange={(ev) => setQ(ev.target.value)} placeholder="Pseudo d'un buddy…" />
     <div className="pa-liste">
       {gs.length > 0 && <h4 className="bd-section">Groupes</h4>}
@@ -97,7 +99,7 @@ export function PartageAlbum({ x, nPhotos, onFermer, onToast, onInviter, onTexte
     <button className="pa-ailleurs" onClick={() => void ailleurs()}><LienIcone />Envoyer un lien ailleurs (WhatsApp, mail…)</button>
     {onTexte && <button className="bd-lien pa-arreter" onClick={onTexte}>Envoyer le récit en texte</button>}
     {onInviter && <button className="bd-lien pa-arreter" onClick={onInviter}>Inviter à rejoindre la sortie</button>}
-    {!sortie && <button className="bd-lien pa-arreter" onClick={() => void arreter()}>Arrêter les liens de cet album</button>}
+    {!sortie && !photo && <button className="bd-lien pa-arreter" onClick={() => void arreter()}>Arrêter les liens de cet album</button>}
   </div></div>;
 }
 
@@ -138,29 +140,53 @@ function lireInfos(code: string): Promise<InfosAlbum | null> {
  * 📷 Un message « album » dans le fil : trois photos (« +20 »), le nom et les dates. Toucher : l'album dans l'appli si
  * je suis de la sortie, sinon sa page (lecture seule).
  */
-export function BulleAlbum({ code, onAlbum }: { code: string; onAlbum?: (sortie: string, code: string) => void }) {
+export function BulleAlbum({ code: texte, onAlbum }: { code: string; onAlbum?: (sortie: string, code: string) => void }) {
+  // « code » : l'album ; « code/photo » : une seule photo de l'album (Seb, 3/12).
+  const [code, pid] = texte.split('/');
   const [a, setA] = useState<InfosAlbum | null | undefined>(undefined);
-  const [regarder, setRegarder] = useState<{ titre: string; l: PhotoBuddy[] } | null>(null);
+  const [regarder, setRegarder] = useState<{ titre: string; l: PhotoBuddy[]; i: number } | null>(null);
   useEffect(() => { let vivant = true; void lireInfos(code).then((x) => { if (vivant) setA(x); }); return () => { vivant = false; }; }, [code]);
-  if (a === null) return <span className="bd-msg">📷 Album · ce lien ne marche plus</span>;
-  if (!a) return <span className="bd-msg">📷 Album…</span>;
-  const base = `${API_URL}/a/${a.code}/photos`;
-  // Je suis de la sortie : ses photos s'ouvrent en grand, à la suite, pour les regarder (Seb, 3/12 : « la vue sympa ») ;
-  // une photo touchée passe en plein écran. Sinon : la page de l'album.
+  const quoi = pid ? 'Photo' : 'Album';
+  if (a === null) return <span className="bd-msg">📷 {quoi} · ce lien ne marche plus</span>;
+  if (!a) return <span className="bd-msg">📷 {quoi}…</span>;
+  // Je suis de la sortie : ses photos s'ouvrent en grand, à la suite (sur la photo partagée), pour les regarder
+  // (Seb, 3/12 : « la vue sympa ») ; une photo touchée passe en plein écran. Sinon : la page de l'album.
   const ouvrir = () => {
     const v = vue(lire()), x = v.sorties.find((s) => s.id === a.sortie);
     const l = v.photos.filter((p) => p.sortie === a.sortie).sort((p, q) => p.prise_le.localeCompare(q.prise_le));
-    if (x && l.length) setRegarder({ titre: x.nom, l });
-    else if (x && onAlbum) onAlbum(a.sortie, a.code);
-    else window.open(lienPublic(a.code), '_system');
+    if (x && l.length) setRegarder({ titre: x.nom, l, i: Math.max(0, l.findIndex((p) => p.id === pid)) });
+    else if (x && onAlbum && !pid) onAlbum(a.sortie, a.code);
+    else window.open(lienPublic(a.code) + (pid ? `#p=${pid}` : ''), '_system');
   };
-  const n = a.photos.length;
-  return <><button className="pa-bulle" onClick={ouvrir}>
-    {n > 0 && <span className={`pa-mos n${Math.min(n, 3)}`}>{a.photos.slice(0, 3).map((p, i) => <span key={p} className="pa-mos-img">
-      <img src={`${base}/${p}/petite`} alt="" loading="lazy" />{i === 2 && n > 3 && <b>+{n - 3}</b>}</span>)}</span>}
-    <b className="pa-t">Album · {a.nom}</b>
-    <small className="pa-s">{n} photo{n > 1 ? 's' : ''} · {a.dates}</small>
-  </button>
+  const n = a.photos.length, vignette = pid ?? a.photos[0];
+  return <><Carte quoi={quoi} nom={a.nom} sous={pid ? a.dates : `${a.dates} · ${n} photo${n > 1 ? 's' : ''}`} onClick={ouvrir}>
+    {vignette && <img src={`${API_URL}/a/${a.code}/photos/${vignette}/petite`} alt="" loading="lazy" />}</Carte>
   {/* Au-dessus de la messagerie qui coulisse : hors du fil, sur toute la page. */}
-  {regarder && createPortal(<div className="pa-regarder"><Defile titre={regarder.titre} l={regarder.l} i={0} onFermer={() => setRegarder(null)} /></div>, document.body)}</>;
+  {regarder && createPortal(<div className="pa-regarder"><Defile titre={regarder.titre} l={regarder.l} i={regarder.i} onFermer={() => setRegarder(null)} /></div>, document.body)}</>;
+}
+
+/** Une carte sobre dans le fil (Seb, 3/12 : « rester assez sobre ») : vignette à gauche, nature, nom, dates. */
+function Carte({ quoi, nom, sous, onClick, children }: { quoi: string; nom: string; sous: string; onClick: () => void; children?: React.ReactNode }) {
+  return <button className="pa-bulle" onClick={onClick}>
+    <span className="pa-vign">{children}</span>
+    <span className="pa-txt"><small className="pa-nat">{quoi}</small><b className="pa-t">{nom}</b><small className="pa-s">{sous}</small></span>
+  </button>;
+}
+
+/**
+ * 🗓 Une sortie partagée dans le fil, en carte (Seb, 3/12 : « le lien de la sortie est totalement pourri ») : sa photo,
+ * son nom, ses dates. Toucher : la sortie dans l'appli si j'en suis, sinon son lien pour la rejoindre.
+ */
+export function BulleSortie({ texte, onSortie }: { texte: string; onSortie?: (sortie: string) => void }) {
+  let c: { s: string; n: string; d: string; l: string };
+  try { c = JSON.parse(texte); } catch { return <span className="bd-msg">{texte}</span>; }
+  const v = vue(lire()), x = v.sorties.find((s) => s.id === c.s);
+  const photo = x && !x.photo ? v.photos.find((p) => p.sortie === x.id && !p.video) : undefined;
+  const ouvrir = () => { if (x && onSortie) onSortie(x.id); else if (c.l) window.open(c.l, '_system'); };
+  return <Carte quoi="Sortie" nom={x?.nom ?? c.n} sous={x ? dates(x) : `${c.d} · toucher pour la rejoindre`} onClick={ouvrir}>
+    {x?.photo ? <img src={x.photo} alt="" /> : photo ? <Image p={photo} /> : <SortieIcone />}</Carte>;
+}
+
+function SortieIcone() {
+  return <svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"><path d="M3 19l6-10 4 6 2-3 6 7z" /></svg>;
 }

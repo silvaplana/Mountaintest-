@@ -1212,7 +1212,7 @@ def retirer_hebergement(s: Session, u: Utilisateur, op: dict) -> None:
     toucher(so)
 
 
-NATURES_MESSAGE = {"texte", "point", "photo", "fichier", "sondage", "planning", "carte", "carte_fin", "album"}
+NATURES_MESSAGE = {"texte", "point", "photo", "fichier", "sondage", "planning", "carte", "carte_fin", "album", "sortie"}
 # Comme AppBase (§7.13) : 25 Mo par fichier ou photo, 100 Mo par vidéo ; un sondage a 2 à 10 réponses.
 MAX_FICHIER, MAX_VIDEO = 25 * 1024 * 1024, 100 * 1024 * 1024
 MAX_REPONSES = 10
@@ -1300,8 +1300,19 @@ def message(s: Session, u: Utilisateur, op: dict) -> None:
         planning, texte = pl.id, pl.nom
     if nature == "album":  # 🔗 l'album d'une sortie que je vois, par son lien (§7.38) ; le texte est le code du lien
         import albums_partages
-        texte = texte[:24]
-        albums_partages.verifier_message(s, u, texte)
+        # « code » : tout l'album ; « code/photo » : une seule photo de l'album, en carte (Seb, 3/12).
+        texte = texte[:64]
+        code, _, pid = texte.partition("/")
+        albums_partages.verifier_message(s, u, code)
+        if pid and pid not in albums_partages.infos(s, code)["photos"]:
+            raise Refus("Photo inconnue")
+    if nature == "sortie":  # 🗓 une sortie que je vois, en carte (Seb, 3/12) : {s: id, n: nom, d: dates, l: lien pour la rejoindre}
+        try:
+            c = json.loads(texte)
+            vue_sortie = sortie_de(s, u, c["s"])
+        except (ValueError, KeyError, TypeError):
+            raise Refus("Sortie inconnue")
+        texte = json.dumps({"s": str(vue_sortie.id), "n": vue_sortie.nom, "d": str(c.get("d", ""))[:40], "l": str(c.get("l", ""))[:300]}, ensure_ascii=False)
     # Réponse à un message de la même conversation (sinon le rappel est ignoré).
     cible = s.get(MessageBuddy, uuid.UUID(str(op["repond_a"]))) if op.get("repond_a") else None
     repond_a = cible.id if cible and (cible.groupe_id, cible.sortie_id) == (None if so else g.id, so.id if so else None) else None
@@ -1346,6 +1357,8 @@ def resume_message(m: MessageBuddy, f: FichierBuddy | None) -> str:
         return "🗺 a montré sa carte"
     if m.nature == "album":
         return "📷 Album photo partagé"
+    if m.nature == "sortie":
+        return "🗓 Sortie : " + json.loads(m.texte or "{}").get("n", "")
     if m.nature == "carte_fin":
         return "🗺 a arrêté de montrer sa carte"
     return m.texte[:200]
