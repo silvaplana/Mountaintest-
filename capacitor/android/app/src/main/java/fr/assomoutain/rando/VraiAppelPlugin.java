@@ -18,7 +18,7 @@ import com.getcapacitor.annotation.PermissionCallback;
  * composeur), puis l'appli revient devant ; l'appel continue derrière (pastille verte en haut pour y revenir).
  * Sans la permission « passer des appels », on ouvre le composeur comme avant.
  */
-@CapacitorPlugin(name = "VraiAppel", permissions = { @Permission(alias = "appel", strings = { Manifest.permission.CALL_PHONE }) })
+@CapacitorPlugin(name = "VraiAppel", permissions = { @Permission(alias = "appel", strings = { Manifest.permission.CALL_PHONE, Manifest.permission.READ_PHONE_STATE }) })
 public class VraiAppelPlugin extends Plugin {
     /** L'appli est-elle devant ? (pour ne la remettre devant que si l'écran d'appel l'a recouverte) */
     private boolean devant = true;
@@ -30,9 +30,65 @@ public class VraiAppelPlugin extends Plugin {
     private long garderDevantJusqua = 0;
     private final Handler h = new Handler(Looper.getMainLooper());
 
+    /** Quand l'appli a été recouverte pour la dernière fois (ms) ; l'écran de sonnerie la recouvre parfois avant qu'on
+     * sache que ça sonne. */
+    private long recouverteA = 0;
+    /** Un appel sonne alors que l'appli était devant : une fois décroché, elle revient devant. */
+    private boolean devantQuandCaSonne = false;
+    private boolean ecoute = false;
+
+    @Override
+    public void load() { ecouterAppelsRecus(); }
+
+    /**
+     * Appels reçus (Seb, 3/12) : si Mountain Buddies était devant quand ça sonne, elle revient devant dès qu'on a
+     * décroché (l'écran de sonnerie reste nécessaire pour décrocher). Sans savoir qui appelle (il faudrait le journal
+     * d'appels, refusé par le Play Store) : vaut pour tous les appels reçus pendant que l'appli est devant.
+     */
+    @SuppressWarnings("deprecation")
+    private void ecouterAppelsRecus() {
+        if (ecoute || getPermissionState("appel") != PermissionState.GRANTED) return;
+        android.telephony.TelephonyManager tm = (android.telephony.TelephonyManager) getContext().getSystemService(android.content.Context.TELEPHONY_SERVICE);
+        if (tm == null) return;
+        try {
+            tm.listen(new android.telephony.PhoneStateListener() {
+                @Override
+                public void onCallStateChanged(int etat, String numero) {
+                    if (etat == android.telephony.TelephonyManager.CALL_STATE_RINGING) {
+                        devantQuandCaSonne = devant || System.currentTimeMillis() - recouverteA < 3000;
+                    } else if (etat == android.telephony.TelephonyManager.CALL_STATE_OFFHOOK && devantQuandCaSonne) {
+                        devantQuandCaSonne = false;
+                        garderDevantJusqua = System.currentTimeMillis() + 10_000;
+                        noter("appel reçu décroché");
+                        h.postDelayed(() -> revenir("appel reçu"), 600);
+                    } else if (etat == android.telephony.TelephonyManager.CALL_STATE_IDLE) {
+                        devantQuandCaSonne = false;
+                    }
+                }
+            }, android.telephony.PhoneStateListener.LISTEN_CALL_STATE);
+            ecoute = true;
+        } catch (Exception e) {
+            noter("écoute des appels reçus impossible : " + e.getClass().getSimpleName());
+        }
+    }
+
+    /** Demande la permission « Téléphone » (passer des appels, état des appels) sans appeler, pour les appels reçus. */
+    @PluginMethod
+    public void autoriserAppels(PluginCall call) {
+        if (getPermissionState("appel") == PermissionState.GRANTED) { ecouterAppelsRecus(); call.resolve(); }
+        else requestPermissionForAlias("appel", call, "permissionSeule");
+    }
+
+    @PermissionCallback
+    private void permissionSeule(PluginCall call) {
+        ecouterAppelsRecus();
+        call.resolve();
+    }
+
     @Override
     protected void handleOnPause() {
         devant = false;
+        recouverteA = System.currentTimeMillis();
         // Seb (3/12) : « pendant l'appel mon appli devant ». L'écran Téléphone vient de la recouvrir : on revient aussitôt.
         if (System.currentTimeMillis() < garderDevantJusqua) h.postDelayed(() -> revenir("recouverte"), 400);
     }
@@ -76,6 +132,7 @@ public class VraiAppelPlugin extends Plugin {
 
     @PermissionCallback
     private void permission(PluginCall call) {
+        ecouterAppelsRecus();
         lancer(call);
     }
 
