@@ -2341,3 +2341,13 @@ small > .bd-periode { margin: 0 4px 0 0; font-size: 15px; }
 .avis-fenetre .avis-texte textarea { flex: 1; }
 .avis-fenetre .avis-micro { width: 56px; min-width: 56px; border-radius: 14px; border: 1.5px solid var(--glass-line); background: var(--card); color: var(--fg); }
 .avis-fenetre .avis-micro.on { background: #d33; border-color: #d33; color: #fff; }
+/* Un souci / un avis en panneau du bas, qu'on descend pour voir l'écran (Seb, 3/12). */
+.avis-bas { position: fixed; inset: 0; z-index: 30; pointer-events: none; }
+.avis-bas > .sheet { pointer-events: auto; padding-bottom: calc(env(safe-area-inset-bottom) + 12px); gap: 10px; }
+.avis-fenetre .avis-titre { gap: 8px; padding-bottom: 4px; }
+.avis-fenetre .avis-titre .avis-choix { flex: 1; }
+.avis-fenetre .avis-fermer { width: 48px; height: 48px; min-height: 48px; border-radius: 50%; border: 0; background: var(--card); color: var(--fg); font-size: 22px; }
+.avis-fenetre .avis-ajouts { display: flex; gap: 8px; }
+.avis-fenetre .avis-ajouts .avis-photo { flex: 1; }
+.avis-fenetre .avis-ecoute { color: #d33; font-weight: 700; }
+.avis-fenetre .avis-titre .avis-choix button { padding: 0 6px; gap: 6px; }
