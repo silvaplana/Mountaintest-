@@ -282,7 +282,9 @@ function retourOuFermer(fermer: () => void) {
   if (retour) retour.click(); else fermer();
 }
 
-function Colonne({ onClose, onToast, onExpenses, onLodging, onTravel, onAccount, onPlanning, onAlbum, onMessages, onAppel, onSuperUser, onBandeau }: {
+function Colonne({ onClose, onToast, onExpenses, onLodging, onTravel, onAccount, onPlanning, onAlbum, onMessages, onAppel, onSuperUser, onBandeau, plein }: {
+  /** Un groupe, une sortie ou un album ouvert : les icônes se rangent à droite (Seb, 3/12). */
+  plein?: boolean;
   onSuperUser?: () => void; onBandeau?: () => void; onClose: () => void; onToast: (m: string) => void; onExpenses: () => void; onLodging: () => void; onTravel: () => void; onAccount: () => void; onPlanning?: () => void; onAlbum?: () => void; onMessages?: () => void;
   onAppel?: () => void;
 }) {
@@ -297,6 +299,14 @@ function Colonne({ onClose, onToast, onExpenses, onLodging, onTravel, onAccount,
   // Dépliée par défaut ; repliée, l'appli s'en souvient pour la prochaine fois (Seb, 26/11).
   const [ouverte, setOuverteEtat] = useState(() => { try { return localStorage.getItem('buddiesIcones') !== '0'; } catch { return true; } });
   const setOuverte = (o: boolean) => { setOuverteEtat(o); try { localStorage.setItem('buddiesIcones', o ? '1' : '0'); } catch { /* ignoré */ } };
+  // Plein écran (Seb, 3/12) : en ouvrant un groupe, une sortie ou un album, les icônes se rangent à droite ; on peut les
+  // redemander (joystick ou flèche) ; en revenant, la colonne retrouve son état d'avant.
+  const avant = useRef<boolean | null>(null);
+  useEffect(() => {
+    if (plein) { avant.current = ouverte; setOuverteEtat(false); }
+    else if (avant.current !== null) { setOuverte(avant.current); avant.current = null; }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [plein]);
   // Joystick (Seb, 30/11, maquette captures/joystick/buddies/) : mêmes gestes que sur la carte, et en bas Messages.
   // Marches : rangée, icônes, icônes + mots ; les mots sont la marche 2 de la carte, communs aux deux colonnes.
   const [facon, setFacon] = useState(faconIcones);
@@ -945,7 +955,7 @@ export function Buddies({ onClose, onToast, onAccount, onExpenses, onLodging, on
   const gcg = cg && groupes.find((x) => x.id === cg.groupe);
   const gDe = (x: Sortie) => groupes.find((y) => y.id === x.groupe);
   // 🏨 : « Où on dort ? » de la sortie ouverte, sinon la recherche d'hébergement.
-  const colonne = <Colonne onClose={onClose} onToast={onToast} onTravel={onTravel} onAccount={onAccount} onLodging={() => (sortieIci ? setVue({ ecran: 'dodo', id: sortieIci, groupe: ici }) : onLodging())}
+  const colonne = <Colonne plein={['groupe', 'conv', 'carnet', 'album'].includes(vue.ecran)} onClose={onClose} onToast={onToast} onTravel={onTravel} onAccount={onAccount} onLodging={() => (sortieIci ? setVue({ ecran: 'dodo', id: sortieIci, groupe: ici }) : onLodging())}
     onExpenses={() => setVue(sortieIci ? { ecran: 'count', id: sortieIci, groupe: ici } : { ecran: 'comptes', groupe: ici })}
     onPlanning={() => setVue({ ecran: 'plannings', groupe: ici && ici !== meTime?.id ? ici : undefined })}
     onAlbum={() => setVue({ ecran: 'albums', groupe: ici })}
