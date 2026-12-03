@@ -73,6 +73,8 @@ export type PhotoBuddy = {
   envoyee: boolean; modifie_le: string; attente?: boolean;
   /** 🎥 Film d'un survol 3D : petite et grande sont sa couverture, le film est la taille « video » (album.ts). */
   video?: boolean;
+  /** 🕓 Posée d'après son heure sur la trace de son auteur (track/historique.ts) : un lieu estimé. */
+  par_heure?: boolean;
 };
 /**
  * Buddy count (spec §5.10, §7.20) : une dépense ; montant en centimes, pour = identifiants des buddies.
@@ -351,13 +353,13 @@ export function vue(e: Etat): {
     } else if (op.type === 'ajouter_photo' && !photos.some((x) => x.id === op.photo)) {
       photos.push({ id: String(op.photo), sortie: String(op.sortie), par: moiBuddy(e), prise_le: String(op.prise_le),
         lon: (op.lon as number) ?? null, lat: (op.lat as number) ?? null, etoile: false, envoyee: false, modifie_le: quand(op), attente: true,
-        ...(op.video ? { video: true } : {}) });
+        ...(op.video ? { video: true } : {}), ...(op.par_heure ? { par_heure: true } : {}) });
       const x = sorties.find((y) => y.id === op.sortie);
       if (x) x.modifie_le = quand(op);
     } else if (op.type === 'etoile') {
       photos = photos.map((x) => x.id === op.photo ? { ...x, etoile: !!op.etoile } : x);
     } else if (op.type === 'placer_photo') {
-      photos = photos.map((x) => x.id === op.photo ? { ...x, lon: op.lon as number, lat: op.lat as number } : x);
+      photos = photos.map((x) => x.id === op.photo ? { ...x, lon: op.lon as number, lat: op.lat as number, par_heure: !!op.par_heure } : x);
     } else if (op.type === 'retirer_photo') {
       photos = photos.filter((x) => x.id !== op.photo);
     } else if (op.type === 'depense') {
@@ -721,14 +723,15 @@ export function creerPlanning(n: { groupe: string; nom: string; dates: [string, 
 export const repondre = (planning: string, debut: string, etat: Etat3 | '', mot = '') =>
   ajouter({ type: 'dispo', planning, debut, etat, mot: mot.trim().slice(0, 200) });
 /** Déposer des photos déjà réduites et gardées sur le téléphone (album.ts) : elles partent au retour du réseau. */
-export function deposerPhotos(sortie: string, l: { photo: string; prise_le: string; lon: number | null; lat: number | null; video?: boolean }[]) {
+export function deposerPhotos(sortie: string, l: { photo: string; prise_le: string; lon: number | null; lat: number | null; video?: boolean; par_heure?: boolean }[]) {
   if (!l.length) return;
   ecrire({ ...lire(), envois: [...(lire().envois ?? []), ...l.map((x) => x.photo)] });
   ajouter(...l.map((x) => ({ type: 'ajouter_photo', sortie, ...x })));
 }
 export const mettreEtoile = (photo: string, etoile: boolean) => ajouter({ type: 'etoile', photo, etoile });
-/** 📍 Place (ou replace) une photo sur la carte. */
-export const placerPhoto = (photo: string, lon: number, lat: number) => ajouter({ type: 'placer_photo', photo, lon, lat });
+/** 📍 Place (ou replace) une photo sur la carte ; parHeure : d'après son heure sur ma trace. */
+export const placerPhoto = (photo: string, lon: number, lat: number, parHeure = false) =>
+  ajouter({ type: 'placer_photo', photo, lon, lat, ...(parHeure ? { par_heure: true } : {}) });
 export function retirerPhoto(photo: string) {
   ecrire({ ...lire(), envois: (lire().envois ?? []).filter((x) => x !== photo) });
   ajouter({ type: 'retirer_photo', photo });

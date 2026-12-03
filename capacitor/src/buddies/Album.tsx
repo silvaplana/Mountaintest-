@@ -4,9 +4,10 @@ import PhotoSwipe from 'photoswipe';
 import 'photoswipe/style.css';
 import * as maplibregl from 'maplibre-gl';
 import type { Map as MlMap } from 'maplibre-gl';
-import { adresse, garder, preparer } from './album';
+import { adresse, choisirPhotos, choixNatif, garder, preparer } from './album';
+import { heurePhoto, lireHistorique, ouEtaisJe, type Passage } from '../track/historique';
 import { annulerChoix, budChoisit, COMBIEN, COMBIEN_MAX } from './budPhotos';
-import { aujourdhui, deposerPhotos, mettreEtoile, parJour, peutRetirer, placerPhoto, retirerPhoto, uuid, type PhotoBuddy, type Sortie } from './store';
+import { aujourdhui, deposerPhotos, lire, mettreEtoile, parJour, peutRetirer, placerPhoto, retirerPhoto, uuid, type PhotoBuddy, type Sortie } from './store';
 import { Capacitor } from '@capacitor/core';
 import { Directory, Filesystem } from '@capacitor/filesystem';
 import { dates, Natif, Visage } from './Buddies';
@@ -21,20 +22,31 @@ const JOURS = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric
 const jourLong = (j: string) => JOURS.format(new Date(`${j}T12:00:00`));
 
 /** Choisir des photos du téléphone, les réduire, les garder et les annoncer (elles partent au retour du réseau). */
-/** ici : position à donner aux photos qui n'en ont pas (photos qu'on vient de prendre) ; muet : sans bandeau. */
+/** ici : position à donner aux photos qui n'en ont pas (photos qu'on vient de prendre) ; muet : sans bandeau.
+ * Sans lieu dans la photo, elle est posée d'après son heure sur la trace enregistrée sur ce téléphone (Seb, 3/12). */
 export async function deposer(x: Sortie, files: FileList | File[], onToast: (m: string) => void, ici?: { lon: number; lat: number } | null, muet = false): Promise<string[]> {
-  const l: { photo: string; prise_le: string; lon: number | null; lat: number | null }[] = [];
+  const l: { photo: string; prise_le: string; lon: number | null; lat: number | null; par_heure?: boolean }[] = [];
+  const h = await lireHistorique();
+  let parLieu = 0, parHeure = 0;
   for (const f of [...files]) {
     if (!f.type.startsWith('image/')) continue;
     try {
       const p = await preparer(f);
       const photo = uuid();
       await garder(photo, 'petite', p.petite); await garder(photo, 'grande', p.grande);
-      l.push({ photo, prise_le: p.prise_le, lon: p.lon ?? ici?.lon ?? null, lat: p.lat ?? ici?.lat ?? null });
+      const q = p.lon == null || p.lat == null ? ouEtaisJe(h, heurePhoto(p.prise_le)) : null;
+      if (p.lon != null && p.lat != null) parLieu++; else if (q) parHeure++;
+      l.push(q ? { photo, prise_le: p.prise_le, lon: q.lon, lat: q.lat, par_heure: true }
+        : { photo, prise_le: p.prise_le, lon: p.lon ?? ici?.lon ?? null, lat: p.lat ?? ici?.lat ?? null });
     } catch { onToast(`Photo illisible : ${f.name}`); }
   }
   deposerPhotos(x.id, l);
-  if (l.length && !muet) onToast(navigator.onLine ? `${l.length} photo${l.length > 1 ? 's' : ''} déposée${l.length > 1 ? 's' : ''}` : `${l.length} photo${l.length > 1 ? 's partiront' : ' partira'} au retour du réseau 🕓`);
+  if (l.length && !muet) {
+    const n = (k: number, mot: string) => `${k} ${mot}${k > 1 ? 's' : ''}`;
+    const reste = l.filter((y) => y.lon == null).length;
+    const ou = [parLieu && `${parLieu} par leur lieu`, parHeure && `${parHeure} par l'heure de ta trace`, reste > 0 && `${reste} à placer`].filter(Boolean).join(', ');
+    onToast(`${n(l.length, 'photo')} déposée${l.length > 1 ? 's' : ''}${parLieu + parHeure ? ` : ${ou}` : ''}${navigator.onLine ? '' : ' 🕓 elles partiront au retour du réseau'}`);
+  }
   return l.map((y) => y.photo);
 }
 
@@ -43,7 +55,12 @@ export function BoutonDeposer({ x, onToast, texte, className = 'primary bd-grand
   const fichier = useRef<HTMLInputElement>(null);
   const [occupe, setOccupe] = useState(false);
   return <>
-    <button className={className} disabled={occupe} onClick={() => fichier.current?.click()}>{occupe ? '🕓 Préparation…' : texte}</button>
+    <button className={className} disabled={occupe} onClick={() => {
+      if (!choixNatif()) { fichier.current?.click(); return; }
+      // 📍 Android : le choix de l'appli, qui garde le lieu des photos (le choix de la page l'efface).
+      setOccupe(true);
+      void choisirPhotos().then((f) => (f.length ? deposer(x, f, onToast) : undefined), () => fichier.current?.click()).finally(() => setOccupe(false));
+    }}>{occupe ? '🕓 Préparation…' : texte}</button>
     <input ref={fichier} type="file" accept="image/*" multiple hidden onChange={(ev) => {
       const f = ev.target.files; if (!f?.length) return;
       setOccupe(true);
@@ -341,6 +358,10 @@ export function Defile({ titre, l, i, onFermer }: { titre: string; l: PhotoBuddy
   </div>;
 }
 
+/** Petite horloge au trait sur une photo placée d'après son heure : son lieu est estimé. */
+const HORLOGE = '<span class="bd-photo-heure" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">'
+  + '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>';
+
 /** Sur la carte (écran 7) : chaque photo là où elle a été prise. Un toucher l'ouvre en grand. */
 export function PhotosSurCarte({ map, photos }: { map: MlMap | null; photos: PhotoBuddy[] }) {
   const [ouverte, setOuverte] = useState<number | null>(null);
@@ -351,19 +372,28 @@ export function PhotosSurCarte({ map, photos }: { map: MlMap | null; photos: Pho
   const [grande, setGrande] = useState(false);
   const placees = photos.filter((p) => p.lon != null && p.lat != null);
   const sansPlace = photos.filter((p) => !p.video && (p.lon == null || p.lat == null));
+  // 🕓 Mes photos sans lieu qui tombent sur une trace enregistrée sur ce téléphone : « Placer par l'heure » (Seb, 3/12).
+  const [historique, setHistorique] = useState<Passage[]>([]);
+  useEffect(() => { if (liste) void lireHistorique().then(setHistorique); }, [liste]);
+  const moi = lire().moi ?? 'moi';
+  const parHeure = sansPlace.flatMap((p) => {
+    const q = p.par.id === moi ? ouEtaisJe(historique, heurePhoto(p.prise_le)) : null;
+    return q ? [{ p, q }] : [];
+  });
   useEffect(() => {
     if (!map || !aPlacer || grande) return;
     const poser = (ev: maplibregl.MapMouseEvent) => { placerPhoto(aPlacer.id, ev.lngLat.lng, ev.lngLat.lat); setAPlacer(null); };
     map.once('click', poser);
     return () => { map.off('click', poser); };
   }, [map, aPlacer, grande]);
-  const cle = placees.map((p) => `${p.id}${p.envoyee}`).join();
+  const cle = placees.map((p) => `${p.id}${p.envoyee}${p.lon}${p.par_heure}`).join();
   useEffect(() => {
     if (!map || !placees.length) return;
     const ms = placees.map((p, i) => {
       const el = document.createElement('button');
       el.className = 'bd-photo-carte';
       el.onclick = () => setOuverte(i);
+      if (p.par_heure) { el.innerHTML = HORLOGE; el.title = "Placée d'après l'heure de la photo"; }
       void adresse(p.id, 'petite', p.envoyee).then((u) => { if (u) el.style.backgroundImage = `url("${u}")`; else el.textContent = '🕓'; });
       return new maplibregl.Marker({ element: el }).setLngLat([p.lon!, p.lat!]).addTo(map);
     });
@@ -377,6 +407,8 @@ export function PhotosSurCarte({ map, photos }: { map: MlMap | null; photos: Pho
       <button onClick={() => setAPlacer(null)}>Annuler</button>
     </div> : sansPlace.length > 0 && <div className="bd-placer">
       {liste ? <><div className="bd-placer-photos">{sansPlace.map((p) => <button key={p.id} aria-label="Placer cette photo" onClick={() => { setAPlacer(p); setGrande(true); }}><Image p={p} /></button>)}</div>
+        {parHeure.length > 0 && <button className="primary bd-placer-heure" onClick={() => { parHeure.forEach(({ p, q }) => placerPhoto(p.id, q.lon, q.lat, true)); setListe(false); }}>
+          Placer par l'heure ({parHeure.length})</button>}
         <button onClick={() => setListe(false)}>Fermer</button></>
         : <button className="bd-placer-ouvrir" onClick={() => setListe(true)}>📍 {sansPlace.length} photo{sansPlace.length > 1 ? 's' : ''} à placer</button>}
     </div>}

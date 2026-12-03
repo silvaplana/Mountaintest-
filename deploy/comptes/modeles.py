@@ -276,6 +276,8 @@ class Photo(Base):
     envoyee: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     # 🎥 Film du survol 3D d'une trace : petite et grande sont l'image de couverture, le film est la taille « video ».
     video: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # 🕓 Lieu estimé : posée d'après son heure sur la trace enregistrée par son auteur (Seb, 3/12).
+    par_heure: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     cree_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=maintenant)
     modifie_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=maintenant, index=True)
 
