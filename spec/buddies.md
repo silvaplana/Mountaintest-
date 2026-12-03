@@ -1012,6 +1012,9 @@ Pas de message vocal : la messagerie d'AppBase n'en a pas.
   batterie. Un toucher fait sortir à sa gauche le mode avion ✈, le mode poche et les réglages du suivi ⚙ ; allumée si le
   mode avion ou le mode poche est en marche. Seul Tracer reste à gauche de Calques, colonne dépliée. 📷 passe
   au-dessus de Partager (ordre : Ici, 🔍, 📷, Partager, Batterie, Calques, activité).
+- **Tracer et Météo en dessous (Seb, 3/12)** : pour ne pas élargir la colonne, Tracer passe sous Calques et Météo
+  sous l'activité (colonne totalement dépliée, apparition en fondu). Seb a écarté Météo dans le choix d'activité : on
+  la regarde souvent.
 - **☰ du Super User (Seb, 28/11)** : le bouton qui ouvre le bandeau du bas quitte la carte pour le bas de la colonne
   de Buddies, sous la clé 🔑 ; il ferme Buddies et ouvre le bandeau. Toujours visible du Super User seul.
 - **Appui long : écran « Ma position »** (simplifié le 26/11, Seb ne comprenait pas l'écran de choix) : en haut, ma
