@@ -22,8 +22,8 @@ def test_deposer_prevenir_puis_lire(client, tmp_path, monkeypatch):
     assert client.get("/super/crashs", headers=entete()).status_code == 403
     l = client.get("/super/crashs", headers=entete(sub="su")).json()["crashs"]
     assert len(l) == 2
-    texte = client.get(f"/super/crashs/{l[1]['nom']}", headers=entete(sub="su")).text
-    assert "X.java:3" in texte
+    (c,) = [x for x in l if "boum" in x["tete"]]  # même seconde : l'ordre des deux n'est pas sûr
+    assert "X.java:3" in client.get(f"/super/crashs/{c['nom']}", headers=entete(sub="su")).text
     assert client.get("/super/crashs/..%2Fjournaux-jeton", headers=entete(sub="su")).status_code == 404
     # Une ligne « crash » dans le journal du Super User.
     j = client.get("/super/utilisateurs", headers=entete(sub="su")).json()["journal"]

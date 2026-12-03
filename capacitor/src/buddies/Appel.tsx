@@ -46,8 +46,14 @@ export function useSonnerie(onToast: (m: string) => void) {
       if (fini) { void a.remove(); void b.remove(); } else hs.push(a, b);
     })().catch(() => undefined);
     // L'écran 10 se ferme (réponse, refus, fin) : la sonnerie du téléphone s'arrête.
-    const stop = suivreAppel((e) => { if (e?.phase !== 'sonne') void Natif.arreterSonnerie().catch(() => undefined); });
-    return () => { fini = true; stop(); hs.forEach((h) => void h.remove()); };
+    // 📞 En appel vocal (pas une carte suivie) : le micro reste ouvert écran verrouillé (MicroService.java).
+    let micro = false;
+    const stop = suivreAppel((e) => {
+      if (e?.phase !== 'sonne') void Natif.arreterSonnerie().catch(() => undefined);
+      const on = !!e && !e.muette && (e.phase === 'appel' || e.phase === 'en_ligne');
+      if (on !== micro) { micro = on; void Natif.enAppel({ on }).catch(() => undefined); }
+    });
+    return () => { fini = true; stop(); if (micro) void Natif.enAppel({ on: false }).catch(() => undefined); hs.forEach((h) => void h.remove()); };
   }, [compte, onToast]);
 }
 
