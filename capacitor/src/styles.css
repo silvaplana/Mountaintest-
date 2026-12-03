@@ -2259,3 +2259,13 @@ body.cond-ajout-on .ski-page { display: none; }
 .bd-fiche { align-items: center; text-align: center; }
 .bd-fiche > button { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; }
 .bd-qui-ecrit[role="button"] { cursor: pointer; }
+.avis-fenetre .avis-photo { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border-radius: 12px;
+  border: 1.5px dashed var(--glass-line); background: none; color: var(--fg); font-size: 17px; }
+.avis-fenetre .avis-photos { display: flex; gap: 8px; flex-wrap: wrap; }
+.avis-fenetre .avis-photos span { position: relative; }
+.avis-fenetre .avis-photos img { width: 64px; height: 64px; object-fit: cover; border-radius: 10px; display: block; }
+.avis-fenetre .avis-photos button { position: absolute; top: -10px; right: -10px; width: 32px; height: 32px; border-radius: 50%; border: 0;
+  background: var(--fg); color: var(--bg); font-size: 15px; padding: 0; min-height: 0; min-width: 0; line-height: 1; }
+.bd-recues-avis { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; border-top: 1px solid var(--glass-line); padding-top: 8px; }
+.bd-recues-avis span { flex-basis: 100%; color: var(--muted); }
+.bd-recues .bd-recues-avis button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 700; }
