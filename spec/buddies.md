@@ -1612,6 +1612,23 @@ messagerie Mountain Buddies, à un pseudo, à une personne du groupe, ou à un g
   `30/12/2026-02/01/2027`.
 - Limite connue : la page ouvre l'appli par le schéma de l'APK GitHub ; la version Play Store n'est pas encore prise.
 
+### 7.39 💥 Rapports de plantage (Seb, 3 décembre 2026)
+
+Seb : « un copain m'a dit que son application a crashé […] faire un fichier de crash et l'envoyer à la prochaine
+ouverture, quand on le peut, au serveur pour analyse, et que le Super User soit prévenu ». Sans service extérieur.
+
+- Téléphone : le rapport s'écrit dans `files/crashs/` au moment du plantage. Android : l'attrapeur Java
+  (`Crashs.java`) et, au lancement (Android 11 et plus), la raison de la dernière sortie donnée par Android
+  (plantage natif, appli bloquée, tuée faute de mémoire à l'écran). Écran : `crashs.ts`, erreurs non attrapées
+  et écran tombé (React), avec les 100 dernières lignes du journal léger ; 3 par session au plus. 20 rapports en
+  attente au plus.
+- À l'ouverture suivante, connecté et avec du réseau : `POST /crashs`, puis le rapport est effacé du téléphone.
+  Rien à l'écran pour la personne.
+- Serveur : `/data/crashs`, 30 jours, 500 au plus ; ligne « 💥 a vu l'appli planter » dans le journal du Super
+  User ; notification « 💥 L'appli a planté » aux Super Users, une par personne et par heure au plus.
+- Super User › Utilisateurs › Plantages : les 20 derniers, un appui montre le rapport. Claude les lit avec le
+  jeton des journaux : `GET /api/crashs?n=10`, en-tête `X-Journal-Jeton`.
+
 ### 7.40 📍 Photos placées seules sur la carte (Seb, 3 décembre 2026)
 
 Seb : « les photos de l'album, si elles sont en fonction de leur heure ou de leur position, elles sont placées ».
