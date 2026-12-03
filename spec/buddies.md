@@ -1035,6 +1035,11 @@ Pas de message vocal : la messagerie d'AppBase n'en a pas.
   et apparaît sur sa carte chez tous ; le lien est gardé avec la trace (`lien` : Groupe + Sortie, dans
   `tracesAffichees` et `tracesEnregistrees`) ; le film 🎥 prend les photos de l'album de cette sortie même s'il n'est
   pas ouvert. Une trace ouverte depuis une sortie arrive déjà associée.
+- **Pas de double (Seb, 3/12)** : une trace que j'ai déjà mise dans cette sortie (ou ce groupe) n'y repart pas, que ce
+  soit par « Associer », « ＋ Associer une de mes traces » ou le partage. « Même trace » = même tracé, ou même nom et
+  même longueur à 1 % près ; le téléphone ne l'envoie pas et le serveur l'ignore (`meme_trace`). Un buddy peut
+  toujours y mettre la même trace de son côté. Les doubles d'avant s'enlèvent sur le VPS avec
+  `docker exec mb-api python dedoublonner_traces.py` (montre), puis `… --supprimer` (garde la plus ancienne).
 - **Petit plan « La trace » du carnet** : la trace est posée sur un fond Plan IGN (Seb, 25/11), tuiles gardées sur le
   téléphone d'abord (hors ligne), sinon le réseau ; sans rien, le fond beige reste.
 - **Derniers ouverts** : gardés sur le téléphone (`localStorage` « buddiesOuverts ») quand on ouvre un groupe,

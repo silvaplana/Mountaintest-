@@ -9,6 +9,7 @@
  * - Identifiants et codes d'invitation choisis par le téléphone : on peut inviter par SMS sans réseau,
  *   et renvoyer une opération ne fait jamais de doublon.
  */
+import { distanceM } from '../gps/adaptive';
 import { envoyer as envoyerFichier, oublier as oublierFichier } from './album';
 import { envoyer as envoyerFichierMessage, oublier as oublierFichierMessage } from './fichiers';
 import { api, connecte, initiales, lire as lireCompte, nomAffiche, suivre as suivreCompte } from '../compte/auth';
@@ -676,11 +677,25 @@ export function creerSortie(n: NouvelleSortie, invitations: NouvelleInvitation[]
     ...invitations.map((i) => ({ type: 'inviter', sortie, invitation: uuid(), ...i })));
   return sortie;
 }
-/** Partager une trace dans des sorties et des groupes (un envoi par destination). */
+/** Même trace partagée deux fois : même tracé, ou même nom et même longueur à 1 % près (même règle que le serveur, meme_trace). */
+export function memeTrace(a: { nom: string; ligne: [number, number][] }, b: { nom: string; ligne: [number, number][] }) {
+  if (JSON.stringify(a.ligne) === JSON.stringify(b.ligne)) return true;
+  if (a.nom.trim().toLowerCase() !== b.nom.trim().toLowerCase()) return false;
+  const lg = (l: [number, number][]) => l.reduce((m, p, i) => i ? m + distanceM({ lon: l[i - 1][0], lat: l[i - 1][1] }, { lon: p[0], lat: p[1] }) : 0, 0);
+  const la = lg(a.ligne), lb = lg(b.ligne);
+  return Math.abs(la - lb) <= 0.01 * Math.max(la, lb, 1);
+}
+/** Partager une trace dans des sorties et des groupes (un envoi par destination), sauf là où je l'ai déjà mise
+ * (Seb, 3/12 : « aiguille lauze » deux fois dans Ristolas). */
 export function partagerTrace(nom: string, ligne: [number, number][], mot: string, dest: { sorties: string[]; groupes: string[] }) {
-  const pts = ligne.map(([x, y]) => [+x.toFixed(5), +y.toFixed(5)]);
-  ajouter(...dest.sorties.map((sortie) => ({ type: 'partager_trace', trace: uuid(), sortie, nom, ligne: pts, mot })),
-    ...dest.groupes.map((groupe) => ({ type: 'partager_trace', trace: uuid(), groupe, nom, ligne: pts, mot })));
+  const pts = ligne.map(([x, y]) => [+x.toFixed(5), +y.toFixed(5)] as [number, number]);
+  const e = lire();
+  const moi = e.moi ?? 'moi';
+  const miennes = vue(e).traces.filter((t) => (t.par.id === moi || t.par.id === 'moi') && memeTrace(t, { nom, ligne: pts }));
+  const sorties = dest.sorties.filter((sortie) => !miennes.some((t) => t.sortie === sortie));
+  const groupes = dest.groupes.filter((groupe) => !miennes.some((t) => !t.sortie && t.groupe === groupe));
+  ajouter(...sorties.map((sortie) => ({ type: 'partager_trace', trace: uuid(), sortie, nom, ligne: pts, mot })),
+    ...groupes.map((groupe) => ({ type: 'partager_trace', trace: uuid(), groupe, nom, ligne: pts, mot })));
 }
 /** Publier un planning de saison pour une bande. */
 export function creerPlanning(n: { groupe: string; nom: string; dates: [string, string][]; limite: string }): string {
