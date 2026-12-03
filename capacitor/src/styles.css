@@ -2259,6 +2259,13 @@ body.cond-ajout-on .ski-page { display: none; }
 .bd-fiche { align-items: center; text-align: center; }
 .bd-fiche > button { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; }
 .bd-qui-ecrit[role="button"] { cursor: pointer; }
+/* ⛷ Camptocamp dans le ski de rando (Seb, 3/12) : pastille de la source, et « … ailleurs » (skitour, Camptocamp, Gulliver). */
+.ski-src { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 4px; background: #0e7c86; color: #fff; font-size: 11px; font-weight: 700; line-height: 17px; vertical-align: 2px; }
+.ailleurs { margin: 12px 0 6px; padding: 8px 10px; background: var(--card); border-radius: 12px; }
+.ailleurs h4 { margin: 0 0 6px; font-size: 15px; font-weight: 600; color: var(--muted); }
+.ailleurs .row { gap: 6px; }
+.ailleurs button { flex: 1; min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
+.ailleurs small { font-size: 12px; color: var(--muted); }
 .avis-fenetre .avis-photo { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border-radius: 12px;
   border: 1.5px dashed var(--glass-line); background: none; color: var(--fg); font-size: 17px; }
 .avis-fenetre .avis-photos { display: flex; gap: 8px; flex-wrap: wrap; }
