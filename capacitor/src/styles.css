@@ -239,8 +239,11 @@ button.micro { border: 0; border-radius: 50%; background: var(--micro-bg); color
 .profile-overview .ov-area { fill: var(--muted); opacity: .25; }
 .profile-overview .ov-line { fill: none; stroke: var(--muted); stroke-width: 1.2; }
 .profile-overview .ov-frame { fill: #1a73e822; stroke: #1a73e8; stroke-width: 2.5; }
-.profile-zoom { display: flex; gap: 8px; margin: 6px 0 2px; }
-.profile-zoom button { flex: 1; min-height: 48px; font-size: 17px; border-radius: 12px; }
+.profile-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-bottom: 4px; }
+.profile-head .profile-info { flex: 1 1 140px; }
+.profile-zoom { display: flex; gap: 4px; margin-left: auto; }
+.profile-zoom button { height: 30px; min-height: 0; padding: 0 12px; font-size: 14px; border-radius: 15px; position: relative; }
+.profile-zoom button::after { content: ''; position: absolute; inset: -8px -2px; } /* doigt : 46 px de haut */
 .profile-zoom button.on { background: #1a73e8; color: #fff; border-color: #1a73e8; font-weight: 600; }
 .profile-info { margin: 0; font-size: 13px; color: var(--muted); }
 .profile-info b { color: var(--fg); }

@@ -116,9 +116,16 @@ export function Profile({ segments, cursor, onCursor, pctFirst = false, runs }: 
 
   return (
     <div className="profile-box">
-      <p className="profile-info">{c && s
-        ? <><b>{formatSlope(s, pctFirst)}</b> · {(c.d / 1000).toFixed(2).replace('.', ',')} km · {Math.round(c.z)} m</>
-        : <>Touche le profil (ou le tracé) : pente moyenne sur {SLOPE_WINDOW_M} m.{maxOff > 0 ? ' Glisse pour le faire défiler.' : ''}</>}</p>
+      <div className="profile-head">
+        <p className="profile-info">{c && s
+          ? <><b>{formatSlope(s, pctFirst)}</b> · {(c.d / 1000).toFixed(2).replace('.', ',')} km · {Math.round(c.z)} m</>
+          : <>Touche le profil (ou le tracé) : pente moyenne sur {SLOPE_WINDOW_M} m.{maxOff > 0 ? ' Glisse pour le faire défiler.' : ''}</>}</p>
+        {zooms.length > 0 && <div className="profile-zoom" role="group" aria-label="Échelle du profil">
+          {zooms.map((k) => <button key={k} className={active === k ? 'on' : ''} onClick={() => setZoom(k)}
+            data-help={`Montrer ${k} km de trace (on glisse pour avancer)`}>{k} km</button>)}
+          <button className={active === 'tout' ? 'on' : ''} onClick={() => setZoom('tout')} data-help="Toute la trace d'un coup">Tout</button>
+        </div>}
+      </div>
       <div ref={box} className="profile-scroll">
         {maxOff > 0 && <svg className="profile-overview" width={W} height={OV} viewBox={`0 0 ${W} ${OV}`} role="img" aria-label="Toute la trace"
           onPointerDown={(e) => { (e.currentTarget as SVGSVGElement).setPointerCapture(e.pointerId); ovGo(e.clientX); }}
@@ -192,11 +199,6 @@ export function Profile({ segments, cursor, onCursor, pctFirst = false, runs }: 
           </g>
         </svg>
       </div>
-      {zooms.length > 0 && <div className="profile-zoom" role="group" aria-label="Échelle du profil">
-        {zooms.map((k) => <button key={k} className={active === k ? 'on' : ''} onClick={() => setZoom(k)}
-          data-help={`Montrer ${k} km de trace (on glisse pour avancer)`}>{k} km</button>)}
-        <button className={active === 'tout' ? 'on' : ''} onClick={() => setZoom('tout')} data-help="Toute la trace d'un coup">Tout</button>
-      </div>}
     </div>
   );
 }
