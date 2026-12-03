@@ -305,7 +305,9 @@ function PhotoDefile({ p, onClick }: { p: PhotoBuddy; onClick: () => void }) {
     o.observe(el.current);
     return () => o.disconnect();
   }, []);
-  return <button ref={el} className="bd-defile-photo" style={{ aspectRatio: t ? `${t.w} / ${t.h}` : '3 / 4' }} onClick={onClick}>
+  // Deux doigts posés sur la photo : elle s'ouvre en plein écran, où l'on zoome (Seb, 3/12 : « avec les doigts, on peut pas zoomer »).
+  return <button ref={el} className="bd-defile-photo" style={{ aspectRatio: t ? `${t.w} / ${t.h}` : '3 / 4' }} onClick={onClick}
+    onTouchStart={(ev) => { if (ev.touches.length >= 2) { ev.preventDefault(); onClick(); } }}>
     <Image p={p} taille={proche && !p.video ? 'grande' : 'petite'} />
     {p.video && <i className="bd-film">▶</i>}
     <small>{heure(p)}</small>
