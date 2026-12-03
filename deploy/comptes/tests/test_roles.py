@@ -231,3 +231,33 @@ def test_super_user_ecrit_a_tous_ou_a_un(client, monkeypatch):
     assert gj not in [g["id"] for g in sync(client, sub="luc")["groupes"]]
     assert "Super !" in [m["texte"] for m in sync(client, sub="seb")["messages"] if m["groupe"] == gj]
     assert client.post("/super/message", json={"texte": "x", "a": seb}, headers=entete(sub="seb")).status_code == 409
+
+
+def test_soucis_et_avis_numerotes_par_personne_et_nom_pour_le_super_user(client, monkeypatch):
+    """Seb, 3/12 : « Souci 1 », « Avis 2 », « Souci 3 »… un compteur par personne pour les soucis et les avis ; et le
+    Super User voit qui écrit : « Prénom Nom (surnom) », en titre de la notification aussi."""
+    import appels
+    import buddies
+    import serveur
+    from modeles import Utilisateur
+    sonne = []
+    monkeypatch.setattr(appels, "sonner", lambda S, qui, data, ttl="45s": sonne.append(data["titre"]))
+    sync(client, sub="seb")
+    rendre_super_user("seb")
+    ids = {}
+    for qui in ("julie", "luc"):
+        r = sync(client, sub=qui, ops=[{"id": str(uuid.uuid4()), "type": "support", "infos": "Pixel 7"}])
+        ids[qui] = str(uuid.uuid5(buddies.ESPACE_DUO, f"support:{r['moi']}"))
+    with serveur.Sessions() as s:
+        u = s.scalar(buddies.select(Utilisateur).where(Utilisateur.logto_id == "julie"))
+        u.prenom, u.nom, u.pseudo = "Julie", "Martin", "juju"
+        s.commit()
+    for qui, t in (("julie", "Souci : a"), ("julie", "Avis : b"), ("luc", "Souci : c"), ("julie", "Merci"), ("julie", "Souci : d")):
+        sync(client, sub=qui, ops=[nouveau_message(groupe=ids[qui], texte=t)])
+    seb = sync(client, sub="seb")
+    textes = [m["texte"] for m in seb["messages"] if m["groupe"] == ids["julie"]]
+    assert textes == ["Souci 1 : a", "Avis 2 : b", "Merci", "Souci 3 : d"]
+    assert [m["texte"] for m in seb["messages"] if m["groupe"] == ids["luc"]] == ["Souci 1 : c"]
+    g = next(x for x in seb["groupes"] if x["id"] == ids["julie"])
+    assert g["fiche"] == "Julie Martin (juju)"
+    assert sonne[-1] == "Support · Julie Martin (juju)"
