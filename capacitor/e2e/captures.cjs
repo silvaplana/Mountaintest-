@@ -50,6 +50,22 @@ async function capture(navigateur, e) {
   for (let t = 0; t < 30 && tuiles < 6; t++) await page.waitForTimeout(1000);
   await page.waitForTimeout(4000); // le reste des tuiles et le fondu
   await page.screenshot({ path: path.join(DIR, `${e.nom}.png`) });
+  if (e.nom === 'zoom-8') {
+    // Découpe d'une vraie tuile OpenTopoMap dans la page, comme le fait l'appli à la frontière.
+    const r = await page.evaluate(async () => {
+      try {
+        const res = await fetch('https://a.tile.opentopomap.org/9/272/180.png');
+        const buf = await res.arrayBuffer();
+        const head = Array.from(new Uint8Array(buf.slice(0, 8))).join(',');
+        const img = await createImageBitmap(new Blob([buf]));
+        const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+        c.getContext('2d').drawImage(img, 0, 0);
+        const blob = await new Promise((ok) => c.toBlob(ok, 'image/png'));
+        return `${res.status} ${res.headers.get('content-type')} ${buf.byteLength} o [${head}] ${img.width}x${img.height} -> ${blob ? blob.size : 'null'} o`;
+      } catch (err) { return `erreur ${err}`; }
+    });
+    console.log(`Découpe OTM : ${r}`);
+  }
   if (Object.keys(planIgn).length) console.log(`${e.nom} : Plan IGN ${JSON.stringify(planIgn)}`);
   await ctx.close();
   return tuiles;
