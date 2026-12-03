@@ -75,6 +75,8 @@ export const Natif = registerPlugin<{
   /** 📞 Sonnerie appli fermée (AppelService.java, Firebase) : le jeton de ce téléphone, l'appel qui a ouvert l'appli. */
   jetonPush(): Promise<{ jeton: string }>;
   arreterSonnerie(): Promise<void>;
+  /** 📞 Appel vocal en cours : le micro reste ouvert écran verrouillé (MicroService.java). */
+  enAppel(o: { on: boolean }): Promise<void>;
   appelEnAttente(): Promise<{ appel?: Sonnerie & { action?: string } }>;
   addListener(e: 'appel', f: (s: Sonnerie & { action?: string }) => void): Promise<{ remove: () => Promise<void> }>;
   addListener(e: 'finAppel', f: (x: { appel: string }) => void): Promise<{ remove: () => Promise<void> }>;
