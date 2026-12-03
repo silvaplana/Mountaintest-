@@ -8,11 +8,11 @@ import { repondreParDessus, suivreDemandeParDessus } from './appel';
 export function AvantAppel() {
   const [n, setN] = useState<string | null>(null);
   useEffect(() => suivreDemandeParDessus(setN), []);
-  if (!n) return null;
+  if (n === null) return null;
   return <div className="bd-voile" onClick={() => repondreParDessus(false)}><div className="bd-feuille" onClick={(ev) => ev.stopPropagation()}>
-    <h3>Garder l’appli devant pendant l’appel</h3>
-    <p>Pour que Mountain Buddies reste devant pendant l’appel, active « Afficher par-dessus les autres applis » pour Mountain Buddies, puis reviens et rappelle.</p>
+    <h3>Garder l’appli devant pendant les appels</h3>
+    <p>Pour que Mountain Buddies reste devant pendant tes appels, passés ou reçus, active « Afficher par-dessus les autres applis » pour Mountain Buddies{n ? ', puis reviens et rappelle' : ', puis reviens'}.</p>
     <button className="primary" data-help="Ouvrir le réglage du téléphone" onClick={() => repondreParDessus(true)}>Ouvrir les réglages</button>
-    <button onClick={() => repondreParDessus(false)}>Appeler sans</button>
+    <button onClick={() => repondreParDessus(false)}>{n ? 'Appeler sans' : 'Plus tard'}</button>
   </div></div>;
 }
