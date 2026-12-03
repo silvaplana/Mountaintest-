@@ -13,7 +13,7 @@ import { detail, etiquette, opacite, reperes, reperesTous } from '../src/buddies
 import { enfoncerEpingle, envoyerPosition, finEpingle, mesEpingles, monEpingle, positions, releverEpingle } from '../src/buddies/store';
 import { mettreCoeur, proposerHebergement, retenirHebergement, retirerHebergement } from '../src/buddies/store';
 import { iconeHebergement, prixHebergement } from '../src/buddies/Hebergements';
-import { envoyerMessage, marquerLu, nonLus, retirerMessage, type MessageBuddy } from '../src/buddies/store';
+import { envoyerMessage, marquerLu, messagesNonLus, nonLus, retirerMessage, type MessageBuddy } from '../src/buddies/store';
 import { apercu, fil, heureMessage, longueurTrace } from '../src/buddies/messages';
 import { chiffres, choixPhotos, fiches, joursDe, lireDuree, lireKm, lireMetres, texteCarnet, tracesDuCarnet, type Relief } from '../src/buddies/carnet';
 
@@ -541,6 +541,24 @@ describe('Messagerie (bloc 9)', () => {
     expect(nonLus(lire(), 's1', vue(lire()).messages)).toBe(2);
     marquerLu('s1', '2026-11-23T08:07:00Z');
     expect(nonLus(lire(), 's1', vue(lire()).messages)).toBe(1);
+  });
+
+  it('la pastille compte comme la liste : ni partage de carte, ni Bud, ni conversation absente de la liste (Seb, 3/12)', () => {
+    const julie = { id: 'u-julie', pseudo: 'Julie', photo: null };
+    const s1: Sortie = { id: 's1', groupe: 'a', nom: 'Ristolas', photo: null, debut: '2026-11-23', fin: '2026-11-23', lieu: '',
+      modifie_le: '2026-11-23T10:00:00+00:00', participants: [{ id: 'u-seb', pseudo: 'Seb', photo: null }, julie], invitations: [] };
+    const seul: Sortie = { ...s1, id: 's2', participants: [{ id: 'u-seb', pseudo: 'Seb', photo: null }] };
+    const messages = [m('m1', 'u-julie', '2026-11-23T08:00:00Z'), m('m2', 'u-julie', '2026-11-23T08:01:00Z', { nature: 'carte' }),
+      m('m3', 'u-julie', '2026-11-23T08:02:00Z', { nature: 'carte_fin' }), m('m4', 'bud', '2026-11-23T08:03:00Z', { bud: true }),
+      m('m5', 'u-julie', '2026-11-23T08:04:00Z', { supprime: true }), m('m6', 'u-julie', '2026-11-23T08:05:00Z', { sortie: 's2' }),
+      m('m7', 'u-julie', '2026-11-23T08:06:00Z', { sortie: null, groupe: 'me' })];
+    localStorage.setItem('buddies', JSON.stringify({ moi: 'u-seb', serveur: [ME, groupe('a', 'Les copains')], sorties: [s1, seul], traces: [],
+      plannings: [], photos: [], attente: [], messages }));
+    _reinitialiser();
+    expect(nonLus(lire(), 's1', vue(lire()).messages)).toBe(1);
+    expect(messagesNonLus(lire())).toBe(1);
+    marquerLu('s1', '2026-11-23T08:10:00Z');
+    expect(messagesNonLus(lire())).toBe(0);
   });
 
   it('le fil mêle messages, traces et hébergements ; aperçu et heure', () => {

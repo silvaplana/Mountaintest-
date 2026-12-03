@@ -602,9 +602,11 @@ export const rejointsEnAttente = (e: Etat = lire()) => e.attente.filter((o) => o
  */
 /** Messages des buddies non lus (pas Bud) : la pastille du bas du joystick de Buddies (Seb, 30/11). */
 export function messagesNonLus(e: Etat = lire()): number {
-  const moi = e.moi ?? 'moi';
-  return (e.messages ?? []).filter((m) => !m.bud && !m.supprime && m.par !== moi
-    && Date.parse(m.cree_le) > (e.lus?.[m.groupe ?? m.sortie ?? ''] ?? 0)).length;
+  // Les mêmes conversations et le même compte que la liste des messages (Seb, 3/12 : la pastille disait 4, la liste
+  // n'en montrait aucun) : avant, la pastille comptait aussi les partages de carte et les conversations hors liste.
+  const v = vue(e);
+  return [...appliquer(e).filter((g) => g.nature !== 'me_time').map((g) => g.id),
+    ...v.sorties.filter((x) => x.participants.length > 1).map((x) => x.id)].reduce((n, cle) => n + nonLus(e, cle, v.messages), 0);
 }
 /** Réponses de l'équipe pas encore lues (Seb, 1/12) : la pastille de « Un souci » / « Un avis ». */
 export function reponsesSupport(e: Etat = lire()): number {
@@ -1021,7 +1023,9 @@ export function statut(m: MessageBuddy, autres: string[], lectures: Lecture[]): 
 export function nonLus(e: Etat, cle: string, messages: MessageBuddy[]): number {
   const moi = e.moi ?? 'moi', lu = e.lus?.[cle] ?? 0;
   // Le partage de carte n'est plus dans le fil (Seb, 27/11) : il ne compte pas comme un message à lire.
-  return messages.filter((m) => (m.groupe === cle || m.sortie === cle) && m.par !== moi && m.nature !== 'carte' && m.nature !== 'carte_fin' && new Date(m.cree_le).getTime() > lu).length;
+  // Ni Bud, ni les messages retirés : comme la pastille et les notifications (seulement ce que les buddies m'envoient).
+  return messages.filter((m) => (m.groupe === cle || m.sortie === cle) && m.par !== moi && !m.bud && !m.supprime
+    && m.nature !== 'carte' && m.nature !== 'carte_fin' && new Date(m.cree_le).getTime() > lu).length;
 }
 export const mettreCoeur = (hebergement: string, coeur: boolean) => ajouter({ type: 'coeur', hebergement, coeur });
 export const retenirHebergement = (hebergement: string, retenu: boolean) => ajouter({ type: 'retenir_hebergement', hebergement, retenu });
