@@ -607,6 +607,13 @@ function Inviter({ nomGroupe, liens, onInvite, onToast, sortie = false, membres 
 const MOIS = ['JANV', 'FÉVR', 'MARS', 'AVR', 'MAI', 'JUIN', 'JUIL', 'AOÛT', 'SEPT', 'OCT', 'NOV', 'DÉC'];
 const jourMois = (d: string) => ({ j: String(+d.slice(8, 10)), m: MOIS[+d.slice(5, 7) - 1] ?? '' });
 const dateCourte = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
+/** Dates d'une sortie en chiffres (Seb, 3/12) : « 24/01/2026 », « 24-25/01/2026 », « 31/01-01/02/2026 », « 30/12/2026-02/01/2027 ». */
+export function datesChiffres(x: { debut: string; fin: string }) {
+  const [a, m, j] = x.debut.split('-'), [a2, m2, j2] = x.fin.split('-');
+  if (x.fin === x.debut) return `${j}/${m}/${a}`;
+  if (a !== a2) return `${j}/${m}/${a}-${j2}/${m2}/${a2}`;
+  return m === m2 ? `${j}-${j2}/${m}/${a}` : `${j}/${m}-${j2}/${m2}/${a}`;
+}
 export function dates(x: Sortie) { return x.fin === x.debut ? dateCourte(x.debut) : `${dateCourte(x.debut)} – ${dateCourte(x.fin)}`; }
 export function quandSortie(x: Sortie) {
   const n = joursAvant(x);
@@ -1484,8 +1491,9 @@ export function BandeauSortie({ x, traces, parler, onRetour, onFermer, onAlbum, 
         {/* À qui j'écris (Seb, 3/12 : « Messagerie » seul ne disait pas où on est) : la sortie, ses visages et leurs noms. */}
         {!replie && <div className="bd-entre bd-conv-qui">
           <span className="bd-conv-visages">{x.participants.slice(0, 4).map((p) => <Visage key={p.id} b={p} taille={30} />)}</span>
-          <span className="bd-texte"><b>{nom}</b>
-            <small>avec {x.participants.filter((p) => p.id !== eb.moi && p.id !== 'moi').map((p) => p.pseudo).join(', ') || 'personne pour l’instant'}</small></span>
+          {/* « Sortie Ristolas », ses dates (24-25/01/2026) et qui en est (Seb, 3/12). */}
+          <span className="bd-texte"><b>Sortie {nom}</b>
+            <small>{datesChiffres(x)} · avec {x.participants.filter((p) => p.id !== eb.moi && p.id !== 'moi').map((p) => p.pseudo).join(', ') || 'personne pour l’instant'}</small></span>
           <button className="bd-lien" onClick={() => { setMsg(false); setPoint(null); }}>Retour</button></div>}
         <Conversation dest={{ sortie: x.id }} membres={x.participants} sortie={x} court={replie} onToast={onToast}
           onPoint={(p) => { setPoint(p); setReplie(true); }} onTrace={voirTrace} onPhoto={onAlbum} onPlanning={onPlanning} onNouveauPlanning={onNouveauPlanning}
