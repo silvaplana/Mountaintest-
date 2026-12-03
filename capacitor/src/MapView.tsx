@@ -569,7 +569,7 @@ export function MapView(props: MapViewProps) {
     if (!ready) return;
     const m = map.current!;
     (m.getSource('ski') as GeoJSONSource).setData({ type: 'FeatureCollection', features: (props.skiOutings ?? []).map((o, i) => ({
-      type: 'Feature', properties: { i, g: !!(o.gpx || o.iti) }, geometry: { type: 'Point', coordinates: [o.lon, o.lat] } })) });
+      type: 'Feature', properties: { i, g: !!(o.gpx || o.iti), c: o.id < 0 }, geometry: { type: 'Point', coordinates: [o.lon, o.lat] } })) });
     const sel = props.skiSel ?? -1;
     (m.getSource('skiLines') as GeoJSONSource).setData({ type: 'FeatureCollection', features: (props.skiOutings ?? []).flatMap((o, i) =>
       // Un seul tracé par sortie, même couleur (Seb) : la trace de l'auteur, sinon l'itinéraire du topo.
@@ -581,7 +581,7 @@ export function MapView(props: MapViewProps) {
       { type: 'Feature' as const, properties: { i: sel, sel: true }, geometry: { type: 'LineString' as const, coordinates: [[so.lon, so.lat], [so.parking.lon, so.parking.lat]] } },
       { type: 'Feature' as const, properties: { i: sel, sel: true }, geometry: { type: 'Point' as const, coordinates: [so.parking.lon, so.parking.lat] } },
     ] : [] });
-    m.setPaintProperty('ski', 'circle-color', ['case', ['==', ['get', 'i'], sel], '#7b3fe4', '#1d6fe0']);
+    m.setPaintProperty('ski', 'circle-color', ['case', ['==', ['get', 'i'], sel], '#7b3fe4', ['get', 'c'], '#0e7c86', '#1d6fe0']);
     m.setPaintProperty('ski', 'circle-radius', ['case', ['==', ['get', 'i'], sel], 11, 8]);
     m.setPaintProperty('ski-gpx', 'circle-stroke-color', ['case', ['==', ['get', 'i'], sel], '#7b3fe4', '#1d6fe0']);
     m.setPaintProperty('ski-gpx', 'circle-radius', ['case', ['==', ['get', 'i'], sel], 17, 14]);
@@ -647,8 +647,9 @@ export function MapView(props: MapViewProps) {
     const m = map.current!;
     const sel = props.topoSel ?? -1;
     (m.getSource('topos') as GeoJSONSource).setData({ type: 'FeatureCollection', features: (props.topos ?? []).flatMap((t, i) =>
-      t.depart?.lat != null && t.depart.lon != null ? [{ type: 'Feature' as const, properties: { i }, geometry: { type: 'Point' as const, coordinates: [t.depart.lon, t.depart.lat] } }] : []) });
-    m.setPaintProperty('topos', 'circle-color', ['case', ['==', ['get', 'i'], sel], '#7b3fe4', '#e07b00']);
+      t.depart?.lat != null && t.depart.lon != null ? [{ type: 'Feature' as const, properties: { i, c: t.id < 0 }, geometry: { type: 'Point' as const, coordinates: [t.depart.lon, t.depart.lat] } }] : []) });
+    // Itinéraires Camptocamp (numéro négatif) en bleu-vert, comme leur pastille dans les listes.
+    m.setPaintProperty('topos', 'circle-color', ['case', ['==', ['get', 'i'], sel], '#7b3fe4', ['get', 'c'], '#0e7c86', '#e07b00']);
     m.setPaintProperty('topos', 'circle-radius', ['case', ['==', ['get', 'i'], sel], 11, 8]);
     topoMarker.current?.remove(); topoMarker.current = null;
     const t = props.topos?.[sel];

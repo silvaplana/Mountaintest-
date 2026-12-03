@@ -11,6 +11,8 @@ import { LiensCourse } from './LiensCourse';
 import { BbText } from './ski/bbcode';
 import { SkiTabs, type SkiMode } from './SkiTabs';
 import { noterEcran, useEcranRecu } from './buddies/ecranMontre';
+import { estC2c, estZoneItalie, fetchSortieC2c, fetchSortiesItalie, GROUPE_ITALIE, savedSortieC2c, sommetDuTitre, ZONES_ITALIE } from './ski/c2cSki';
+import { Ailleurs } from './Ailleurs';
 
 /** Une photo : la copie gardée sur le téléphone si elle existe, sinon celle de skitour.fr. */
 function Photo({ p, onOpen }: { p: SkiPhoto; onOpen?: () => void }) {
@@ -70,10 +72,30 @@ export function SkiTextPanel({ password, start, onShowOnMap, onOpenMap, onMode, 
   // Liste des massifs de skitour (relais), sinon celle gardée, sinon celle du site recopiée dans massifs.ts.
   const [allMassifs, setAllMassifs] = useState<Massif[]>(readMassifs);
   useEffect(() => { fetchMassifs(password).then((m) => { if (m.length) setAllMassifs(m); }).catch(() => { /* hors ligne */ }); }, [password]);
-  const groups = allMassifs.length ? groupMassifs(allMassifs) : MASSIF_GROUPS;
-  const ids = massifs.map((n) => allMassifs.find((m) => m.nom === n)?.id).filter((i): i is number => i != null);
+  // Zones italiennes (Camptocamp) en dernier groupe, après les massifs skitour.
+  const groups: [string, string[]][] = [...(allMassifs.length ? groupMassifs(allMassifs) : MASSIF_GROUPS), [GROUPE_ITALIE, ZONES_ITALIE.map(([n]) => n)]];
+  const frMassifs = massifs.filter((n) => !estZoneItalie(n));
+  const ids = frMassifs.map((n) => allMassifs.find((m) => m.nom === n)?.id).filter((i): i is number => i != null);
   // Un massif sans identifiant connu : on demande tout et on filtre ici par nom.
-  const idsKey = ids.length === massifs.length ? ids.join(',') : '';
+  const idsKey = ids.length === frMassifs.length ? ids.join(',') : '';
+  // Rien à demander à skitour quand on n'a choisi que des zones italiennes.
+  const sansSkitour = massifs.length > 0 && frMassifs.length === 0;
+  // Sorties Camptocamp des zones italiennes choisies (toutes si « Tous »), gardées pour le hors ligne.
+  const zones = massifs.length ? massifs.filter(estZoneItalie) : ZONES_ITALIE.map(([n]) => n);
+  const zonesKey = zones.join('|');
+  const [c2c, setC2c] = useState<OutingRow[]>([]);
+  useEffect(() => {
+    let live = true;
+    if (!zonesKey) { setC2c([]); return; }
+    const k = `${jours}:${zonesKey}`;
+    fetchSortiesItalie(jours, zonesKey.split('|'))
+      .then((l) => { if (!live) return; setC2c(l); try { localStorage.setItem('c2cSkiListe', JSON.stringify({ k, l })); } catch { /* plein */ } })
+      .catch(() => {
+        if (!live) return;
+        try { const v = JSON.parse(localStorage.getItem('c2cSkiListe') ?? 'null'); setC2c(v?.k === k ? v.l : []); } catch { setC2c([]); }
+      });
+    return () => { live = false; };
+  }, [jours, zonesKey]);
   const toggleMassif = (m: string) => setMassifs((l) => {
     const n = l.includes(m) ? l.filter((x) => x !== m) : [...l, m];
     try { localStorage.setItem('skitourMassifs', JSON.stringify(n)); } catch { /* ignoré */ }
@@ -82,6 +104,7 @@ export function SkiTextPanel({ password, start, onShowOnMap, onOpenMap, onMode, 
 
   useEffect(() => {
     let live = true;
+    if (sansSkitour) { setList({ jours, t: Date.now(), sorties: [] }); setBusy(false); setError(''); setOffline(false); return; }
     setBusy(true); setError(''); setOffline(false);
     fetchList(jours, idsKey ? idsKey.split(',').map(Number) : [], password)
       .then((l) => { if (live) setList(l); })
@@ -92,21 +115,22 @@ export function SkiTextPanel({ password, start, onShowOnMap, onOpenMap, onMode, 
       })
       .finally(() => { if (live) setBusy(false); });
     return () => { live = false; };
-  }, [jours, password, idsKey]);
+  }, [jours, password, idsKey, sansSkitour]);
 
   useEffect(() => { if (start) open(start); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // Heure de la liste reçue (date si ce n'est pas aujourd'hui) : on voit tout de suite si elle est à jour.
   const listTime = (t: number) => new Date(t).toDateString() === new Date().toDateString()
     ? new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
     : new Date(t).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-  const rows = useMemo(() => filterRows((list?.sorties ?? []).filter((o) => !massifs.length || massifs.includes(o.massif)), q), [list, q, massifs]);
+  const rows = useMemo(() => filterRows([...(list?.sorties ?? []), ...c2c].sort((a, b) => b.date - a.date).filter((o) => !massifs.length || massifs.includes(o.massif)), q), [list, c2c, q, massifs]);
 
   const open = (o: OutingRow) => {
     setSheetRow(o); setSheetMsg(''); setTopoOpen(null);
-    const saved = savedSheet(o.id);
+    const c = estC2c(o.id);
+    const saved = c ? savedSortieC2c(o.id) : savedSheet(o.id);
     setSheet(saved);
     if (!saved) setSheetMsg('Chargement de la sortie…');
-    fetchSheet(o.id, password)
+    (c ? fetchSortieC2c(o) : fetchSheet(o.id, password))
       .then((f) => { setSheet(f); setSheetMsg(''); })
       .catch((e) => setSheetMsg(saved ? '📴 Hors ligne : fiche gardée sur le téléphone.'
         : `Fiche impossible : ${e instanceof TypeError ? 'pas de réseau' : (e as Error).message}`));
@@ -194,12 +218,13 @@ export function SkiTextPanel({ password, start, onShowOnMap, onOpenMap, onMode, 
           <div className="ski-photos">{photos.map((p, i) => <figure key={p.url}><Photo p={p} onOpen={() => setBig(i)} /><figcaption>© {p.auteur}</figcaption></figure>)}</div></>}
         {big != null && photos[big] && <PhotosZoom photos={photos} i={big} onClose={() => setBig(null)} />}
         <div className="row">
-          <button className="primary" onClick={() => window.open(o.url, '_system')}>Voir sur skitour.fr</button>
+          <button className="primary" onClick={() => window.open(o.url, '_system')}>{estC2c(o.id) ? 'Voir sur Camptocamp' : 'Voir sur skitour.fr'}</button>
           {o.lat != null && o.lon != null && <button onClick={() => onMap()}>Sur la carte</button>}
           {o.gpx && <button className="ski-gpx-btn" onClick={() => window.open(o.gpx, '_system')}>GPX</button>}
         </div>
+        <Ailleurs nom={estC2c(o.id) ? sommetDuTitre(o.titre) : o.sommet || o.titre} />
         {o.lat != null && o.lon != null && <LiensCourse lat={o.lat} lon={o.lon} altitude={o.altitude} />}
-        <p className="hint">Texte de {o.auteurs} sur skitour.fr (CC BY-NC-ND), non modifié.</p>
+        <p className="hint">Texte de {o.auteurs} sur {estC2c(o.id) ? 'camptocamp.org' : 'skitour.fr'} (CC BY-NC-ND), non modifié.</p>
         </>}
       </div>
     );
@@ -238,13 +263,13 @@ export function SkiTextPanel({ password, start, onShowOnMap, onOpenMap, onMode, 
           {rows.map((o) => (
             <tr key={o.id} onClick={() => open(o)}>
               <td>{shortDate(o.date)}</td>
-              <td><b>{o.titre}</b>{o.etoiles ? <span className="ski-stars"> {'★'.repeat(o.etoiles)}</span> : null}{o.dif_ski ? <span className="ski-dif"> ski {o.dif_ski}</span> : null}{o.gpx ? <span className="ski-gpx" title="Trace GPX">GPX</span> : null}<br /><small>{o.massif}{o.skiabilite ? ` · skiabilité ${o.skiabilite}` : ''}</small></td>
+              <td><b>{o.titre}</b>{o.etoiles ? <span className="ski-stars"> {'★'.repeat(o.etoiles)}</span> : null}{o.dif_ski ? <span className="ski-dif"> ski {o.dif_ski}</span> : null}{o.gpx ? <span className="ski-gpx" title="Trace GPX">GPX</span> : null}{estC2c(o.id) ? <span className="ski-src">Camptocamp</span> : null}<br /><small>{o.massif}{o.skiabilite ? ` · skiabilité ${o.skiabilite}` : ''}</small></td>
               <td>{o.auteurs}</td>
             </tr>
           ))}
         </tbody>
       </table>
-      <p className="hint">Données skitour.fr (CC BY-NC-ND pour les récits).</p>
+      <p className="hint">Données skitour.fr et camptocamp.org (CC BY-NC-ND pour les récits).</p>
     </div>
   );
 }
