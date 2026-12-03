@@ -213,6 +213,9 @@ voir sur la carte » pour ses hébergements. Bud reçoit le centre de la carte. 
 Calques (trois strates, Seb 26/11 ; avant ⛰) déplie la ligne des calques : pente, 3D, 🌗, 🌲, drone, 🗺. Chaque calque
 s'allume à part et on peut les mélanger ; seul 🗺 change de fond. Icônes au trait, « 3D » et « pente » écrits dedans
 (maquettes maquettes/icones-calques/ du dossier du projet).
+Hors de France (Seb, 3/12), selon le centre de la carte : 🗺 ne fait que dire le fond du pays (« Carte suisse »,
+« Carte bavaroise », « Carte autrichienne », « Carte italienne », « Carte espagnole », « Carte allemande ») ; pente, 3D,
+🌗, 🌲 et drone sont grisés et un appui dit « … : en France seulement pour l'instant ». En France rien ne change.
 Calque « Hors ligne » (quadrillage + trace, Seb 26/11, avant 🗺) : la vraie carte, sans voile (Seb 30/11), les zones
 téléchargées remplies d'un vert franc (un carré du zoom 14 gardé = tout son territoire, 0 ou 1), et
 toutes les traces de Mes traces sont dessinées dans le même vert. Rien n'y est touchable.
