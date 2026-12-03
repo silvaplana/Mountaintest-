@@ -22,7 +22,7 @@ import { montrerMaCarte, reprendreMaCarte, suivreUneCarte } from './appel';
 import { useAppel } from './Appel';
 import { IconeSuisCarte } from './IconeSuisCarte';
 import { epingleSurCarte, rangerEtiquettes } from '../PinLayer';
-import { BulleAlbum } from './PartageAlbum';
+import { BulleAlbum, BulleSortie } from './PartageAlbum';
 
 /**
  * Messagerie (spec/buddies.md §5.6, écrans 6 et 24) : une conversation par groupe et par sortie.
@@ -50,6 +50,8 @@ export type Actions = {
   onPhoto?: () => void;
   /** 📷 Un message « album » d'une sortie dont je suis : son album dans l'appli (§7.38). */
   onAlbumSortie?: (sortie: string, code: string) => void;
+  /** 🗓 Une sortie partagée en carte : l'ouvrir (Seb, 3/12). */
+  onSortie?: (sortie: string) => void;
   /** 📅 Ouvrir un planning du fil (`remplir` : directement mes dispos), ou en créer un pour l'envoyer ici (Seb, 27/11). */
   onPlanning?: (id: string, remplir?: boolean) => void;
   onNouveauPlanning?: () => void;
@@ -350,7 +352,7 @@ function Texte({ t }: { t: string }) {
     ? <a key={i} href={x.lien} target="_blank" rel="noreferrer" onClick={(ev) => ev.stopPropagation()}>{x.texte}</a> : x.texte)}</span>;
 }
 
-function UneBulle({ b, c, onPoint, onTrace, onHebergement, onPhoto, onPlanning, onAlbumSortie }: Actions & { b: Bulle; c: Contexte }) {
+function UneBulle({ b, c, onPoint, onTrace, onHebergement, onPhoto, onPlanning, onAlbumSortie, onSortie }: Actions & { b: Bulle; c: Contexte }) {
   const { moi, nom } = c;
   const [voir, setVoir] = useState(false);
   if (b.genre === 'trace') {
@@ -417,6 +419,8 @@ function UneBulle({ b, c, onPoint, onTrace, onHebergement, onPhoto, onPlanning, 
       <Piece f={m.fichier} attente={!!m.attente || (mien && !m.fichier.envoye)} onErreur={c.toast} />{m.texte && <Texte t={m.texte} />}{heure}</div>;
   } else if (m.nature === 'album') {
     corps = <div className={`bd-bulle${mien ? ' mien' : ''} album${classe}`} {...appui}>{qui}{transfere}<BulleAlbum code={m.texte} onAlbum={onAlbumSortie} />{heure}</div>;
+  } else if (m.nature === 'sortie') {
+    corps = <div className={`bd-bulle${mien ? ' mien' : ''} album${classe}`} {...appui}>{qui}{transfere}<BulleSortie texte={m.texte} onSortie={onSortie} />{heure}</div>;
   } else if (m.nature === 'carte_fin') {
     corps = <div className={`bd-bulle${mien ? ' mien' : ''} carte${classe}`} {...appui}><span className="bd-msg bd-mc-msg"><span className="bd-mc-ic"><IconeSuisCarte /></span>
       {mien ? 'Tu as arrêté de montrer ta carte' : `${nom(m.par)} a arrêté de montrer sa carte`}</span>{heure}</div>;
