@@ -1599,7 +1599,7 @@ Seb : « Priorité numéro 1, il faut pouvoir partager un album de sortie […] 
 messagerie Mountain Buddies, à un pseudo, à une personne du groupe, ou à un groupe. » Maquette validée
 (`maquettes/partage-album/`), lien ouvert à tous ceux qui l'ont.
 
-- **Où** : bouton Partager en haut de l'album (dès qu'il a des photos) et « Partager » de l'appui long sur une sortie.
+- **Où** : bouton Partager en haut de l'album (dès qu'il a des photos), « Partager » du carnet (avec « Envoyer le récit en texte », le partage d'avant) et « Partager » de l'appui long sur une sortie.
   Une feuille : recherche de pseudo, « Groupes » (tout le groupe), « Une personne » (mes buddies, puis les pseudos
   trouvés), plusieurs cases à la fois, un bouton principal « Envoyer à n ». En dessous : « Envoyer un lien ailleurs
   (WhatsApp, mail…) », « Inviter à rejoindre la sortie » (le partage d'avant, depuis l'appui long) et
