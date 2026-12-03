@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { Capacitor } from '@capacitor/core';
 import { api, API_URL, nomAffiche } from '../compte/auth';
 import { appliquer, envoyerAttente, envoyerMessage, lire, ouvrirDuo, synchroniser, vue, type Buddy, type PhotoBuddy, type Sortie } from './store';
-import { Defile } from './Album';
+import { Defile, Image } from './Album';
 import { dates, Natif, PartagerIcon, useBuddies, Visage } from './Buddies';
 import { usePseudo } from './Messages';
 
@@ -20,7 +20,7 @@ export function PartageAlbum({ x, nPhotos, onFermer, onToast, onInviter, onTexte
   /** Depuis le carnet : « Envoyer le récit en texte » (le partage d'avant). */
   onTexte?: () => void;
   /** Partager la sortie elle-même (appui long sur une sortie) : son résumé et son lien, en message ou ailleurs. */
-  sortie?: { texte: () => string; ailleurs: () => Promise<void> };
+  sortie?: { lien: () => string; ailleurs: () => Promise<void> };
 }) {
   const e = useBuddies();
   const moi = e.moi ?? 'moi';
@@ -43,11 +43,11 @@ export function PartageAlbum({ x, nPhotos, onFermer, onToast, onInviter, onTexte
   const envoyer = async () => {
     setEnvoi(true);
     try {
-      let message: { nature: 'album' | 'texte'; texte: string };
+      let message: { nature: 'album' | 'sortie'; texte: string };
       if (sortie) {
         // Le lien d'invitation doit être connu du serveur avant de partir.
         await Promise.race([envoyerAttente(), new Promise((r) => setTimeout(r, 4000))]);
-        message = { nature: 'texte', texte: sortie.texte() };
+        message = { nature: 'sortie', texte: JSON.stringify({ s: x.id, n: x.nom, d: dates(x), l: sortie.lien() }) };
       } else message = { nature: 'album', texte: await lienAlbum(x) };
       for (const id of choix) {
         const g = groupes.find((y) => y.id === id);
@@ -163,4 +163,27 @@ export function BulleAlbum({ code, onAlbum }: { code: string; onAlbum?: (sortie:
   </button>
   {/* Au-dessus de la messagerie qui coulisse : hors du fil, sur toute la page. */}
   {regarder && createPortal(<div className="pa-regarder"><Defile titre={regarder.titre} l={regarder.l} i={0} onFermer={() => setRegarder(null)} /></div>, document.body)}</>;
+}
+
+/**
+ * 🗓 Une sortie partagée dans le fil, en carte (Seb, 3/12 : « le lien de la sortie est totalement pourri ») : sa photo,
+ * son nom, ses dates. Toucher : la sortie dans l'appli si j'en suis, sinon son lien pour la rejoindre.
+ */
+export function BulleSortie({ texte, onSortie }: { texte: string; onSortie?: (sortie: string) => void }) {
+  let c: { s: string; n: string; d: string; l: string };
+  try { c = JSON.parse(texte); } catch { return <span className="bd-msg">{texte}</span>; }
+  const v = vue(lire()), x = v.sorties.find((s) => s.id === c.s);
+  const photo = x && !x.photo ? v.photos.find((p) => p.sortie === x.id && !p.video) : undefined;
+  const ouvrir = () => { if (x && onSortie) onSortie(x.id); else if (c.l) window.open(c.l, '_system'); };
+  return <button className="pa-bulle ps-bulle" onClick={ouvrir}>
+    <span className="ps-image" style={x?.photo ? { backgroundImage: `url("${x.photo}")` } : undefined}>
+      {photo && <Image p={photo} />}
+      {!x?.photo && !photo && <SortieIcone />}</span>
+    <b className="pa-t">Sortie · {x?.nom ?? c.n}</b>
+    <small className="pa-s">{x ? dates(x) : c.d}{x ? '' : ' · toucher pour la rejoindre'}</small>
+  </button>;
+}
+
+function SortieIcone() {
+  return <svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"><path d="M3 19l6-10 4 6 2-3 6 7z" /></svg>;
 }
