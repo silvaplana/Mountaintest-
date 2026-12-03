@@ -39,9 +39,10 @@ export function Avis({ nature, reponses, photosDepart, onLire, onEnvoyer, onToas
   const recapturer = async () => {
     setCache(true);
     await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
-    const f = await captureEcran();
-    setCache(false);
-    if (f) setPhotos((p) => [f, ...p].slice(0, MAX_PHOTOS));
+    try {
+      const f = await captureEcran();
+      if (f) setPhotos((p) => [f, ...p].slice(0, MAX_PHOTOS));
+    } finally { setCache(false); }
   };
   return <div className="avis-bas" style={cache ? { visibility: 'hidden' } : undefined}>
     <section className={`sheet avis-fenetre${sheet.classe}`} role="dialog" aria-label={souci ? 'Un souci' : 'Un avis'}>
