@@ -2315,13 +2315,15 @@ def eaws_region(rid: str) -> dict:
     with _EAWS_VERROU:
         c = _EAWS_CACHE.get(rid)
         if c and time.time() - c[0] < 1800:
+            if "erreur" in c[1]:
+                raise ValueError(c[1]["erreur"])
             return c[1]
     from datetime import date, timedelta
     erreur = ""
     for jour in (date.today() + timedelta(days=1), date.today(), date.today() - timedelta(days=1)):
         url = f"{EAWS_API}/{jour}/{jour}-{rid}.json"
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "MountainBuddies"}), timeout=20) as r:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "MountainBuddies"}), timeout=8) as r:
                 bulletins = lire_eaws(json.loads(r.read()))
         except urllib.error.HTTPError as ex:
             erreur = f"HTTP {ex.code}"
@@ -2337,7 +2339,12 @@ def eaws_region(rid: str) -> dict:
             _EAWS_CACHE[rid] = (time.time(), v)
         return v
     EAWS_ETAT[rid] = erreur
-    raise ValueError(f"pas de bulletin ({erreur})")
+    if erreur != "HTTP 404":
+        raise ValueError(f"service injoignable ({erreur})")
+    # Région sans publication : retenu 30 min aussi, pour répondre tout de suite au lieu de redemander 3 jours.
+    with _EAWS_VERROU:
+        _EAWS_CACHE[rid] = (time.time(), {"erreur": "pas de bulletin publié"})
+    raise ValueError("pas de bulletin publié")
 
 
 def eaws_regions(ids: list) -> list:
@@ -2351,9 +2358,14 @@ def eaws_regions(ids: list) -> list:
 
 
 def _eaws_decouverte():
-    """Au démarrage : quelles régions ont un fichier (lu dans GET /ia/, « eaws »)."""
+    """Toutes les 25 min (gardé 30 min) : toutes les régions sont déjà en mémoire quand l'appli demande, réponse
+    immédiate. Dit aussi quelles régions ont un fichier (lu dans GET /ia/, « eaws »)."""
     time.sleep(5)
-    eaws_regions(list(EAWS_REGIONS))
+    while True:
+        with _EAWS_VERROU:
+            _EAWS_CACHE.clear()
+        eaws_regions(list(EAWS_REGIONS))
+        time.sleep(1500)
 
 
 # ---------- Stations de montagne Météo-France : dernières mesures (API Paquet Observations, Seb 1/12) ----------
@@ -2658,7 +2670,7 @@ class Relais(BaseHTTPRequestHandler):
 
     def do_POST(self):
         chemin = self.path.rstrip("/")
-        if not chemin.endswith(("/randos", "/bud", "/voiture", "/voyage", "/invitation", "/hebergement", "/facture", "/photos-choix", "/skitour", "/skitour-liste", "/skitour-sortie", "/skitour-massifs", "/skitour-photo", "/skitour-tout", "/skitour-details", "/skitour-topo", "/skitour-topos", "/visugpx-liste", "/visugpx-trace", "/geotrek-liste", "/geotrek-trace", "/refuges", "/skitour-chercher", "/bera", "/bera-pdf", "/bera-zone", "/bera-image", "/stations-meteo", "/chemins", "/chemins-info")):
+        if not chemin.endswith(("/randos", "/bud", "/voiture", "/voyage", "/invitation", "/hebergement", "/facture", "/photos-choix", "/skitour", "/skitour-liste", "/skitour-sortie", "/skitour-massifs", "/skitour-photo", "/skitour-tout", "/skitour-details", "/skitour-topo", "/skitour-topos", "/visugpx-liste", "/visugpx-trace", "/geotrek-liste", "/geotrek-trace", "/refuges", "/skitour-chercher", "/bera", "/bera-pdf", "/bera-zone", "/bera-image", "/stations-meteo", "/eaws", "/chemins", "/chemins-info")):
             return self._json(404, {"erreur": "inconnu"})
         if not MOT_DE_PASSE or not hmac.compare_digest(self.headers.get("X-Mot-De-Passe", ""), MOT_DE_PASSE):
             return self._json(401, {"erreur": "Mot de passe IA incorrect"})

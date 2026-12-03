@@ -128,7 +128,9 @@ def support(s: Session, u: Utilisateur, op: dict) -> None:
     """Écrire au support (Seb, 26 novembre) : une discussion à deux avec le ou les Super Users, toujours la même ;
     `infos` (version de l'appli, téléphone) devient son nom, que le Super User voit sous le pseudo."""
     sus = set(s.scalars(select(Utilisateur.id).where(Utilisateur.super_user.is_(True))))
-    if not sus - {u.id}:
+    # Le Super User peut s'écrire à lui-même (Seb, 3/12 : il essaie « Un souci / Un avis » comme un testeur) :
+    # sa discussion n'a alors que lui, et elle apparaît dans son Support.
+    if not sus:
         raise Refus("Le support n'est pas encore ouvert")
     g = groupe_support(s, u.id, sus)
     if op.get("infos"):

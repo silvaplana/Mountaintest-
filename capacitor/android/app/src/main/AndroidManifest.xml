@@ -118,6 +118,12 @@
             android:exported="false"
             android:foregroundServiceType="location" />
 
+        <!-- 📞 Appel en cours : le micro reste ouvert écran verrouillé (MicroService.java). -->
+        <service
+            android:name=".MicroService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
+
         <!-- 📞 Sonnerie des appels de groupe, même appli fermée (message Firebase). -->
         <service
             android:name=".AppelService"
@@ -157,6 +163,7 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- 📞 Appels de groupe : le micro, et la sonnerie en plein écran. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
