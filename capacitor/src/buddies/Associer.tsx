@@ -127,10 +127,16 @@ export type NomLien = ReturnType<typeof nomLien>;
 
 /** Ligne « 👥 Associer à une sortie » (menu de la trace et panneau « Modifier »), ou la sortie associé. */
 export function LigneLien({ lien, onClick }: { lien: NomLien | null; onClick: () => void }) {
-  return <button className={`trace-lien${lien ? ' oui' : ''}`} onClick={onClick}>
-    {lien?.sortie ? <Carre x={lien.sortie} taille={44} /> : <span className="trace-lien-ic">👥</span>}
-    <span className="bd-texte"><b>{lien ? lien.titre : 'Associer à une sortie'}</b>
-      <small>{lien ? `${lien.sous} · changer` : 'ses photos iront dans le film'}</small></span>
+  // Trace déjà associée : une simple ligne grise, le grand cadre violet prenait trop de place (Seb, 3/12).
+  if (lien) return <button className="trace-lien-discret" onClick={onClick}>
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+      <rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></svg>
+    <span>{lien.sortie ? 'Sortie ' : ''}<b>{lien.titre}</b>{lien.sous ? ` · ${lien.sous}` : ''}</span>
+    <u>changer</u>
+  </button>;
+  return <button className="trace-lien" onClick={onClick}>
+    <span className="trace-lien-ic">👥</span>
+    <span className="bd-texte"><b>Associer à une sortie</b><small>ses photos iront dans le film</small></span>
     <span className="bd-fleche">›</span>
   </button>;
 }

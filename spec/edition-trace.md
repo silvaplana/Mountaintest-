@@ -26,6 +26,8 @@ Même place que le menu, ← pour y revenir, bouton « ↶ Annuler » pour reven
 - **Souple** : ronds sur la trace, espacés à l'écran (choix « Ronds : ○ · ○○ · ○○○ » = 110, 70 ou 45 px) et replacés après chaque zoom ; pendant le glissé, l'ancien tracé est caché ; on en fait glisser un, la trace change en courbe douce
   entre ses deux voisins seulement.
 - **⇄ Inverser** (4ᵉ outil, Seb 25/11, maquette « Sens de la trace » B + 2) : retourne la trace d'un coup (le départ passe à l'autre bout) ; « ↶ Annuler » revient.
+- **Nom de la trace** (Seb 3/12, maquette « renommer-trace » A) : champ du nom sous « Modifier », au-dessus des outils ; ✕ et ✓ apparaissent dès qu'il change. Une trace enregistrée garde son nouveau nom dans 📂 Mes traces (et son fichier GPX).
+- **Sortie associée** (Seb 3/12) : simple ligne grise « 📅 Sortie *nom* · groupe — changer », plus le grand cadre violet ; « Associer à une sortie » garde son cadre pointillé.
 - Chaque changement est gardé tout de suite ; une trace enregistrée dans 📂 Mes traces est mise à jour (et son fichier GPX).
 
 ## Sens de la trace (Seb, 25/11)
