@@ -3,12 +3,13 @@
  */
 export type IconKey =
   | 'close' | 'locate' | 'search' | 'photo' | 'layer' | 'avion' | 'poche' | 'reglages' | 'carrefours' | 'vibre' | 'doubletap' | 'draw'
-  | 'slopes' | 'view3d' | 'compass' | 'shade' | 'forests' | 'ski' | 'skiText' | 'weatherMountain' | 'travel' | 'lodging' | 'expenses' | 'groups' | 'moi' | 'drones' | 'layers' | 'offline' | 'carte' | 'partage' | 'souci' | 'avis';
+  | 'slopes' | 'view3d' | 'compass' | 'shade' | 'forests' | 'ski' | 'skiText' | 'weatherMountain' | 'travel' | 'lodging' | 'expenses' | 'groups' | 'moi' | 'drones' | 'layers' | 'offline' | 'carte' | 'partage' | 'batterie' | 'souci' | 'avis';
 
 export const ICON_HELP: Record<IconKey, { title: string; text: string }> = {
   close: { title: '✕ Quitter', text: 'Ferme l\'appli.' },
   locate: { title: 'Me localiser', text: 'Centre la carte sur toi. Encore : coupe le GPS.' },
   search: { title: '🔍 Chercher un lieu', text: 'Cherche une ville, un sommet, un col… Tape ou dis le nom avec 🎤.' },
+  batterie: { title: 'Batterie', text: 'Fait sortir à gauche le mode avion, le mode poche et les réglages du suivi. Allumée : mode avion ou mode poche en marche.' },
   partage: { title: 'Partager', text: 'Fait sortir Position et Carte à gauche. Allumée : tu partages ta position ou ta carte.' },
   carte: { title: 'Montrer interactivement ma carte à mes buddies', text: 'Tes buddies voient ta carte bouger en direct, tes traces et ce que tu dessines. Verte : tu la montres ; un appui arrête.' },
   photo: { title: '📷 Appareil photo', text: 'Ouvre l’appareil photo.' },
