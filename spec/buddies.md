@@ -1020,6 +1020,13 @@ Pas de message vocal : la messagerie d'AppBase n'en a pas.
   haut (il y en aura beaucoup).
 - **Mots de la colonne (Seb, 3/12)** : « Partages » (au lieu de « Partager »), « Traces » (au lieu de « Tracer ») et
   « Retours » (au lieu de « Un souci, un avis ») : une colonne de noms, comme Calques, Batterie et Météo.
+- **Sous-menus qui montent (Seb, 3-4/12)** : un toucher sur Partages, Batterie ou Calques met le premier sous-menu à
+  côté du bouton, les suivants montent en colonne au-dessus (l'écran est vide en haut à gauche) ; avec les mots, noms
+  complets sur une ou deux lignes. Batterie : Avion, Poche, Réglages du suivi (⚙) puis ses réglages au-dessus (Écran
+  aux carrefours, Vibration hors trace, Double tap). Calques : Traces en premier, puis Pentes, Vue 3D, Ombres, Forêts,
+  Zones drones, Hors ligne, Fond de carte ; sur un écran bas la colonne descend juste assez pour rester visible.
+  Traces quitte la colonne (il y reste pendant une trace commencée) ; Météo est toujours visible sous l'activité.
+  Remplace « ⚙ au-dessus de Poche » ci-dessus.
 - **☰ du Super User (Seb, 28/11)** : le bouton qui ouvre le bandeau du bas quitte la carte pour le bas de la colonne
   de Buddies, sous la clé 🔑 ; il ferme Buddies et ouvre le bandeau. Toujours visible du Super User seul.
 - **Appui long : écran « Ma position »** (simplifié le 26/11, Seb ne comprenait pas l'écran de choix) : en haut, ma
