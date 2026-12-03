@@ -560,7 +560,7 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
       </div>
       {/* Phase de test (Seb, 3/12) : un seul bouton, seulement avec les mots ; souci ou avis se choisit dans la fenêtre. */}
       {avis !== undefined && onAvis && (niveau === 2 || help) && <div className="pair qb-avis">
-        <button aria-label="Un souci, un avis" data-help="Signaler un souci ou donner ton avis" {...lp('souci')} onClick={() => onAvis('souci')}><SouciIcon /><span className="mot">Remarques</span>
+        <button aria-label="Un souci, un avis" data-help="Signaler un souci ou donner ton avis" {...lp('souci')} onClick={() => onAvis('souci')}><SouciIcon /><span className="mot">Retours</span>
           {avis > 0 && <span className="nb-dot">{avis}</span>}</button>
       </div>}
       {/* Buddies tout en bas de la colonne, après la météo : c'est le bouton important (Seb, 26/11). */}

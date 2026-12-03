@@ -1019,7 +1019,7 @@ Pas de message vocal : la messagerie d'AppBase n'en a pas.
   icônes ; ⚙ reste sans mot et monte au-dessus de Poche. Un toucher sur ⚙ ouvre ses réglages en colonne vers le
   haut (il y en aura beaucoup).
 - **Mots de la colonne (Seb, 3/12)** : « Partages » (au lieu de « Partager »), « Traces » (au lieu de « Tracer ») et
-  « Remarques » (au lieu de « Un souci, un avis ») : une colonne de noms, comme Calques, Batterie et Météo.
+  « Retours » (au lieu de « Un souci, un avis ») : une colonne de noms, comme Calques, Batterie et Météo.
 - **☰ du Super User (Seb, 28/11)** : le bouton qui ouvre le bandeau du bas quitte la carte pour le bas de la colonne
   de Buddies, sous la clé 🔑 ; il ferme Buddies et ouvre le bandeau. Toujours visible du Super User seul.
 - **Appui long : écran « Ma position »** (simplifié le 26/11, Seb ne comprenait pas l'écran de choix) : en haut, ma
