@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Capacitor } from '@capacitor/core';
 import { api, API_URL, nomAffiche } from '../compte/auth';
-import { appliquer, envoyerAttente, envoyerMessage, lire, ouvrirDuo, synchroniser, type Buddy, type Sortie } from './store';
+import { appliquer, envoyerAttente, envoyerMessage, lire, ouvrirDuo, synchroniser, vue, type Buddy, type PhotoBuddy, type Sortie } from './store';
+import { Defile } from './Album';
 import { Natif, PartagerIcon, useBuddies, Visage } from './Buddies';
 import { usePseudo } from './Messages';
 
@@ -129,19 +131,27 @@ function lireInfos(code: string): Promise<InfosAlbum | null> {
  */
 export function BulleAlbum({ code, onAlbum }: { code: string; onAlbum?: (sortie: string, code: string) => void }) {
   const [a, setA] = useState<InfosAlbum | null | undefined>(undefined);
+  const [regarder, setRegarder] = useState<{ titre: string; l: PhotoBuddy[] } | null>(null);
   useEffect(() => { let vivant = true; void lireInfos(code).then((x) => { if (vivant) setA(x); }); return () => { vivant = false; }; }, [code]);
   if (a === null) return <span className="bd-msg">📷 Album · ce lien ne marche plus</span>;
   if (!a) return <span className="bd-msg">📷 Album…</span>;
   const base = `${API_URL}/a/${a.code}/photos`;
+  // Je suis de la sortie : ses photos s'ouvrent en grand, à la suite, pour les regarder (Seb, 3/12 : « la vue sympa ») ;
+  // une photo touchée passe en plein écran. Sinon : la page de l'album.
   const ouvrir = () => {
-    if (onAlbum && lire().sorties?.some((s) => s.id === a.sortie)) onAlbum(a.sortie, a.code);
+    const v = vue(lire()), x = v.sorties.find((s) => s.id === a.sortie);
+    const l = v.photos.filter((p) => p.sortie === a.sortie).sort((p, q) => p.prise_le.localeCompare(q.prise_le));
+    if (x && l.length) setRegarder({ titre: x.nom, l });
+    else if (x && onAlbum) onAlbum(a.sortie, a.code);
     else window.open(lienPublic(a.code), '_system');
   };
   const n = a.photos.length;
-  return <button className="pa-bulle" onClick={ouvrir}>
+  return <><button className="pa-bulle" onClick={ouvrir}>
     {n > 0 && <span className={`pa-mos n${Math.min(n, 3)}`}>{a.photos.slice(0, 3).map((p, i) => <span key={p} className="pa-mos-img">
       <img src={`${base}/${p}/petite`} alt="" loading="lazy" />{i === 2 && n > 3 && <b>+{n - 3}</b>}</span>)}</span>}
     <b className="pa-t">Album · {a.nom}</b>
     <small className="pa-s">{n} photo{n > 1 ? 's' : ''} · {a.dates}</small>
-  </button>;
+  </button>
+  {/* Au-dessus de la messagerie qui coulisse : hors du fil, sur toute la page. */}
+  {regarder && createPortal(<div className="pa-regarder"><Defile titre={regarder.titre} l={regarder.l} i={0} onFermer={() => setRegarder(null)} /></div>, document.body)}</>;
 }
