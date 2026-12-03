@@ -983,7 +983,8 @@ body:has(.sel-barre, .sel-panneau) .draw-banner { display: none; }
 .bd-vis-bas button:disabled { opacity: .3; }
 .bd-vis-bas button.oui { background: #f2c94c; color: #1d2421; }
 .bd-vis-image { flex: 1; min-height: 0; width: 100%; object-fit: contain; display: grid; place-items: center; font-size: 40px; }
-.bd-photo-carte { width: 46px; height: 46px; border-radius: 10px; border: 3px solid #fff; box-shadow: 0 2px 6px #0005; background: #dde center/cover; padding: 0; min-height: 0; position: relative; }
+.bd-photo-carte { width: 46px; height: 46px; border-radius: 10px; border: 3px solid #fff; box-shadow: 0 2px 6px #0005; background: #dde center/cover; padding: 0; min-height: 0; }
+/* (Pas de position: relative ici : le marqueur de la carte doit rester en absolute, sinon les photos se décalent.) */
 .bd-photo-heure { position: absolute; right: -10px; bottom: -10px; width: 22px; height: 22px; border-radius: 50%; background: #fff; color: #3d5068;
   border: 1.5px solid #3d5068; display: grid; place-items: center; }
 .bd-photo-heure svg { width: 14px; height: 14px; }
