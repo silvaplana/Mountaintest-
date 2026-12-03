@@ -129,6 +129,11 @@ async function skiItalie(navigateur) {
     localStorage.setItem('skitourMassifs', JSON.stringify(["Vallée d'Aoste"]));
     localStorage.setItem('skitourTexteJours', '30');
   });
+  // Sur le téléphone, Camptocamp passe par le natif (pas de CORS) ; dans un navigateur, Playwright fait la demande.
+  await ctx.route(/api\.camptocamp\.org/, async (r) => {
+    const rep = await r.fetch();
+    await r.fulfill({ response: rep, headers: { ...rep.headers(), 'access-control-allow-origin': '*' } });
+  });
   const page = await ctx.newPage();
   page.on('console', (m) => { if (m.type() === 'error') console.log(`Ski Italie, console : ${m.text().slice(0, 200)}`); });
   const cap = (nom) => page.screenshot({ path: path.join(DIR, `ski-italie-${nom}.png`) });
