@@ -234,6 +234,14 @@ button.micro { border: 0; border-radius: 50%; background: var(--micro-bg); color
 .profile-area { fill: #e4572e33; }
 .hike-card { border-color: #f28c28; }
 .profile { touch-action: none; }
+.profile-overview { display: block; touch-action: none; margin-bottom: 4px; }
+.profile-overview .ov-bg { fill: var(--muted); opacity: .18; }
+.profile-overview .ov-area { fill: var(--muted); opacity: .25; }
+.profile-overview .ov-line { fill: none; stroke: var(--muted); stroke-width: 1.2; }
+.profile-overview .ov-frame { fill: #1a73e822; stroke: #1a73e8; stroke-width: 2.5; }
+.profile-zoom { display: flex; gap: 8px; margin: 6px 0 2px; }
+.profile-zoom button { flex: 1; min-height: 48px; font-size: 17px; border-radius: 12px; }
+.profile-zoom button.on { background: #1a73e8; color: #fff; border-color: #1a73e8; font-weight: 600; }
 .profile-info { margin: 0; font-size: 13px; color: var(--muted); }
 .profile-info b { color: var(--fg); }
 .profile-cursor { stroke: var(--fg); stroke-width: 1; stroke-dasharray: 3 2; }
