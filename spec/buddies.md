@@ -1584,3 +1584,25 @@ messagerie doit trouver un inscrit (« le gros s ») qui n'est dans aucun de ses
   `refuser_invitation`, `invitations_recues` dans la synchro, `GET /buddies/pseudos?p=…` (et `/buddies/pseudo`,
   le pseudo exact) ; l'op `duo` accepte
   quelqu'un hors de mes groupes si `pseudo` est son pseudo exact.
+
+### 7.38 🔗 Partager l'album d'une sortie, et ses dates partout (Seb, 3 décembre 2026)
+
+Seb : « Priorité numéro 1, il faut pouvoir partager un album de sortie […] un lien vers Mountain Buddies […] et dans la
+messagerie Mountain Buddies, à un pseudo, à une personne du groupe, ou à un groupe. » Maquette validée
+(`maquettes/partage-album/`), lien ouvert à tous ceux qui l'ont.
+
+- **Où** : bouton Partager en haut de l'album (dès qu'il a des photos) et « Partager » de l'appui long sur une sortie.
+  Une feuille : recherche de pseudo, « Groupes » (tout le groupe), « Une personne » (mes buddies, puis les pseudos
+  trouvés), plusieurs cases à la fois, un bouton principal « Envoyer à n ». En dessous : « Envoyer un lien ailleurs
+  (WhatsApp, mail…) », « Inviter à rejoindre la sortie » (le partage d'avant, depuis l'appui long) et
+  « Arrêter les liens de cet album ».
+- **Lien** : `…/api/a/<code>`, un code par personne et par sortie (table `liens_albums`), créé au premier partage. La
+  page web montre les photos déjà envoyées (pas les vidéos), ⭐ d'abord, sans compte, en lecture seule, avec un aperçu
+  (og:image) dans WhatsApp. « Ouvrir dans Mountain Buddies » ouvre l'album dans l'appli si on est de la sortie, sinon
+  la page. Tout buddy de la sortie peut arrêter les liens : la page répond alors « Ce lien […] ne marche plus ».
+- **Messagerie** : un message de nature « album » qui porte le code ; la bulle montre trois photos (« +n »), le nom et
+  les dates. Toucher : l'album dans l'appli pour qui est de la sortie, la page web pour les autres.
+- **Dates** (Seb, même jour, maquette `maquettes/dates-sorties/`) : partout où une sortie est nommée (albums, listes,
+  affiches du groupe), début et fin avec l'année, en court : `11/01/2026`, `11-13/01/2026`, `30/01-02/02/2026`,
+  `30/12/2026-02/01/2027`.
+- Limite connue : la page ouvre l'appli par le schéma de l'APK GitHub ; la version Play Store n'est pas encore prise.

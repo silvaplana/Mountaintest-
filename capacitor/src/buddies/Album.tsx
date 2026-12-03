@@ -9,7 +9,8 @@ import { annulerChoix, budChoisit, COMBIEN, COMBIEN_MAX } from './budPhotos';
 import { aujourdhui, deposerPhotos, mettreEtoile, parJour, peutRetirer, placerPhoto, retirerPhoto, uuid, type PhotoBuddy, type Sortie } from './store';
 import { Capacitor } from '@capacitor/core';
 import { Directory, Filesystem } from '@capacitor/filesystem';
-import { Natif, Visage } from './Buddies';
+import { dates, Natif, Visage } from './Buddies';
+import { BoutonPartageAlbum, PartageAlbum } from './PartageAlbum';
 
 /**
  * Album d'une sortie (spec/buddies.md §5.8, écrans 7 et 11) : chacun dépose ses photos, rangées par jour avec
@@ -119,7 +120,7 @@ export function Albums({ sorties, photos, onOuvrir, onRetour, onClose }: {
       const ph = photos.filter((p) => p.sortie === x.id);
       return <button key={x.id} className="bd-ligne" onClick={() => onOuvrir(x)}>
         {ph[0] ? <span className="bd-album-mini"><Image p={ph[0]} /></span> : <span className="bd-album-mini">📸</span>}
-        <span className="bd-texte"><b>{x.nom}</b><small>{ph.length ? `${ph.length} photo${ph.length > 1 ? 's' : ''}` : 'pas encore de photo'}</small></span>
+        <span className="bd-texte"><b>{x.nom}</b><b className="bd-dates">{dates(x)}</b><small>{ph.length ? `${ph.length} photo${ph.length > 1 ? 's' : ''}` : 'pas encore de photo'}</small></span>
       </button>;
     })}
     {!l.length && <p className="bd-vide">L’album d’une sortie s’ouvre le jour du départ : chacun y dépose ses photos.</p>}
@@ -149,12 +150,15 @@ export function UnAlbum({ x, photos, carnet = false, onCarte, onRetour, onClose,
     budChoisit(photos, n).then((r) => { setBud(r); setVue('toutes'); }, (e: Error) => { setBud(null); onToast(e.message); });
   };
   const apresBud = !!bud && bud !== 'travail' && vue === 'toutes';
+  const [partage, setPartage] = useState(false);
   return <div className="bd-corps">
     <div className="xp-head">
       <button onClick={onRetour} aria-label="Retour">‹</button>
-      <span className="bd-titre"><b>{x.nom}</b><small>📸 {photos.length} photo{photos.length > 1 ? 's' : ''}{auteurs ? ` · ${auteurs} ${auteurs > 1 ? 'buddies' : 'buddy'}` : ''}</small></span>
+      <span className="bd-titre"><b>{x.nom}</b><small><b>{dates(x)}</b> · 📸 {photos.length} photo{photos.length > 1 ? 's' : ''}{auteurs ? ` · ${auteurs} ${auteurs > 1 ? 'buddies' : 'buddy'}` : ''}</small></span>
+      {photos.length > 0 && <BoutonPartageAlbum onClick={() => setPartage(true)} />}
       <button onClick={onClose} aria-label="Fermer">✕</button>
     </div>
+    {partage && <PartageAlbum x={x} nPhotos={photos.filter((p) => !p.video).length} onFermer={() => setPartage(false)} onToast={onToast} />}
     <div className="bd-segment">
       <button className={vue === 'toutes' ? 'oui' : ''} onClick={() => setVue('toutes')}>Toutes</button>
       <button onClick={onCarte}>Sur la carte</button>
