@@ -20,7 +20,7 @@ concurrency:
 jobs:
   vitrine:
     name: Captures des couloirs
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, vps]
     defaults: { run: { working-directory: capacitor } }
     steps:
       - uses: actions/checkout@v4
