@@ -591,8 +591,8 @@ Un bloc = une PR, dans les deux applis (Capacitor et Kotlin), chacun utilisable 
 - **Nom d'un film** (Seb, 26/11) : « Filmer » lance le film tout de suite ; pendant qu'il se fabrique (temps masqué),
   le panneau propose « Nom du film (si tu veux) » (sans nom : celui de la trace) ; dans 📁 les derniers films, un
   crayon change le nom d'un film.
-- **Heure et lieu** : lus dans la photo (EXIF). Sans heure, celle du fichier ; sans lieu (le choix de
-  photos d'Android retire parfois la position), la photo n'est pas sur la carte. Vidéos : plus tard.
+- **Heure et lieu** : lus dans la photo (EXIF). Sans heure, celle du fichier ; sans lieu, posée d'après son
+  heure sur la trace enregistrée (§7.40), sinon « à placer ». Vidéos : plus tard.
 - **Serveur** : table `photos` (Sortie, auteur, heure, lieu, ⭐, arrivée) et opérations
   `ajouter_photo`, `etoile`, `retirer_photo` dans la synchro ; les fichiers passent à part,
   `PUT`/`GET /buddies/photos/<id>/<petite|grande>` (auteur seul pour envoyer, participants pour lire),
@@ -1611,3 +1611,23 @@ messagerie Mountain Buddies, à un pseudo, à une personne du groupe, ou à un g
   affiches du groupe), début et fin avec l'année, en court : `11/01/2026`, `11-13/01/2026`, `30/01-02/02/2026`,
   `30/12/2026-02/01/2027`.
 - Limite connue : la page ouvre l'appli par le schéma de l'APK GitHub ; la version Play Store n'est pas encore prise.
+
+### 7.40 📍 Photos placées seules sur la carte (Seb, 3 décembre 2026)
+
+Seb : « les photos de l'album, si elles sont en fonction de leur heure ou de leur position, elles sont placées ».
+Maquette validée : `captures/photos-auto/maquette.png`.
+
+- **Le lieu de la photo** : sur Android, « 📷 Ajouter » / « Déposer mes photos » ouvrent le choix de fichiers d'Android
+  par l'appli (ChoixPhotosPlugin.java) et non plus celui de la page, qui efface le lieu. La première fois, Android
+  demande la permission « position des médias » (ACCESS_MEDIA_LOCATION) ; la photo d'origine est lue
+  (setRequireOriginal). Toujours pas de lecture de la galerie (refusée par le Play Store). Refusée : les photos
+  arrivent sans lieu, comme avant. Ailleurs (web, iPhone) : le choix de la page.
+- **Sinon, l'heure** : les traces enregistrées sur le téléphone sont gardées avec l'heure de chaque point
+  (`track/historique.ts` : un point toutes les 15 s, 120 jours, fichier `tracks/historique.json`). Une photo sans lieu
+  est posée sur le point de son heure, à mi-chemin entre deux points proches, à 10 min près ; sinon « à placer ».
+  Seulement la trace de ce téléphone : les traces partagées n'ont pas les heures.
+- **Après le dépôt**, le bandeau dit combien sont placées par leur lieu, par l'heure, et combien restent à placer.
+- **Sur la carte**, une photo posée par l'heure porte une petite horloge (lieu estimé ; colonne `photos.par_heure`).
+  « 📍 Déplacer » (en grand) la replace à la main et enlève l'horloge.
+- **Photos déjà dans l'album** : dans « 📍 n photos à placer », « Placer par l'heure (n) » pose d'un coup mes photos
+  qui tombent sur une trace de ce téléphone.

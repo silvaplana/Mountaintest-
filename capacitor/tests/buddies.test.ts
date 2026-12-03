@@ -6,6 +6,7 @@ import {
   enregistrerCarnet, enregistrerDepense, nouveautes, reponsesSupport, retirerDepense, partagerTrace, prochaine, quitter, rejoindre, repondre, sortieDeLigne, synchroniser, vue, type Groupe, type PhotoBuddy, type Planning, type Sortie, type TraceBuddy,
 } from '../src/buddies/store';
 import { exif } from '../src/buddies/album';
+import { placerPhoto } from '../src/buddies/store';
 import { garerVoiture, maVoiture, voitures } from '../src/buddies/store';
 import { compte, euros, icone, lireEuros } from '../src/buddies/count';
 import { detail, etiquette, opacite, reperes, reperesTous } from '../src/buddies/positions';
@@ -276,6 +277,16 @@ describe('Album (bloc 4)', () => {
     expect(vue(lire()).photos.map((p) => [p.id, p.video, p.attente])).toEqual([['f1', true, true]]);
     expect(lire().attente.some((o) => o.type === 'ajouter_photo' && o.photo === 'f1' && o.video === true)).toBe(true);
     expect(lire().envois).toEqual(['f1']);
+  });
+
+  it('🕓 une photo placée par l’heure est marquée, puis ne l’est plus une fois placée à la main', () => {
+    reseau(() => 'coupure');
+    deposerPhotos('s1', [{ photo: 'h1', prise_le: '2026-10-18T10:00:00', lon: 6.7, lat: 44.6, par_heure: true }]);
+    expect(vue(lire()).photos.map((p) => p.par_heure)).toEqual([true]);
+    placerPhoto('h1', 6.8, 44.7);
+    expect(vue(lire()).photos.map((p) => [p.lon, p.par_heure])).toEqual([[6.8, false]]);
+    placerPhoto('h1', 6.9, 44.8, true);
+    expect(lire().attente.at(-1)).toMatchObject({ type: 'placer_photo', par_heure: true });
   });
 
   it('une photo refusée par le serveur est oubliée de la file d’envoi', async () => {

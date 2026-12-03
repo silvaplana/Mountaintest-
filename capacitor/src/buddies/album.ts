@@ -7,6 +7,7 @@
  * - L'heure et le lieu de prise de vue sont lus dans la photo (EXIF) quand le téléphone les y a laissés.
  * Même fonctionnement côté Kotlin (Album.kt).
  */
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { apiFichier } from '../compte/auth';
 
 export type Taille = 'petite' | 'grande' | 'video';
@@ -66,6 +67,23 @@ export async function envoyer(id: string): Promise<boolean> {
 }
 
 // ------------------------------------------------------------------ préparer une photo choisie
+
+/** Photos recopiées par l'appli Android (PhotosRecuesPlugin, ChoixPhotosPlugin), lues depuis le téléphone. */
+export async function lireFichiers(chemins: string[]): Promise<File[]> {
+  const files: File[] = [];
+  for (const [i, c] of chemins.entries()) {
+    const b = await fetch(Capacitor.convertFileSrc(c)).then((r) => (r.ok ? r.blob() : null), () => null);
+    if (b) files.push(new File([b], `photo-${i + 1}.jpg`, { type: 'image/jpeg', lastModified: Date.now() }));
+  }
+  return files;
+}
+
+const ChoixPhotos = registerPlugin<{ choisir(): Promise<{ chemins: string[]; lieu: boolean }> }>('ChoixPhotos');
+/** 📍 Sur Android, le choix de photos de l'appli, qui garde leur lieu (Seb, 3/12) ; ailleurs, celui de la page. */
+export const choixNatif = () => Capacitor.getPlatform() === 'android';
+export async function choisirPhotos(): Promise<File[]> {
+  return lireFichiers((await ChoixPhotos.choisir()).chemins ?? []);
+}
 
 export async function reduire(img: ImageBitmap, px: number, q: number): Promise<Blob> {
   const k = Math.min(1, px / Math.max(img.width, img.height));
