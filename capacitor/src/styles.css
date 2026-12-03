@@ -982,7 +982,10 @@ body:has(.sel-barre, .sel-panneau) .draw-banner { display: none; }
 .bd-vis-bas button:disabled { opacity: .3; }
 .bd-vis-bas button.oui { background: #f2c94c; color: #1d2421; }
 .bd-vis-image { flex: 1; min-height: 0; width: 100%; object-fit: contain; display: grid; place-items: center; font-size: 40px; }
-.bd-photo-carte { width: 46px; height: 46px; border-radius: 10px; border: 3px solid #fff; box-shadow: 0 2px 6px #0005; background: #dde center/cover; padding: 0; min-height: 0; }
+.bd-photo-carte { width: 46px; height: 46px; border-radius: 10px; border: 3px solid #fff; box-shadow: 0 2px 6px #0005; background: #dde center/cover; padding: 0; min-height: 0; position: relative; }
+.bd-photo-heure { position: absolute; right: -10px; bottom: -10px; width: 22px; height: 22px; border-radius: 50%; background: #fff; color: #3d5068;
+  border: 1.5px solid #3d5068; display: grid; place-items: center; }
+.bd-photo-heure svg { width: 14px; height: 14px; }
 .bd-bande-photos { display: flex; flex-direction: column; gap: 6px; border: 0; background: none; padding: 0; text-align: left; width: 100%; }
 .bd-bande-photos .bd-section { text-transform: none; letter-spacing: 0; color: var(--fg); font-size: 17px; margin: 0; }
 .bd-bande-images { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
@@ -1659,6 +1662,10 @@ html:not(.apprentissage) .quick button.velo-col .mot { position: absolute; }
 .bd-placer-photos { flex: 1; display: flex; gap: 6px; overflow-x: auto; }
 .bd-placer-photos button { flex: 0 0 56px; width: 56px; height: 56px; padding: 0; border: 0; border-radius: 8px; overflow: hidden; }
 .bd-placer-photos img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* 🕓 « Placer par l'heure » : les photos sur une ligne, les deux boutons dessous. */
+.bd-placer:has(.bd-placer-heure) { flex-wrap: wrap; }
+.bd-placer:has(.bd-placer-heure) .bd-placer-photos { flex-basis: 100%; }
+.bd-placer-heure { flex: 1; }
 /* 📸 Photos partagées depuis une autre appli : choix de l'album. */
 .bd-recues-fond { position: fixed; inset: 0; z-index: 60; background: #0007; display: flex; align-items: flex-end; }
 .bd-recues { width: 100%; background: var(--bg); border-radius: 18px 18px 0 0; padding: 16px 14px calc(env(safe-area-inset-bottom, 0px) + 14px); display: flex; flex-direction: column; gap: 8px; font-size: 17px; }

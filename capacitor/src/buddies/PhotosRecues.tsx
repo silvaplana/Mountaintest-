@@ -5,22 +5,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { deposer } from './Album';
+import { lireFichiers } from './album';
 import type { NatureAvis } from '../Avis';
 import { AvisIcon, SouciIcon } from '../icones';
 import { aujourdhui, lire, retirerPhoto, type Sortie } from './store';
 
 const Recues = registerPlugin<{ addListener(e: 'recues', cb: (r: { chemins: string[] }) => void): Promise<{ remove: () => void }> }>('PhotosRecues');
 type Ici = { lon: number; lat: number } | null;
-
-/** Les photos reçues, lues depuis le téléphone. */
-async function lireFichiers(chemins: string[]): Promise<File[]> {
-  const files: File[] = [];
-  for (const [i, c] of chemins.entries()) {
-    const b = await fetch(Capacitor.convertFileSrc(c)).then((r) => (r.ok ? r.blob() : null), () => null);
-    if (b) files.push(new File([b], `photo-${i + 1}.jpg`, { type: 'image/jpeg', lastModified: Date.now() }));
-  }
-  return files;
-}
 
 /** `onAvis` : pendant la phase de test, les photos peuvent aussi partir dans « Un souci » ou « Un avis » (Seb, 2/12). */
 export function PhotosRecues({ ici, onToast, onAlbum, onAvis }: { ici: Ici; onToast: (m: string) => void; onAlbum: (x: Sortie) => void;
