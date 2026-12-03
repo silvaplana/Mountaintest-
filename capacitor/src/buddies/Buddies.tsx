@@ -746,7 +746,7 @@ export function lienReutilisable(c: { groupe: Groupe } | { sortie: Sortie }): st
 
 /** « Partager » de la barre d'appui long (Seb, 26/11) : une sortie, son résumé et un lien pour la rejoindre ; un groupe,
  * son lien d'invitation. Par la feuille de partage du téléphone (WhatsApp, SMS, mail…), sinon copié. */
-async function partagerChoix(c: { groupe: Groupe } | { sortie: Sortie }, nomGroupe: string, onToast: (m: string) => void) {
+export function texteChoix(c: { groupe: Groupe } | { sortie: Sortie }, nomGroupe: string) {
   let titre: string, texte: string;
   if ('groupe' in c) {
     titre = c.groupe.nom;
@@ -758,6 +758,10 @@ async function partagerChoix(c: { groupe: Groupe } | { sortie: Sortie }, nomGrou
       x.participants.length > 1 ? `${x.participants.length} partants` : '',
       `Rejoins la sortie sur Mountain Buddies : ${lienReutilisable(c)}`].filter(Boolean).join('\n');
   }
+  return { titre, texte };
+}
+async function partagerChoix(c: { groupe: Groupe } | { sortie: Sortie }, nomGroupe: string, onToast: (m: string) => void) {
+  const { titre, texte } = texteChoix(c, nomGroupe);
   // Le lien doit être connu du serveur avant de partir (4 s au plus) : un mot s'affiche si ça traîne (Seb, 3/12 : « très lent »).
   const lent = setTimeout(() => onToast('Partage en préparation…'), 400);
   await Promise.race([envoyerAttente(), new Promise((r) => setTimeout(r, 4000))]);
@@ -787,6 +791,8 @@ function useChoix(e: Etat, groupes: Groupe[], onToast: (m: string) => void, supp
   const [confirmer, setConfirmer] = useState<Groupe | null>(null);
   // 🔗 Partager : la sortie elle-même dans les listes de sorties ; son album dans la liste des albums (Seb, 3/12, §7.38).
   const [album, setAlbum] = useState<{ x: Sortie; nomGroupe: string } | null>(null);
+  // La sortie elle-même : la même feuille, dans Mountain Buddies (groupe, buddy) ou un lien ailleurs (Seb, 3/12).
+  const [sortieP, setSortieP] = useState<{ x: Sortie; nomGroupe: string } | null>(null);
   const t = useRef<number | undefined>(undefined);
   const long = useRef(false);
   const arreter = () => clearTimeout(t.current);
@@ -804,7 +810,7 @@ function useChoix(e: Etat, groupes: Groupe[], onToast: (m: string) => void, supp
     <button onClick={() => setChoix(null)} aria-label="Annuler le choix">✕</button>
     <b>{nom}</b><span style={{ flex: 1 }} />
     <button onClick={() => setNommer(true)} aria-label={`Changer le nom de ${nom}`}><PencilIcon size={22} /></button>
-    <button onClick={() => { if ('sortie' in choix && albums) setAlbum({ x: choix.sortie, nomGroupe }); else void partagerChoix(choix, nomGroupe, onToast); setChoix(null); }} aria-label={`Partager ${nom}`}><PartagerIcon /></button>
+    <button onClick={() => { if ('sortie' in choix) (albums ? setAlbum : setSortieP)({ x: choix.sortie, nomGroupe }); else void partagerChoix(choix, nomGroupe, onToast); setChoix(null); }} aria-label={`Partager ${nom}`}><PartagerIcon /></button>
     {'sortie' in choix && peutSupprimer(choix.sortie, e) && <button onClick={() => { supprimer(choix.sortie); setChoix(null); }} aria-label={`Supprimer ${nom}`}><TrashIcon size={22} /></button>}
     {'groupe' in choix && estAdmin(choix.groupe, e) && <button onClick={() => { setConfirmer(choix.groupe); setChoix(null); }} aria-label={`Supprimer ${nom}`}><TrashIcon size={22} /></button>}
     {nommer && <FeuilleNom titre={'groupe' in choix ? 'Nom du groupe' : 'Nom de la sortie'} nom={nom} onToast={onToast}
@@ -821,7 +827,9 @@ function useChoix(e: Etat, groupes: Groupe[], onToast: (m: string) => void, supp
     </div></div>;
   const partage = album && <PartageAlbum x={album.x} nPhotos={(e.photos ?? []).filter((p) => p.sortie === album.x.id && !p.video).length} onToast={onToast}
     onFermer={() => setAlbum(null)} onInviter={() => { void partagerChoix({ sortie: album.x }, album.nomGroupe, onToast); setAlbum(null); }} />;
-  return { appui, choisi, barre: <>{barre}{confirmation}{partage}</> };
+  const partageSortie = sortieP && <PartageAlbum x={sortieP.x} nPhotos={0} onToast={onToast} onFermer={() => setSortieP(null)}
+    sortie={{ texte: () => texteChoix({ sortie: sortieP.x }, sortieP.nomGroupe).texte, ailleurs: () => partagerChoix({ sortie: sortieP.x }, sortieP.nomGroupe, onToast) }} />;
+  return { appui, choisi, barre: <>{barre}{confirmation}{partage}{partageSortie}</> };
 }
 
 /** La liste des albums, avec l'appui long des sorties (Partager l'album, Modifier, Supprimer). */
