@@ -821,6 +821,21 @@ export function App() {
     return () => { map.off('contextmenu', onLong); };
   }, [map]);
 
+  // Calque Hors ligne (Seb, 03/12) : un appui court sur un endroit vide de la carte fait apparaître le sélectionneur
+  // de tuiles ; s'il est déjà là, un nouvel appui l'enlève. Un appui sur une trace ou un point garde son effet.
+  useEffect(() => {
+    if (!map || !showOffline) return;
+    const touchables = ['trails-hit', 'travel-hit', 'c2c', 'c2c-lines-hit', 'web-hikes', 'ski', 'ski-park', 'topos', 'drone-zones'];
+    const onTap = (e: maplibregl.MapMouseEvent) => {
+      if ((e.originalEvent?.target as Element | null)?.closest?.('.maplibregl-marker, .pin, .edit-rond')) return;
+      if (document.querySelector('.trace-edit, .draw-banner')) return;
+      if (map.queryRenderedFeatures(e.point, { layers: touchables.filter((l) => map.getLayer(l)) }).length) return;
+      setSelection((s) => (s ? null : { x: e.point.x, y: e.point.y }));
+    };
+    map.on('click', onTap);
+    return () => { map.off('click', onTap); };
+  }, [map, showOffline]);
+
   // Le repère « Point choisi » ne reste jamais seul sur la carte (Seb, 25/11) : il part quand on touche la carte
   // ailleurs, quand une trace ou « Modifier » s'ouvre, et ne s'affiche qu'avec son bandeau (✕ pour l'enlever).
   useEffect(() => { if (traceMenu || modifier) setTarget(null); }, [traceMenu, modifier]);

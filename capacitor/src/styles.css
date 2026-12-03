@@ -2219,3 +2219,10 @@ body.cond-ajout-on .ski-page { display: none; }
   background: #1d2733; color: #fff; border-radius: 14px; padding: 8px 8px 8px 14px; font-size: 17px; min-height: 48px; box-sizing: border-box; box-shadow: 0 2px 8px #0005; }
 .icones-gauche .hl-trace-info { left: 72px; right: 8px; }
 .hl-trace-info > button { margin-left: auto; min-height: 44px; border: 0; border-radius: 10px; background: #fff; color: #1d2733; font: inherit; font-weight: 700; padding: 0 14px; }
+
+/* Mes traces dans le sélectionneur et la légende du calque Hors ligne (Seb, 03/12). */
+.sel-traces { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--line, #c9d3de); min-height: 52px; }
+.sel-traces > .sel-effacer { margin-left: auto; width: 48px; height: 48px; flex: none; border-radius: 12px; border: 1.5px solid #c6282888; background: var(--bg, #fff); color: #c62828;
+  display: flex; align-items: center; justify-content: center; padding: 0; }
+.sel-trace-ico, .hl-trace-ico { flex: none; color: var(--hl-traces, #0f7a45); }
+.hl-consigne .hl-ligne + .hl-ligne { border-top: 1px solid #ffffff33; padding-top: 4px; }
