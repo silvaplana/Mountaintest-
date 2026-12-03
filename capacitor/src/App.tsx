@@ -66,6 +66,7 @@ import { registerSpainProtocol, SPAIN_LAYER, spainPart, spainTileUrl, spainTiles
 import { registerItalyProtocol } from './italie/osmTopo';
 import { registerAustriaProtocol } from './autriche/osmTopo';
 import { registerGermanyProtocol } from './allemagne/osmTopo';
+import { registerBavariaProtocol } from './baviere/dtk';
 import { CORRIDOR_M, lineBbox, tilesForBbox, tilesForCorridor, type TileCoord } from './tiles/tileMath';
 import { parseGpx, type TrackPoint } from './track/gpx';
 import { SearchBar } from './SearchBar';
@@ -135,6 +136,7 @@ registerSpainProtocol({ cacheViewedTiles: () => prefs.cacheViewed });
 registerItalyProtocol();
 registerAustriaProtocol();
 registerGermanyProtocol();
+registerBavariaProtocol();
 
 /** En dessous (vue de loin, échelle au-delà d'environ 500 m), l'étiquette du lieu se replie en losange sur le point. */
 const ZOOM_LIEU_REPLIE = 12.5;
