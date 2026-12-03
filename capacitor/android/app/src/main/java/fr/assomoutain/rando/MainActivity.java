@@ -6,21 +6,39 @@ import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
     // 🐞 Volume + et − ensemble = « Un souci » avec la capture de l'écran (Seb, 3/12, phase de test).
-    private boolean volPlus, volMoins;
+    // Moment où chaque bouton a été enfoncé (-1 : relâché). Deux appuis à moins d'une seconde suffisent : un
+    // relâchement perdu (appli passée derrière, panneau de volume…) ne bloque plus le geste, il se périme.
+    private long basPlus = -1, basMoins = -1;
+    private boolean accord;
 
     @Override
     public boolean dispatchKeyEvent(KeyEvent e) {
         int k = e.getKeyCode();
         if (k == KeyEvent.KEYCODE_VOLUME_UP || k == KeyEvent.KEYCODE_VOLUME_DOWN) {
-            boolean bas = e.getAction() == KeyEvent.ACTION_DOWN;
-            boolean deja = volPlus && volMoins;
-            if (k == KeyEvent.KEYCODE_VOLUME_UP) volPlus = bas; else volMoins = bas;
-            if (volPlus && volMoins) {
-                if (!deja && e.getRepeatCount() == 0) CaptureEcranPlugin.deuxVolumes();
-                return true; // le second bouton ne change pas le son
+            boolean plus = k == KeyEvent.KEYCODE_VOLUME_UP;
+            if (e.getAction() == KeyEvent.ACTION_UP) {
+                if (plus) basPlus = -1; else basMoins = -1;
+                if (accord) { if (basPlus < 0 && basMoins < 0) accord = false; return true; }
+            } else if (e.getAction() == KeyEvent.ACTION_DOWN) {
+                if (e.getRepeatCount() == 0) {
+                    long t = e.getEventTime(), autre = plus ? basMoins : basPlus;
+                    if (plus) basPlus = t; else basMoins = t;
+                    if (autre < 0 || t - autre >= 1000) accord = false;
+                    else if (!accord) {
+                        accord = true;
+                        CaptureEcranPlugin.deuxVolumes();
+                    }
+                }
+                if (accord) return true; // le second bouton ne change pas le son
             }
         }
         return super.dispatchKeyEvent(e);
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean focus) {
+        super.onWindowFocusChanged(focus);
+        if (!focus) { basPlus = basMoins = -1; accord = false; }
     }
 
     @Override
