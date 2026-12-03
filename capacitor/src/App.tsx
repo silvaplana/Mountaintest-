@@ -1403,6 +1403,26 @@ export function App() {
     if (t.savedId != null) void updateTrace(t.savedId, t.segments.flat(), t.pins ?? [], t.lien ?? null).then((st) => { if (st && patch.line) void writeTraceFile(st); });
   }
 
+  /** ✏ Renommer une trace enregistrée (📂 Mes traces, ou le panneau « Modifier »). */
+  async function renameSaved(t: SavedTrace, name: string) {
+    // Le fichier GPX porte le nom de la trace : on enlève l'ancien et on écrit le nouveau.
+    void removeTraceFile(t);
+    const st = await renameTrace(t.id, name);
+    if (st) void writeTraceFile(st);
+    setTrails((prev) => prev.map((x) => (x.savedId === t.id ? { ...x, name } : x)));
+    setSelected((cur) => (cur?.savedId === t.id ? { ...cur, name } : cur));
+  }
+
+  /** Nom d'une de mes traces, depuis le panneau « Modifier » (Seb, 3/12) : pas encore enregistrée, seul l'écran change. */
+  async function renameMine(id: number, name: string) {
+    const cur = trails.find((x) => x.id === id);
+    if (!cur) return;
+    const st = cur.savedId != null ? (await listTraces()).find((x) => x.id === cur.savedId) : undefined;
+    if (st) return renameSaved(st, name);
+    setTrails((prev) => prev.map((x) => (x.id === id ? { ...x, name } : x)));
+    setSelected((s) => (s?.id === id ? { ...s, name } : s));
+  }
+
   async function saveDrawn() {
     if (!selected || !isMine(selected.id)) return;
     const name = window.prompt('Nom de la trace', defaultTraceName())?.trim();
@@ -1675,7 +1695,7 @@ export function App() {
           onLine={(l) => { setElevated(null); changeMine(selected.id, { line: l }); }}
           onBack={() => { setModifier(false); void selectTrail(selected); }}
           lien={selected.lien ? nomLien(selected.lien, vueBuddies(buddiesEtat).sorties, groupesBuddies(buddiesEtat)) : null}
-          onAssocier={() => setAssocier(true)} />
+          onAssocier={() => setAssocier(true)} onRename={(n) => void renameMine(selected.id, n)} />
       )}
       {map && selected && !survol && <TraceOfflineBadge map={map} trail={selected} have={tilesHave} owned={ownedAll} onAdd={() => void downloadTrace(selected)} />}
       {map && selection && <SelectBox map={map} depart={selection} trails={trails.filter((t) => isMine(t.id))}
@@ -1721,13 +1741,7 @@ export function App() {
       {traceList && !drawing && (
         <TraceList traces={traceList} onPick={loadTrace} onClose={() => setTraceList(null)} onFile={() => void openTraceFile()} onFolder={() => void openTraceFolder()}
           onShare={(t) => setPartage({ nom: t.name, ligne: t.line, ailleurs: () => void shareTrace(t).catch((e) => setToast(`Partage impossible : ${(e as Error).message}`)) })}
-          onRename={(t, name) => {
-            // Le fichier GPX porte le nom de la trace : on enlève l'ancien et on écrit le nouveau.
-            void removeTraceFile(t);
-            void renameTrace(t.id, name).then((st) => { if (st) void writeTraceFile(st); }).then(listTraces).then(setTraceList);
-            setTrails((prev) => prev.map((x) => (x.savedId === t.id ? { ...x, name } : x)));
-            setSelected((cur) => (cur?.savedId === t.id ? { ...cur, name } : cur));
-          }}
+          onRename={(t, name) => void renameSaved(t, name).then(listTraces).then(setTraceList)}
           onDelete={(t) => {
             if (!window.confirm(`Effacer « ${t.name} » du téléphone ?`)) return;
             void removeTraceFile(t);

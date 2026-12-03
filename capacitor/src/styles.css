@@ -1676,8 +1676,16 @@ html:not(.apprentissage) .quick button.velo-col .mot { position: absolute; }
 /* 👥 Associer une trace à une sortie (maquettes/trace-buddy-time, Seb 25/11). */
 .trace-lien { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 6px 12px; margin: 6px 0;
   border: 2px dashed var(--muted); border-radius: 14px; background: none; text-align: left; font-size: 17px; }
-.trace-lien.oui { border: 2px solid #7b3fe4; }
 .trace-lien-ic { font-size: 26px; }
+.trace-lien-discret { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 4px 0; margin: 4px 0;
+  border: none; background: none; text-align: left; font-size: 17px; color: var(--muted); }
+.trace-lien-discret span { flex: 1; }
+.trace-lien-discret b { color: var(--fg); font-weight: 600; }
+.trace-lien-discret u { text-decoration: none; color: #7b3fe4; font-weight: 600; }
+.edit-nom { display: flex; gap: 8px; align-items: center; }
+.edit-nom input { flex: 1; min-width: 0; min-height: 52px; font-size: 19px; font-weight: 600; padding: 0 12px; border: 2px solid #7b3fe4; border-radius: 12px; }
+.edit-nom button { flex: 0 0 52px; min-height: 52px; padding: 0; font-size: 22px; border-radius: 12px; justify-content: center; }
+.edit-nom .primary { background: #7b3fe4; border-color: #7b3fe4; color: #fff; }
 .bd-fleche { margin-left: auto; font-size: 24px; color: var(--muted); }
 .bd-assoc.oui { background: color-mix(in srgb, var(--accent) 12%, transparent); border-radius: 12px; }
 .bd-assoc.oui .bd-carre { box-shadow: 0 0 0 3px var(--accent); }
