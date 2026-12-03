@@ -522,7 +522,7 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
           onClick={() => (pays ? onToast(`Fond de carte ici : ${pays}`) : onBaseLayer())}>🗺</button>}
         </div>
         {(tout || traceState !== 'none') && !relief && <>
-          <button disabled={!onDraw} aria-label="Tracer un parcours au doigt" data-help="Trace : tracer au doigt, suivi et vidéo 3D" {...lp('draw')} onClick={onDraw}>✏<span className="mot">Tracer</span>
+          <button className="qb-apparait" disabled={!onDraw} aria-label="Tracer un parcours au doigt" data-help="Trace : tracer au doigt, suivi et vidéo 3D" {...lp('draw')} onClick={onDraw}>✏<span className="mot">Tracer</span>
             {traceState !== 'none' && <span className={`pencil-badge ${traceState}`} aria-label={traceState === 'run' ? 'Trace en cours' : 'Trace en pause'}>{traceState === 'run' ? '▶' : '⏸'}</span>}</button>
         </>}
       </div>
@@ -534,7 +534,7 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
         {/* Seb, 3/12 : Météo à gauche de l'activité, seulement la colonne totalement dépliée (ou la météo allumée) ;
             elle laisse sa place aux activités pendant leur choix. */}
         {(tout || weather) && pick?.kind !== 'activity' && <>
-          <div className="pair" ref={meteoRef}>
+          <div className="pair qb-apparait" ref={meteoRef}>
           <button className={weather ? 'on' : ''} aria-label={meteo ? 'Météo sur la carte' : 'Météo et météo montagne'} data-help="Météo · appui long : Météo-France"
             onPointerDown={() => { wx.current.long = false; wx.current.timer = setTimeout(() => { wx.current.long = true; openWeather(false); }, 550); }}
             onPointerUp={() => { if (wx.current.timer) clearTimeout(wx.current.timer); }}

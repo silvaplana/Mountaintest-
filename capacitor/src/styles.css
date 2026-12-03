@@ -179,6 +179,11 @@ button.micro { border: 0; border-radius: 50%; background: var(--micro-bg); color
 .quick.help .quick-reste > .ligne { flex-direction: column; align-items: flex-end; }
 .icones-gauche .quick-reste > .ligne { flex-direction: row; }
 .icones-gauche .quick.help .quick-reste > .ligne { flex-direction: column; align-items: flex-start; }
+/* Tracer et Météo arrivent en fondu, pendant que les mots s'ouvrent, au lieu d'apparaître d'un coup (Seb, 3/12). */
+.quick-reste > .ligne > .qb-apparait { animation: qb-apparait .3s ease-out both; }
+@keyframes qb-apparait { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
+.icones-gauche .quick-reste > .ligne > .qb-apparait { animation-name: qb-apparait-g; }
+@keyframes qb-apparait-g { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: none; } }
 /* La colonne elle-même laisse passer le doigt vers la carte (Seb, 1/12 : sous le joystick, un doigt du pincement
    était perdu) : seuls les boutons le prennent, et pas ceux des icônes rangées. */
 .quick:not(.help), .quick:not(.help) .pair, .quick:not(.help) .ligne, .quick:not(.help) .quick-reste { pointer-events: none; }
