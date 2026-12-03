@@ -222,6 +222,9 @@ export function MapView(props: MapViewProps) {
           // Rectangle de sélection, calque allumé : carrés gardés surlignés, manquants en pointillés, cadre aligné sur les carrés.
           { id: 'offline-sel-own', type: 'fill', source: 'offlineSel', filter: ['==', ['get', 'k'], 'own'], paint: { 'fill-color': OFFLINE_GREEN, 'fill-opacity': 0.4 } },
           { id: 'offline-sel-miss', type: 'line', source: 'offlineSel', filter: ['==', ['get', 'k'], 'miss'], paint: { 'line-color': OFFLINE_GREEN, 'line-width': 2, 'line-dasharray': [3, 2] } },
+          // Pastille hors ligne d'une trace (Seb, 03/12) : tuiles qui manquent le long de la trace, pointillés rouges.
+          { id: 'offline-sel-manque', type: 'fill', source: 'offlineSel', filter: ['==', ['get', 'k'], 'manque'], paint: { 'fill-color': '#c62828', 'fill-opacity': 0.15 } },
+          { id: 'offline-sel-manque-line', type: 'line', source: 'offlineSel', filter: ['==', ['get', 'k'], 'manque'], paint: { 'line-color': '#c62828', 'line-width': 2.5, 'line-dasharray': [3, 2] } },
           { id: 'offline-sel-frame', type: 'line', source: 'offlineSel', filter: ['==', ['get', 'k'], 'frame'], paint: { 'line-color': '#16222f', 'line-width': 3 } },
           { id: 'offline-traces-casing', type: 'line', source: 'offlineTraces', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#fff', 'line-width': 6.5, 'line-opacity': 0.9 } },
           { id: 'offline-traces', type: 'line', source: 'offlineTraces', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': OFFLINE_GREEN, 'line-width': 4 } },
