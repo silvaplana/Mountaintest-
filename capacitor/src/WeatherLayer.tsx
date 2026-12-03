@@ -3,13 +3,14 @@ import type { Map as MlMap } from 'maplibre-gl';
 import { useEffect, useRef, useState } from 'react';
 import { CroixIcone } from './ShadeFilm';
 import { AvalancheIcon, MeteoIcon, ouvrirDansAppli } from './LiensCourse';
-import { jourIso, massifBera, meteoblueUrl, meteoFranceUrl } from './weather/liensCourse';
+import { jourIso, massifBera, meteoblueUrl, meteoFranceUrl, troisBMeteoUrl } from './weather/liensCourse';
+import { inItaly } from './italie/osmTopo';
 import { BulletinsAvalanche } from './BulletinsAvalanche';
 import { StationIcone, StationsMeteo } from './weather/StationsMeteo';
 import type { Bbox } from './config';
 import { CITIES, CITY_MIN_ZOOM } from './weather/cities';
 import {
-  ATTRIBUTION, ATTRIBUTION_TENDANCE, DAYS_CARTE, MOMENTS, dayLabel, forecastFor, gridPoints, hourIndex, hourLabel, momentAvailable, momentTime, pointKey, weatherIcon, weatherText, windArrow, windColor, windRotation,
+  ATTRIBUTION_TENDANCE, DAYS_CARTE, attributionDe, MOMENTS, dayLabel, forecastFor, gridPoints, hourIndex, hourLabel, momentAvailable, momentTime, pointKey, weatherIcon, weatherText, windArrow, windColor, windRotation,
   type PointForecast,
 } from './weather/openMeteo';
 
@@ -76,7 +77,7 @@ export function WeatherLayer({ map, hidden, onToast, onClose }: { map: MlMap; hi
         setPoints(list);
         const newest = list.reduce((m, p) => Math.max(m, p.fetched), 0);
         if (error) setMsg(list.length ? `Sans réseau : météo reçue à ${fmtTime(newest)}` : `Météo indisponible : ${error}`);
-        else setMsg(list.length ? `Prévision reçue à ${fmtTime(newest)} · ${ATTRIBUTION}` : 'Aucune prévision ici (modèles Météo-France : France et Europe proche)');
+        else setMsg(list.length ? `Prévision reçue à ${fmtTime(newest)} · ${attributionDe(list)}` : 'Aucune prévision ici (modèles Météo-France : France et Europe proche)');
       } catch (e) {
         if ((e as Error).name !== 'AbortError') setMsg(`Météo indisponible : ${(e as Error).message}`);
       } finally {
@@ -185,6 +186,8 @@ export function WeatherLayer({ map, hidden, onToast, onClose }: { map: MlMap; hi
   };
   // Bascule Temps / Vent : un appui bascule ; un appui long ouvre « Carte simple » et la légende du vent.
   const [plus, setPlus] = useState(false);
+  // Centre de la carte en Italie (relu à chaque rendu : les points se rechargent après chaque déplacement).
+  const italie = (() => { const c = map.getCenter(); return inItaly(c.lng, c.lat); })();
   const long = useRef<{ t: ReturnType<typeof setTimeout> | null; fait: boolean }>({ t: null, fait: false });
   const appuiDebut = () => { long.current.fait = false; long.current.t = setTimeout(() => { long.current.fait = true; setPlus((v) => !v); }, 500); };
   const MireIcone = () => (
@@ -221,7 +224,7 @@ export function WeatherLayer({ map, hidden, onToast, onClose }: { map: MlMap; hi
         <button className="rond-barre" onClick={onClose} aria-label="Fermer la météo"><CroixIcone /></button>
       </div>
       {/* Le jour en entier et d'où vient la prévision (Seb, 2/12 : « on ne marque pas le jour », « dire la source »). */}
-      <p className="wx-jour"><b>{dayLabel(day)}</b><span>{tendance ? `Tendance : ${ATTRIBUTION_TENDANCE}` : ATTRIBUTION}</span></p>
+      <p className="wx-jour"><b>{dayLabel(day)}</b><span>{tendance ? `Tendance : ${ATTRIBUTION_TENDANCE}` : attributionDe(points)}</span></p>
       <div className="row wx-days">
         {MOMENTS.map((m, i) => (
           <button key={m.key} className={moment === i ? 'on' : ''} disabled={!momentAvailable(day, m.hour)} onClick={() => setMoment(i)}>{m.label}</button>
@@ -233,8 +236,11 @@ export function WeatherLayer({ map, hidden, onToast, onClose }: { map: MlMap; hi
         <span className="wx-centre"><MireIcone /><small>Centre de la carte</small></span>
           <button aria-label="Meteoblue au centre de la carte, ce jour-là" data-help="Meteoblue au centre de la carte"
           onClick={() => { const c = map.getCenter(), a = new Date(); ouvrirDansAppli(meteoblueUrl(c.lat, c.lng, null, jourIso(new Date(a.getFullYear(), a.getMonth(), a.getDate() + day)))); }}><MeteoIcon /> Meteoblue</button>
-          <button aria-label="Météo-France de la commune au centre de la carte" data-help="Météo-France de la commune la plus proche"
-            onClick={() => { const c = map.getCenter(); void meteoFranceUrl(c.lat, c.lng).then(ouvrirDansAppli); }}>Météo-France</button>
+          {/* En Italie, 3BMeteo à la place de Météo-France, qui n'y a pas de pages (Seb, 3/12). */}
+          {italie ? <button aria-label="3BMeteo de la commune au centre de la carte" data-help="3BMeteo de la commune la plus proche"
+            onClick={() => { const c = map.getCenter(); void troisBMeteoUrl(c.lat, c.lng).then(ouvrirDansAppli); }}><MeteoIcon /> 3BMeteo</button>
+          : <button aria-label="Météo-France de la commune au centre de la carte" data-help="Météo-France de la commune la plus proche"
+            onClick={() => { const c = map.getCenter(); void meteoFranceUrl(c.lat, c.lng).then(ouvrirDansAppli); }}>Météo-France</button>}
           <button aria-label="Bulletins avalanche, massif au centre de la carte en premier" data-help="Bulletins avalanche Météo-France par zone et par massif"
           onClick={() => { const c = map.getCenter(); setBulletins({ ici: massifBera(c.lat, c.lng) }); }}><AvalancheIcon /> Avalanche</button>
       </div>

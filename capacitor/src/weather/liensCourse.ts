@@ -83,6 +83,25 @@ let jourSortie: { jour: string; nom: string } | null = null;
 export const setJourSortie = (x: { jour: string; nom: string } | null) => { jourSortie = x; };
 export const lireJourSortie = () => jourSortie;
 
+/** « Cortina d'Ampezzo » → « cortina+d%27ampezzo » (chemin des pages 3bmeteo.com, Haut-Adige : le nom italien). */
+export const slug3b = (commune: string) =>
+  commune.split(/ - |\//)[0].trim().toLowerCase().split(/\s+/).map(encodeURIComponent).join('+');
+
+/**
+ * Page 3BMeteo de la commune la plus proche du lieu (Seb, 3/12 : en Italie, à côté de Meteoblue). 3BMeteo ne prend
+ * pas de coordonnées, seulement un nom : géocodage inverse OpenStreetMap (Nominatim), en italien. Sans réponse : l'accueil.
+ */
+export async function troisBMeteoUrl(lat: number, lon: number): Promise<string> {
+  try {
+    const q = new URLSearchParams({ lat: String(lat), lon: String(lon), format: 'jsonv2', zoom: '10', 'accept-language': 'it' });
+    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?${q}`);
+    const a = ((await r.json()) as { address?: Record<string, string> }).address;
+    const c = a?.city ?? a?.town ?? a?.village ?? a?.municipality;
+    if (c) return `https://www.3bmeteo.com/meteo/${slug3b(c)}`;
+  } catch { /* hors réseau */ }
+  return 'https://www.3bmeteo.com/';
+}
+
 /** « Vallouise-Pelvoux » → « vallouise-pelvoux » (chemin des pages meteofrance.com). */
 export const slugMeteoFrance = (ville: string) =>
   ville.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
