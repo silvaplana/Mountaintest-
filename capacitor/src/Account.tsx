@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { LigneMaVoiture } from './compte/MaVoiture';
 import { choisirFacon, choisirIcones, choisirMain, choisirNouvellesIcones, faconIcones, iconesAGauche, main, nouvellesIcones, type Facon, type Main } from './doigt';
 import { aideAOuverture, choisirAideAOuverture } from './Accueil';
+import { choisirSecousse, secousseActive } from './secousse';
 import { App as CapApp } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
 import { Capacitor } from '@capacitor/core';
@@ -109,6 +110,7 @@ function ChoixMain() {
   const icones = (v: boolean) => { choisirIcones(v); setG(v); };
   const [n, setN] = useState(nouvellesIcones);
   const [aide, setAide] = useState(aideAOuverture);
+  const [secousse, setSecousse] = useState(secousseActive);
   const [facon, setFacon] = useState(faconIcones);
   const [appels, setAppels] = useState<FaconAppel>(faconAppel);
   return (
@@ -142,6 +144,8 @@ function ChoixMain() {
         : 'Appeler ouvre le téléphone avec le numéro de ton buddy. Pour un groupe, tu choisis qui appeler. Sans numéro, l’appel passe par l’appli.'}</p>
       <label className="acc-case acc-interrupteur"><input type="checkbox" checked={n} onChange={(ev) => { choisirNouvellesIcones(ev.target.checked); setN(ev.target.checked); }} />Nouvelles icônes Buddies</label>
       <label className="acc-case acc-interrupteur"><input type="checkbox" checked={aide} onChange={(ev) => { choisirAideAOuverture(ev.target.checked); setAide(ev.target.checked); }} />Aide à l'ouverture</label>
+      {/* Phase de test (Seb, 3/12) : trois secousses franches ouvrent « Un souci » avec la capture de l'écran. */}
+      <label className="acc-case acc-interrupteur"><input type="checkbox" checked={secousse} onChange={(ev) => { choisirSecousse(ev.target.checked); setSecousse(ev.target.checked); }} />Secouer pour signaler un souci</label>
     </div>
   );
 }
