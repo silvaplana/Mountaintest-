@@ -758,7 +758,10 @@ async function partagerChoix(c: { groupe: Groupe } | { sortie: Sortie }, nomGrou
       x.participants.length > 1 ? `${x.participants.length} partants` : '',
       `Rejoins la sortie sur Mountain Buddies : ${lienReutilisable(c)}`].filter(Boolean).join('\n');
   }
-  await Promise.race([envoyerAttente(), new Promise((r) => setTimeout(r, 4000))]); // le lien est connu du serveur avant de partir
+  // Le lien doit être connu du serveur avant de partir (4 s au plus) : un mot s'affiche si ça traîne (Seb, 3/12 : « très lent »).
+  const lent = setTimeout(() => onToast('Partage en préparation…'), 400);
+  await Promise.race([envoyerAttente(), new Promise((r) => setTimeout(r, 4000))]);
+  clearTimeout(lent);
   try {
     if (Capacitor.isNativePlatform()) await Natif.partager({ titre, texte });
     else if (navigator.share) await navigator.share({ title: titre, text: texte });
@@ -778,11 +781,11 @@ export function PartagerIcon() {
  * Un appui normal ouvre toujours.
  */
 type Choix = { groupe: Groupe } | { sortie: Sortie };
-function useChoix(e: Etat, groupes: Groupe[], onToast: (m: string) => void, supprimer: (x: Sortie) => void) {
+function useChoix(e: Etat, groupes: Groupe[], onToast: (m: string) => void, supprimer: (x: Sortie) => void, albums = false) {
   const [choix, setChoix] = useState<Choix | null>(null);
   const [nommer, setNommer] = useState(false);
   const [confirmer, setConfirmer] = useState<Groupe | null>(null);
-  // 🔗 Partager une sortie = partager son album (Seb, 3/12, §7.38) ; l'invitation à la rejoindre reste en bas de la feuille.
+  // 🔗 Partager : la sortie elle-même dans les listes de sorties ; son album dans la liste des albums (Seb, 3/12, §7.38).
   const [album, setAlbum] = useState<{ x: Sortie; nomGroupe: string } | null>(null);
   const t = useRef<number | undefined>(undefined);
   const long = useRef(false);
@@ -801,7 +804,7 @@ function useChoix(e: Etat, groupes: Groupe[], onToast: (m: string) => void, supp
     <button onClick={() => setChoix(null)} aria-label="Annuler le choix">✕</button>
     <b>{nom}</b><span style={{ flex: 1 }} />
     <button onClick={() => setNommer(true)} aria-label={`Changer le nom de ${nom}`}><PencilIcon size={22} /></button>
-    <button onClick={() => { if ('sortie' in choix) setAlbum({ x: choix.sortie, nomGroupe }); else void partagerChoix(choix, nomGroupe, onToast); setChoix(null); }} aria-label={`Partager ${nom}`}><PartagerIcon /></button>
+    <button onClick={() => { if ('sortie' in choix && albums) setAlbum({ x: choix.sortie, nomGroupe }); else void partagerChoix(choix, nomGroupe, onToast); setChoix(null); }} aria-label={`Partager ${nom}`}><PartagerIcon /></button>
     {'sortie' in choix && peutSupprimer(choix.sortie, e) && <button onClick={() => { supprimer(choix.sortie); setChoix(null); }} aria-label={`Supprimer ${nom}`}><TrashIcon size={22} /></button>}
     {'groupe' in choix && estAdmin(choix.groupe, e) && <button onClick={() => { setConfirmer(choix.groupe); setChoix(null); }} aria-label={`Supprimer ${nom}`}><TrashIcon size={22} /></button>}
     {nommer && <FeuilleNom titre={'groupe' in choix ? 'Nom du groupe' : 'Nom de la sortie'} nom={nom} onToast={onToast}
@@ -825,7 +828,7 @@ function useChoix(e: Etat, groupes: Groupe[], onToast: (m: string) => void, supp
 function AlbumsChoix(p: Omit<Parameters<typeof Albums>[0], 'appui' | 'choisi' | 'barre'> & { onToast: (m: string) => void }) {
   const e = useBuddies();
   const suppression = useSuppression();
-  const ch = useChoix(e, appliquer(e), p.onToast, suppression.supprimer);
+  const ch = useChoix(e, appliquer(e), p.onToast, suppression.supprimer, true);
   return <>{suppression.bandeau}<Albums {...p} appui={(x) => ch.appui({ sortie: x })} choisi={(x) => ch.choisi({ sortie: x })} barre={ch.barre} /></>;
 }
 

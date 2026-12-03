@@ -106,16 +106,23 @@ function glissable(map: MlMap, mk: maplibregl.Marker, onDrag: (ll: maplibregl.Ln
  * chemins (bornes ▶ ■ posées sur la trace), Prolonger la fin (tout droit ou par les chemins), Souple (ronds
  * qu'on fait glisser). Chaque changement est gardé tout de suite dans la trace.
  */
-export function TraceEdit({ map, trail, onLine, onBack, onToast, lien, onAssocier }: {
+export function TraceEdit({ map, trail, onLine, onBack, onToast, lien, onAssocier, onRename }: {
   map: MlMap; trail: Trail; onLine: (line: LonLat[]) => void; onBack: () => void; onToast: (t: string) => void;
   /** 👥 Sortie associé : Seb le cherche aussi ici (25/11). */
   lien: NomLien | null; onAssocier: () => void;
+  /** Nouveau nom de la trace (maquettes renommer-trace, Seb 3/12). */
+  onRename: (name: string) => void;
 }) {
   const sheet = useSheet('modifier');
   const depart = useRef(trail.segments.flat());
   const [hist, setHist] = useState<{ l: LonLat[][]; i: number }>(() => ({ l: [depart.current], i: 0 }));
   const line = hist.l[hist.i];
   const [outil, setOutil] = useState<Outil | null>(null);
+  /** Nom en cours de frappe : ✕ et ✓ n'apparaissent que s'il change. */
+  const [nom, setNom] = useState(trail.name);
+  useEffect(() => setNom(trail.name), [trail.name]);
+  const nomChange = nom.trim() !== '' && nom.trim() !== trail.name;
+  const garderNom = () => { if (nomChange) { onRename(nom.trim()); onToast('✓ Trace renommée'); } else setNom(trail.name); };
   const [A, setA] = useState<number | null>(null);
   const [B, setB] = useState<number | null>(null);
   const [apercu, setApercu] = useState<Snap | 'calcul' | 'erreur' | null>(null);
@@ -364,6 +371,13 @@ export function TraceEdit({ map, trail, onLine, onBack, onToast, lien, onAssocie
         {/* ✓ Terminer : on sort de la modification (tout est déjà gardé à chaque geste) ; Seb, 25/11. */}
         <button className="primary edit-fini" onClick={onBack} aria-label="Terminer la modification">✓</button>
       </div></div>
+      <div className="edit-nom">
+        <input value={nom} aria-label="Nom de la trace" enterKeyHint="done" onChange={(e) => setNom(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter') garderNom(); if (e.key === 'Escape') setNom(trail.name); }} />
+        {nomChange && <>
+          <button onClick={() => setNom(trail.name)} aria-label="Garder l'ancien nom">✕</button>
+          <button className="primary" onClick={garderNom} aria-label="Garder ce nom">✓</button></>}
+      </div>
       <span className="hint">{formatKm(km)}{Math.abs(dk) >= 0.05 && <b className={dk < 0 ? 'edit-moins' : 'edit-plus'}> ({dk > 0 ? '+' : ''}{dk.toFixed(1).replace('.', ',')} km)</b>}</span>
       <div className="edit-outils">
         {(Object.keys(NOMS) as Outil[]).map((o) => (
