@@ -1,4 +1,5 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
+import { noter } from './buddies/journal';
 
 /**
  * Signaler un souci pendant la phase de test (Seb, 3/12) : appuyer en même temps sur les deux boutons de volume, ou
@@ -21,7 +22,10 @@ export function choisirVolumes(oui: boolean) {
 /** Les deux boutons de volume pressés ensemble (Android, MainActivity) ; rend de quoi arrêter. */
 export function ecouterVolumes(cb: () => void): () => void {
   if (Capacitor.getPlatform() !== 'android') return () => {};
-  const h = Capture.addListener('deuxVolumes', () => { if (volumesActifs()) { navigator.vibrate?.(60); cb(); } });
+  const h = Capture.addListener('deuxVolumes', () => {
+    noter('signaler : volume + et −', volumesActifs() ? '' : '(coupé dans le profil)');
+    if (volumesActifs()) { navigator.vibrate?.(60); cb(); }
+  });
   return () => { void h.then((x) => x.remove()); };
 }
 
