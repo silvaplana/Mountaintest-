@@ -1016,11 +1016,11 @@ export function invitationsRecues(e: Etat = lire()): InvitationRecue[] {
   return (e.invitations_recues ?? []).filter((i) => !mes.has(i.groupe) && !e.attente.some((o) =>
     (o.type === 'rejoindre' && o.code === i.code) || (o.type === 'refuser_invitation' && o.invitation === i.id)));
 }
-/** La personne qui a exactement ce pseudo (majuscules ignorées), ou null : pas de liste des comptes (§7.37). */
-export async function chercherPseudo(p: string): Promise<Buddy | null> {
+/** Ceux dont le pseudo commence par ce qui est tapé (majuscules et accents ignorés, 8 au plus ; §7.37). */
+export async function chercherPseudos(p: string): Promise<Buddy[]> {
   const q = p.replace(/\s+/g, ' ').trim();
-  if (!q || !connecte()) return null;
-  try { return await api<Buddy>('GET', `/buddies/pseudo?p=${encodeURIComponent(q)}`); } catch { return null; }
+  if (q.length < 2 || !connecte()) return [];
+  try { return (await api<{ trouves: Buddy[] }>('GET', `/buddies/pseudos?p=${encodeURIComponent(q)}`)).trouves; } catch { return []; }
 }
 export const renvoyerMail = (invitation: string) => ajouter({ type: 'renvoyer_mail', invitation });
 export const quitter = (groupe: string) => ajouter({ type: 'quitter', groupe });
