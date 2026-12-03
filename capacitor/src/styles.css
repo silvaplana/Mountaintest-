@@ -199,14 +199,18 @@ button.micro { border: 0; border-radius: 50%; background: var(--micro-bg); color
 /* Calques qui ne marchent qu'en France, vus ailleurs (Seb, 3/12). */
 .quick button.gris { opacity: 0.4; filter: grayscale(1); }
 /* Duos ✈ / 👖 et Calques / pente : se déplient vers la gauche (✈ et Calques restent à leur place) ; en aide, l'un sous l'autre. */
-.quick button.ring.on { background: var(--bg); box-shadow: 0 0 0 3px var(--accent), 0 1px 6px #0004; }
+.quick button.ring.on { background: var(--bg); color: var(--fg); box-shadow: 0 0 0 3px var(--accent), 0 1px 6px #0004; }
 .quick button.ring.off svg { opacity: .45; filter: grayscale(1); }
 .quick button .gear { font-size: 26px; line-height: 1; color: #37474f; }
-/* Seb, 3/12 : ⚙ monte au-dessus de Poche, ses réglages continuent vers le haut (il y en aura beaucoup). */
-.quick .poche { position: relative; display: flex; pointer-events: none; }
-.quick .reglages { position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); display: flex; flex-direction: column-reverse; gap: 8px; pointer-events: none; }
-/* Petits écrans (360 px) : Avion et Poche plus serrés pour que Poche reste dans l'écran. */
-@media (max-width: 380px) { .apprentissage .quick:not(.help) button.serre:has(> .mot) { padding: 0 9px 0 6px; gap: 4px; } }
+/* Seb, 3/12 : les sous-menus (Partages, Batterie, Calques) commencent à côté du bouton puis montent en colonne, là où
+   l'écran est vide (en descendant, ils cachaient Traces, Ski, Météo et Retours). */
+.quick:not(.help) .pair:has(> .sous) { position: relative; z-index: 3; }
+.quick:not(.help) .pair > .sous { position: absolute; bottom: 0; right: calc(100% + 10px); display: flex; flex-direction: column-reverse;
+  gap: 8px; align-items: flex-end; pointer-events: none; }
+.icones-gauche .quick:not(.help) .pair > .sous { right: auto; left: calc(100% + 10px); align-items: flex-start; }
+.quick.help .pair > .sous { display: contents; }
+/* Noms complets, sur deux lignes s'ils sont longs, pour tenir dans un écran de 360 px. */
+.apprentissage .quick:not(.help) .sous .mot { max-width: 150px; white-space: normal; line-height: 1.05; text-align: left; }
 .icon-tip.dt-bubble { position: fixed; top: 30%; left: 16px; right: 16px; max-width: 420px; margin: 0 auto; pointer-events: auto; }
 .dt-bubble .dt-open { display: block; margin: 10px 0 0 auto; padding: 8px 14px; border-radius: 8px; border: 0; background: var(--accent); color: var(--on-accent); font-size: 15px; }
 .quick .pair { display: flex; flex-direction: row-reverse; gap: 8px; align-items: center; }
@@ -217,13 +221,10 @@ button.micro { border: 0; border-radius: 50%; background: var(--micro-bg); color
 .icones-gauche .quick-reste { align-items: flex-start; }
 .icones-gauche .quick-reste:not(.ouverte) { transform: translateX(-80px); }
 /* Rangées hors de l'écran, elles élargissaient la page : la carte glissait et laissait une bande vide à droite, et la
-   fenêtre « Nouvelle version » n'était plus centrée (Seb 26/11). On coupe ce qui dépasse de la colonne. */
-.quick:not(.help) { overflow-x: clip; }
+   fenêtre « Nouvelle version » n'était plus centrée (Seb 26/11). On coupe ce qui dépasse de la colonne, seulement
+   rangée : dépliée, les sous-menus sortent à côté. */
+.quick:not(.help):has(> .quick-reste:not(.ouverte)) { overflow-x: clip; }
 .quick.help .pair { flex-direction: column; align-items: flex-end; }
-/* Ligne des calques : si elle ne tient pas dans l'écran, elle passe sur 2 lignes, la 2e commence sous la pente
-   (Seb, 26/11). Calques reste en bout de ligne ; la hauteur reste celle d'un bouton pour ne pas pousser la colonne. */
-.quick:not(.help) .pair.calques { position: relative; flex-wrap: wrap; align-content: flex-start; height: 44px; padding-right: 52px; }
-.quick:not(.help) .pair.calques > button:first-child { position: absolute; right: 0; top: 0; }
 .toast {
   position: absolute; left: 16px; right: 16px; top: calc(env(safe-area-inset-top) + 70px); z-index: 8;
   background: #1d2421e6; color: #fff; border-radius: 10px; padding: 10px 12px; font-size: 14px; text-align: center;
@@ -1402,7 +1403,6 @@ html:not(.apprentissage) .quick button.velo-col .mot { position: absolute; }
 @media (max-height: 720px) {
   .quick { gap: 5px; }
   .quick button:not(.toggle) { width: 40px; height: 40px; font-size: 20px; }
-  .quick:not(.help) .pair.calques { height: 40px; padding-right: 48px; }
   .quick > button:not(.arrow), .quick > .pair, .quick-reste > button, .quick-reste > .pair, .quick-reste > .ligne { margin-right: 8px; }
 }
 /* Aide (appui long sur la flèche) : toute la colonne doit tenir, jusqu'à 👥 Buddies tout en bas (Seb, 26/11). */
@@ -1618,8 +1618,6 @@ html:not(.apprentissage) .quick button.velo-col .mot { position: absolute; }
 .icones-gauche .quick { right: auto; left: 10px; align-items: flex-start; }
 .icones-gauche .quick .pair { flex-direction: row; }
 .icones-gauche .quick.help .pair { flex-direction: column; align-items: flex-start; }
-.icones-gauche .quick:not(.help) .pair.calques { padding-right: 0; padding-left: 52px; }
-.icones-gauche .quick:not(.help) .pair.calques > button:first-child { right: auto; left: 0; }
 .icones-gauche .quick.help button::before { right: auto; left: 52px; }
 .icones-gauche .quick > button:not(.arrow), .icones-gauche .quick > .pair, .icones-gauche .quick-reste > button, .icones-gauche .quick-reste > .pair, .icones-gauche .quick-reste > .ligne { margin-right: 0; margin-left: 6px; }
 .icones-gauche .layers, .icones-gauche .scale-bar { left: auto; right: 10px; }
@@ -2004,14 +2002,7 @@ body:has(.accueil-voile) .quick .arrow { outline: 3px solid var(--accent); outli
 .apprentissage .quick:not(.help) button:has(> .mot), .apprentissage .bd-colonne:not(.aide) button:has(> .mot) { padding: 0 14px 0 9px; gap: 7px; }
 .apprentissage .quick:not(.help) .mot, .apprentissage .bd-colonne:not(.aide) .mot { max-width: 130px; opacity: 1; }
 .quick button:has(> .mot) > svg, .bd-colonne button:has(> .mot) > svg { flex: none; }
-.quick:not(.help) .pair.calques { transition: padding .3s ease; }
 .bd-colonne { transition: transform .35s ease, width .35s ease; }
-/* Calques reste en bout de sa ligne : la ligne lui laisse sa largeur de pastille. */
-.apprentissage .quick:not(.help) .pair.calques { padding-right: 140px; }
-.apprentissage.icones-gauche .quick:not(.help) .pair.calques { padding-right: 0; padding-left: 140px; }
-/* Calques fermé : juste son bouton, Tracer et Avion collés à sa gauche (Seb, 3/12). */
-.quick:not(.help) .pair.calques:not(.ouverte) { padding: 0 !important; }
-.quick:not(.help) .pair.calques:not(.ouverte) > button:first-child { position: static; }
 /* Buddies : colonne plus large, l'écran d'à côté se resserre d'autant. */
 .apprentissage .bd-colonne:not(.aide) { width: 160px; }
 .apprentissage .bd-colonne:not(.aide) .bd-col-icones { align-items: flex-end; }
