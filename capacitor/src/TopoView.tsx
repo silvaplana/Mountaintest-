@@ -5,6 +5,8 @@ import { BbText } from './ski/bbcode';
 import { PhotosZoom } from './PhotosZoom';
 import { storedPhoto } from './ski/photoStore';
 import { LiensCourse } from './LiensCourse';
+import { estC2c, fetchItiC2c, savedItiC2c } from './ski/c2cSki';
+import { Ailleurs } from './Ailleurs';
 
 /** Une photo : la copie gardée sur le téléphone si elle existe, sinon celle de skitour.fr. */
 function Photo({ url, alt, onOpen }: { url: string; alt: string; onOpen?: () => void }) {
@@ -42,7 +44,8 @@ export function TopoView({ topo: first, password, backLabel, onBack, onClose, on
     if (id == null || !/skitour\.fr/.test(url)) go(url);
     else if (id !== topo.id) setStack((s) => [...s, { id, nom: label, url }]);
   };
-  const [t, setT] = useState<TopoSheet | null>(() => savedTopo(first.id));
+  const [t, setT] = useState<TopoSheet | null>(() => (estC2c(first.id) ? savedItiC2c(first.id) : savedTopo(first.id)));
+  const c2c = estC2c(topo.id);
   const [msg, setMsg] = useState('');
   const [big, setBig] = useState<number | null>(null);
   const bigRef = useRef<number | null>(null);
@@ -51,9 +54,10 @@ export function TopoView({ topo: first, password, backLabel, onBack, onClose, on
   backRef.current = back;
   useEffect(() => {
     let live = true;
-    const saved = savedTopo(topo.id);
+    // Itinéraire Camptocamp (numéro négatif) : lu directement sur camptocamp.org.
+    const saved = estC2c(topo.id) ? savedItiC2c(topo.id) : savedTopo(topo.id);
     setT(saved); setMsg(saved ? '' : 'Chargement du topo…');
-    fetchTopo(topo.id, password)
+    (estC2c(topo.id) ? fetchItiC2c(topo.id) : fetchTopo(topo.id, password))
       .then((x) => { if (live) { setT(x); setMsg(''); } })
       .catch((e) => { if (live) setMsg(saved ? '📴 Hors ligne : topo gardé sur le téléphone.' : `Topo impossible : ${e instanceof TypeError ? 'pas de réseau' : (e as Error).message}`); });
     return () => { live = false; };
@@ -90,11 +94,12 @@ export function TopoView({ topo: first, password, backLabel, onBack, onClose, on
       {big != null && photos[big] && <PhotosZoom photos={photos} i={big} onClose={() => setBig(null)} />}
       <div className="row">
         {onMap && t && topoRowOf(t) && <button className="primary" onClick={() => onMap(t)}>🗺 Sur la carte</button>}
-        <button className={onMap && t && topoRowOf(t) ? '' : 'primary'} onClick={() => go(topo.url)}>Voir sur skitour.fr</button>
+        <button className={onMap && t && topoRowOf(t) ? '' : 'primary'} onClick={() => go(topo.url)}>{c2c ? 'Voir sur Camptocamp' : 'Voir sur skitour.fr'}</button>
         {t?.gpx && <button className="ski-gpx-btn" onClick={() => go(t.gpx)}>GPX</button>}
       </div>
+      <Ailleurs nom={t?.sommets[0]?.nom || (t?.nom || topo.nom).split(' : ')[0]} />
       {lieu && <LiensCourse lat={lieu.lat!} lon={lieu.lon!} altitude={lieu.altitude} />}
-      <p className="hint">Topo de {t?.auteur || 'skitour.fr'} sur skitour.fr, non modifié.</p>
+      <p className="hint">{c2c ? 'Texte des contributeurs Camptocamp (CC BY-SA), non modifié.' : `Topo de ${t?.auteur || 'skitour.fr'} sur skitour.fr, non modifié.`}</p>
     </div>
   );
 }
