@@ -445,7 +445,10 @@ export function Account({ onClose, onToast, onSupport, onGroupe }: {
           </div>
           <MentionsPseudo />
           <Champ titre="Téléphone (facultatif)" valeur={p?.telephone ?? ''} cle="telephone" type="tel" inputMode="tel" placeholder="06 12 34 56 78" onToast={onToast} />
-          {/* Pour le 📞 par le téléphone (Seb, 2/12) : mes buddies voient mon numéro seulement si je le choisis. */}
+          {/* Pour le 📞 par le téléphone (Seb, 2/12 et 3/12) : on encourage à mettre son numéro ; vu par défaut des
+              buddies de mes groupes, jamais en dehors. */}
+          <p className="hint">{p?.telephone ? 'Ton numéro n’est jamais visible en dehors de tes groupes.'
+            : 'Mets ton numéro : tes buddies pourront t’appeler par le téléphone. Il n’est jamais visible en dehors de tes groupes.'}</p>
           {p?.telephone && <label className="acc-case acc-interrupteur"><input type="checkbox" checked={!!p?.telephone_buddies}
             onChange={(ev) => { void changerTelephoneBuddies(ev.target.checked); }} />Mes buddies voient mon numéro, pour m'appeler</label>}
           {/* 🚗 Ma voiture (Seb, 27/11) : chacun sa voiture sur la carte. */}
