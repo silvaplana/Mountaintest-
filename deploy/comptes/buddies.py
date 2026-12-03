@@ -1305,9 +1305,29 @@ def message(s: Session, u: Utilisateur, op: dict) -> None:
     # Réponse à un message de la même conversation (sinon le rappel est ignoré).
     cible = s.get(MessageBuddy, uuid.UUID(str(op["repond_a"]))) if op.get("repond_a") else None
     repond_a = cible.id if cible and (cible.groupe_id, cible.sortie_id) == (None if so else g.id, so.id if so else None) else None
+    if g and g.nature == "support" and nature == "texte":
+        texte = numeroter_avis(s, g, texte)
     s.add(MessageBuddy(id=mid, groupe_id=g.id if g else None, sortie_id=so.id if so else None, par=u.id, nature=nature,
                        texte=texte, lon=lon, lat=lat, photo_id=photo, bud=bool(op.get("bud")), repond_a=repond_a,
                        fichier_id=fichier, sondage=sondage, transfere=bool(op.get("transfere")), planning_id=planning))
+
+
+def numeroter_avis(s: Session, g: Groupe, texte: str) -> str:
+    """« Souci : … » devient « Souci 3 : … », « Avis : … » « Avis 4 : … » (Seb, 3/12) : un numéro par personne, le
+    même compteur pour les soucis et les avis, compté sur sa discussion de support."""
+    m = re.match(r"(Souci|Avis) : ", texte or "")
+    if not m:
+        return texte
+    n = s.scalar(select(func.count()).select_from(MessageBuddy)
+                 .where(MessageBuddy.groupe_id == g.id, or_(MessageBuddy.texte.like("Souci %"), MessageBuddy.texte.like("Avis %"))))
+    return f"{m[1]} {n + 1} : {texte[m.end():]}"
+
+
+def fiche_support(u: Utilisateur) -> str:
+    """Qui écrit au support, pour le Super User (Seb, 3/12) : « Prénom Nom (surnom) »."""
+    nom = " ".join(x for x in (u.prenom, u.nom) if x)
+    surnom = u.pseudo or (u.email or "").split("@")[0]
+    return f"{nom} ({surnom})" if nom and surnom else nom or surnom
 
 
 def resume_message(m: MessageBuddy, f: FichierBuddy | None) -> str:
@@ -1346,7 +1366,8 @@ def a_prevenir(s: Session, u: Utilisateur, mids: list[uuid.UUID]) -> list[tuple[
             g = s.get(Groupe, m.groupe_id)
             qui = set(s.scalars(select(Membre.utilisateur_id).where(Membre.groupe_id == g.id)))
             a_deux = g.nature in ("duo", "support")
-            titre = "Mountain Buddies" if g.nature == "support" and u.super_user else personne(u)["pseudo"] if a_deux else g.nom
+            titre = ("Mountain Buddies" if u.super_user else f"Support · {fiche_support(u)}") if g.nature == "support" \
+                else personne(u)["pseudo"] if a_deux else g.nom
         de = "🐻 Bud" if m.bud else personne(u)["pseudo"]
         texte = resume_message(m, s.get(FichierBuddy, m.fichier_id) if m.fichier_id else None)
         # 🗺 Carte partagée (Seb, 27/11) : une phrase entière, « Seb a partagé sa carte dans <groupe> ».
@@ -1643,6 +1664,8 @@ def vue_groupe(s: Session, g: Groupe) -> dict[str, Any]:
     return {
         "id": str(g.id), "nom": g.nom, "nature": g.nature, "photo": g.photo, "modifie_le": iso(g.modifie_le),
         "organisation": str(g.organisation_id) if g.organisation_id else None,
+        # Support : qui l'a ouvert, « Prénom Nom (surnom) », pour le Super User (Seb, 3/12).
+        **({"fiche": fiche_support(x)} if g.nature == "support" and (x := s.get(Utilisateur, g.cree_par)) else {}),
         "membres": [{**personne(u), "role": m.role, **telephone_pour_buddies(g, u)} for m, u in membres],
         "invitations": [{"id": str(i.id), "code": i.code, "canal": i.canal, "nom": i.nom, "contact": i.contact, "mail": i.mail,
                          "par": str(i.invite_par), "approbation": i.approbation,

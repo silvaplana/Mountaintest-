@@ -39,6 +39,8 @@ export type Groupe = {
   membres: Buddy[]; invitations: Invitation[]; attente?: boolean;
   /** Demandes pour entrer, par le lien « un admin accepte » (§7.29). */
   demandes?: Buddy[];
+  /** Support : qui l'a ouvert, « Prénom Nom (surnom) », pour le Super User (Seb, 3/12). */
+  fiche?: string;
 };
 /** Carnet d'une sortie (spec §5.8) : le texte de chaque buddy, une fiche par jour (facultative), ce que la trace ne dit pas. */
 export type Recit = { par: Buddy; texte: string; modifie_le: string; attente?: boolean };
@@ -982,7 +984,7 @@ export const NOM_EQUIPE = 'Mountain Buddies';
 /** Le visage de cette discussion : le logo de l'appli. */
 export const visageEquipe = (g: Groupe) => ({ id: g.id, nom: NOM_EQUIPE, photo: 'logo.svg' });
 export function nomDiscussion(g: Groupe, e: Etat = lire()): string {
-  if (g.nature === 'support' && !superUser()) return NOM_EQUIPE;
+  if (g.nature === 'support') return superUser() ? `Support · ${g.fiche ?? autreDuDuo(g, e)?.pseudo ?? '?'}` : NOM_EQUIPE;
   return autreDuDuo(g, e)?.pseudo ?? g.nom;
 }
 /** « en ligne » (synchro il y a moins de 30 s), sinon « vu aujourd'hui à 10 h 42 » (comme AppBase). */
