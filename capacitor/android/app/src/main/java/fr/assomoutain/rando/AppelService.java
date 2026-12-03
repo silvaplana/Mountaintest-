@@ -38,6 +38,11 @@ public class AppelService extends FirebaseMessagingService {
             arreter(this, d.get("appel"));
             return;
         }
+        if ("crash".equals(type)) {
+            // 💥 Pour le Super User : quelqu'un a vu l'appli planter (Seb, 3/12). Toujours une notification.
+            MessagesNotif.montrer(this, d);
+            return;
+        }
         if ("synchro".equals(type)) {
             // 🚗📍 Push silencieux (Seb, 27/11) : un buddy a garé sa voiture ou partagé sa position. Appli à l'écran :
             // elle se synchronise ; sinon rien (elle le fera en revenant au premier plan).

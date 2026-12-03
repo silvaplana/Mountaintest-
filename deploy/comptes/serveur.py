@@ -24,6 +24,7 @@ Routes (préfixe /api, ou l ancien /mountaintest-api, retiré par le gateway Cad
   GET  /telecharger           compte un téléchargement puis renvoie vers l'APK (page publique)
   GET  /super/utilisateurs    Super User : téléchargements, comptes et leur usage
   POST /super/message         ✉ Super User : écrire à une personne ou à tout le monde (discussion « Mountain Buddies »)
+  POST /crashs                💥 un rapport de plantage du téléphone ; GET /super/crashs[/{nom}] : Super User
   GET  /actus                 📰 le texte d'accueil et les actus en cours (sans connexion)
   GET  /super/actus           Super User : toutes les actus ; POST : publier ; DELETE /super/actus/{id} : retirer
   GET  /invitations/{code}    aperçu d'une invitation pour la page du lien (sans connexion)
@@ -1227,6 +1228,85 @@ def super_jeton_journaux(u: Utilisateur = Depends(moi_requis)):
     if not droits.est_super_user(u):
         raise HTTPException(403, "Réservé au Super User")
     return {"jeton": jeton_journaux()}
+
+
+# 💥 Rapports de plantage (Seb, 3/12 : « un copain m'a dit que son appli a crashé »). Le téléphone écrit le rapport
+# au moment du plantage et l'envoie ici à l'ouverture suivante ; gardé 30 jours, lu par le Super User dans l'appli et
+# par Claude avec le jeton des journaux. Le Super User est prévenu (une notification par personne et par heure au plus).
+DOSSIER_CRASHS = os.path.join(os.environ.get("COMPTES_DOSSIER", "/data"), "crashs")
+_crash_prevenu: dict[uuid.UUID, float] = {}
+
+
+class Crash(BaseModel):
+    texte: str = Field(max_length=300_000)
+    resume: str = Field("", max_length=200)  # « IllegalStateException: … », montré dans la notification
+
+
+@app.post("/crashs")
+def deposer_crash(c: Crash, u: Utilisateur = Depends(moi_requis), s: Session = Depends(db)):
+    os.makedirs(DOSSIER_CRASHS, exist_ok=True)
+    qui = re.sub(r"[^A-Za-z0-9_-]", "", (u.pseudo or "")[:20]) or "x"
+    nom = f"{maintenant():%Y%m%d-%H%M%S}-{qui}-{uuid.uuid4().hex[:6]}.txt"
+    resume = c.resume.replace("\n", " ").strip()
+    with open(os.path.join(DOSSIER_CRASHS, nom), "w", encoding="utf-8") as f:
+        f.write(f"# {u.pseudo} · {u.plateforme or '?'} {u.version or ''} · {resume}\n{c.texte}\n")
+    limite = time.time() - 30 * 86400
+    for i, x in enumerate(sorted(os.listdir(DOSSIER_CRASHS), reverse=True)):
+        p = os.path.join(DOSSIER_CRASHS, x)
+        if i >= 500 or os.path.getmtime(p) < limite:
+            os.remove(p)
+    buddies.noter(s, u, "crash", resume)
+    s.commit()
+    if time.time() - _crash_prevenu.get(u.id, 0) > 3600:
+        _crash_prevenu[u.id] = time.time()
+        sus = [x for x in s.scalars(select(Utilisateur.id).where(Utilisateur.super_user)) if x != u.id]
+        if sus:
+            appels.sonner(Sessions, sus, {"type": "crash", "cle": "crash", "titre": "💥 L'appli a planté",
+                                          "de": personne_pseudo(u), "texte": resume or "sans détail"}, ttl="86400s")
+    return {"ok": True}
+
+
+def personne_pseudo(u: Utilisateur) -> str:
+    return u.pseudo or (u.email or "").split("@")[0] or "?"
+
+
+def crashs_recents(n: int) -> list[str]:
+    try:
+        return sorted(os.listdir(DOSSIER_CRASHS), reverse=True)[:n]
+    except OSError:
+        return []
+
+
+@app.get("/super/crashs")
+def super_crashs(_u: Utilisateur = Depends(super_user_requis)):
+    """Les 100 derniers plantages : quand, qui, et la première ligne du rapport."""
+    l = []
+    for x in crashs_recents(100):
+        with open(os.path.join(DOSSIER_CRASHS, x), encoding="utf-8") as f:
+            tete = f.readline().lstrip("# ").strip()
+        l.append({"nom": x, "quand": iso(datetime.fromtimestamp(os.path.getmtime(os.path.join(DOSSIER_CRASHS, x)), timezone.utc)),
+                  "tete": tete[:300]})
+    return {"crashs": l}
+
+
+@app.get("/super/crashs/{nom}", response_class=PlainTextResponse)
+def super_crash(nom: str, _u: Utilisateur = Depends(super_user_requis)):
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+\.txt", nom) or nom not in crashs_recents(10_000):
+        raise HTTPException(404, "Introuvable")
+    with open(os.path.join(DOSSIER_CRASHS, nom), encoding="utf-8") as f:
+        return f.read()
+
+
+@app.get("/crashs", response_class=PlainTextResponse)
+def lire_crashs(x_journal_jeton: str = Header(""), n: int = 10):
+    """Pour Claude, avec le jeton des journaux : les `n` derniers rapports en texte. Jeton faux ou absent : 404."""
+    if not x_journal_jeton or not hmac.compare_digest(x_journal_jeton, jeton_journaux()):
+        raise HTTPException(404, "Not Found")
+    morceaux = []
+    for x in crashs_recents(max(1, min(n, 50))):
+        with open(os.path.join(DOSSIER_CRASHS, x), encoding="utf-8") as f:
+            morceaux.append(f"===== {x} =====\n{f.read()}")
+    return "\n".join(morceaux)[-3_000_000:] or "(aucun plantage)"
 
 
 @app.get("/invitations/{code}")
