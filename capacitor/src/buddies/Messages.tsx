@@ -42,6 +42,8 @@ export function maPosition(): Promise<{ lon: number; lat: number; precision: num
 
 export type Actions = {
   onPoint: (p: PointCarte) => void;
+  /** Toucher le nom d'un buddy au-dessus de son message : sa fiche (Seb, 2/12). */
+  onBuddy?: (b: Buddy) => void;
   onTrace: (t: TraceBuddy) => void;
   onHebergement?: (h: Hebergement) => void;
   onPhoto?: () => void;
@@ -209,7 +211,8 @@ export function Conversation({ dest, membres, sortie, court, onToast, ...a }: Ac
   const montrees = court ? bulles.slice(-2) : bulles;
   const lectures = e.lectures ?? [];
   const ctx: Contexte = { dest, moi, nom, photos: v.photos, plannings: v.plannings, messages: v.messages, autres, lectures, selection, aSupprimer, clignote,
-    appui: court ? undefined : appui, toast: onToast, allerA, reagir: (m, x) => { reagir(m.id, x); setSelection([]); void synchroniser().catch(() => undefined); } };
+    appui: court ? undefined : appui, toast: onToast, allerA,
+    onBuddy: a.onBuddy && ((id: string) => { const b = membres.find((x) => x.id === id); if (b) a.onBuddy!(b); }), reagir: (m, x) => { reagir(m.id, x); setSelection([]); void synchroniser().catch(() => undefined); } };
   return <div className={`bd-conv${court ? ' court' : ''}`}>
     {selection.length > 0 && <div className="bd-selection">
       <button aria-label="Annuler la sélection" onClick={() => setSelection([])}>‹</button>
@@ -305,7 +308,7 @@ function useAppuiLong(selection: string[], setSelection: (f: (s: string[]) => st
 type Contexte = {
   dest: Dest; moi: string; nom: (id: string) => string; photos: ReturnType<typeof vue>['photos']; plannings: ReturnType<typeof vue>['plannings']; messages: MessageBuddy[]; autres: string[];
   lectures: Lecture[]; selection: string[]; aSupprimer: string[]; clignote: string | null;
-  appui?: ReturnType<typeof useAppuiLong>; toast: (m: string) => void; allerA: (id: string) => void; reagir: (m: MessageBuddy, emoji: string | null) => void;
+  appui?: ReturnType<typeof useAppuiLong>; toast: (m: string) => void; allerA: (id: string) => void; onBuddy?: (id: string) => void; reagir: (m: MessageBuddy, emoji: string | null) => void;
 };
 
 /** ✓ envoyé, ✓✓ reçu, ✓✓ bleues lu (par tous les autres). */
@@ -373,7 +376,8 @@ function UneBulle({ b, c, onPoint, onTrace, onHebergement, onPhoto, onPlanning }
   const rappel = cible && !supprime && <button className="bd-rappel" onClick={(ev) => { ev.stopPropagation(); c.allerA(cible.id); }}>
     <b>{cible.bud ? '🐻 Bud' : cible.par === moi ? 'Toi' : nom(cible.par)}</b><small>{resume(cible)}</small></button>;
   const transfere = m.transfere && <small className="bd-transfere">↪️ Transféré</small>;
-  const qui = !mien && !m.bud && <b className="bd-qui-ecrit" style={{ color: couleur(m.par) }}>{nom(m.par)}</b>;
+  const qui = !mien && !m.bud && <b className="bd-qui-ecrit" style={{ color: couleur(m.par) }} role={c.onBuddy ? 'button' : undefined}
+    onClick={c.onBuddy && ((ev) => { ev.stopPropagation(); c.onBuddy!(m.par); })}>{nom(m.par)}</b>;
   if (supprime) return <div id={`m-${m.id}`} className={`bd-bulle supprime${mien ? ' mien' : ''}`}>{qui}<i>🚫 Ce message a été supprimé</i>{heure}</div>;
   // 🚫 Quelqu'un que j'ai bloqué : son message est replié, on peut le rouvrir.
   if (!mien && !m.bud && !voir && estBloque(m.par)) return <div id={`m-${m.id}`} className="bd-bulle md-masque">
