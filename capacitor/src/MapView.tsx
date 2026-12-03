@@ -1,4 +1,5 @@
 import * as maplibregl from 'maplibre-gl';
+import { couleursPistes, SANS_LONGUEUR } from './topos/couleurs';
 import type { GeoJSONSource, Map as MlMap } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { useEffect, useRef, useState } from 'react';
@@ -73,7 +74,9 @@ export interface MapViewProps {
   /** 🚵 Type de chemin le long de la trace choisie (mode VTT) : un bout de trait par portion, de sa couleur. */
   wayLines?: { type: WayType; gr: boolean; coords: [number, number][] }[];
   /** 🥾 / 🚵 Itinéraires Camptocamp : un point au départ de chacun, et le tracé des plus proches (façon Komoot). */
-  c2cPoints?: { id: number; lon: number; lat: number }[];
+  c2cPoints?: { id: number; lon: number; lat: number; lengthM?: number | null }[];
+  /** Seuils (km) des couleurs des pistes : vert, bleu, rouge, noir selon la longueur (Seb, 3/12). */
+  c2cSeuils?: [number, number, number];
   c2cLines?: { id: number; line: { lon: number; lat: number }[] }[];
   onC2cClick?: (id: number) => void;
   /** Randos trouvées sur le web par Claude : un point par rando, celle choisie en surbrillance. */
@@ -124,10 +127,6 @@ function rasterSource(layerId: string): maplibregl.RasterSourceSpecification {
   const l = LAYERS[layerId];
   return { type: 'raster', tiles: [`ign://${l.id}/{z}/{x}/{y}`], tileSize: 256, maxzoom: l.maxNativeZoom, attribution: l.attribution };
 }
-
-/** Itinéraires trouvés : une couleur par itinéraire (Seb, 2/12), la même pour son point de départ et son tracé. */
-const C2C_COLORS = ['#e53935', '#1e88e5', '#43a047', '#8e24aa', '#fb8c00', '#00897b', '#d81b60', '#3949ab', '#6d4c41', '#c0ca33'];
-const c2cColor = (id: number) => C2C_COLORS[Math.abs(id) % C2C_COLORS.length];
 
 export function MapView(props: MapViewProps) {
   const el = useRef<HTMLDivElement>(null);
@@ -230,8 +229,8 @@ export function MapView(props: MapViewProps) {
           { id: 'trails-sens', type: 'symbol', source: 'trails', layout: SENS_LAYOUT },
           // Couche invisible plus large : le doigt n'a pas besoin de tomber pile sur le trait.
           { id: 'trails-hit', type: 'line', source: 'trails', paint: { 'line-color': '#000', 'line-width': 28, 'line-opacity': 0 } },
-          { id: 'c2c-lines-casing', type: 'line', source: 'c2cLines', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#fff', 'line-width': 5 } },
-          { id: 'c2c-lines', type: 'line', source: 'c2cLines', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': 3 } },
+          { id: 'c2c-lines-casing', type: 'line', source: 'c2cLines', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#fff', 'line-width': 6.5 } },
+          { id: 'c2c-lines', type: 'line', source: 'c2cLines', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': 3.5 } },
           { id: 'c2c-lines-hit', type: 'line', source: 'c2cLines', paint: { 'line-color': '#000', 'line-width': 18, 'line-opacity': 0 } },
           { id: 'c2c', type: 'circle', source: 'c2c', paint: { 'circle-radius': 6, 'circle-color': ['get', 'color'], 'circle-stroke-width': 2, 'circle-stroke-color': '#fff' } },
           // Trace choisie bien visible (Seb, 25/11) : halo jaune large sous un liseré blanc.
@@ -473,11 +472,14 @@ export function MapView(props: MapViewProps) {
   useEffect(() => {
     if (!ready) return;
     const m = map.current!;
+    // Couleur des pistes selon la longueur, la même pour le point de départ et le tracé.
+    const seuils = props.c2cSeuils ?? [20, 35, 55];
+    const coul = couleursPistes(props.c2cPoints ?? [], seuils);
     (m.getSource('c2c') as GeoJSONSource).setData({ type: 'FeatureCollection', features: (props.c2cPoints ?? []).map((p) => ({
-      type: 'Feature', properties: { id: p.id, color: c2cColor(p.id) }, geometry: { type: 'Point', coordinates: [p.lon, p.lat] } })) });
+      type: 'Feature', properties: { id: p.id, color: coul.get(p.id) }, geometry: { type: 'Point', coordinates: [p.lon, p.lat] } })) });
     (m.getSource('c2cLines') as GeoJSONSource).setData({ type: 'FeatureCollection', features: (props.c2cLines ?? []).map((l) => ({
-      type: 'Feature', properties: { id: l.id, color: c2cColor(l.id) }, geometry: { type: 'LineString', coordinates: l.line.map((p) => [p.lon, p.lat]) } })) });
-  }, [props.c2cPoints, props.c2cLines, ready]);
+      type: 'Feature', properties: { id: l.id, color: coul.get(l.id) ?? SANS_LONGUEUR }, geometry: { type: 'LineString', coordinates: l.line.map((p) => [p.lon, p.lat]) } })) });
+  }, [props.c2cPoints, props.c2cLines, props.c2cSeuils, ready]);
 
   useEffect(() => {
     if (!ready) return;

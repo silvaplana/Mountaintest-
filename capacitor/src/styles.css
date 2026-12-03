@@ -645,6 +645,10 @@ body:has(.sel-barre, .sel-panneau) .draw-banner { display: none; }
   padding: 6px 8px 6px 12px; box-shadow: 0 2px 8px #0003; font-size: 15px; }
 .c2c-bar span { flex: 1; min-width: 0; }
 .c2c-bar button { min-height: 44px; }
+/* Légende des couleurs des pistes (longueur des itinéraires) sous le nombre. */
+.c2c-legende { display: flex; flex-wrap: wrap; gap: 2px 10px; margin-top: 4px; font-size: 13px; }
+.c2c-legende b { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-weight: normal; }
+.c2c-legende i { flex: 0 0 18px; width: 18px; height: 5px; border-radius: 3px; display: inline-block; }
 
 /* 👥 Buddies (spec/buddies.md, écrans 2, 3, 20) : plein écran, colonne d'icônes verticale à droite. */
 .quick .nb-dot { position: absolute; right: -4px; top: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px;
