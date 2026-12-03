@@ -64,7 +64,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
 from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, RedirectResponse, StreamingResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
-from sqlalchemy import create_engine, func, inspect, select, text
+from sqlalchemy import create_engine, func, inspect, select, text, update
 from sqlalchemy.orm import Session, sessionmaker
 
 import appels
@@ -107,6 +107,7 @@ async def cycle(_app: FastAPI):
                 u.nom_affiche = nom_vu_dans_groupes(u)
         s.commit()
     powersync.preparer(moteur)
+    cocher_numeros_une_fois()
     flux.demarrer(asyncio.get_running_loop())
     yield
 
@@ -198,6 +199,20 @@ def roles_de_groupe():
             if choix is not None:
                 choix.role = "admin_principal"
         s.commit()
+
+
+def cocher_numeros_une_fois():
+    """Seb, 3/12 : « Mes buddies voient mon numéro » coché pour tous les comptes d'avant (cochée par défaut depuis).
+    Une seule fois (réglage témoin `numeros_coches`) : qui décoche ensuite reste décoché."""
+    with Sessions() as s:
+        if s.get(Reglage, "numeros_coches"):
+            return
+        n = s.execute(update(Utilisateur).where(Utilisateur.telephone_buddies.is_(False)).values(telephone_buddies=True)).rowcount
+        # Les buddies reçoivent les numéros à leur prochaine synchro (groupes touchés).
+        s.execute(update(Groupe).values(modifie_le=maintenant()))
+        s.add(Reglage(cle="numeros_coches", valeur=maintenant().isoformat()))
+        s.commit()
+        print(f"Numéros visibles des buddies : {n} comptes cochés", flush=True)
 
 
 def ajouter_colonnes():
