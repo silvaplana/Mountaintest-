@@ -1527,7 +1527,13 @@ export function BandeauSortie({ x, traces, parler, onRetour, onFermer, onAlbum, 
     <div className={`bd-carte-bas${replie && !msg ? ' replie' : ''}${msg ? ' bd-mc-msg' : ''}${sheet.classe}`}>
       <div {...sheet.prise} aria-label="Régler la hauteur du bandeau"><div className="handle" /></div>
       {msg && <>
-        {!replie && <div className="bd-entre"><b className="bd-gros">💬 Messagerie</b><button className="bd-lien" onClick={() => { setMsg(false); setPoint(null); }}>Retour</button></div>}
+        {/* À qui j'écris (Seb, 3/12 : « Messagerie » seul ne disait pas où on est) : la sortie, ses visages et leurs noms. */}
+        {!replie && <div className="bd-entre bd-conv-qui">
+          <span className="bd-conv-visages">{x.participants.slice(0, 4).map((p) => <Visage key={p.id} b={p} taille={30} />)}</span>
+          {/* « Sortie Ristolas », ses dates (24-25/01/2026) et qui en est (Seb, 3/12). */}
+          <span className="bd-texte"><b>Sortie {nom}</b>
+            <small>{dates(x)} · avec {x.participants.filter((p) => p.id !== eb.moi && p.id !== 'moi').map((p) => p.pseudo).join(', ') || 'personne pour l’instant'}</small></span>
+          <button className="bd-lien" onClick={() => { setMsg(false); setPoint(null); }}>Retour</button></div>}
         <Conversation dest={{ sortie: x.id }} membres={x.participants} sortie={x} court={replie} onToast={onToast}
           onPoint={(p) => { setPoint(p); setReplie(true); }} onTrace={voirTrace} onPhoto={onAlbum} onPlanning={onPlanning} onNouveauPlanning={onNouveauPlanning} onAlbumSortie={(sid, code) => { if (sid === x.id) onAlbum(); else window.open(`${API_URL}/a/${code}`, '_system'); }}
           onHebergement={(h) => (h.lon != null && h.lat != null ? (setPoint({ lon: h.lon, lat: h.lat, nom: h.nom }), setReplie(true)) : onDodo())} />
