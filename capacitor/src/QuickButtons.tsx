@@ -497,7 +497,7 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
         onClick={() => setDtBubble(true)}><DoubleTapIcon /></button>}
       </div>
       <div className="ligne">
-        {/* Seb, 3/12 : Tracer ne se voit que la colonne totalement dépliée (avec les mots), à gauche de Calques ;
+        {/* Seb, 3/12 : Tracer ne se voit que la colonne totalement dépliée (avec les mots), sous Calques ;
             Tracer reste là pendant une trace commencée. Calques ouvert : sa ligne prend la place. */}
         <div className={`pair calques${relief ? ' ouverte' : ''}`} ref={reliefRef}>
         {/* Calques (Seb, 26/11) : ouvre ou referme la ligne des calques ; chacun s'allume à part, on peut les mélanger. */}
@@ -531,7 +531,7 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
         <button aria-label={`${ACTIVITY_LABEL[activity]} (appui long : changer d'activité)`}
           className={`aide-long${VELO_MOT[activity] ? ' velo-col' : ''}`} data-help="Choix de l'activité (ski, VTT, randonnée, vélo de route, gravel) : recherche collaborative de sorties (traces, topos)" {...lpPick('activity')}
           onClick={() => { setPairOpen(null); if (activity === 'ski') onSkiText(); else onTopos(); }}>{activiteIcone(activity)}<span className="mot">{ACTIVITY_MOT[activity]}</span></button>
-        {/* Seb, 3/12 : Météo à gauche de l'activité, seulement la colonne totalement dépliée (ou la météo allumée) ;
+        {/* Seb, 3/12 : Météo sous l'activité, seulement la colonne totalement dépliée (ou la météo allumée) ;
             elle laisse sa place aux activités pendant leur choix. */}
         {(tout || weather) && pick?.kind !== 'activity' && <>
           <div className="pair qb-apparait" ref={meteoRef}>
