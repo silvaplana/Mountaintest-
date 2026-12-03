@@ -124,8 +124,10 @@ function Vignette({ p, onClick, onLong, pale = false }: { p: PhotoBuddy; onClick
 }
 
 /** Les albums : un par sortie (le plus récent en haut). */
-export function Albums({ sorties, photos, onOuvrir, onRetour, onClose }: {
+export function Albums({ sorties, photos, onOuvrir, onRetour, onClose, appui, choisi, barre }: {
   sorties: Sortie[]; photos: PhotoBuddy[]; onOuvrir: (x: Sortie) => void; onRetour: () => void; onClose: () => void;
+  /** Appui long sur un album : la barre Modifier / Partager / Supprimer, comme sur les sorties (Seb, 3/12). */
+  appui?: (x: Sortie) => object; choisi?: (x: Sortie) => boolean; barre?: React.ReactNode;
 }) {
   const l = [...sorties].filter((x) => x.debut <= aujourdhui()).sort((a, b) => b.debut.localeCompare(a.debut));
   return <div className="bd-corps">
@@ -135,12 +137,13 @@ export function Albums({ sorties, photos, onOuvrir, onRetour, onClose }: {
     </div>
     {l.map((x) => {
       const ph = photos.filter((p) => p.sortie === x.id);
-      return <button key={x.id} className="bd-ligne" onClick={() => onOuvrir(x)}>
+      return <button key={x.id} className={`bd-ligne${choisi?.(x) ? ' choisi' : ''}`} onClick={() => onOuvrir(x)} {...appui?.(x)}>
         {ph[0] ? <span className="bd-album-mini"><Image p={ph[0]} /></span> : <span className="bd-album-mini">📸</span>}
         <span className="bd-texte"><b>{x.nom}</b><b className="bd-periode">{dates(x)}</b><small>{ph.length ? `${ph.length} photo${ph.length > 1 ? 's' : ''}` : 'pas encore de photo'}</small></span>
       </button>;
     })}
     {!l.length && <p className="bd-vide">L’album d’une sortie s’ouvre le jour du départ : chacun y dépose ses photos.</p>}
+    {barre}
   </div>;
 }
 
@@ -168,10 +171,15 @@ export function UnAlbum({ x, photos, carnet = false, onCarte, onRetour, onClose,
   };
   const apresBud = !!bud && bud !== 'travail' && vue === 'toutes';
   const [partage, setPartage] = useState(false);
+  // Appui long sur le titre de l'album : Partager (Seb, 3/12).
+  const minuteur = useRef<number | undefined>(undefined);
+  const lacher = () => clearTimeout(minuteur.current);
+  const appuiTitre = { onPointerDown: () => { lacher(); minuteur.current = window.setTimeout(() => { navigator.vibrate?.(20); setPartage(true); }, 550); },
+    onPointerUp: lacher, onPointerLeave: lacher, onPointerCancel: lacher, onContextMenu: (ev: React.MouseEvent) => ev.preventDefault() };
   return <div className="bd-corps">
     <div className="xp-head">
       <button onClick={onRetour} aria-label="Retour">‹</button>
-      <span className="bd-titre"><b>{x.nom}</b><small><b>{dates(x)}</b> · 📸 {photos.length} photo{photos.length > 1 ? 's' : ''}{auteurs ? ` · ${auteurs} ${auteurs > 1 ? 'buddies' : 'buddy'}` : ''}</small></span>
+      <span className="bd-titre" {...appuiTitre}><b>{x.nom}</b><small><b>{dates(x)}</b> · 📸 {photos.length} photo{photos.length > 1 ? 's' : ''}{auteurs ? ` · ${auteurs} ${auteurs > 1 ? 'buddies' : 'buddy'}` : ''}</small></span>
       {photos.length > 0 && <BoutonPartageAlbum onClick={() => setPartage(true)} />}
       <button onClick={onClose} aria-label="Fermer">✕</button>
     </div>
@@ -322,7 +330,9 @@ function PhotoDefile({ p, onClick }: { p: PhotoBuddy; onClick: () => void }) {
     o.observe(el.current);
     return () => o.disconnect();
   }, []);
-  return <button ref={el} className="bd-defile-photo" style={{ aspectRatio: t ? `${t.w} / ${t.h}` : '3 / 4' }} onClick={onClick}>
+  // Deux doigts posés sur la photo : elle s'ouvre en plein écran, où l'on zoome (Seb, 3/12 : « avec les doigts, on peut pas zoomer »).
+  return <button ref={el} className="bd-defile-photo" style={{ aspectRatio: t ? `${t.w} / ${t.h}` : '3 / 4' }} onClick={onClick}
+    onTouchStart={(ev) => { if (ev.touches.length >= 2) { ev.preventDefault(); onClick(); } }}>
     <Image p={p} taille={proche && !p.video ? 'grande' : 'petite'} />
     {p.video && <i className="bd-film">▶</i>}
     <small>{heure(p)}</small>
