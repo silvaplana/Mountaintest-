@@ -439,6 +439,9 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
         onClick={() => { void geo?.trigger(); setTimeout(() => setWatch(((geo as unknown as { _watchState?: WatchState })?._watchState) ?? 'OFF'), 50); }}><LocateIcon /><span className="mot">Ici</span></button>
       {/* 🔍 de nouveau visible sous ◎, même en colonne réduite (Seb, 25/11). */}
       <button aria-label="Rechercher un lieu" data-help="Chercher un lieu" {...lp('search')} onClick={onSearch}>🔍</button>
+      {/* 📷 au-dessus de Partager (Seb, 3/12). */}
+      <button disabled={!native} aria-label="Prendre une photo" data-help="Prendre des photos sans quitter l'application" {...lp('photo')}
+        onClick={() => { Photo.open().catch((e) => onToast(String((e as Error).message ?? e))); }}>📷</button>
       {/* Partager (Seb, 3/12, icône C) : une seule icône, allumée tant que la position ou la carte est partagée ; un toucher
           fait sortir Position et Carte à sa gauche. */}
       {(onPosition || onCarte) && <div className="pair" ref={partageRef}>
@@ -454,8 +457,6 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
       {onCarte && (partage || help) && <button className={`qb-carte${carteOn ? ' on' : ''}`} aria-label={carteOn ? 'Arrêter de montrer ma carte' : 'Montrer ma carte'} data-help="Montrer interactivement ma carte à mes buddies"
         {...lp('carte')} onClick={() => { setPairOpen(null); onCarte(); }}><IconeSuisCarte /><span className="mot">Carte</span></button>}
       </div>}
-      <button disabled={!native} aria-label="Prendre une photo" data-help="Prendre des photos sans quitter l'application" {...lp('photo')}
-        onClick={() => { Photo.open().catch((e) => onToast(String((e as Error).message ?? e))); }}>📷</button>
       <div className="pair" ref={pairRef}>
       {/* Batterie (Seb, 3/12) : toutes les économies de batterie ; un toucher fait sortir à sa gauche le mode avion,
           le mode poche et les réglages du suivi. Allumée si le mode avion ou le mode poche est en marche. */}
