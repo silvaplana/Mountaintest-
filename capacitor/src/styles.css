@@ -2313,3 +2313,6 @@ small > .bd-periode { margin: 0 4px 0 0; font-size: 15px; }
 .pa-t { margin-top: 6px; font-size: 17px; }
 .pa-s { color: var(--muted); font-size: 14px; }
 .bd-titre { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.pa-regarder > .bd-defile-ecran { z-index: 2000; }
+.pa-feuille, .pa-feuille * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.pa-feuille input { -webkit-user-select: text; user-select: text; }
