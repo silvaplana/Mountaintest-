@@ -1,5 +1,5 @@
 import { ouvrirFluxEvenements } from './evenements';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { choisirNiveau, faconIcones, iconesAGauche, niveauIcones, nouvellesIcones, type Niveau } from '../doigt';
 import { Joystick, type Zone } from '../Joystick';
 import type { Map as MlMap } from 'maplibre-gl';
@@ -19,6 +19,8 @@ import { Albums, BoutonDeposer, Image as PhotoImage, PhotosSurCarte, UnAlbum } f
 import { PartageAlbum } from './PartageAlbum';
 import { BuddyCount, Comptes, NouveauCount, NouveauCountSortie, sortieDuCount, sortiesAvecCount, UneDepense } from './BuddyCount';
 import { EcrireCarnet, UnCarnet } from './Carnet';
+import { choixPhotos } from './carnet';
+import { adresse as adresseAlbum } from './album';
 import { euros } from './count';
 import { HebergementsSurCarte, OuOnDort, prixHebergement, proposer } from './Hebergements';
 import type { Lodging } from '../Lodging';
@@ -661,11 +663,31 @@ export function LigneSortie({ x, onClick }: { x: Sortie; onClick: () => void }) 
   </button>;
 }
 
+/** Photo de l'affiche : celle choisie à la création, sinon la couverture du carnet, la première photo de l'album
+ * qui n'est pas un film (Seb, 3/12 : « si la première est une vidéo, il faut prendre la seconde »). */
+function useCouverture(x: Sortie): string | null {
+  const e = useBuddies();
+  const p = useMemo(() => {
+    if (x.photo) return null;
+    const l = choixPhotos(vueSorties(e).photos.filter((y) => y.sortie === x.id)).photos;
+    return l.find((y) => !y.video) ?? l[0] ?? null;
+  }, [e, x.id, x.photo]);
+  const [src, setSrc] = useState<string | null>(null);
+  useEffect(() => {
+    if (!p) { setSrc(null); return; }
+    let vivant = true;
+    void adresseAlbum(p.id, 'grande', p.envoyee).then((u) => { if (vivant) setSrc(u); });
+    return () => { vivant = false; };
+  }, [p?.id, p?.envoyee]); // eslint-disable-line react-hooks/exhaustive-deps
+  return x.photo ?? src;
+}
+
 function Affiche({ x, petite = false, onClick }: { x: Sortie; petite?: boolean; onClick: () => void }) {
+  const photo = useCouverture(x);
   // Sortie passée sans photo : une ligne compacte, couleur en bande à gauche, partants sous le titre (Seb, 26/11).
-  if (petite && !x.photo) return <LigneSortie x={x} onClick={onClick} />;
+  if (petite && !photo) return <LigneSortie x={x} onClick={onClick} />;
   return <button className={`bd-affiche${petite ? ' petite' : ''}`} onClick={onClick}
-    style={{ background: x.photo ? `linear-gradient(#0000 40%, #000a), center/cover url("${x.photo}")` : `linear-gradient(#0000 30%, #0008), ${couleur(x.id)}` }}>
+    style={{ background: photo ? `linear-gradient(#0000 40%, #000a), center/cover url("${photo}")` : `linear-gradient(#0000 30%, #0008), ${couleur(x.id)}` }}>
     {!petite && <span className="bd-pastille">{quandSortie(x)}</span>}
     <b>{x.nom}</b>
     <small>{petite ? dates(x) : `${dates(x)} · ${x.participants.length} partant${x.participants.length > 1 ? 's' : ''}`}{x.attente ? ' · 🕓' : ''}{petite && <Partants x={x} />}</small>
