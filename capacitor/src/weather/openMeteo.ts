@@ -2,10 +2,35 @@
 // puis ARPEGE jusqu'à 4 jours) redistribuées par Open-Meteo (sans clé, gratuit en usage non commercial,
 // données CC BY 4.0, 10 000 appels par jour). Même code côté Kotlin (Weather.kt).
 import type { Bbox } from '../config';
+import { inItaly } from '../italie/osmTopo';
+import { inSwitzerland } from '../suisse/swisstopo';
+import { inAustria } from '../autriche/osmTopo';
 
 export const OPEN_METEO = 'https://api.open-meteo.com/v1/forecast';
 export const ATTRIBUTION = 'Météo-France (AROME, ARPEGE) via Open-Meteo';
 export const ATTRIBUTION_TENDANCE = 'modèle européen (ECMWF) via Open-Meteo';
+/**
+ * Modèle du pays (Seb, 3/12) : le service national, le plus fin en montagne ; ailleurs Météo-France (ARPEGE couvre
+ * l'Europe). Au-delà de son échéance, le modèle européen prend le relais comme pour Météo-France.
+ */
+export interface ModeleMeteo { id: string; attribution: string }
+export const MODELES: Record<string, ModeleMeteo> = {
+  france: { id: 'meteofrance_seamless', attribution: ATTRIBUTION },
+  italie: { id: 'italia_meteo_arpae_icon_2i', attribution: 'ItaliaMeteo (ICON-2I) via Open-Meteo' },
+  suisse: { id: 'meteoswiss_icon_seamless', attribution: 'MeteoSwiss (ICON-CH) via Open-Meteo' },
+  autriche: { id: 'geosphere_claef_austria', attribution: 'GeoSphere Austria (C-LAEF) via Open-Meteo' },
+};
+export function modelePays(lat: number, lon: number): keyof typeof MODELES {
+  if (inSwitzerland(lon, lat)) return 'suisse';
+  if (inItaly(lon, lat)) return 'italie';
+  if (inAustria(lon, lat)) return 'autriche';
+  return 'france';
+}
+/** Source des points montrés : « ItaliaMeteo (ICON-2I) via Open-Meteo », ou plusieurs près d'une frontière. */
+export function attributionDe(points: { modele?: string }[]): string {
+  const noms = [...new Set(points.map((p) => p.modele ?? 'france'))].map((m) => (MODELES[m] ?? MODELES.france).attribution.replace(' via Open-Meteo', ''));
+  return `${noms.length ? noms.join(' · ') : MODELES.france.attribution.replace(' via Open-Meteo', '')} via Open-Meteo`;
+}
 /** Jours de prévision demandés (AROME couvre 2 jours, ARPEGE prend le relais). */
 export const DAYS = 4;
 /** Jours proposés dans la barre météo de la carte (Seb, 2/12) : Météo-France, puis la tendance du modèle européen. */
@@ -25,6 +50,8 @@ export interface PointForecast {
   code: number[]; temp: number[]; wind: number[]; gust: number[]; dir: number[]; day: boolean[]; rain: number[];
   /** Heures venues du modèle européen ECMWF, au-delà de Météo-France : une tendance. */
   tendance?: boolean[];
+  /** Modèle du pays qui a donné les premiers jours (clé de MODELES). */
+  modele?: string;
 }
 
 /** Pas de la grille (degrés) pour une vue donnée : environ 4 colonnes d'icônes à l'écran, jamais plus fin que 2 km. */
@@ -71,11 +98,11 @@ export function parseForecast(json: unknown, asked: { lat: number; lon: number }
   });
 }
 
-export function forecastUrl(points: { lat: number; lon: number }[], tendance = false): string {
+export function forecastUrl(points: { lat: number; lon: number }[], tendance = false, modele = MODELES.france.id): string {
   const q = new URLSearchParams({
     latitude: points.map((p) => p.lat).join(','), longitude: points.map((p) => p.lon).join(','),
     hourly: 'weather_code,temperature_2m,wind_speed_10m,wind_gusts_10m,wind_direction_10m,is_day,precipitation',
-    models: tendance ? 'ecmwf_ifs025' : 'meteofrance_seamless', forecast_days: String(tendance ? DAYS_CARTE : DAYS), timezone: 'auto',
+    models: tendance ? 'ecmwf_ifs025' : modele, forecast_days: String(tendance ? DAYS_CARTE : DAYS), timezone: 'auto',
   });
   return `${OPEN_METEO}?${q}`;
 }
@@ -106,8 +133,25 @@ async function lireUrl(url: string, points: { lat: number; lon: number }[], sign
   return parseForecast(json, points);
 }
 
+/** Les premiers jours, par le modèle du pays de chaque point ; si ce modèle ne répond pas, Météo-France. */
+async function premiersJours(points: { lat: number; lon: number }[], signal?: AbortSignal): Promise<PointForecast[]> {
+  const out: PointForecast[] = new Array(points.length);
+  const groupes = new Map<string, number[]>();
+  points.forEach((p, i) => { const m = modelePays(p.lat, p.lon); groupes.set(m, [...(groupes.get(m) ?? []), i]); });
+  await Promise.all([...groupes].map(async ([m, idx]) => {
+    const pts = idx.map((i) => points[i]);
+    let l: PointForecast[], pris = m;
+    try { l = await lireUrl(forecastUrl(pts, false, MODELES[m].id), pts, signal); } catch (e) {
+      if (m === 'france' || (e as Error).name === 'AbortError') throw e;
+      l = await lireUrl(forecastUrl(pts), pts, signal); pris = 'france';
+    }
+    l.forEach((p, k) => { out[idx[k]] = { ...p, modele: pris }; });
+  }));
+  return out;
+}
+
 export async function fetchForecast(points: { lat: number; lon: number }[], signal?: AbortSignal): Promise<PointForecast[]> {
-  const [mf, ec] = await Promise.all([lireUrl(forecastUrl(points), points, signal),
+  const [mf, ec] = await Promise.all([premiersJours(points, signal),
     lireUrl(forecastUrl(points, true), points, signal).catch((e) => { if ((e as Error).name === 'AbortError') throw e; return null; })]);
   // Sans tendance (modèle européen injoignable), on note « aucune » pour ne pas redemander avant l'heure.
   return mf.map((p, i) => (ec?.[i] ? prolongerPoint(p, ec[i]) : { ...p, tendance: [] }));
@@ -147,7 +191,7 @@ export async function forecastFor(points: { lat: number; lon: number }[], signal
   const c = loadCache();
   const now = Date.now();
   // Une prévision d'avant les 14 jours (sans « tendance ») est redemandée.
-  const missing = points.filter((p) => { const x = c.get(pointKey(p)); return !x || !x.tendance || now - x.fetched > FRESH_MS; });
+  const missing = points.filter((p) => { const x = c.get(pointKey(p)); return !x || !x.tendance || !x.modele || now - x.fetched > FRESH_MS; });
   let error: string | null = null;
   if (missing.length) {
     try {
