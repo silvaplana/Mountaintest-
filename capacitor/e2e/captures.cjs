@@ -131,7 +131,8 @@ async function skiItalie(navigateur) {
   });
   // Sur le téléphone, Camptocamp passe par le natif (pas de CORS) ; dans un navigateur, Playwright fait la demande.
   await ctx.route(/api\.camptocamp\.org/, async (r) => {
-    const rep = await r.fetch();
+    const rep = await r.fetch({ headers: { accept: 'application/json' } });
+    if (rep.status() !== 200) console.log(`Ski Italie : Camptocamp ${rep.status()} ${r.request().url()} ${(await rep.text()).slice(0, 200)}`);
     await r.fulfill({ response: rep, headers: { ...rep.headers(), 'access-control-allow-origin': '*' } });
   });
   const page = await ctx.newPage();
