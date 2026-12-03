@@ -87,6 +87,9 @@ encore les anciens noms (§7.12).
   buddies, 📖 carnet.
 - Une icône ouvre un panneau par-dessus la carte ; le panneau se tire vers le haut ou se
   baisse. L'icône active est verte.
+- **Plein écran (Seb, 3/12)** : ouvrir un groupe, une sortie (son carnet), un album ou une discussion range les icônes
+  à droite ; seul le joystick (ou ✕ et la flèche) reste. On peut les redemander ; en revenant (la croix), la colonne
+  retrouve son état d'avant.
 
 **Icônes en trois marches, flèche ou joystick (Seb, 30 novembre)** : les icônes de la carte ont trois marches : tout
 rangé, icônes seules, icônes + mot (le mot à côté de l'icône, dans une pastille de la même hauteur : la colonne ne
