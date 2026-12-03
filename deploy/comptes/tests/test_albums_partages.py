@@ -38,3 +38,20 @@ def test_lien_page_message_arret(client, photos):  # noqa: F811
     assert client.get(f"/a/{code}/photos/{ph['photo']}/grande").status_code == 404
     # Un nouveau partage donne un nouveau lien.
     assert client.post(f"/buddies/sorties/{so['sortie']}/lien-album", headers=entete(sub="seb")).json()["code"] != code
+
+
+def test_message_sortie(client, photos):  # noqa: F811
+    """🗓 Une sortie en carte dans la messagerie (Seb, 3/12) : une sortie que je vois ; son nom vient du serveur."""
+    import json
+    gid, julie = bande_avec_julie(client)
+    so = nouvelle_sortie(gid, participants=[julie])
+    assert sync(client, ops=[so])["refus"] == []
+    m = {"id": "s1", "type": "message", "message": str(uuid.uuid4()), "groupe": gid, "nature": "sortie",
+         "texte": json.dumps({"s": so["sortie"], "n": "faux nom", "d": "24-25/01/2026", "l": "https://x/i?c=1"})}
+    r = sync(client, ops=[m])
+    assert r["refus"] == []
+    recu = [x for x in r["messages"] if x["id"] == m["message"]][0]
+    t = json.loads(recu["texte"])
+    assert t["s"] == so["sortie"] and t["n"] != "faux nom" and t["d"] == "24-25/01/2026"
+    assert sync(client, ops=[{**m, "id": "s2", "message": str(uuid.uuid4()), "texte": json.dumps({"s": str(uuid.uuid4())})}])["refus"]
+    assert sync(client, ops=[{**m, "id": "s3", "message": str(uuid.uuid4()), "texte": "pas du json"}])["refus"]
