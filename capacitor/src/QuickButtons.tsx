@@ -316,6 +316,8 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
   };
   // Appui long sur la flèche : aide (une étiquette à gauche de chaque icône) ; toucher n'importe où la ferme.
   const [help, setHelp] = useState(false);
+  // Colonne totalement dépliée (icônes et mots) : Tracer, Avion et Météo se montrent (Seb, 3/12).
+  const tout = niveau === 2 || help;
   const fermer = () => { if (onFermer) onFermer(); else if (native) void CapApp.exitApp(); else onToast('Quitter : seulement dans l’appli'); };
   const press = useRef<{ timer: ReturnType<typeof setTimeout> | null; long: boolean }>({ timer: null, long: false });
   const posPress = useRef<{ t?: number; long?: boolean }>({});
@@ -387,7 +389,7 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
       </div>
     </div>}
     {pick && <div className="tip-close" onPointerDown={(e) => { if (e.target === e.currentTarget) setPick(null); }} onContextMenu={(e) => e.preventDefault()}>
-      <div className="variants" style={{ top: pick.top, right: pick.right, left: pick.left }}>
+      <div className="variants" style={{ top: pick.top, right: pick.right, left: pick.left, maxWidth: `calc(100vw - ${(pick.right ?? pick.left ?? 0) + 8}px)` }}>
         {pick.kind === 'activity'
           ? ACTIVITIES.map((a) => <button key={a} className={`${a === activity ? 'sel' : ''}${VELO_MOT[a] ? ' velo' : ''}`} aria-label={ACTIVITY_LABEL[a]}
               onClick={() => { setPick(null); if (a !== activity) onActivity(a); }}>{activiteIcone(a)}</button>)
@@ -449,82 +451,96 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
       </div>}
       <button disabled={!native} aria-label="Prendre une photo" data-help="Prendre des photos sans quitter l'application" {...lp('photo')}
         onClick={() => { Photo.open().catch((e) => onToast(String((e as Error).message ?? e))); }}>📷</button>
-      <div className="pair" ref={pairRef}>
-      <button className={airplane ? 'on' : ''} aria-label={pair ? 'Mode avion (sans réseau, Wi-Fi ni Bluetooth)' : 'Mode avion et mode poche'} data-help="Mode avion (et mode poche)" {...lp('avion')}
-        onClick={() => {
-          if (!pair && !help) { setPairOpen('avion'); return; }
-          if (!native) { onToast('Mode avion : seulement dans l’appli'); return; }
-          onToast(airplane ? 'Désactive le mode avion' : 'Active le mode avion : ni réseau, ni Wi-Fi, ni Bluetooth. Le GPS continue.');
-          void BatterySettings.open({ what: 'avion' });
-        }}>✈<span className="mot">Avion</span></button>
-      {(pair || help) && <button className={pocket ? 'on' : ''} disabled={!native} aria-label="Mode poche (écran noir quand le téléphone est vertical)" data-help="Mode poche (écran noir)" {...lp('poche')}
-        onClick={() => {
-          const on = !pocket;
-          setPocket(on);
-          void PocketMode.set({ on });
-          onToast(on ? 'Mode poche activé : téléphone vertical 3 s = écran noir ; à plat ou 2 secousses pour rallumer' : 'Mode poche désactivé');
-        }}>👖</button>}
-      {/* Pas d'aide pour les 4 réglages du suivi (Seb, 26/11) : cachés pendant l'aide. */}
-      {pair && !help && <button className={`ring ${settingsOpen || junctionWake || offVibrate ? 'on' : 'off'}`} aria-label="Réglages du suivi de trace" data-help="Réglages du suivi de trace" {...lp('reglages')}
-        onClick={() => setSettingsOpen(!settingsOpen)}><span className="gear">⚙</span></button>}
-      {pair && settingsOpen && !help && <button className={`ring ${junctionWake ? 'on' : 'off'}`} aria-label="Écran rallumé avant les carrefours pendant le suivi de trace" data-help="Écran aux carrefours" {...lp('carrefours')}
-        onClick={() => {
-          const on = !junctionWake;
-          onJunctionWake(on);
-          onToast(on ? 'Écran aux carrefours activé : pendant ▶ Commencer la trace, l’écran se rallume avant chaque carrefour et si tu quittes la trace'
-            : 'Écran aux carrefours désactivé');
-        }}><JunctionWakeIcon /></button>}
-      {pair && settingsOpen && !help && <button className={`ring ${offVibrate ? 'on' : 'off'}`} aria-label="Vibration quand je quitte la trace suivie" data-help="Vibration hors trace" {...lp('vibre')}
-        onClick={() => {
-          const on = !offVibrate;
-          onOffVibrate(on);
-          onToast(on ? 'Vibration hors trace activée : pendant ▶ Commencer la trace, le téléphone vibre si tu t’éloignes de plus de 50 m'
-            : 'Vibration hors trace désactivée');
-        }}><OffTrackVibrateIcon /></button>}
-      {pair && settingsOpen && !help && <button aria-label="Double tap pour allumer l'écran (réglage du téléphone)" data-help="Double tap pour allumer l'écran" {...lp('doubletap')}
-        onClick={() => setDtBubble(true)}><DoubleTapIcon /></button>}
+      <div className="ligne">
+        {/* Seb, 3/12 : Tracer et Avion ne se voient que la colonne totalement dépliée (avec les mots), à gauche de Calques ;
+            Tracer reste là pendant une trace commencée. Calques ouvert : sa ligne prend la place. */}
+        <div className={`pair calques${relief ? ' ouverte' : ''}`} ref={reliefRef}>
+        {/* Calques (Seb, 26/11) : ouvre ou referme la ligne des calques ; chacun s'allume à part, on peut les mélanger. */}
+        {/* Aide : une seule bulle pour tous les calques (Seb, 26/11). */}
+        <button className="aide-long" aria-label="Calques de la carte" data-help="Calques : pentes, vue 3D, ombres, forêts, zones drones, hors ligne, fond de carte" {...lp('layers')}
+          onClick={() => { if (!help) setPairOpen(relief ? null : 'relief'); }}><LayersIcon /><span className="mot">Calques</span></button>
+        {relief && !help && <button className={pays ? 'gris' : slopes ? 'on' : ''} aria-label="Pentes" data-help="Pentes" {...lp('slopes')} onClick={() => (pays ? franceSeule('Pentes') : onSlopes(!slopes))}><SlopeIcon /></button>}
+        {relief && !help && <button className={pays ? 'gris' : tilted ? 'on' : ''} aria-label="Vue 3D du relief" data-help="Vue 3D" {...lp('view3d')} onClick={() => (pays ? franceSeule('Vue 3D') : tilted ? onFlat() : onTilt3d())}><View3dIcon /></button>}
+        {relief && !help && <button className={pays ? 'gris' : shade ? 'on' : ''} aria-label="Ombres du relief" data-help="Ombres" {...lp('shade')} onClick={() => (pays ? franceSeule('Ombres') : onShade(!shade))}>🌗</button>}
+        {relief && !help && <button className={pays ? 'gris' : forests ? 'on' : ''} aria-label="Forêts" data-help="Forêts" {...lp('forests')} onClick={() => (pays ? franceSeule('Forêts') : onForests())}>🌲</button>}
+        {relief && !help && <button className={pays ? 'gris' : drones ? 'on' : ''} aria-label="Zones drones" data-help="Zones drones · appui long : légende" {...lp('drones')}
+          onClick={() => {
+            if (pays) { franceSeule('Zones drones'); return; }
+            onDrones(!drones);
+            if (!drones) onToast('Drones : rouge = interdit, orange = hauteur limitée, sans couleur = 120 m max. Appui long : légende');
+          }}><DroneIcon /></button>}
+        {relief && !help && <button className={offline ? 'on' : ''} aria-label="Hors ligne : ce qui est gardé sur le téléphone" data-help="Hors ligne" {...lp('offline')}
+          onClick={() => onOffline(!offline)}><OfflineLayerIcon /></button>}
+        {/* 🗺 avec ⛰ : tout ce qui touche à la vue de la carte au même endroit (Seb, 24/11). */}
+        {/* Version Play Store sans SCAN 25 : Plan IGN seul, rien à choisir. */}
+        {relief && !help && (fonds.length > 1 || pays) && <button aria-label="Changer de fond de carte (appui long : choisir)" data-help="Fond de carte · appui long : choisir" {...lpPick('layer')}
+          onClick={() => (pays ? onToast(`Fond de carte ici : ${pays}`) : onBaseLayer())}>🗺</button>}
+        </div>
+        {(tout || traceState !== 'none') && !relief && <>
+          <button disabled={!onDraw} aria-label="Tracer un parcours au doigt" data-help="Trace : tracer au doigt, suivi et vidéo 3D" {...lp('draw')} onClick={onDraw}>✏<span className="mot">Tracer</span>
+            {traceState !== 'none' && <span className={`pencil-badge ${traceState}`} aria-label={traceState === 'run' ? 'Trace en cours' : 'Trace en pause'}>{traceState === 'run' ? '▶' : '⏸'}</span>}</button>
+        </>}
+        {tout && !relief && <>
+          <div className="pair" ref={pairRef}>
+          <button className={airplane ? 'on' : ''} aria-label={pair ? 'Mode avion (sans réseau, Wi-Fi ni Bluetooth)' : 'Mode avion et mode poche'} data-help="Mode avion (et mode poche)" {...lp('avion')}
+            onClick={() => {
+              if (!pair && !help) { setPairOpen('avion'); return; }
+              if (!native) { onToast('Mode avion : seulement dans l’appli'); return; }
+              onToast(airplane ? 'Désactive le mode avion' : 'Active le mode avion : ni réseau, ni Wi-Fi, ni Bluetooth. Le GPS continue.');
+              void BatterySettings.open({ what: 'avion' });
+            }}>✈<span className="mot">Avion</span></button>
+          {(pair || help) && <button className={pocket ? 'on' : ''} disabled={!native} aria-label="Mode poche (écran noir quand le téléphone est vertical)" data-help="Mode poche (écran noir)" {...lp('poche')}
+            onClick={() => {
+              const on = !pocket;
+              setPocket(on);
+              void PocketMode.set({ on });
+              onToast(on ? 'Mode poche activé : téléphone vertical 3 s = écran noir ; à plat ou 2 secousses pour rallumer' : 'Mode poche désactivé');
+            }}>👖</button>}
+          {/* Pas d'aide pour les 4 réglages du suivi (Seb, 26/11) : cachés pendant l'aide. */}
+          {pair && !help && <button className={`ring ${settingsOpen || junctionWake || offVibrate ? 'on' : 'off'}`} aria-label="Réglages du suivi de trace" data-help="Réglages du suivi de trace" {...lp('reglages')}
+            onClick={() => setSettingsOpen(!settingsOpen)}><span className="gear">⚙</span></button>}
+          {pair && settingsOpen && !help && <button className={`ring ${junctionWake ? 'on' : 'off'}`} aria-label="Écran rallumé avant les carrefours pendant le suivi de trace" data-help="Écran aux carrefours" {...lp('carrefours')}
+            onClick={() => {
+              const on = !junctionWake;
+              onJunctionWake(on);
+              onToast(on ? 'Écran aux carrefours activé : pendant ▶ Commencer la trace, l’écran se rallume avant chaque carrefour et si tu quittes la trace'
+                : 'Écran aux carrefours désactivé');
+            }}><JunctionWakeIcon /></button>}
+          {pair && settingsOpen && !help && <button className={`ring ${offVibrate ? 'on' : 'off'}`} aria-label="Vibration quand je quitte la trace suivie" data-help="Vibration hors trace" {...lp('vibre')}
+            onClick={() => {
+              const on = !offVibrate;
+              onOffVibrate(on);
+              onToast(on ? 'Vibration hors trace activée : pendant ▶ Commencer la trace, le téléphone vibre si tu t’éloignes de plus de 50 m'
+                : 'Vibration hors trace désactivée');
+            }}><OffTrackVibrateIcon /></button>}
+          {pair && settingsOpen && !help && <button aria-label="Double tap pour allumer l'écran (réglage du téléphone)" data-help="Double tap pour allumer l'écran" {...lp('doubletap')}
+            onClick={() => setDtBubble(true)}><DoubleTapIcon /></button>}
+          </div>
+        </>}
       </div>
-      <button disabled={!onDraw} aria-label="Tracer un parcours au doigt" data-help="Trace : tracer au doigt, suivi et vidéo 3D" {...lp('draw')} onClick={onDraw}>✏<span className="mot">Tracer</span>
-        {traceState !== 'none' && <span className={`pencil-badge ${traceState}`} aria-label={traceState === 'run' ? 'Trace en cours' : 'Trace en pause'}>{traceState === 'run' ? '▶' : '⏸'}</span>}</button>
-      <div className="pair calques" ref={reliefRef}>
-      {/* Calques (Seb, 26/11) : ouvre ou referme la ligne des calques ; chacun s'allume à part, on peut les mélanger. */}
-      {/* Aide : une seule bulle pour tous les calques (Seb, 26/11). */}
-      <button className="aide-long" aria-label="Calques de la carte" data-help="Calques : pentes, vue 3D, ombres, forêts, zones drones, hors ligne, fond de carte" {...lp('layers')}
-        onClick={() => { if (!help) setPairOpen(relief ? null : 'relief'); }}><LayersIcon /><span className="mot">Calques</span></button>
-      {relief && !help && <button className={pays ? 'gris' : slopes ? 'on' : ''} aria-label="Pentes" data-help="Pentes" {...lp('slopes')} onClick={() => (pays ? franceSeule('Pentes') : onSlopes(!slopes))}><SlopeIcon /></button>}
-      {relief && !help && <button className={pays ? 'gris' : tilted ? 'on' : ''} aria-label="Vue 3D du relief" data-help="Vue 3D" {...lp('view3d')} onClick={() => (pays ? franceSeule('Vue 3D') : tilted ? onFlat() : onTilt3d())}><View3dIcon /></button>}
-      {relief && !help && <button className={pays ? 'gris' : shade ? 'on' : ''} aria-label="Ombres du relief" data-help="Ombres" {...lp('shade')} onClick={() => (pays ? franceSeule('Ombres') : onShade(!shade))}>🌗</button>}
-      {relief && !help && <button className={pays ? 'gris' : forests ? 'on' : ''} aria-label="Forêts" data-help="Forêts" {...lp('forests')} onClick={() => (pays ? franceSeule('Forêts') : onForests())}>🌲</button>}
-      {relief && !help && <button className={pays ? 'gris' : drones ? 'on' : ''} aria-label="Zones drones" data-help="Zones drones · appui long : légende" {...lp('drones')}
-        onClick={() => {
-          if (pays) { franceSeule('Zones drones'); return; }
-          onDrones(!drones);
-          if (!drones) onToast('Drones : rouge = interdit, orange = hauteur limitée, sans couleur = 120 m max. Appui long : légende');
-        }}><DroneIcon /></button>}
-      {relief && !help && <button className={offline ? 'on' : ''} aria-label="Hors ligne : ce qui est gardé sur le téléphone" data-help="Hors ligne" {...lp('offline')}
-        onClick={() => onOffline(!offline)}><OfflineLayerIcon /></button>}
-      {/* 🗺 avec ⛰ : tout ce qui touche à la vue de la carte au même endroit (Seb, 24/11). */}
-      {/* Version Play Store sans SCAN 25 : Plan IGN seul, rien à choisir. */}
-      {relief && !help && (fonds.length > 1 || pays) && <button aria-label="Changer de fond de carte (appui long : choisir)" data-help="Fond de carte · appui long : choisir" {...lpPick('layer')}
-        onClick={() => (pays ? onToast(`Fond de carte ici : ${pays}`) : onBaseLayer())}>🗺</button>}
-      </div>
-      {/* Activité : toucher ouvre les sorties ⛷ ou les itinéraires ; appui long : ⛷ 🚵 🚴 🚲 🥾 au choix. */}
-      <button aria-label={`${ACTIVITY_LABEL[activity]} (appui long : changer d'activité)`}
-        className={`aide-long${VELO_MOT[activity] ? ' velo-col' : ''}`} data-help="Choix de l'activité (ski, VTT, randonnée, vélo de route, gravel) : recherche collaborative de sorties (traces, topos)" {...lpPick('activity')}
-        onClick={() => { setPairOpen(null); if (activity === 'ski') onSkiText(); else onTopos(); }}>{activiteIcone(activity)}<span className="mot">{ACTIVITY_MOT[activity]}</span></button>
-      <div className="pair" ref={meteoRef}>
-      <button className={weather ? 'on' : ''} aria-label={meteo ? 'Météo sur la carte' : 'Météo et météo montagne'} data-help="Météo · appui long : Météo-France"
-        onPointerDown={() => { wx.current.long = false; wx.current.timer = setTimeout(() => { wx.current.long = true; openWeather(false); }, 550); }}
-        onPointerUp={() => { if (wx.current.timer) clearTimeout(wx.current.timer); }}
-        onPointerLeave={() => { if (wx.current.timer) clearTimeout(wx.current.timer); }}
-        onContextMenu={(e) => e.preventDefault()}
-        onClick={() => {
-          if (wx.current.long) { wx.current.long = false; return; }
-          // 1er appui : la météo s'affiche et 🏔 apparaît à gauche (demande de Seb) ; ensuite 🌦 l'allume ou l'éteint.
-          if (!meteo && !help) { setPairOpen('meteo'); if (!weather) onWeather(true); return; }
-          onWeather(!weather);
-        }}>🌦<span className="mot">Météo</span></button>
-      {(meteo || help) && <button aria-label="Météo montagne" data-help="Météo montagne" {...lp('weatherMountain')} onClick={() => openWeather(true)}>🏔</button>}
+      <div className="ligne">
+        {/* Activité : toucher ouvre les sorties ⛷ ou les itinéraires ; appui long : ⛷ 🚵 🚴 🚲 🥾 au choix. */}
+        <button aria-label={`${ACTIVITY_LABEL[activity]} (appui long : changer d'activité)`}
+          className={`aide-long${VELO_MOT[activity] ? ' velo-col' : ''}`} data-help="Choix de l'activité (ski, VTT, randonnée, vélo de route, gravel) : recherche collaborative de sorties (traces, topos)" {...lpPick('activity')}
+          onClick={() => { setPairOpen(null); if (activity === 'ski') onSkiText(); else onTopos(); }}>{activiteIcone(activity)}<span className="mot">{ACTIVITY_MOT[activity]}</span></button>
+        {/* Seb, 3/12 : Météo à gauche de l'activité, seulement la colonne totalement dépliée (ou la météo allumée) ;
+            elle laisse sa place aux activités pendant leur choix. */}
+        {(tout || weather) && pick?.kind !== 'activity' && <>
+          <div className="pair" ref={meteoRef}>
+          <button className={weather ? 'on' : ''} aria-label={meteo ? 'Météo sur la carte' : 'Météo et météo montagne'} data-help="Météo · appui long : Météo-France"
+            onPointerDown={() => { wx.current.long = false; wx.current.timer = setTimeout(() => { wx.current.long = true; openWeather(false); }, 550); }}
+            onPointerUp={() => { if (wx.current.timer) clearTimeout(wx.current.timer); }}
+            onPointerLeave={() => { if (wx.current.timer) clearTimeout(wx.current.timer); }}
+            onContextMenu={(e) => e.preventDefault()}
+            onClick={() => {
+              if (wx.current.long) { wx.current.long = false; return; }
+              // 1er appui : la météo s'affiche et 🏔 apparaît à gauche (demande de Seb) ; ensuite 🌦 l'allume ou l'éteint.
+              if (!meteo && !help) { setPairOpen('meteo'); if (!weather) onWeather(true); return; }
+              onWeather(!weather);
+            }}>🌦<span className="mot">Météo</span></button>
+          {(meteo || help) && <button aria-label="Météo montagne" data-help="Météo montagne" {...lp('weatherMountain')} onClick={() => openWeather(true)}>🏔</button>}
+          </div>
+        </>}
       </div>
       {/* Phase de test (Seb, 3/12) : un seul bouton, seulement avec les mots ; souci ou avis se choisit dans la fenêtre. */}
       {avis !== undefined && onAvis && (niveau === 2 || help) && <div className="pair qb-avis">
