@@ -24,9 +24,12 @@ Routes (préfixe /api, ou l ancien /mountaintest-api, retiré par le gateway Cad
   GET  /telecharger           compte un téléchargement puis renvoie vers l'APK (page publique)
   GET  /super/utilisateurs    Super User : téléchargements, comptes et leur usage
   POST /super/message         ✉ Super User : écrire à une personne ou à tout le monde (discussion « Mountain Buddies »)
+  POST /crashs                💥 un rapport de plantage du téléphone ; GET /super/crashs[/{nom}] : Super User
   GET  /actus                 📰 le texte d'accueil et les actus en cours (sans connexion)
   GET  /super/actus           Super User : toutes les actus ; POST : publier ; DELETE /super/actus/{id} : retirer
   GET  /invitations/{code}    aperçu d'une invitation pour la page du lien (sans connexion)
+  POST/DELETE /buddies/sorties/{id}/lien-album   🔗 mon lien vers l'album d'une sortie ; l'arrêter (albums_partages.py)
+  GET  /a/{code}  /a/{code}/infos  /a/{code}/photos/{photo}/{taille}   la page publique de l'album, sans connexion
   GET  /i?c=CODE              le lien d'invitation : aperçu pour WhatsApp, puis la page principale
   PUT  /buddies/photos/{id}/{petite|grande}   envoyer le JPEG d'une photo de l'album (annoncée par la synchro)
   GET  /buddies/photos/{id}/{petite|grande}   la lire (participants de la sortie)
@@ -70,6 +73,7 @@ from sqlalchemy.orm import Session, sessionmaker
 import appels
 import buddies
 from evenements import Evenements
+import albums_partages
 import cartes_montrees
 import droits
 import mails
@@ -1226,6 +1230,85 @@ def super_jeton_journaux(u: Utilisateur = Depends(moi_requis)):
     return {"jeton": jeton_journaux()}
 
 
+# 💥 Rapports de plantage (Seb, 3/12 : « un copain m'a dit que son appli a crashé »). Le téléphone écrit le rapport
+# au moment du plantage et l'envoie ici à l'ouverture suivante ; gardé 30 jours, lu par le Super User dans l'appli et
+# par Claude avec le jeton des journaux. Le Super User est prévenu (une notification par personne et par heure au plus).
+DOSSIER_CRASHS = os.path.join(os.environ.get("COMPTES_DOSSIER", "/data"), "crashs")
+_crash_prevenu: dict[uuid.UUID, float] = {}
+
+
+class Crash(BaseModel):
+    texte: str = Field(max_length=300_000)
+    resume: str = Field("", max_length=200)  # « IllegalStateException: … », montré dans la notification
+
+
+@app.post("/crashs")
+def deposer_crash(c: Crash, u: Utilisateur = Depends(moi_requis), s: Session = Depends(db)):
+    os.makedirs(DOSSIER_CRASHS, exist_ok=True)
+    qui = re.sub(r"[^A-Za-z0-9_-]", "", (u.pseudo or "")[:20]) or "x"
+    nom = f"{maintenant():%Y%m%d-%H%M%S}-{qui}-{uuid.uuid4().hex[:6]}.txt"
+    resume = c.resume.replace("\n", " ").strip()
+    with open(os.path.join(DOSSIER_CRASHS, nom), "w", encoding="utf-8") as f:
+        f.write(f"# {u.pseudo} · {u.plateforme or '?'} {u.version or ''} · {resume}\n{c.texte}\n")
+    limite = time.time() - 30 * 86400
+    for i, x in enumerate(sorted(os.listdir(DOSSIER_CRASHS), reverse=True)):
+        p = os.path.join(DOSSIER_CRASHS, x)
+        if i >= 500 or os.path.getmtime(p) < limite:
+            os.remove(p)
+    buddies.noter(s, u, "crash", resume)
+    s.commit()
+    if time.time() - _crash_prevenu.get(u.id, 0) > 3600:
+        _crash_prevenu[u.id] = time.time()
+        sus = [x for x in s.scalars(select(Utilisateur.id).where(Utilisateur.super_user)) if x != u.id]
+        if sus:
+            appels.sonner(Sessions, sus, {"type": "crash", "cle": "crash", "titre": "💥 L'appli a planté",
+                                          "de": personne_pseudo(u), "texte": resume or "sans détail"}, ttl="86400s")
+    return {"ok": True}
+
+
+def personne_pseudo(u: Utilisateur) -> str:
+    return u.pseudo or (u.email or "").split("@")[0] or "?"
+
+
+def crashs_recents(n: int) -> list[str]:
+    try:
+        return sorted(os.listdir(DOSSIER_CRASHS), reverse=True)[:n]
+    except OSError:
+        return []
+
+
+@app.get("/super/crashs")
+def super_crashs(_u: Utilisateur = Depends(super_user_requis)):
+    """Les 100 derniers plantages : quand, qui, et la première ligne du rapport."""
+    l = []
+    for x in crashs_recents(100):
+        with open(os.path.join(DOSSIER_CRASHS, x), encoding="utf-8") as f:
+            tete = f.readline().lstrip("# ").strip()
+        l.append({"nom": x, "quand": iso(datetime.fromtimestamp(os.path.getmtime(os.path.join(DOSSIER_CRASHS, x)), timezone.utc)),
+                  "tete": tete[:300]})
+    return {"crashs": l}
+
+
+@app.get("/super/crashs/{nom}", response_class=PlainTextResponse)
+def super_crash(nom: str, _u: Utilisateur = Depends(super_user_requis)):
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+\.txt", nom) or nom not in crashs_recents(10_000):
+        raise HTTPException(404, "Introuvable")
+    with open(os.path.join(DOSSIER_CRASHS, nom), encoding="utf-8") as f:
+        return f.read()
+
+
+@app.get("/crashs", response_class=PlainTextResponse)
+def lire_crashs(x_journal_jeton: str = Header(""), n: int = 10):
+    """Pour Claude, avec le jeton des journaux : les `n` derniers rapports en texte. Jeton faux ou absent : 404."""
+    if not x_journal_jeton or not hmac.compare_digest(x_journal_jeton, jeton_journaux()):
+        raise HTTPException(404, "Not Found")
+    morceaux = []
+    for x in crashs_recents(max(1, min(n, 50))):
+        with open(os.path.join(DOSSIER_CRASHS, x), encoding="utf-8") as f:
+            morceaux.append(f"===== {x} =====\n{f.read()}")
+    return "\n".join(morceaux)[-3_000_000:] or "(aucun plantage)"
+
+
 @app.get("/invitations/{code}")
 def invitation(code: str, s: Session = Depends(db)):
     a = buddies.apercu_invitation(s, code)
@@ -1261,6 +1344,94 @@ def lien_invitation(c: str = "", p: str = "", s: Session = Depends(db)):
 <meta property="og:url" content="{c}"><meta property="og:type" content="website"><meta property="og:site_name" content="Mountain Buddies">
 <meta http-equiv="refresh" content="0;url={c}"></head>
 <body><script>location.replace({json.dumps(cible)})</script><a href="{c}">{t}</a></body></html>"""
+
+
+# ------------------------------------------------------------------ 🔗 partager l'album d'une sortie (§7.38)
+
+@app.post("/buddies/sorties/{sid}/lien-album")
+def lien_album(sid: str, j: dict = Depends(jeton_requis), s: Session = Depends(db)):
+    """Mon lien vers l'album de cette sortie (créé au premier partage, le même ensuite)."""
+    u = utilisateur(s, j)
+    code = refus(lambda: albums_partages.lien(s, u, sid))
+    s.commit()
+    return {"code": code, "lien": f"{SITE}/api/a/{code}"}
+
+
+@app.delete("/buddies/sorties/{sid}/lien-album")
+def arreter_lien_album(sid: str, j: dict = Depends(jeton_requis), s: Session = Depends(db)):
+    """« Arrêter le lien » : plus personne n'ouvre l'album par un lien (les messages « album » non plus)."""
+    u = utilisateur(s, j)
+    n = refus(lambda: albums_partages.arreter(s, u, sid))
+    s.commit()
+    return {"arretes": n}
+
+
+@app.get("/a/{code}/infos")
+def album_infos(code: str, s: Session = Depends(db)):
+    """Ce que montre un message « album » : nom, dates, qui partage, les photos."""
+    a = albums_partages.infos(s, code)
+    if a is None:
+        raise HTTPException(404, "Ce lien ne marche plus")
+    return a
+
+
+@app.get("/a/{code}/photos/{pid}/{taille}")
+def album_photo(code: str, pid: str, taille: str, s: Session = Depends(db)):
+    chemin = albums_partages.fichier(s, code, pid, taille)
+    if chemin is None:
+        raise HTTPException(404, "Photo inconnue")
+    return FileResponse(chemin, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=86400"})
+
+
+@app.get("/a/{code}", response_class=HTMLResponse)
+def album_page(code: str, s: Session = Depends(db)):
+    """🔗 La page de l'album (Seb, 3/12) : qui a le lien voit les photos, sans compte. WhatsApp, SMS… y lisent l'aperçu."""
+    a = albums_partages.infos(s, code)
+    tete = """<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="/img/logo.png"><style>
+:root{--bg:#e2e9ef;--fg:#16222f;--muted:#34475b;--accent:#3e5368}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.4 system-ui,-apple-system,Roboto,sans-serif}
+header{display:flex;align-items:center;gap:10px;padding:14px 16px 0;font-weight:700;color:var(--accent)}header img{width:34px;height:34px;border-radius:9px}
+h1{margin:8px 16px 0;font-size:26px}.m{margin:2px 16px 12px;color:var(--muted)}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:4px;padding:0 4px 150px}
+.g img{width:100%;aspect-ratio:1;object-fit:cover;display:block;cursor:pointer;background:#cfd8e0}
+.bas{position:fixed;left:0;right:0;bottom:0;padding:14px 16px 20px;background:linear-gradient(rgba(226,233,239,0),var(--bg) 35%);text-align:center}
+.btn{display:block;max-width:420px;margin:0 auto;height:54px;line-height:54px;border-radius:27px;background:var(--accent);color:#fff;font-weight:700;font-size:18px;text-decoration:none}
+.petit{margin-top:8px;color:var(--muted);font-size:15px}.petit a{color:var(--muted)}
+#v{position:fixed;inset:0;background:#000;display:none;align-items:center;justify-content:center;z-index:2}#v img{max-width:100%;max-height:100%}
+#v button{position:absolute;background:rgba(255,255,255,.15);color:#fff;border:0;width:56px;height:56px;border-radius:28px;font-size:28px}
+.vide{margin:40px 16px;text-align:center;color:var(--muted)}</style>"""
+    if a is None:
+        return HTMLResponse(f"""<!doctype html><html lang="fr"><head>{tete}<title>Mountain Buddies</title></head><body>
+<header><img src="/img/logo.png" alt="">Mountain Buddies</header><p class="vide">Ce lien vers un album ne marche plus : il a été arrêté.</p>
+<div class="bas"><a class="btn" href="{SITE}/">Découvrir Mountain Buddies</a></div></body></html>""", status_code=404)
+    base = f"{SITE}/api/a/{a['code']}"
+    n = len(a["photos"])
+    titre = escape(f"{a['nom']} · album de {a['par']}" if a["par"] else a["nom"])
+    texte = escape(f"{n} photo{'s' if n > 1 else ''} · {a['dates']}")
+    image = f'<meta property="og:image" content="{base}/photos/{a["photos"][0]}/grande">' if a["photos"] else ""
+    rel = a["code"]  # la page est à …/a/<code> : chemins relatifs, justes derrière n'importe quel domaine
+    vignettes = "".join(f'<img loading="lazy" src="{rel}/photos/{p}/petite" data-i="{i}" alt="">' for i, p in enumerate(a["photos"]))
+    ouvrir = f"fr.assomoutain.rando://album?s={quote(a['sortie'])}&c={quote(a['code'])}"
+    return f"""<!doctype html><html lang="fr"><head>{tete}<title>{titre}</title>
+<meta property="og:title" content="{titre}"><meta property="og:description" content="{texte}">{image}
+<meta property="og:url" content="{base}"><meta property="og:type" content="website"><meta property="og:site_name" content="Mountain Buddies"></head>
+<body><header><img src="/img/logo.png" alt="">Mountain Buddies</header>
+<h1>{escape(a['nom'])}</h1><div class="m">{('Album de ' + escape(a['par']) + ' · ') if a['par'] else ''}{texte}</div>
+<div class="g">{vignettes or '<p class="vide">Pas encore de photo.</p>'}</div>
+<div class="bas"><a class="btn" id="o" href="{escape(ouvrir)}">Ouvrir dans Mountain Buddies</a>
+<div class="petit">Pas encore l'appli ? <a href="{SITE}/">L'installer</a></div></div>
+<div id="v"><img alt=""><button style="top:14px;right:14px" aria-label="Fermer">✕</button>
+<button style="left:8px;top:50%" aria-label="Photo d'avant">‹</button><button style="right:8px;top:50%" aria-label="Photo d'après">›</button></div>
+<script>
+const P={json.dumps(a["photos"])},B={json.dumps(rel)},v=document.getElementById('v'),im=v.querySelector('img'),[x,av,ap]=v.querySelectorAll('button');let i=0;
+// L'appli n'existe que sur Android : ailleurs, le bouton mène au site.
+if(!/Android/i.test(navigator.userAgent)){{const o=document.getElementById('o');o.textContent='Découvrir Mountain Buddies';o.href={json.dumps(SITE + "/")};}}
+const montre=k=>{{i=(k+P.length)%P.length;im.src=B+'/photos/'+P[i]+'/grande';v.style.display='flex';}};
+document.querySelectorAll('.g img').forEach(e=>e.onclick=()=>montre(+e.dataset.i));
+x.onclick=()=>v.style.display='none';av.onclick=()=>montre(i-1);ap.onclick=()=>montre(i+1);
+let t0=null;v.addEventListener('touchstart',e=>t0=e.touches[0].clientX);v.addEventListener('touchend',e=>{{if(t0==null)return;const d=e.changedTouches[0].clientX-t0;if(Math.abs(d)>50)montre(i+(d<0?1:-1));t0=null;}});
+</script></body></html>"""
 
 
 if __name__ == "__main__":

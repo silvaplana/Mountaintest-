@@ -1035,6 +1035,11 @@ Pas de message vocal : la messagerie d'AppBase n'en a pas.
   et apparaît sur sa carte chez tous ; le lien est gardé avec la trace (`lien` : Groupe + Sortie, dans
   `tracesAffichees` et `tracesEnregistrees`) ; le film 🎥 prend les photos de l'album de cette sortie même s'il n'est
   pas ouvert. Une trace ouverte depuis une sortie arrive déjà associée.
+- **Pas de double (Seb, 3/12)** : une trace que j'ai déjà mise dans cette sortie (ou ce groupe) n'y repart pas, que ce
+  soit par « Associer », « ＋ Associer une de mes traces » ou le partage. « Même trace » = même tracé, ou même nom et
+  même longueur à 1 % près ; le téléphone ne l'envoie pas et le serveur l'ignore (`meme_trace`). Un buddy peut
+  toujours y mettre la même trace de son côté. Les doubles d'avant s'enlèvent sur le VPS avec
+  `docker exec mb-api python dedoublonner_traces.py` (montre), puis `… --supprimer` (garde la plus ancienne).
 - **Petit plan « La trace » du carnet** : la trace est posée sur un fond Plan IGN (Seb, 25/11), tuiles gardées sur le
   téléphone d'abord (hors ligne), sinon le réseau ; sans rien, le fond beige reste.
 - **Derniers ouverts** : gardés sur le téléphone (`localStorage` « buddiesOuverts ») quand on ouvre un groupe,
@@ -1584,3 +1589,42 @@ messagerie doit trouver un inscrit (« le gros s ») qui n'est dans aucun de ses
   `refuser_invitation`, `invitations_recues` dans la synchro, `GET /buddies/pseudos?p=…` (et `/buddies/pseudo`,
   le pseudo exact) ; l'op `duo` accepte
   quelqu'un hors de mes groupes si `pseudo` est son pseudo exact.
+
+### 7.38 🔗 Partager l'album d'une sortie, et ses dates partout (Seb, 3 décembre 2026)
+
+Seb : « Priorité numéro 1, il faut pouvoir partager un album de sortie […] un lien vers Mountain Buddies […] et dans la
+messagerie Mountain Buddies, à un pseudo, à une personne du groupe, ou à un groupe. » Maquette validée
+(`maquettes/partage-album/`), lien ouvert à tous ceux qui l'ont.
+
+- **Où** : bouton Partager en haut de l'album (dès qu'il a des photos) et « Partager » de l'appui long sur une sortie.
+  Une feuille : recherche de pseudo, « Groupes » (tout le groupe), « Une personne » (mes buddies, puis les pseudos
+  trouvés), plusieurs cases à la fois, un bouton principal « Envoyer à n ». En dessous : « Envoyer un lien ailleurs
+  (WhatsApp, mail…) », « Inviter à rejoindre la sortie » (le partage d'avant, depuis l'appui long) et
+  « Arrêter les liens de cet album ».
+- **Lien** : `…/api/a/<code>`, un code par personne et par sortie (table `liens_albums`), créé au premier partage. La
+  page web montre les photos déjà envoyées (pas les vidéos), ⭐ d'abord, sans compte, en lecture seule, avec un aperçu
+  (og:image) dans WhatsApp. « Ouvrir dans Mountain Buddies » ouvre l'album dans l'appli si on est de la sortie, sinon
+  la page. Tout buddy de la sortie peut arrêter les liens : la page répond alors « Ce lien […] ne marche plus ».
+- **Messagerie** : un message de nature « album » qui porte le code ; la bulle montre trois photos (« +n »), le nom et
+  les dates. Toucher : l'album dans l'appli pour qui est de la sortie, la page web pour les autres.
+- **Dates** (Seb, même jour, maquette `maquettes/dates-sorties/`) : partout où une sortie est nommée (albums, listes,
+  affiches du groupe), début et fin avec l'année, en court : `11/01/2026`, `11-13/01/2026`, `30/01-02/02/2026`,
+  `30/12/2026-02/01/2027`.
+- Limite connue : la page ouvre l'appli par le schéma de l'APK GitHub ; la version Play Store n'est pas encore prise.
+
+### 7.39 💥 Rapports de plantage (Seb, 3 décembre 2026)
+
+Seb : « un copain m'a dit que son application a crashé […] faire un fichier de crash et l'envoyer à la prochaine
+ouverture, quand on le peut, au serveur pour analyse, et que le Super User soit prévenu ». Sans service extérieur.
+
+- Téléphone : le rapport s'écrit dans `files/crashs/` au moment du plantage. Android : l'attrapeur Java
+  (`Crashs.java`) et, au lancement (Android 11 et plus), la raison de la dernière sortie donnée par Android
+  (plantage natif, appli bloquée, tuée faute de mémoire à l'écran). Écran : `crashs.ts`, erreurs non attrapées
+  et écran tombé (React), avec les 100 dernières lignes du journal léger ; 3 par session au plus. 20 rapports en
+  attente au plus.
+- À l'ouverture suivante, connecté et avec du réseau : `POST /crashs`, puis le rapport est effacé du téléphone.
+  Rien à l'écran pour la personne.
+- Serveur : `/data/crashs`, 30 jours, 500 au plus ; ligne « 💥 a vu l'appli planter » dans le journal du Super
+  User ; notification « 💥 L'appli a planté » aux Super Users, une par personne et par heure au plus.
+- Super User › Utilisateurs › Plantages : les 20 derniers, un appui montre le rapport. Claude les lit avec le
+  jeton des journaux : `GET /api/crashs?n=10`, en-tête `X-Journal-Jeton`.

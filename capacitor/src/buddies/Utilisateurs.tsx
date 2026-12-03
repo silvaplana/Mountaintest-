@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api } from '../compte/auth';
+import { api, apiFichier } from '../compte/auth';
 import { Visage } from './Buddies';
 import { choisirTransportCarte, transportCarte } from './appel';
 import { SuperMessage } from './SuperMessage';
@@ -10,9 +10,10 @@ type Compte = {
   plateforme: 'apk' | 'play' | 'web' | null; version: string | null; jours: number; ouvertures: number; groupes: string[];
   par_jour: Record<string, number>;
 };
-type Ligne = { quand: string; qui: string; pseudo: string; quoi: 'inscription' | 'connexion' | 'ouverture' | 'rejoint' | 'deconnexion'; detail: string };
+type Ligne = { quand: string; qui: string; pseudo: string; quoi: 'inscription' | 'connexion' | 'ouverture' | 'rejoint' | 'deconnexion' | 'crash'; detail: string };
 type Reponse = { telechargements: { total: number; semaine: number }; comptes: Compte[]; semaine: number; journal: Ligne[] };
 
+const apiTexte = (chemin: string) => apiFichier('GET', chemin).then((b) => b.text());
 const PLATEFORME = { apk: 'Android', play: 'Play Store', web: 'navigateur' };
 const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 
@@ -36,6 +37,7 @@ function phrase(l: Ligne) {
     case 'ouverture': return `a ouvert l'appli${l.detail ? ` (${l.detail})` : ''}`;
     case 'rejoint': return `a rejoint « ${l.detail} »`;
     case 'deconnexion': return "s'est déconnecté";
+    case 'crash': return `💥 a vu l'appli planter${l.detail ? ` (${l.detail})` : ''}`;
   }
 }
 const heure = (iso: string) => {
@@ -73,9 +75,30 @@ export function Utilisateurs({ onToast }: { onToast: (m: string) => void }) {
         <small>{ilYa(c.vu_le)}{c.plateforme ? ` · ${PLATEFORME[c.plateforme]}` : ''}</small></span>
       <span className="su-jours"><b>{c.jours}</b>{c.jours > 1 ? 'jours' : 'jour'}</span>
     </button>)}
+    <Plantages />
     <h3 className="bd-section">Journal</h3>
     <Journal lignes={r.journal ?? []} avecNom />
     <JetonJournaux />
+  </>;
+}
+
+/** 💥 Les derniers plantages envoyés par les téléphones (Seb, 3/12) ; un appui montre le rapport. */
+function Plantages() {
+  const [l, setL] = useState<{ nom: string; quand: string; tete: string }[]>([]);
+  const [ouvert, setOuvert] = useState<{ nom: string; texte: string } | null>(null);
+  useEffect(() => { api<{ crashs: typeof l }>('GET', '/super/crashs').then((r) => setL(r.crashs)).catch(() => undefined); }, []);
+  const ouvrir = (nom: string) => {
+    if (ouvert?.nom === nom) { setOuvert(null); return; }
+    void apiTexte(`/super/crashs/${encodeURIComponent(nom)}`).then((texte) => setOuvert({ nom, texte })).catch(() => undefined);
+  };
+  if (!l.length) return null;
+  return <>
+    <h3 className="bd-section">Plantages</h3>
+    {l.slice(0, 20).map((c) => <div key={c.nom}>
+      <button className="bd-ligne" onClick={() => ouvrir(c.nom)}><span className="bd-texte">
+        <b>💥 {c.tete.split(' · ')[0]}</b><small>{heure(c.quand)} · {c.tete.split(' · ').slice(2).join(' · ') || 'sans détail'}</small></span></button>
+      {ouvert?.nom === c.nom && <pre className="su-crash">{ouvert.texte}</pre>}
+    </div>)}
   </>;
 }
 
