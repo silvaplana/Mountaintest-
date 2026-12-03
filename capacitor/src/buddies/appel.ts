@@ -96,15 +96,31 @@ export function choisirFaconAppel(f: FaconAppel) { try { localStorage.setItem('a
 export function appelerAuTelephone(numero: string) {
   const n = numero.replace(/[^\d+]/g, '');
   // Android (Seb, 3/12) : l'appel part sans le composeur et l'appli revient devant. iPhone et web : le lien tel:.
-  if (Capacitor.getPlatform() === 'android') { void VraiAppel.appeler({ numero: n }).catch(() => { window.location.href = `tel:${n}`; }); return; }
+  if (Capacitor.getPlatform() === 'android') { void appelerAndroid(n).catch(() => { window.location.href = `tel:${n}`; }); return; }
   window.location.href = `tel:${n}`;
+}
+/**
+ * Pour rester devant pendant l'appel, Android demande « Afficher par-dessus les autres applis » (Seb, 3/12) : au
+ * premier appel sans elle, on ouvre ce réglage au lieu d'appeler (une seule fois) ; ensuite on appelle de toute façon.
+ */
+async function appelerAndroid(n: string) {
+  const deja = (() => { try { return localStorage.getItem('appel-par-dessus-demande') === '1'; } catch { return true; } })();
+  if (!deja && !(await VraiAppel.peutRevenir()).oui) {
+    try { localStorage.setItem('appel-par-dessus-demande', '1'); } catch { /* rien */ }
+    noter('vrai appel', 'réglage « afficher par-dessus » ouvert');
+    await VraiAppel.autoriserRetour();
+    return;
+  }
+  await VraiAppel.appeler({ numero: n });
 }
 const VraiAppel = registerPlugin<{
   appeler(o: { numero: string }): Promise<void>;
-  addListener(e: 'essai', f: (x: { ms: number; resultat: string }) => void): Promise<unknown>;
+  peutRevenir(): Promise<{ oui: boolean }>;
+  autoriserRetour(): Promise<void>;
+  addListener(e: 'essai', f: (x: { texte: string }) => void): Promise<unknown>;
 }>('VraiAppel');
 // Chaque essai pour remettre l'appli devant après un appel par le téléphone, dans le journal (Envoyer le journal).
-if (Capacitor.getPlatform() === 'android') void VraiAppel.addListener('essai', (x) => noter('vrai appel', `${x.ms} ms`, x.resultat)).catch(() => undefined);
+if (Capacitor.getPlatform() === 'android') void VraiAppel.addListener('essai', (x) => noter('vrai appel', x.texte)).catch(() => undefined);
 /** Je suis dans une salle (LiveKit) ou sur une carte par le serveur. */
 const branche = () => !!salle || !!parServeur;
 /** Qui je suis dans la salle, ou sur la carte par le serveur. */
