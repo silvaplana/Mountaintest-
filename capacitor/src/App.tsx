@@ -20,6 +20,7 @@ import { Expenses } from './Expenses';
 import { Account, ChoisirPseudo, ecouterCompte, suppressionDemandee } from './Account';
 import { appliquerIcones, appliquerNiveau, faconIcones, faconParDefaut } from './doigt';
 import { Avis, type NatureAvis } from './Avis';
+import { captureEcran, ecouterSecousses } from './secousse';
 import { envoyerAuServeur } from './buddies/journal';
 import { preparer } from './buddies/fichiers';
 import { API_URL } from './compte/auth';
@@ -411,6 +412,16 @@ export function App() {
   const [avisOuvert, setAvisOuvert] = useState<NatureAvis | null>(null);
   // Photos partagées depuis la galerie vers « Un souci / Un avis » (Seb, 2/12) : la fenêtre s'ouvre avec elles.
   const [avisPhotos, setAvisPhotos] = useState<File[]>([]);
+  // Secouer le téléphone (trois secousses franches, appli à l'écran) : « Un souci » avec la capture de l'écran (Seb, 3/12).
+  const avisOuvertRef = useRef(avisOuvert);
+  avisOuvertRef.current = avisOuvert;
+  useEffect(() => {
+    if (!avisTesteurs) return;
+    return ecouterSecousses(() => {
+      if (avisOuvertRef.current) return;
+      void captureEcran().then((f) => { setAvisPhotos(f ? [f] : []); setAvisOuvert('souci'); });
+    });
+  }, [avisTesteurs]);
   // Le message part dans la discussion avec le support, avec la façon d'ouvrir les icônes ; un souci emporte le journal.
   const envoyerAvis = async (nature: NatureAvis, texte: string, photos: File[]) => {
     setAvisOuvert(null); setAvisPhotos([]);
