@@ -758,7 +758,10 @@ async function partagerChoix(c: { groupe: Groupe } | { sortie: Sortie }, nomGrou
       x.participants.length > 1 ? `${x.participants.length} partants` : '',
       `Rejoins la sortie sur Mountain Buddies : ${lienReutilisable(c)}`].filter(Boolean).join('\n');
   }
-  await Promise.race([envoyerAttente(), new Promise((r) => setTimeout(r, 4000))]); // le lien est connu du serveur avant de partir
+  // Le lien doit être connu du serveur avant de partir (4 s au plus) : un mot s'affiche si ça traîne (Seb, 3/12 : « très lent »).
+  const lent = setTimeout(() => onToast('Partage en préparation…'), 400);
+  await Promise.race([envoyerAttente(), new Promise((r) => setTimeout(r, 4000))]);
+  clearTimeout(lent);
   try {
     if (Capacitor.isNativePlatform()) await Natif.partager({ titre, texte });
     else if (navigator.share) await navigator.share({ title: titre, text: texte });
