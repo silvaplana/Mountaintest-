@@ -23,6 +23,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(TraceSharePlugin.class);
         registerPlugin(BuddiesPlugin.class);
         registerPlugin(VraiAppelPlugin.class);
+        registerPlugin(CaptureEcranPlugin.class);
         Saveur.plugins(this);
         super.onCreate(savedInstanceState);
         // ⛶ Plein écran des vidéos (Capacitor le refuse par défaut).

@@ -2332,3 +2332,12 @@ small > .bd-periode { margin: 0 4px 0 0; font-size: 15px; }
 .pa-regarder > .bd-defile-ecran { z-index: 2000; }
 .pa-feuille, .pa-feuille * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .pa-feuille input { -webkit-user-select: text; user-select: text; }
+/* Fenêtre du souci : choix souci/avis et micro (Seb, 3/12). */
+.avis-fenetre .avis-choix { display: flex; gap: 8px; }
+.avis-fenetre .avis-choix button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border-radius: 24px;
+  border: 1.5px solid var(--glass-line); background: var(--card); color: var(--fg); font-size: 17px; }
+.avis-fenetre .avis-choix button.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; }
+.avis-fenetre .avis-texte { display: flex; gap: 8px; align-items: stretch; }
+.avis-fenetre .avis-texte textarea { flex: 1; }
+.avis-fenetre .avis-micro { width: 56px; min-width: 56px; border-radius: 14px; border: 1.5px solid var(--glass-line); background: var(--card); color: var(--fg); }
+.avis-fenetre .avis-micro.on { background: #d33; border-color: #d33; color: #fff; }
