@@ -26,11 +26,12 @@ import { noter } from './buddies/journal';
 
 /**
  * Cartes des pays voisins : vue de haut, seul le Plan IGN, uniforme partout ; en se rapprochant, la carte du pays
- * apparaît en fondu, entière au zoom COUNTRY_MAP_FULL. Hors de France, le Plan IGN n'a plus de tuiles au-delà du
- * zoom 7 (affichées jusqu'à 7,5) : la carte du pays doit être entière avant, sinon tout est blanc (Seb, 3/12, Munich).
+ * apparaît en fondu, entière au zoom COUNTRY_MAP_FULL. Hors de France, le Plan IGN devient blanc dès que la carte
+ * charge ses tuiles du zoom 8 (vers le zoom 6,5 à l'écran, captures GitHub du 3/12) : la carte du pays doit être
+ * entière avant, sinon tout est blanc (Seb, 3/12, Munich).
  */
-export const COUNTRY_MAP_FROM = 6.5;
-export const COUNTRY_MAP_FULL = 7.5;
+export const COUNTRY_MAP_FROM = 5.5;
+export const COUNTRY_MAP_FULL = 6.5;
 const COUNTRY_FADE: ['interpolate', ['linear'], ['zoom'], number, number, number, number] =
   ['interpolate', ['linear'], ['zoom'], COUNTRY_MAP_FROM, 0, COUNTRY_MAP_FULL, 1];
 

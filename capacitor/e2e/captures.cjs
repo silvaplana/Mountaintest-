@@ -23,7 +23,7 @@ const ENDROITS = [
   { nom: 'innsbruck', lon: 11.393, lat: 47.269, zoom: 15, serveur: /opentopomap\.org/ },
   { nom: 'innsbruck-z17', lon: 11.393, lat: 47.269, zoom: 17, serveur: /opentopomap\.org/ },
   // En zoomant au-dessus de la Bavière et du Tyrol : jamais blanc entre le Plan IGN et les cartes des pays.
-  ...[6.5, 7, 7.5, 8, 9, 10].map((zoom) => ({ nom: `zoom-${zoom}`, lon: 11.4, lat: 47.7, zoom, serveur: /geopf\.fr|bayernwolke\.de|opentopomap\.org/ })),
+  ...[5.5, 6, 6.5, 7, 8, 10].map((zoom) => ({ nom: `zoom-${zoom}`, lon: 11.4, lat: 47.7, zoom, serveur: /geopf\.fr|bayernwolke\.de|opentopomap\.org/ })),
   { nom: 'vue-de-haut', lon: 4.5, lat: 44.5, zoom: 5.5, serveur: /data\.geopf\.fr/ },
 ];
 
