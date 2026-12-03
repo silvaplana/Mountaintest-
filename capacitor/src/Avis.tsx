@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { choisirFacon, faconIcones, type Facon } from './doigt';
 import { AvisIcon, PhotoIcon, SouciIcon } from './icones';
+import { MicIcon, useDictee } from './buddies/Dictee';
 
 export type NatureAvis = 'souci' | 'avis';
 
@@ -12,10 +13,14 @@ export type NatureAvis = 'souci' | 'avis';
 /** Au plus 4 photos par message (Seb, 2/12 : une photo de la galerie, ou partagée depuis la galerie). */
 const MAX_PHOTOS = 4;
 
-export function Avis({ nature, reponses, photosDepart, onLire, onEnvoyer, onClose }: {
-  nature: NatureAvis; reponses: number; photosDepart?: File[]; onLire: () => void; onEnvoyer: (texte: string, photos: File[]) => void; onClose: () => void;
+export function Avis({ nature, reponses, photosDepart, onLire, onEnvoyer, onToast, onClose }: {
+  nature: NatureAvis; reponses: number; photosDepart?: File[]; onLire: () => void;
+  onEnvoyer: (nature: NatureAvis, texte: string, photos: File[]) => void; onToast: (m: string) => void; onClose: () => void;
 }) {
+  // Seb, 3/12 (secouer le téléphone) : on choisit souci ou avis dans la fenêtre, et on peut dicter.
+  const [choix, setChoix] = useState<NatureAvis>(nature);
   const [texte, setTexte] = useState('');
+  const dictee = useDictee((t) => setTexte((v) => (v.trim() ? `${v.trim()} ${t}` : t)), onToast);
   const [photos, setPhotos] = useState<File[]>(() => (photosDepart ?? []).slice(0, MAX_PHOTOS));
   const galerie = useRef<HTMLInputElement>(null);
   const [vues, setVues] = useState<string[]>([]);
@@ -25,14 +30,21 @@ export function Avis({ nature, reponses, photosDepart, onLire, onEnvoyer, onClos
     return () => u.forEach((x) => URL.revokeObjectURL(x));
   }, [photos]);
   const [facon, setFacon] = useState<Facon>(faconIcones);
-  const souci = nature === 'souci';
+  const souci = choix === 'souci';
   return <div className="maj-voile" onClick={onClose}>
     <div className="maj-fenetre avis-fenetre" role="dialog" aria-label={souci ? 'Un souci' : 'Un avis'} onClick={(e) => e.stopPropagation()}>
       <b className="avis-titre">{souci ? <SouciIcon size={28} /> : <AvisIcon size={28} />}{souci ? 'Un souci' : 'Un avis'}</b>
+      <div className="avis-choix">{([['souci', 'Un souci'], ['avis', 'Un avis']] as [NatureAvis, string][]).map(([v, t]) => (
+        <button key={v} className={choix === v ? 'on' : ''} onClick={() => setChoix(v)}>{v === 'souci' ? <SouciIcon size={22} /> : <AvisIcon size={22} />}{t}</button>))}
+      </div>
       {reponses > 0 && <button className="avis-reponse" onClick={onLire}>L'équipe t'a répondu · Lire</button>}
       <p>{souci ? "Dis-nous ce qui s'est passé." : 'Une idée, ce que tu aimes ou pas.'}</p>
-      <textarea value={texte} onChange={(e) => setTexte(e.target.value)} rows={3} maxLength={1900}
-        placeholder={souci ? 'Ex. : la carte reste blanche quand je zoome…' : "Ex. : j'aimerais voir les refuges…"} />
+      <div className="avis-texte">
+        <textarea value={dictee.partiel ? `${texte} ${dictee.partiel}`.trim() : texte} onChange={(e) => setTexte(e.target.value)} rows={3} maxLength={1900}
+          placeholder={souci ? 'Écris ou dis le problème…' : "Ex. : j'aimerais voir les refuges…"} />
+        <button className={`avis-micro${dictee.ecoute ? ' on' : ''}`} aria-label="Dicter" onClick={() => void dictee.basculer()}><MicIcon size={28} /></button>
+      </div>
+      {dictee.ecoute && <small>J'écoute… touche le micro pour finir</small>}
       {vues.length > 0 && <div className="avis-photos">{vues.map((u, i) => <span key={u}><img src={u} alt="" />
         <button aria-label="Enlever la photo" onClick={() => setPhotos(photos.filter((_, j) => j !== i))}>✕</button></span>)}</div>}
       {photos.length < MAX_PHOTOS && <button className="avis-photo" onClick={() => galerie.current?.click()}><PhotoIcon />Ajouter une photo</button>}
@@ -47,7 +59,7 @@ export function Avis({ nature, reponses, photosDepart, onLire, onEnvoyer, onClos
       <small>Joints tout seuls : {souci ? 'version, téléphone et journal' : 'version et téléphone'}</small>
       <div className="avis-boutons">
         <button onClick={onClose}>Annuler</button>
-        <button className="primary" disabled={!texte.trim() && !photos.length} onClick={() => onEnvoyer(texte, photos)}>Envoyer</button>
+        <button className="primary" disabled={!texte.trim() && !photos.length} onClick={() => onEnvoyer(choix, texte, photos)}>Envoyer</button>
       </div>
     </div>
   </div>;

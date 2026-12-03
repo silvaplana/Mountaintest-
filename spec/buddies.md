@@ -1521,6 +1521,12 @@ Pour les 12 testeurs du Play Store : un accès au support très discret, la cart
 - **Partager depuis la galerie** (Android) : « Partager » une photo vers Mountain Buddies ouvre déjà « dans quel
   album ? » ; en dessous, « Ou pour l'équipe : Un souci · Un avis » ouvre la fenêtre avec la photo jointe. iPhone :
   il faudrait une extension de partage (cible Xcode à part), pas faite ; « Ajouter une photo » y marche.
+- **Secouer** (Seb, 3/12) : trois secousses franches (≥ 22 m/s²) en moins de 2 s, appli à l'écran, ouvrent
+  « Un souci » avec la capture de l'écran jointe (Android, carte comprise : `CaptureEcranPlugin`, PixelCopy). Une
+  vibration dit « compris » ; 10 s de repos ensuite. Rien ne part sans Envoyer. Case « Secouer pour signaler un
+  souci » dans le profil (allumée par défaut) ; seulement tant que le Super User montre Un souci / Un avis.
+- **Dans la fenêtre** (maquette validée par Seb, 3/12) : choix « Un souci | Un avis » en haut, texte écrit ou dicté
+  (gros micro à côté, rouge pendant l'écoute), puis Envoyer.
 
 ### 7.35 Pseudo unique et obligatoire, vrai nom dans les groupes (Seb, 1er décembre 2026)
 
