@@ -168,6 +168,13 @@ public class BuddiesPlugin extends Plugin {
         call.resolve();
     }
 
+    /** 📞 Appel vocal en cours ou fini : le micro reste ouvert écran verrouillé (MicroService). */
+    @PluginMethod
+    public void enAppel(PluginCall call) {
+        if (call.getBoolean("on", false)) MicroService.demarrer(getContext()); else MicroService.arreter(getContext());
+        call.resolve();
+    }
+
     @PluginMethod
     public void jetonPush(PluginCall call) {
         JSObject r = new JSObject();
