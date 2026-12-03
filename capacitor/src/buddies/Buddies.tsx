@@ -407,7 +407,7 @@ function EspaceSuperUser({ e, onOuvrir, onRetour, onClose, onToast }: { e: Etat;
       return <button key={g.id} className="bd-ligne" onClick={() => onOuvrir(g.id)}>
         <Visage b={qui ?? { id: g.id, nom: '?', photo: null }} />
         {/* Sans autre membre : c'est le Super User qui s'est écrit (essai de « Un souci / Un avis », Seb 3/12). */}
-        <span className="bd-texte"><b>{qui?.pseudo ?? (g.membres.length <= 1 ? 'Toi (essai)' : '?')}</b>
+        <span className="bd-texte"><b>{g.fiche ?? qui?.pseudo ?? (g.membres.length <= 1 ? 'Toi (essai)' : '?')}</b>
           <small>{dernier ? `${dernier.par === moi ? 'Toi : ' : ''}${dernier.texte || '📎'}` : relireAppareil(g.nom)}</small></span>
         {n > 0 && <span className="bd-nonlu">{n}</span>}
       </button>;
