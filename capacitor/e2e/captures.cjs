@@ -136,6 +136,8 @@ async function skiItalie(navigateur) {
   await page.locator('button.acc-plus-tard').click({ timeout: 10_000 }).catch(() => {});
   await page.addStyleTag({ content: '.accueil-voile{display:none!important}' });
   await page.waitForTimeout(4000);
+  await page.click('button[aria-label="Toutes les icônes"]').catch(() => {});
+  await page.waitForTimeout(700);
   await page.click('button[aria-label^="Sorties ski"]');
   await page.waitForSelector('.ski-src', { timeout: 30_000 }).catch(() => console.log('Ski Italie : aucune sortie Camptocamp dans la liste'));
   await page.waitForTimeout(1500);

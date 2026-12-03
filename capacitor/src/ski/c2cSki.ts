@@ -29,13 +29,19 @@ interface Locale { lang?: string; title?: string; title_prefix?: string; summary
 interface Doc {
   document_id: number; type?: string; waypoint_type?: string;
   locales?: Locale[]; geometry?: { geom?: string | null; geom_detail?: string | null } | null;
-  date_start?: string; elevation_max?: number | null; elevation_min?: number | null; height_diff_up?: number | null;
+  date_start?: string; elevation?: number | null; elevation_max?: number | null; elevation_min?: number | null; height_diff_up?: number | null;
   ski_rating?: string | null; ski_exposition?: string | null; labande_global_rating?: string | null; orientations?: string[] | null;
   condition_rating?: string | null; author?: { name?: string } | null;
+  areas?: { area_type?: string; locales?: { title?: string }[] }[] | null;
   associations?: { routes?: Doc[]; waypoints?: Doc[]; users?: { name?: string }[] } | null;
 }
+/** Les cadres débordent en Suisse et en France : on ne garde que ce que Camptocamp classe en Italie. */
+export const enItalie = (d: Doc) => {
+  const pays = (d.areas ?? []).filter((a) => a.area_type === 'country');
+  return !pays.length || pays.some((a) => a.locales?.some((l) => /^ital/i.test(l.title ?? '')));
+};
 const loc = (d: Doc): Locale => d.locales?.find((l) => l.lang === 'fr') ?? d.locales?.[0] ?? {};
-const titre = (d: Doc) => { const l = loc(d); return [l.title_prefix, l.title].filter(Boolean).join(' : ') || `Camptocamp ${d.document_id}`; };
+const titre = (d: Doc) => { const l = loc(d); return [l.title_prefix?.trim(), l.title?.trim()].filter(Boolean).join(' : ') || `Camptocamp ${d.document_id}`; };
 function point(d: Doc): { lon: number; lat: number } | null {
   try {
     const g = JSON.parse(d.geometry?.geom ?? 'null') as { coordinates?: [number, number] } | null;
@@ -77,7 +83,7 @@ export async function fetchSortiesItalie(jours: number, zones: string[]): Promis
   const fin = new Date(), debut = new Date(Date.now() - jours * 86400_000);
   const lots = await Promise.all(ZONES_ITALIE.filter(([n]) => zones.includes(n)).map(async ([n, b]) => {
     const j = await getJson(`${C2C_API}/outings?act=skitouring&bbox=${bboxParam(b)}&date=${jourIso(debut)},${jourIso(fin)}&pl=fr&limit=100`) as { documents?: Doc[] };
-    return (j.documents ?? []).map((d) => sortieDe(d, n)).filter((o): o is OutingRow => o != null);
+    return (j.documents ?? []).filter(enItalie).map((d) => sortieDe(d, n)).filter((o): o is OutingRow => o != null);
   }));
   const vus = new Set<number>();
   return lots.flat().filter((o) => !vus.has(o.id) && vus.add(o.id)).sort((a, b) => b.date - a.date);
@@ -120,7 +126,7 @@ export async function fetchItisC2c(b: [number, number, number, number], massif =
   const out: TopoRow[] = [];
   for (let offset = 0; offset < max; offset += 100) {
     const j = await getJson(`${C2C_API}/routes?act=skitouring&bbox=${bboxParam(b)}&pl=fr&limit=100&offset=${offset}`) as { documents?: Doc[]; total?: number };
-    for (const d of j.documents ?? []) { const t = itiDe(d, massif); if (t) out.push(t); }
+    for (const d of (j.documents ?? []).filter(enItalie)) { const t = itiDe(d, massif); if (t) out.push(t); }
     if (!j.documents?.length || offset + 100 >= (j.total ?? 0)) break;
   }
   return out;
@@ -135,9 +141,10 @@ const ITIS_KEY = 'c2cSkiItis';
 export const savedItiC2c = (id: number) => lireFiches<TopoSheet>(ITIS_KEY).find((t) => t.id === id) ?? null;
 export function ficheItiDe(d: Doc): TopoSheet {
   const l = loc(d);
-  const pt = (w: Doc): TopoPoint => { const p = point(w); return { nom: titre(w), altitude: w.elevation_max ?? null, lat: p?.lat ?? null, lon: p?.lon ?? null }; };
+  const pt = (w: Doc): TopoPoint => { const p = point(w); return { nom: titre(w), altitude: w.elevation ?? w.elevation_max ?? null, lat: p?.lat ?? null, lon: p?.lon ?? null }; };
   const wps = d.associations?.waypoints ?? [];
-  const acces = wps.find((w) => w.waypoint_type === 'access');
+  // Départ : le point d'accès (parking), sinon le refuge ou la cabane d'où part la course.
+  const acces = wps.find((w) => w.waypoint_type === 'access') ?? wps.find((w) => w.waypoint_type === 'hut');
   const p = point(d);
   return {
     id: -d.document_id, nom: titre(d), url: C2C_ITI_URL(d.document_id), massif: '', orientation: (d.orientations ?? []).join(', '),
