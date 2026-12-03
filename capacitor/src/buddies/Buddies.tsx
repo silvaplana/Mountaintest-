@@ -657,7 +657,7 @@ export function LigneSortie({ x, onClick }: { x: Sortie; onClick: () => void }) 
   return <button className="bd-sortie-ligne" onClick={onClick}>
     <span className="bd-bande" style={{ background: couleur(x.id) }} />
     <span className="bd-texte"><b>{x.nom}</b>
-      <small><b className="bd-dates">{dates(x)}</b>{x.attente ? ' · 🕓' : ''}<Partants x={x} /></small></span>
+      <small><b className="bd-periode">{dates(x)}</b>{x.attente ? ' · 🕓' : ''}<Partants x={x} /></small></span>
   </button>;
 }
 
@@ -1118,7 +1118,7 @@ function Liste({ e, groupes, sorties, plannings, onRemplir, onOuvrir, onSortie, 
     {sorties.map((x) => <div key={x.id} className="bd-ligne-outils"><button className={`bd-ligne${ch.choisi({ sortie: x }) ? ' choisi' : ''}`}
       onClick={() => onSortie(x)} {...ch.appui({ sortie: x })}>
       <Carre x={x} />
-      <span className="bd-texte"><b>{x.nom}</b><b className="bd-dates">{dates(x)}</b>
+      <span className="bd-texte"><b>{x.nom}</b><b className="bd-periode">{dates(x)}</b>
         <small>{[nomGroupe(x), x.participants.length > 1 ? `${x.participants.length} partants` : '', x.fin < aujourdhui() ? 'sortie passée' : ''].filter(Boolean).join(' · ')}</small></span>
       {x.attente && <small className="bd-quand">🕓</small>}
     </button></div>)}

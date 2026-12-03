@@ -2278,8 +2278,8 @@ body.cond-ajout-on .ski-page { display: none; }
 .bd-recues .bd-recues-avis button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 700; }
 
 /* 📅 Dates d'une sortie sous son nom (Seb, 3/12) : 11-13/01/2026, en gras, sur une pastille claire. */
-.bd-dates { display: inline-block; align-self: flex-start; font-size: 16px; font-weight: 700; color: var(--accent); background: var(--card); border-radius: 8px; padding: 0 7px; margin: 2px 0; }
-small > .bd-dates { margin: 0 4px 0 0; font-size: 15px; }
+.bd-periode { display: inline-block; align-self: flex-start; font-size: 16px; font-weight: 700; color: var(--accent); background: var(--card); border-radius: 8px; padding: 0 7px; margin: 2px 0; }
+small > .bd-periode { margin: 0 4px 0 0; font-size: 15px; }
 
 /* 🔗 Partager l'album (Seb, 3/12, §7.38) */
 .pa-feuille { gap: 8px; }
