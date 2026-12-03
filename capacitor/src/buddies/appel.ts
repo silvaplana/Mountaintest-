@@ -106,17 +106,40 @@ export function appelerAuTelephone(numero: string) {
 async function appelerAndroid(n: string) {
   const deja = (() => { try { return localStorage.getItem('appel-par-dessus-demande') === '1'; } catch { return true; } })();
   if (!deja && !(await VraiAppel.peutRevenir()).oui) {
-    try { localStorage.setItem('appel-par-dessus-demande', '1'); } catch { /* rien */ }
-    noter('vrai appel', 'réglage « afficher par-dessus » ouvert');
-    await VraiAppel.autoriserRetour();
+    // On prévient avant d'ouvrir les réglages (Seb, 3/12) : la fenêtre AvantAppel répond par repondreParDessus().
+    demandeParDessus = n;
+    abonnesParDessus.forEach((f) => f(n));
     return;
   }
   await VraiAppel.appeler({ numero: n });
+}
+/** « Par le téléphone » choisi dans Mes appels (Android) : la permission Téléphone tout de suite, pour que l'appli
+ * revienne devant aussi après un appel reçu ; puis la fenêtre « Afficher par-dessus » si besoin. */
+export async function preparerAppelsTelephone() {
+  if (Capacitor.getPlatform() !== 'android') return;
+  await VraiAppel.autoriserAppels().catch(() => undefined);
+  if (!(await VraiAppel.peutRevenir()).oui) { demandeParDessus = ''; abonnesParDessus.forEach((f) => f('')); }
+}
+let demandeParDessus: string | null = null;
+const abonnesParDessus = new Set<(n: string | null) => void>();
+/** La fenêtre « Pour que l'appli reste devant… » : le numéro en attente, ou null. */
+export function suivreDemandeParDessus(f: (n: string | null) => void) { abonnesParDessus.add(f); f(demandeParDessus); return () => { abonnesParDessus.delete(f); }; }
+/** Ouvrir les réglages (l'appel attendra qu'on revienne et rappelle), ou appeler tout de suite sans. Demandé une fois. */
+export function repondreParDessus(ouvrir: boolean) {
+  const n = demandeParDessus;
+  demandeParDessus = null;
+  abonnesParDessus.forEach((f) => f(null));
+  try { localStorage.setItem('appel-par-dessus-demande', '1'); } catch { /* rien */ }
+  if (ouvrir && !n) { noter('vrai appel', 'réglage « afficher par-dessus » ouvert'); void VraiAppel.autoriserRetour(); return; }
+  if (!n) return;
+  if (ouvrir) { noter('vrai appel', 'réglage « afficher par-dessus » ouvert'); void VraiAppel.autoriserRetour(); }
+  else void VraiAppel.appeler({ numero: n }).catch(() => { window.location.href = `tel:${n}`; });
 }
 const VraiAppel = registerPlugin<{
   appeler(o: { numero: string }): Promise<void>;
   peutRevenir(): Promise<{ oui: boolean }>;
   autoriserRetour(): Promise<void>;
+  autoriserAppels(): Promise<void>;
   addListener(e: 'essai', f: (x: { texte: string }) => void): Promise<unknown>;
 }>('VraiAppel');
 // Chaque essai pour remettre l'appli devant après un appel par le téléphone, dans le journal (Envoyer le journal).
