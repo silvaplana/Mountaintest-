@@ -22,7 +22,7 @@ import { Account, ChoisirPseudo, ecouterCompte, suppressionDemandee } from './Ac
 import { appliquerIcones, appliquerNiveau, faconIcones, faconParDefaut } from './doigt';
 import { Avis, type NatureAvis } from './Avis';
 import { captureEcran, ecouterTroisDoigts, ecouterVolumes } from './signaler';
-import { envoyerAuServeur } from './buddies/journal';
+import { envoyerAuServeur, noter } from './buddies/journal';
 import { preparer } from './buddies/fichiers';
 import { API_URL } from './compte/auth';
 import { connecte } from './compte/auth';
@@ -419,8 +419,8 @@ export function App() {
   const avisOuvertRef = useRef(avisOuvert);
   avisOuvertRef.current = avisOuvert;
   const ouvrirAvis = () => {
-    if (avisOuvertRef.current) return;
-    void captureEcran().then((f) => { setAvisPhotos(f ? [f] : []); setAvisOuvert('souci'); });
+    if (avisOuvertRef.current) { noter('signaler : fenêtre déjà ouverte'); return; }
+    void captureEcran().then((f) => { noter('signaler : capture', f ? 'ok' : 'aucune'); setAvisPhotos(f ? [f] : []); setAvisOuvert('souci'); });
   };
   const ouvrirAvisRef = useRef(ouvrirAvis);
   ouvrirAvisRef.current = ouvrirAvis;
