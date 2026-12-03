@@ -41,6 +41,7 @@ const tri = <T extends Ligne>(l: T[], ...cles: string[]) => [...l].sort((a, b) =
 export type Reste = {
   maintenant: number; moi: string; ecrivent: { cle: string; qui: string }[]; paiements: Etat['paiements']; vus: Record<string, string | null>;
   signalements: Signalement[]; scan25: boolean; scan25_ids: string[]; demandes: Etat['demandes'];
+  invitations_recues?: Etat['invitations_recues'];
 };
 
 /** Les tables de SQLite → ce que les écrans lisent. Mêmes règles que les `vue_*` du serveur (deploy/comptes/buddies.py). */
@@ -58,9 +59,14 @@ export function projeter(t: Record<string, Ligne[]>, moi: string, vus: Record<st
   const gids = new Set(groupes.map((g) => g.id as string));
   const serveur: Groupe[] = groupes.map((g) => ({
     id: g.id, nom: g.nom, nature: g.nature, photo: g.photo || null, modifie_le: iso(g.modifie_le),
-    membres: tri(membres.get(g.id) ?? [], 'rejoint_le').map((m) => ({ ...personne(m.utilisateur_id), role: m.role })),
+    // Son numéro s'il le montre (bouton Appeler par le téléphone), comme vue_groupe du serveur : pas par le support.
+    membres: tri(membres.get(g.id) ?? [], 'rejoint_le').map((m) => {
+      const tel = g.nature !== 'support' ? U.get(m.utilisateur_id as string)?.telephone : null;
+      return { ...personne(m.utilisateur_id), role: m.role, ...(tel ? { telephone: tel as string } : {}) };
+    }),
     invitations: tri(t.invitations.filter((i) => i.groupe_id === g.id && !i.sortie_id && valide(i)), 'cree_le')
-      .map((i) => ({ id: i.id, code: i.code, canal: i.canal, nom: i.nom, contact: i.contact, mail: i.mail, par: i.invite_par, approbation: !!i.approbation })),
+      .map((i) => ({ id: i.id, code: i.code, canal: i.canal, nom: i.nom, contact: i.contact, mail: i.mail, par: i.invite_par, approbation: !!i.approbation,
+        buddy: (i.invite_id as string | null) || undefined })),
     demandes: tri(t.demandes_entree.filter((d) => d.groupe_id === g.id), 'cree_le').map((d) => personne(d.utilisateur_id)),
   }));
 
@@ -371,7 +377,8 @@ function lireReste(): Promise<void> {
       vus = r.vus;
       const e = acces!.lire();
       acces!.ecrire({ ...e, moi: r.moi, decalage: Math.round(r.maintenant - (parti + Date.now()) / 2), ecrivent: r.ecrivent, paiements: r.paiements,
-        signalements: r.signalements, scan25: r.scan25, scan25_ids: r.scan25_ids, demandes: r.demandes });
+        signalements: r.signalements, scan25: r.scan25, scan25_ids: r.scan25_ids, demandes: r.demandes,
+        invitations_recues: r.invitations_recues });
       if (e.moi !== r.moi || !e.serveur.length) await rafraichir();
     } finally { resteEnCours = null; }
   })();

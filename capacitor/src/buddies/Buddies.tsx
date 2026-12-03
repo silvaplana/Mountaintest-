@@ -25,16 +25,16 @@ import { BandePositions, MaPosition, nombreVisibles, basculerVoiture, ciblesIci,
 import { Utilisateurs } from './Utilisateurs';
 import { SuperActus } from './SuperActus';
 import { SuperMessage } from './SuperMessage';
-import { Conversation, Conversations, NouvelleDiscussion, PointSurCarte, SousTitre, type PointCarte } from './Messages';
+import { Conversation, Conversations, NouvelleDiscussion, PointSurCarte, SousTitre, usePseudo, type PointCarte } from './Messages';
 import { apercu, fil } from './messages';
-import { appelEnCours, appeler, proposerMaCarte, siCarteAbsente, transportCarte, type Dest, type Sonnerie } from './appel';
+import { appelEnCours, appeler, appelerAuTelephone, faconAppel, proposerMaCarte, siCarteAbsente, transportCarte, type Dest, type Sonnerie } from './appel';
 import { useAppel } from './Appel';
 import { AppelerQui, noterAppel } from './AppelerQui';
 import { pendant } from './positions';
 import { ARemplir, MesDispos, NouveauPlanning, Plannings, UnPlanning } from './Planning';
 import {
   aDeux, visageEquipe, accepterDemande, annulerInvitation, renvoyerMail, appliquer, aujourdhui, autreDuDuo, demandesSupport, nomDiscussion, superUser, changerCount, creerCount, maVoiture, mesCounts, creerGroupe, creerSortie, estAdmin, estAdminPrincipal, inviter, joursAvant, lien, lire, marquerVu, nommerAdmin, retirerAdmin, transmettre, nonLus, messagesNonLus,
-  inviterSortie, supprimerGroupe, bloquer, debloquer, donnerScan25, estBloque, nouveauCode, ouvrirDuo, partagerTrace, prochaine, quitter, rejoindre, rejointsEnAttente, remettreSortie, renommerGroupe, renommerSortie, retirer, supprimerSortie, suivre, synchroniser, envoyerAttente, envoyerMessage, vue as vueSorties,
+  inviterSortie, invitationsRecues, refuserInvitation, contacts, supprimerGroupe, bloquer, debloquer, donnerScan25, estBloque, nouveauCode, ouvrirDuo, partagerTrace, prochaine, quitter, rejoindre, rejointsEnAttente, remettreSortie, renommerGroupe, renommerSortie, retirer, supprimerSortie, suivre, synchroniser, envoyerAttente, envoyerMessage, vue as vueSorties,
   type Buddy, type Canal, type Etat, type Groupe, type Invitation, type NouvelleInvitation, type Planning, type Sortie, type TraceBuddy,
 } from './store';
 import { relireAppareil } from './appareil';
@@ -199,7 +199,7 @@ function resume(g: Groupe) {
   return `${g.membres.length} ${g.membres.length > 1 ? 'buddies' : 'buddy'}${n ? ` · ${n} invitation${n > 1 ? 's' : ''} envoyée${n > 1 ? 's' : ''}` : ''}`;
 }
 
-const CANAL: Record<Canal, string> = { sms: 'SMS envoyé', contacts: 'SMS envoyé', mail: 'mail envoyé', qr: 'QR code', lien: 'lien envoyé' };
+const CANAL: Record<Canal, string> = { sms: 'SMS envoyé', contacts: 'SMS envoyé', mail: 'mail envoyé', qr: 'QR code', lien: 'lien envoyé', buddy: 'invité dans l’appli' };
 
 /** Sous une invitation : par mail, c'est le serveur qui l'envoie (Brevo) ; « Renvoyer » s'il n'est pas parti. */
 function EtatInvitation({ i }: { i: Invitation }) {
@@ -411,6 +411,8 @@ const CALENDRIER = 'M7 14a4 4 0 0 1 4-4h26a4 4 0 0 1 4 4v22a4 4 0 0 1-4 4H11a4 4
 const PHOTO = 'M6 17a3 3 0 0 1 3-3h6l3-5h12l3 5h6a3 3 0 0 1 3 3v18a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3zM24 19a7 7 0 1 0 0 14a7 7 0 1 0 0-14';
 /** Moi : une silhouette dans un rond (le rond la distingue du buddy de « Ma position »). */
 const MOI = 'M24 5a19 19 0 1 0 0 38a19 19 0 1 0 0-38M24 13a6 6 0 1 0 0 12a6 6 0 1 0 0-12M12 37a13 13 0 0 1 24 0';
+/** Un buddy et un + : inviter quelqu'un qui a déjà Mountain Buddies (§7.37). */
+const BUDDY_PLUS = 'M20 9a7 7 0 1 0 0 14a7 7 0 1 0 0-14M6 40a14 14 0 0 1 28 0M38 14v12M32 20h12';
 const trait = (d: string) => <svg width="28" height="28" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor"
   strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>;
 
@@ -488,15 +490,18 @@ type Formulaire = { canal: 'mail' | 'sms'; nom: string; contact: string };
  * connaît, jamais par recherche (spec §3.5). Le message part tout de suite, même sans réseau ; l'invitation
  * est enregistrée par `onInvite` (et envoyée au serveur au retour du réseau).
  */
-function Inviter({ nomGroupe, liens, onInvite, onToast, sortie = false }: {
+function Inviter({ nomGroupe, liens, onInvite, onToast, sortie = false, membres = [] }: {
   nomGroupe: string; onInvite: (i: NouvelleInvitation) => void; onToast: (m: string) => void;
-  /** Les invitations déjà faites (on y prend les liens du groupe, canal « qr »). */
-  liens: { canal: Canal; code: string; approbation?: boolean }[];
+  /** Les invitations déjà faites (on y prend les liens du groupe, canal « qr », et les buddies déjà invités). */
+  liens: { canal: Canal; code: string; approbation?: boolean; buddy?: string }[];
+  /** Les identifiants de ceux déjà dans le groupe (pas à reproposer). */
+  membres?: string[];
   /** Invitation à une sortie (une sortie de Me Time) plutôt qu'à un groupe. */
   sortie?: boolean;
 }) {
   const [form, setForm] = useState<Formulaire | null>(null);
   const [qr, setQr] = useState<string | null>(null);
+  const [unBuddy, setUnBuddy] = useState(false);
   // Les deux liens du groupe (Seb, 27/11, §7.29) : « entrée directe » (30 jours) ou « un admin accepte » (sans fin).
   const [approbation, setApprobation] = useState(false);
   const [crees, setCrees] = useState<{ code: string; approbation: boolean }[]>([]);
@@ -553,11 +558,19 @@ function Inviter({ nomGroupe, liens, onInvite, onToast, sortie = false }: {
 
   return <>
     <div className="bd-inviter">
+      {/* Quelqu'un qui a déjà Mountain Buddies (Seb, 2/12, §7.37) : invité dans l'appli, sans lien. */}
+      {!sortie && <button data-help="Inviter quelqu'un qui a déjà Mountain Buddies : un buddy de tes autres groupes, ou par son pseudo. Il reçoit l'invitation dans l'appli."
+        onClick={() => { if (pret()) setUnBuddy(true); }}><span>{trait(BUDDY_PLUS)}</span>Buddy</button>}
       <button onClick={() => void contacts()}><span>📇</span>Contacts</button>
       <button onClick={() => { if (pret()) setForm({ canal: 'mail', nom: '', contact: '' }); }}><span>✉️</span>Mail</button>
       <button onClick={() => { if (pret()) setForm({ canal: 'sms', nom: '', contact: '' }); }}><span>📱</span>Téléphone</button>
       <button onClick={montrerQr}><span>🔳</span>Lien, QR</button>
     </div>
+    {unBuddy && <InviterUnBuddy deja={new Set([...membres, ...liens.map((i) => i.buddy).filter((x): x is string => !!x)])}
+      onFermer={() => setUnBuddy(false)} onChoisi={(b) => {
+        onInvite({ canal: 'buddy', nom: b.pseudo, contact: '', code: nouveauCode(), buddy: b.id });
+        setUnBuddy(false); onToast(`${b.pseudo} reçoit l’invitation dans l’appli`);
+      }} />}
     {form && <div className="bd-voile" onClick={() => setForm(null)}><div className="bd-feuille" onClick={(ev) => ev.stopPropagation()}>
       <h3>{form.canal === 'mail' ? 'Inviter par mail' : 'Inviter par SMS'}</h3>
       <label className="field">Son prénom<input value={form.nom} onChange={(ev) => setForm({ ...form, nom: ev.target.value })} placeholder="Julie" /></label>
@@ -792,7 +805,10 @@ export function Buddies({ onClose, onToast, onAccount, onExpenses, onLodging, on
   const compte = useCompte();
   // La messagerie coulisse sur la carte (Seb, 27/11).
   const cl = useCoulisse();
-  const [appelerQui, setAppelerQui] = useState(false);
+  // « Appeler qui ? » : tout le monde (true), ou le groupe / la sortie ouverts quand on appelle par le téléphone.
+  const [appelerQui, setAppelerQui] = useState<boolean | { cle: string; ids: string[] }>(false);
+  // La fiche d'un buddy, en touchant sa pastille ou son nom dans la messagerie (Seb, 2/12).
+  const [fiche, setFiche] = useState<Buddy | null>(null);
   // 🗺 Carte montrée ou suivie en s'écrivant : la conversation descend pour laisser voir la carte.
   const ap = useAppel();
   const carteMuette = ap?.muette && (ap.jeMontre || ap.suit) ? ap.carte : null;
@@ -876,6 +892,13 @@ export function Buddies({ onClose, onToast, onAccount, onExpenses, onLodging, on
       // 📞 : toute la bande de la sortie ouverte, sinon du groupe ouvert (spec §5.7).
       const x = sortieIci ? sorties.find((y) => y.id === sortieIci) : undefined;
       const gr = vue.ecran === 'groupe' || vue.ecran === 'conv' ? groupes.find((y) => y.id === vue.id) : undefined;
+      // Par le vrai téléphone (Seb, 2/12) : on n'appelle qu'une personne ; à deux, directement, sinon on choisit qui.
+      if (faconAppel() === 'telephone') {
+        const autre = gr && aDeux(gr) && gr.nature !== 'support' ? autreDuDuo(gr, e) : undefined;
+        if (autre?.telephone) { appelerAuTelephone(autre.telephone); return; }
+        if (x) { setAppelerQui({ cle: `s:${x.id}`, ids: x.participants.map((b) => b.id) }); return; }
+        if (gr && gr.nature === 'bande') { setAppelerQui({ cle: `g:${gr.id}`, ids: gr.membres.map((b) => b.id) }); return; }
+      }
       if (x) appelerBande({ sortie: x.id }, x.nom, onToast);
       else if (gr && gr.nature !== 'me_time') appelerBande({ groupe: gr.id }, gr.nom, onToast);
       else setAppelerQui(true); // « Appeler qui ? » (Seb, 27/11)
@@ -890,7 +913,9 @@ export function Buddies({ onClose, onToast, onAccount, onExpenses, onLodging, on
   return <div className={`buddies${coulisse ? ` bd-avec-poignee${cl.classe}` : ''}`} style={coulisse ? cl.style : undefined}>
     {coulisse && <div {...cl.prise} />}
     {colonne}
-    {appelerQui && <AppelerQui onClose={() => setAppelerQui(false)} onToast={onToast} />}
+    {appelerQui && <AppelerQui onClose={() => setAppelerQui(false)} onToast={onToast} parTelephone={faconAppel() === 'telephone'}
+      ici={appelerQui === true ? undefined : appelerQui} />}
+    {fiche && <FicheBuddy b={fiche} onToast={onToast} onFermer={() => setFiche(null)} />}
     {vue.ecran === 'position' ? <MaPosition onToast={onToast} onClose={onClose} ici={ciblesIci(e, groupes, sorties, vue.sortie, vue.groupe)}
       onVoir={(r) => onCarte({ traces: [], positions: r.b.id })}
       onRetour={() => setVue(vue.groupe ? { ecran: 'groupe', id: vue.groupe } : { ecran: 'liste' })} />
@@ -931,10 +956,15 @@ export function Buddies({ onClose, onToast, onAccount, onExpenses, onLodging, on
         const gc = groupes.find((x) => x.id === vue.id)!;
         return <div className="bd-corps bd-corps-conv">
           <div className="xp-head"><button onClick={() => setVue(aDeux(gc) ? { ecran: ('retour' in vue && vue.retour) || 'messages' } : { ecran: 'groupe', id: gc.id })} aria-label="Retour">‹</button>
-            {aDeux(gc) && <Visage b={gc.nature === 'support' && !superUser() ? visageEquipe(gc) : autreDuDuo(gc, e) ?? { id: gc.id, nom: '?', photo: null }} taille={40} />}
+            {aDeux(gc) && (() => {
+              const autre = gc.nature !== 'support' ? autreDuDuo(gc, e) : undefined;
+              const v = <Visage b={gc.nature === 'support' && !superUser() ? visageEquipe(gc) : autreDuDuo(gc, e) ?? { id: gc.id, nom: '?', photo: null }} taille={40} />;
+              return autre ? <button className="bd-visage-bouton" aria-label={`Fiche de ${autre.pseudo}`} data-help="Voir sa fiche, l'appeler"
+                onClick={() => setFiche(autre)}>{v}</button> : v;
+            })()}
             <span className="bd-titre"><b>{nomDiscussion(gc, e)}</b>{gc.nature === 'support' ? <small>{superUser() ? relireAppareil(gc.nom) : 'Messages de l\'équipe, et tes questions'}</small> : <SousTitre g={gc} e={e} />}</span>
             <button onClick={onClose} aria-label="Fermer">✕</button></div>
-          <Conversation dest={{ groupe: gc.id }} membres={gc.membres} onToast={onToast}
+          <Conversation dest={{ groupe: gc.id }} membres={gc.membres} onToast={onToast} onBuddy={gc.nature !== 'support' ? setFiche : undefined}
             onPlanning={(id, remplir) => setVue({ ecran: remplir ? 'dispos' : 'planning', id, groupe: gc.id, conv: gc.id })}
             onNouveauPlanning={() => setVue({ ecran: 'nvPlanning', groupe: gc.id, poster: { groupe: gc.id } })}
             onPoint={(p) => onCarte({ traces: [], point: p, cache: cache() })} onTrace={(t) => onCarte({ traces: [t], cache: cache() })} />
@@ -1045,6 +1075,12 @@ function Liste({ e, groupes, sorties, plannings, onRemplir, onOuvrir, onSortie, 
     {/* Pas de « à jour à … » (Seb, 26 novembre) : seulement ce qui attend le réseau. */}
     {enAttente > 0 && <p className="hint">🕓 {enAttente} changement{enAttente > 1 ? 's' : ''} partira au retour du réseau</p>}
     {rejointsEnAttente(e).length > 0 && <div className="acc-bandeau orange"><span>🕓</span><span>Invitation reçue : tu entreras dans le groupe au retour du réseau.</span></div>}
+    {invitationsRecues(e).map((i) => <div key={i.id} className="bd-recue">
+      <Visage b={{ id: i.groupe, nom: i.nom, photo: i.photo }} taille={48} />
+      <span className="bd-texte"><b>{i.nom}</b><small>{i.par.pseudo} t’invite dans ce groupe</small></span>
+      <span className="bd-recue-boutons"><button className="primary" onClick={() => { rejoindre(i.code); void synchroniser().catch(() => undefined); onToast(`Tu entres dans « ${i.nom} »`); }}>Rejoindre</button>
+      <button onClick={() => { refuserInvitation(i.id); onToast('Invitation refusée'); }}>Non merci</button></span>
+    </div>)}
     {(e.demandes ?? []).map((d) => <div key={d.groupe} className="acc-bandeau orange"><span>🕓</span><span>Demande envoyée pour « {d.nom} » : un admin doit l'accepter.</span></div>)}
     {plannings.map((p) => <ARemplir key={p.id} p={p} avecNom onRemplir={() => onRemplir(p)} />)}
     {haut && <Affiche x={haut} onClick={() => onSortie(haut)} />}
@@ -1127,6 +1163,27 @@ function UnGroupe({ g, plannings, onRemplir, sorties, traces, onToast, onOuvrir,
   </div>;
 }
 
+/**
+ * Inviter un buddy qui a déjà un compte (§7.37) : ceux de mes autres groupes, ou quelqu'un par son pseudo exact (pas
+ * d'annuaire de tous les comptes). Il reçoit l'invitation dans l'appli et choisit Rejoindre ou Non merci.
+ */
+function InviterUnBuddy({ deja, onChoisi, onFermer }: { deja: Set<string>; onChoisi: (b: Buddy) => void; onFermer: () => void }) {
+  const [cherche, setCherche] = useState('');
+  const q = cherche.trim().toLowerCase();
+  const mes = contacts().filter((c) => !deja.has(c.b.id) && !estBloque(c.b.id));
+  const l = mes.filter((c) => !q || c.b.pseudo.toLowerCase().includes(q));
+  for (const b of usePseudo(q)) if (!l.some((c) => c.b.id === b.id) && !deja.has(b.id) && !estBloque(b.id)) l.push({ b, bandes: ['trouvé par son pseudo'] });
+  return <div className="bd-voile" onClick={onFermer}><div className="bd-feuille" onClick={(ev) => ev.stopPropagation()}>
+    <h3>Inviter un buddy</h3>
+    <input className="bd-cherche" type="search" value={cherche} onChange={(ev) => setCherche(ev.target.value)} placeholder="Son pseudo" autoFocus />
+    {l.map((c) => <button key={c.b.id} className="bd-ligne petite" onClick={() => onChoisi(c.b)}>
+      <Visage b={c.b} /><span className="bd-texte"><b>{c.b.pseudo}</b><small>{c.bandes.join(', ')}</small></span>
+    </button>)}
+    {!l.length && <p className="hint">{q ? 'Personne avec un pseudo qui commence ainsi.' : 'Tape le pseudo de ton copain : il le voit dans son profil.'}</p>}
+    <button onClick={onFermer}>Annuler</button>
+  </div></div>;
+}
+
 /** Les buddies d'un groupe (toucher les visages) : inviter, nommer admin, retirer, quitter (spec §5.3, rôles §7.17). */
 function Membres({ g, onToast, onFermer, onParti }: { g: Groupe; onToast: (m: string) => void; onFermer: () => void; onParti: () => void }) {
   const e = lire();
@@ -1149,7 +1206,8 @@ function Membres({ g, onToast, onFermer, onParti }: { g: Groupe; onToast: (m: st
   const moi = (b: Buddy) => b.id === e.moi || b.id === 'moi';
   return <div className="bd-voile" onClick={onFermer}><div className="bd-feuille" onClick={(ev) => ev.stopPropagation()}>
     <h3>Inviter mes copains</h3>
-    <Inviter nomGroupe={g.nom} liens={g.invitations} onToast={onToast} onInvite={(i) => { inviter(g.id, i); if (i.canal !== 'qr') onToast(`Invitation envoyée à ${i.nom}`); }} />
+    <Inviter nomGroupe={g.nom} liens={g.invitations} membres={g.membres.map((m) => m.id)} onToast={onToast}
+      onInvite={(i) => { inviter(g.id, i); if (i.canal !== 'qr' && i.canal !== 'buddy') onToast(`Invitation envoyée à ${i.nom}`); }} />
     {(g.demandes ?? []).length > 0 && <>
       <h3>Demandent à entrer</h3>
       {(g.demandes ?? []).map((d) => <div key={d.id} className="bd-ligne petite">
@@ -1169,6 +1227,9 @@ function Membres({ g, onToast, onFermer, onParti }: { g: Groupe; onToast: (m: st
     </div>)}
     {choisi && <div className="bd-actions">
       <b>{choisi.pseudo}</b>
+      {/* Son numéro, s'il le montre à ses buddies (Seb, 2/12) : le téléphone s'ouvre, numéro déjà tapé. */}
+      {choisi.telephone && <button data-help="Appeler ce buddy par le téléphone" onClick={() => { appelerAuTelephone(choisi.telephone!); setChoisi(null); }}>
+        {trait(TEL)} Appeler {choisi.pseudo}</button>}
       {principal && choisi.role === 'membre' && <button onClick={() => { nommerAdmin(g.id, choisi.id); setChoisi(null); }}>Nommer admin</button>}
       {principal && choisi.role === 'admin' && <button onClick={() => { retirerAdmin(g.id, choisi.id); setChoisi(null); }}>N'est plus admin</button>}
       {principal && <button onClick={() => { transmettre(g.id, choisi.id); setChoisi(null); onToast(`${choisi.pseudo} devient admin principal`); }}>
@@ -1197,6 +1258,38 @@ function Membres({ g, onToast, onFermer, onParti }: { g: Groupe; onToast: (m: st
       if (!confirm(`Quitter « ${g.nom} » ?`)) return;
       quitter(g.id); onToast(`Tu as quitté « ${g.nom} »`); onParti();
     }}>Quitter le groupe</button>
+    <button onClick={onFermer}>Fermer</button>
+  </div></div>;
+}
+
+/**
+ * La fiche d'un buddy (Seb, 2/12) : sa pastille en grand, son nom, ses groupes, et Appeler (par le téléphone ou par
+ * l'appli, selon « Mes appels » du profil ; par l'appli s'il ne montre pas son numéro).
+ */
+function FicheBuddy({ b, onToast, onFermer }: { b: Buddy; onToast: (m: string) => void; onFermer: () => void }) {
+  const e = useBuddies();
+  const moi = b.id === e.moi || b.id === 'moi';
+  const c = contacts(e).find((x) => x.b.id === b.id);
+  const tel = (c?.b.telephone ?? b.telephone) || undefined;
+  const parTel = faconAppel() === 'telephone' && !!tel;
+  const [aSignaler, setASignaler] = useState(false);
+  const appelerLui = () => {
+    onFermer();
+    if (parTel) { appelerAuTelephone(tel!); return; }
+    void ouvrirDuo(b).then((id) => appelerBande({ groupe: id }, b.pseudo, onToast)).catch((err: Error) => onToast(err.message));
+  };
+  if (aSignaler) return <Signaler buddy={b} onFermer={onFermer} onFait={(t) => { onFermer(); onToast(t); }} />;
+  return <div className="bd-voile" onClick={onFermer}><div className="bd-feuille bd-fiche" onClick={(ev) => ev.stopPropagation()}>
+    <Visage b={b} taille={96} />
+    <h3>{b.pseudo}</h3>
+    {c && <p className="hint">{c.bandes.join(', ')}</p>}
+    {!moi && <button className="primary" data-help="Appeler ce buddy" onClick={appelerLui}>{trait(TEL)} Appeler
+      <small>{parTel ? ' par le téléphone' : ' par l’appli'}</small></button>}
+    {!moi && <button onClick={() => setASignaler(true)}><FlagIcon size={20} /> Signaler {b.pseudo}</button>}
+    {!moi && (estBloque(b.id, e)
+      ? <button onClick={() => { debloquer(b.id); onFermer(); onToast(`${b.pseudo} est débloqué`); }}><BlockIcon size={20} /> Débloquer {b.pseudo}</button>
+      : <button className="danger" onClick={() => { bloquer(b); onFermer(); void synchroniser().catch(() => undefined); onToast(`${b.pseudo} est bloqué`); }}>
+        <BlockIcon size={20} /> Bloquer {b.pseudo}</button>)}
     <button onClick={onFermer}>Fermer</button>
   </div></div>;
 }

@@ -40,6 +40,12 @@ PAR_SORTIE = {"sortie": f"sortie_id IN ({SORTIES_DE_MES_GROUPES})", "invite": f"
 # De la fiche d'un buddy : ce qu'il montre aux autres. Jamais l'e-mail, le téléphone, l'IBAN ni le nom complet.
 FICHE = ("id, pseudo, photo, upper(substring(prenom, 1, 1)) AS initiale_prenom, upper(substring(nom, 1, 1)) AS initiale_nom, "
          "voiture_modele, voiture_forme, voiture_couleur")
+# Pour les autres : le nom affiché (pseudo ou vrai nom selon le groupe, #404) et le téléphone s'il le montre (#453).
+FICHE_CONNU = ("id, nom_affiche AS pseudo, photo, upper(substring(prenom, 1, 1)) AS initiale_prenom, "
+               "upper(substring(nom, 1, 1)) AS initiale_nom, voiture_modele, voiture_forme, voiture_couleur, "
+               "CASE WHEN telephone_buddies THEN telephone END AS telephone")
+# (table, filtre) → colonnes, quand elles diffèrent de celles de FLUX.
+COLONNES_PAR_FILTRE = {("utilisateurs", "connu"): FICHE_CONNU}
 
 
 def cle(*colonnes: str) -> str:
@@ -102,6 +108,7 @@ def sync_config() -> str:
     seuls: list[str] = []
     for table, (colonnes, filtres) in FLUX.items():
         for nom, condition in filtres.items():
+            colonnes = COLONNES_PAR_FILTRE.get((table, nom), FLUX[table][0])
             cte, sous = COMMUNS.get(nom, ("", ""))
             visible = condition.endswith(f" AND {VISIBLE}")
             colonne = condition.removesuffix(f" AND {VISIBLE}").removesuffix(f" IN ({sous})")
@@ -168,7 +175,7 @@ def preparer(moteur) -> None:
 
 # Colonnes de `utilisateurs` telles qu'elles arrivent sur le téléphone (voir FICHE).
 COLONNES_FICHE = {"pseudo": "text", "photo": "text", "initiale_prenom": "text", "initiale_nom": "text",
-                  "voiture_modele": "text", "voiture_forme": "text", "voiture_couleur": "text"}
+                  "voiture_modele": "text", "voiture_forme": "text", "voiture_couleur": "text", "telephone": "text"}
 
 
 def schema_ts() -> str:

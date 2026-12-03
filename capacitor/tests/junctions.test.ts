@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { junctionAlongs, junctionQueries, nextJunctionM, parseJunctions, simplify, usefulWay } from '../src/trails/junctions';
+import { corridorBoxes, corridorQuery, junctionAlongs, nextJunctionM, parseJunctions, simplify, usefulWay } from '../src/trails/junctions';
 
 const p = (lon: number, lat: number) => ({ lon, lat });
 const g = (lon: number, lat: number) => ({ lon, lat });
@@ -42,14 +42,22 @@ describe('carrefours de la trace', () => {
     expect(usefulWay({ building: 'yes' })).toBe(false);
   });
 
-  it('simplifie la trace et découpe les requêtes Overpass', () => {
+  it('simplifie la trace et fait une seule requête Overpass, en rectangles le long de la trace', () => {
     const straight = Array.from({ length: 100 }, (_, i) => p(5.6 + i * 0.0001, 43.2));
     expect(simplify(straight)).toHaveLength(2);
     const zig = Array.from({ length: 1000 }, (_, i) => p(5.6 + i * 0.001, 43.2 + (i % 2) * 0.001));
-    const qs = junctionQueries(zig);
-    expect(qs.length).toBe(4);
-    expect(qs[0]).toContain('way["highway"](around:25,43.20000,5.60000,43.20100,5.60100');
-    expect(junctionQueries(line)).toHaveLength(1);
+    const { boxes, frame } = corridorBoxes(zig);
+    // Chaque point de la trace est dans un rectangle, avec 25 m de marge.
+    const m = 25 / 111_320;
+    const inside = (lat: number, lon: number) => boxes.some(([s, w, n, e]) => lat >= s && lat <= n && lon >= w && lon <= e);
+    for (const q of zig) for (const [dy, dx] of [[0, 0], [m, 0], [-m, 0], [0, m * 1.4], [0, -m * 1.4]]) expect(inside(q.lat + dy, q.lon + dx)).toBe(true);
+    expect(boxes.length).toBeLessThan(10);
+    expect(frame[0]).toBeLessThan(43.2);
+    const q = corridorQuery(zig);
+    expect(q.match(/\[out:json\]/g)).toHaveLength(1);
+    expect(q).toContain('way["highway"](');
+    expect(q).not.toContain('around');
+    expect(corridorQuery(zig, 25, false)).not.toContain('rel(bw.w)');
   });
 
   it('distance du prochain carrefour devant moi', () => {

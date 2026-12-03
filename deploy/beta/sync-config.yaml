@@ -75,7 +75,7 @@ streams:
     query: SELECT id, pseudo, photo, upper(substring(prenom, 1, 1)) AS initiale_prenom, upper(substring(nom, 1, 1)) AS initiale_nom, voiture_modele, voiture_forme, voiture_couleur FROM utilisateurs WHERE id = auth.user_id()
   utilisateurs_connu:
     auto_subscribe: true
-    query: SELECT id, nom_affiche AS pseudo, photo, upper(substring(prenom, 1, 1)) AS initiale_prenom, upper(substring(nom, 1, 1)) AS initiale_nom, voiture_modele, voiture_forme, voiture_couleur FROM utilisateurs WHERE id IN (SELECT auteur_id FROM connus WHERE lecteur_id = auth.user_id())
+    query: SELECT id, nom_affiche AS pseudo, photo, upper(substring(prenom, 1, 1)) AS initiale_prenom, upper(substring(nom, 1, 1)) AS initiale_nom, voiture_modele, voiture_forme, voiture_couleur, CASE WHEN telephone_buddies THEN telephone END AS telephone FROM utilisateurs WHERE id IN (SELECT auteur_id FROM connus WHERE lecteur_id = auth.user_id())
   demandes_entree_moi:
     auto_subscribe: true
     query: SELECT groupe_id || '/' || utilisateur_id AS id, * FROM demandes_entree WHERE utilisateur_id = auth.user_id()

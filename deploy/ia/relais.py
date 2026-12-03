@@ -13,6 +13,8 @@ Garde-fous :
 Coût : chaque recherche payante est notée dans /data/couts.jsonl (date, zone, jetons, coût en dollars) ;
 la réponse donne son coût et les cumuls du mois et depuis le début, affichés dans l'appli.
 """
+import array
+import gzip
 import hashlib
 import sys
 import traceback
@@ -22,6 +24,7 @@ import urllib.parse
 import urllib.request
 import re
 import smtplib
+import sqlite3
 from email.mime.text import MIMEText
 from email.utils import formataddr
 import json
@@ -879,6 +882,133 @@ def refuges_info(o: float, s: float, e: float, n: float, nature: str) -> list:
     j = _geotrek_json(f"https://www.refuges.info/api/bbox?{q}")
     garder = REFUGES_NATURES[nature]
     return [x for x in (_refuge(f, garder) for f in (j.get("features") or [])) if x][:100]
+
+
+# 🚵 Types de chemin et ⑂ carrefours d'une trace : chemins OSM du couloir de la trace, demandés à Overpass
+# par le serveur (il s'identifie, ce que les serveurs publics exigent désormais) et gardés 30 jours :
+# une trace déjà vue (par n'importe qui) répond tout de suite. Même requête que corridorQuery (junctions.ts).
+OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]
+CHEMINS_JOURS = 30
+_CHEMINS_SLOTS = threading.Semaphore(2)  # Overpass : 2 requêtes simultanées par adresse
+_CHEMINS_VERROUS: dict = {}
+_CHEMINS_VERROU = threading.Lock()
+
+
+def requete_chemins(boites: list, cadre: list, gr: bool) -> str:
+    f = lambda b: ",".join(f"{float(v):.5f}" for v in b)  # noqa: E731
+    q = "[out:json][timeout:60];(" + "".join(f'way["highway"]({f(b)});' for b in boites) + f")->.w;.w out body geom({f(cadre)}) qt;"
+    if gr:
+        q += 'rel(bw.w)["route"~"^(hiking|foot)$"]["network"~"^(iwn|nwn|rwn)$"];out body qt;'
+    return q
+
+
+def _boite_ok(b) -> bool:
+    return (isinstance(b, list) and len(b) == 4 and all(isinstance(v, (int, float)) for v in b)
+            and -90 <= b[0] < b[2] <= 90 and -180 <= b[1] < b[3] <= 180)
+
+
+CHEMINS_BASE = os.path.join(DOSSIER, "osm", "chemins.sqlite")
+
+
+def _dans(b, r) -> bool:
+    return r[0] <= b[0] and r[1] <= b[1] and b[2] <= r[2] and b[3] <= r[3]
+
+
+def chemins_locaux(boites: list, cadre: list, gr: bool) -> bytes | None:
+    """Même réponse qu'Overpass, lue dans la base des chemins du VPS (chemins_osm.py) ; None hors des régions."""
+    if not os.path.exists(CHEMINS_BASE):
+        return None
+    db = sqlite3.connect(f"file:{CHEMINS_BASE}?mode=ro", uri=True)
+    try:
+        regions = [r[1:5] for r in db.execute("SELECT nom, s, w, n, e FROM regions")]
+        if not all(any(_dans(b, r) for r in regions) for b in boites):
+            return None
+        ids: set = set()
+        for s_, w_, n_, e_ in boites:
+            ids.update(i for (i,) in db.execute("SELECT id FROM idx WHERE maxlat >= ? AND minlat <= ? AND maxlon >= ? AND minlon <= ?",
+                                                 (s_, n_, w_, e_)))
+        dedans = lambda la, lo: cadre[0] <= la <= cadre[2] and cadre[1] <= lo <= cadre[3]  # noqa: E731
+        elements, liste = [], sorted(ids)
+        for k in range(0, len(liste), 900):
+            part = liste[k:k + 900]
+            for i, tags, noeuds, xy in db.execute(f"SELECT id, tags, nodes, xy FROM ways WHERE id IN ({','.join('?' * len(part))})", part):
+                nd, c = array.array("q"), array.array("i")
+                nd.frombytes(noeuds)
+                c.frombytes(xy)
+                geom = []
+                for j in range(len(nd)):
+                    lo, la = c[2 * j] / 1e7, c[2 * j + 1] / 1e7
+                    geom.append({"lat": la, "lon": lo} if dedans(la, lo) else None)
+                elements.append({"type": "way", "id": i, "nodes": nd.tolist(), "geometry": geom, "tags": json.loads(tags)})
+        if gr and liste:
+            rels: set = set()
+            for k in range(0, len(liste), 900):
+                part = liste[k:k + 900]
+                rels.update(r for (r,) in db.execute(f"SELECT DISTINCT rel FROM gr WHERE way IN ({','.join('?' * len(part))})", part))
+            for r in sorted(rels):
+                (tags,) = db.execute("SELECT tags FROM rels WHERE id = ?", (r,)).fetchone() or ("{}",)
+                membres = [{"type": "way", "ref": w} for (w,) in db.execute("SELECT way FROM gr WHERE rel = ?", (r,))]
+                elements.append({"type": "relation", "id": r, "members": membres, "tags": json.loads(tags)})
+        return json.dumps({"elements": elements, "source": "base des chemins du VPS"}, separators=(",", ":")).encode()
+    finally:
+        db.close()
+
+
+def chemins_info() -> dict:
+    """Place prise par la base des chemins et date de ses données (écran de place du Super User)."""
+    if not os.path.exists(CHEMINS_BASE):
+        return {"octets": 0, "regions": []}
+    db = sqlite3.connect(f"file:{CHEMINS_BASE}?mode=ro", uri=True)
+    try:
+        regions = [{"nom": n, "date": d} for n, d in db.execute("SELECT nom, date FROM regions")]
+    finally:
+        db.close()
+    cache = os.path.join(DOSSIER, "chemins")
+    en_cache = sum(os.path.getsize(os.path.join(cache, f)) for f in os.listdir(cache)) if os.path.isdir(cache) else 0
+    return {"octets": os.path.getsize(CHEMINS_BASE), "cache": en_cache, "regions": regions,
+            "fabriquee": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(os.path.getmtime(CHEMINS_BASE)))}
+
+
+def chemins_osm(boites: list, cadre: list, gr: bool) -> bytes:
+    """Réponse Overpass (JSON brut) pour le couloir ; en cache disque 30 jours."""
+    try:
+        local = chemins_locaux(boites, cadre, gr)
+    except Exception:  # noqa: BLE001 (base en cours de remplacement ou abîmée : Overpass)
+        local = None
+    if local is not None:
+        return local
+    q = requete_chemins(boites, cadre, gr)
+    cle = hashlib.sha256(q.encode()).hexdigest()[:32]
+    dossier = os.path.join(DOSSIER, "chemins")
+    fichier = os.path.join(dossier, cle + ".json")
+    with _CHEMINS_VERROU:
+        verrou = _CHEMINS_VERROUS.setdefault(cle, threading.Lock())
+    with verrou:  # deux téléphones qui demandent la même trace : une seule requête Overpass
+        try:
+            if time.time() - os.path.getmtime(fichier) < CHEMINS_JOURS * 86400:
+                with open(fichier, "rb") as fh:
+                    return fh.read()
+        except OSError:
+            pass
+        derniere = None
+        with _CHEMINS_SLOTS:
+            for url in OVERPASS:
+                req = urllib.request.Request(url, data=urllib.parse.urlencode({"data": q}).encode(), headers={
+                    "User-Agent": "MountainBuddies/1.0 (relais du VPS; +https://silvaplana.cloud/mountaintest/)"})
+                try:
+                    with urllib.request.urlopen(req, timeout=70) as r:
+                        data = r.read(60_000_000)
+                    json.loads(data)  # réponse complète et lisible
+                    break
+                except Exception as ex:  # noqa: BLE001
+                    derniere = ex
+            else:
+                raise derniere or RuntimeError("Overpass ne répond pas")
+        os.makedirs(dossier, exist_ok=True)
+        with open(fichier + ".tmp", "wb") as fh:
+            fh.write(data)
+        os.replace(fichier + ".tmp", fichier)
+        return data
 
 
 def _geotrek_essai(api: str) -> bool:
@@ -2034,7 +2164,27 @@ def lire_bra(xml: bytes) -> dict:
         "enneigement": {"sud": ent(a(enn, "LimiteSud")), "nord": ent(a(enn, "LimiteNord")),
                         "niveaux": [{"alti": ent(n.get("ALTI")), "n": ent(n.get("N")), "s": ent(n.get("S"))}
                                     for n in (enn.findall("NIVEAU") if enn is not None else [])]},
+        # Neige fraîche des derniers jours (historique du bulletin : NEIGE24H DATE, mini et maxi en cm). La notice
+        # Météo-France (XML, 26/10/2023) dit SS24Min / SS24Max ; on lit aussi SS241 / SS242 au cas où.
+        "neige_fraiche": [{"date": n.get("DATE", ""), "mini": ent(n.get("SS24Min") or n.get("SS241")),
+                           "maxi": ent(n.get("SS24Max") or n.get("SS242"))}
+                          for n in r.iter() if str(n.tag).endswith("NEIGE24H")],
+        # Aperçu météo des prévisionnistes pour le massif (Seb, 2/12 : « le plus exact possible ») : 4 échéances
+        # (6 h, 12 h, 18 h, minuit), temps sensible (code Météo-France), vent bas et haut, isotherme 0, pluie-neige.
+        "meteo_prevue": meteo_bra(r.find("METEO")),
     }
+
+
+def meteo_bra(m):
+    """Bloc METEO du bulletin (pas celui de l'historique BSH) ; None s'il manque."""
+    if m is None:
+        return None
+    ent = lambda v: int(v) if v not in (None, "", "-1") and str(v).lstrip("-").isdigit() else None  # noqa: E731
+    return {"alt_vent1": ent(m.get("ALTITUDEVENT1")), "alt_vent2": ent(m.get("ALTITUDEVENT2")),
+            "echeances": [{"date": e.get("DATE", ""), "temps": ent(e.get("TEMPSSENSIBLE")),
+                           "ff1": ent(e.get("FF1")), "dd1": e.get("DD1") or None, "ff2": ent(e.get("FF2")), "dd2": e.get("DD2") or None,
+                           "iso0": ent(e.get("ISO0")), "pluie_neige": ent(e.get("PLUIENEIGE")), "mer_nuages": ent(e.get("MERNUAGES"))}
+                          for e in m.findall("ECHEANCE")]}
 
 
 def bulletin_massif(massif: int) -> dict:
@@ -2074,7 +2224,12 @@ def zone_bra(massifs: list) -> list:
     def un(m):
         try:
             b = bulletin_massif(m)
-            return {"id": m, "maxi": b["risque"]["maxi"], "date": b["date"], "enneigement": b["enneigement"]}
+            r = b["risque"]
+            return {"id": m, "maxi": r["maxi"], "date": b["date"], "enneigement": b["enneigement"],
+                    # Écran « Conditions » : risque bas/haut et altitude de séparation, pentes, risque de demain.
+                    "r1": r["r1"], "r2": r["r2"], "altitude": r["altitude"], "pentes": b["pentes"],
+                    "maxi_j2": r["maxi_j2"], "date_j2": r["date_j2"], "neige_fraiche": b["neige_fraiche"],
+                    "meteo_prevue": b.get("meteo_prevue")}
         except urllib.error.HTTPError as ex:
             return {"id": m, "erreur": f"Météo-France HTTP {ex.code}"}
         except Exception as ex:  # noqa: BLE001
@@ -2108,6 +2263,97 @@ def image_massif(massif: int, nom: str) -> tuple:
     with _BRA_VERROU:
         _IMG_CACHE[(massif, nom)] = (time.time(), v)
     return v
+
+
+# ---------- Bulletins avalanche hors de France : données ouvertes EAWS (CAAMLv6 JSON, Seb 3/12) ----------
+# Un fichier par service et par jour : static.avalanche.report/eaws_bulletins/<jour>/<jour>-<région>.json, sans clé.
+# Italie (AINEVA), Suisse (SLF), Autriche, Espagne, Andorre. Gardé 30 min. EAWS_ETAT (vu dans GET /ia/) dit, pour
+# chaque région essayée, si le fichier existe : de quoi vérifier la liste sans mot de passe.
+
+EAWS_API = "https://static.avalanche.report/eaws_bulletins"
+EAWS_REGIONS = ("IT-21", "IT-23", "IT-25", "IT-32-BZ", "IT-32-TN", "IT-34", "IT-36", "IT-42", "IT-57", "CH",
+                "AT-02", "AT-03", "AT-04", "AT-05", "AT-06", "AT-07", "AT-08", "ES-CT", "ES-CT-L", "AD")
+EAWS_DANGER = {"low": 1, "moderate": 2, "considerable": 3, "high": 4, "very_high": 5}
+EAWS_ETAT: dict = {}
+_EAWS_CACHE: dict = {}
+_EAWS_VERROU = threading.Lock()
+
+
+def _sans_html(t) -> str:
+    t = re.sub(r"<br\s*/?>", "\n", str(t or ""))
+    return html.unescape(re.sub(r"<[^>]+>", "", t)).strip()
+
+
+def _bornes(e) -> dict:
+    e = e or {}
+    return {"bas": str(e.get("lowerBound", "")), "haut": str(e.get("upperBound", ""))}
+
+
+def lire_eaws(j: dict) -> list:
+    """Bulletins CAAMLv6 en JSON simple pour l'appli : risques par altitude, problèmes, textes sans HTML."""
+    out = []
+    for b in j.get("bulletins") or []:
+        notes = [{"v": EAWS_DANGER.get(d.get("mainValue")), **_bornes(d.get("elevation")), "periode": d.get("validTimePeriod", "")}
+                 for d in b.get("dangerRatings") or []]
+        notes = [n for n in notes if n["v"]]
+        act = b.get("avalancheActivity") or {}
+        tend = (b.get("tendency") or [{}])[0] or {}
+        out.append({
+            "zones": [r.get("name") or r.get("regionID") for r in b.get("regions") or []],
+            "debut": (b.get("validTime") or {}).get("startTime", ""), "fin": (b.get("validTime") or {}).get("endTime", ""),
+            "notes": notes, "maxi": max((n["v"] for n in notes), default=None),
+            "problemes": [{"type": p.get("problemType", ""), **_bornes(p.get("elevation")), "aspects": p.get("aspects") or []}
+                          for p in b.get("avalancheProblems") or []],
+            "resume": _sans_html(b.get("highlights") or act.get("highlights")), "texte": _sans_html(act.get("comment")),
+            "neige": _sans_html((b.get("snowpackStructure") or {}).get("comment")),
+            "tendance": _sans_html(tend.get("highlights")), "langue": b.get("lang", ""),
+        })
+    return out
+
+
+def eaws_region(rid: str) -> dict:
+    with _EAWS_VERROU:
+        c = _EAWS_CACHE.get(rid)
+        if c and time.time() - c[0] < 1800:
+            return c[1]
+    from datetime import date, timedelta
+    erreur = ""
+    for jour in (date.today() + timedelta(days=1), date.today(), date.today() - timedelta(days=1)):
+        url = f"{EAWS_API}/{jour}/{jour}-{rid}.json"
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "MountainBuddies"}), timeout=20) as r:
+                bulletins = lire_eaws(json.loads(r.read()))
+        except urllib.error.HTTPError as ex:
+            erreur = f"HTTP {ex.code}"
+            continue
+        except Exception as ex:  # noqa: BLE001
+            erreur = str(ex)[:120]
+            continue
+        # Le fichier du lendemain paraît la veille vers 17 h : on le prend s'il existe, sinon celui du jour.
+        v = {"id": rid, "jour": str(jour), "bulletins": bulletins,
+             "maxi": max((b["maxi"] or 0 for b in bulletins), default=0) or None}
+        EAWS_ETAT[rid] = f"{jour} : {len(bulletins)} bulletin(s)"
+        with _EAWS_VERROU:
+            _EAWS_CACHE[rid] = (time.time(), v)
+        return v
+    EAWS_ETAT[rid] = erreur
+    raise ValueError(f"pas de bulletin ({erreur})")
+
+
+def eaws_regions(ids: list) -> list:
+    def un(rid):
+        try:
+            return eaws_region(rid)
+        except Exception as ex:  # noqa: BLE001
+            return {"id": rid, "erreur": str(ex)}
+    with ThreadPoolExecutor(max_workers=4) as ex:
+        return list(ex.map(un, ids))
+
+
+def _eaws_decouverte():
+    """Au démarrage : quelles régions ont un fichier (lu dans GET /ia/, « eaws »)."""
+    time.sleep(5)
+    eaws_regions(list(EAWS_REGIONS))
 
 
 # ---------- Stations de montagne Météo-France : dernières mesures (API Paquet Observations, Seb 1/12) ----------
@@ -2321,7 +2567,7 @@ class Relais(BaseHTTPRequestHandler):
 
     def do_GET(self):
         # Page d'état : modèle et cumul des coûts (aucune donnée sensible).
-        self._json(200, {"ok": True, "modele": MODELE, "routes": ["randos", "bud", "voiture", "voyage", "invitation", "hebergement", "facture", "photos-choix", "skitour", "skitour-liste", "skitour-sortie", "skitour-massifs", "skitour-photo", "skitour-tout", "skitour-details", "skitour-topo", "skitour-topos", "visugpx-liste", "visugpx-trace", "geotrek-liste", "geotrek-trace", "refuges", "skitour-chercher", "bera", "bera-pdf", "bera-zone", "bera-image", "stations-meteo"], "meteofrance": bool(METEOFRANCE_CLE or METEOFRANCE_APP), "geotrek": GEOTREK_ETAT, "skitour": bool(SKITOUR_CLE), "visugpx": bool(VISUGPX_CLE), "visugpx_champs": sorted(VISUGPX_CHAMPS), **appels_visugpx(), "skitour_champs": sorted(CHAMPS_VUS), "skitour_depart": sorted(CHAMPS_DEPART), "mail": MAIL_ACTIF, **cumuls(), **detail_couts(), **appels_skitour(), "skitour_topo_brut": TOPO_BRUT})
+        self._json(200, {"ok": True, "modele": MODELE, "routes": ["randos", "bud", "voiture", "voyage", "invitation", "hebergement", "facture", "photos-choix", "skitour", "skitour-liste", "skitour-sortie", "skitour-massifs", "skitour-photo", "skitour-tout", "skitour-details", "skitour-topo", "skitour-topos", "visugpx-liste", "visugpx-trace", "geotrek-liste", "geotrek-trace", "refuges", "skitour-chercher", "bera", "bera-pdf", "bera-zone", "bera-image", "stations-meteo", "eaws"], "eaws": EAWS_ETAT, "meteofrance": bool(METEOFRANCE_CLE or METEOFRANCE_APP), "geotrek": GEOTREK_ETAT, "skitour": bool(SKITOUR_CLE), "visugpx": bool(VISUGPX_CLE), "visugpx_champs": sorted(VISUGPX_CHAMPS), **appels_visugpx(), "skitour_champs": sorted(CHAMPS_VUS), "skitour_depart": sorted(CHAMPS_DEPART), "mail": MAIL_ACTIF, **cumuls(), **detail_couts(), **appels_skitour(), "skitour_topo_brut": TOPO_BRUT})
 
     def _visugpx(self, liste: bool):
         if not VISUGPX_CLE:
@@ -2383,9 +2629,36 @@ class Relais(BaseHTTPRequestHandler):
         except Exception as ex:  # noqa: BLE001
             return self._json(502, {"erreur": f"refuges.info ne répond pas : {ex}"})
 
+    def _chemins(self):
+        """🚵 ⑂ Chemins OSM du couloir d'une trace (Overpass par le serveur, gardés 30 jours)."""
+        try:
+            d = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length", 0)), 100_000)) or b"{}")
+            boites, cadre, gr = d["boites"], d["cadre"], bool(d.get("gr", True))
+            if not (isinstance(boites, list) and 0 < len(boites) <= 1500 and all(_boite_ok(b) for b in boites) and _boite_ok(cadre)
+                    and all(b[2] - b[0] <= 0.02 and b[3] - b[1] <= 0.5 for b in boites)
+                    and cadre[2] - cadre[0] <= 1.5 and cadre[3] - cadre[1] <= 2):
+                raise ValueError
+        except (ValueError, KeyError, TypeError):
+            return self._json(400, {"erreur": "trace invalide"})
+        try:
+            data = chemins_osm(boites, cadre, gr)
+        except Exception as ex:  # noqa: BLE001
+            return self._json(502, {"erreur": f"Overpass ne répond pas : {ex}"})
+        gz = "gzip" in self.headers.get("Accept-Encoding", "")
+        if gz:
+            data = gzip.compress(data, 5)
+        self.send_response(200)
+        self._cors()
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        if gz:
+            self.send_header("Content-Encoding", "gzip")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
     def do_POST(self):
         chemin = self.path.rstrip("/")
-        if not chemin.endswith(("/randos", "/bud", "/voiture", "/voyage", "/invitation", "/hebergement", "/facture", "/photos-choix", "/skitour", "/skitour-liste", "/skitour-sortie", "/skitour-massifs", "/skitour-photo", "/skitour-tout", "/skitour-details", "/skitour-topo", "/skitour-topos", "/visugpx-liste", "/visugpx-trace", "/geotrek-liste", "/geotrek-trace", "/refuges", "/skitour-chercher", "/bera", "/bera-pdf", "/bera-zone", "/bera-image", "/stations-meteo")):
+        if not chemin.endswith(("/randos", "/bud", "/voiture", "/voyage", "/invitation", "/hebergement", "/facture", "/photos-choix", "/skitour", "/skitour-liste", "/skitour-sortie", "/skitour-massifs", "/skitour-photo", "/skitour-tout", "/skitour-details", "/skitour-topo", "/skitour-topos", "/visugpx-liste", "/visugpx-trace", "/geotrek-liste", "/geotrek-trace", "/refuges", "/skitour-chercher", "/bera", "/bera-pdf", "/bera-zone", "/bera-image", "/stations-meteo", "/chemins", "/chemins-info")):
             return self._json(404, {"erreur": "inconnu"})
         if not MOT_DE_PASSE or not hmac.compare_digest(self.headers.get("X-Mot-De-Passe", ""), MOT_DE_PASSE):
             return self._json(401, {"erreur": "Mot de passe IA incorrect"})
@@ -2395,6 +2668,19 @@ class Relais(BaseHTTPRequestHandler):
             return self._facture()
         if chemin.endswith("/refuges"):
             return self._refuges()
+        if chemin.endswith("/chemins"):
+            return self._chemins()
+        if chemin.endswith("/chemins-info"):
+            return self._json(200, chemins_info())
+        if chemin.endswith("/eaws"):
+            try:
+                d = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length", 0)), 2_000)))
+                ids = [str(x) for x in d["regions"]]
+                if not 1 <= len(ids) <= 25 or not all(x in EAWS_REGIONS for x in ids):
+                    raise ValueError
+            except (ValueError, KeyError, TypeError):
+                return self._json(400, {"erreur": "régions invalides"})
+            return self._json(200, {"regions": eaws_regions(ids)})
         if chemin.endswith(("/bera-zone", "/bera-image")):
             if not (METEOFRANCE_CLE or METEOFRANCE_APP):
                 return self._json(503, {"erreur": "accès Météo-France pas encore installé sur le serveur"})
@@ -2850,4 +3136,5 @@ if __name__ == "__main__":
     print(f"Relais IA prêt (modèle {MODELE}, {MAX_PAR_JOUR} recherches par jour)", flush=True)
     threading.Thread(target=_geotrek_decouverte, daemon=True).start()
     threading.Thread(target=_topos_par_massif_en_fond, daemon=True).start()
+    threading.Thread(target=_eaws_decouverte, daemon=True).start()
     ThreadingHTTPServer(("0.0.0.0", 8080), Relais).serve_forever()

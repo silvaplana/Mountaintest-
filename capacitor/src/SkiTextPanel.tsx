@@ -3,12 +3,14 @@ import { fetchList, fetchMassifs, linkText, fetchSheet, filterRows, groupMassifs
   type Massif, type Outing, type OutingRow, type SkiPhoto, type OutingSheet, type SavedList, type TopoSheet } from './ski/skitour';
 
 import { LIMITS, MASSIF_GROUPS } from './ski/massifs';
+import { PhotosZoom } from './PhotosZoom';
 import { storedPhoto } from './ski/photoStore';
 import { App as CapApp } from '@capacitor/app';
 import { TopoView } from './TopoView';
 import { LiensCourse } from './LiensCourse';
 import { BbText } from './ski/bbcode';
 import { SkiTabs, type SkiMode } from './SkiTabs';
+import { noterEcran, useEcranRecu } from './buddies/ecranMontre';
 
 /** Une photo : la copie gardée sur le téléphone si elle existe, sinon celle de skitour.fr. */
 function Photo({ p, onOpen }: { p: SkiPhoto; onOpen?: () => void }) {
@@ -81,7 +83,6 @@ export function SkiTextPanel({ password, start, onShowOnMap, onOpenMap, onMode, 
   useEffect(() => {
     let live = true;
     setBusy(true); setError(''); setOffline(false);
-    try { localStorage.setItem('skitourTexteJours', String(jours)); } catch { /* ignoré */ }
     fetchList(jours, idsKey ? idsKey.split(',').map(Number) : [], password)
       .then((l) => { if (live) setList(l); })
       .catch((e) => {
@@ -110,6 +111,25 @@ export function SkiTextPanel({ password, start, onShowOnMap, onOpenMap, onMode, 
       .catch((e) => setSheetMsg(saved ? '📴 Hors ligne : fiche gardée sur le téléphone.'
         : `Fiche impossible : ${e instanceof TypeError ? 'pas de réseau' : (e as Error).message}`));
   };
+
+  // 🗺 Montrer ma carte (Seb, 2/12) : ma fiche et mes filtres partent chez ceux qui suivent ; je suis : les siens.
+  useEffect(() => { noterEcran({ sortie: sheetRow, massifs, jours }); }, [sheetRow, massifs, jours]);
+  useEffect(() => () => noterEcran({ sortie: null }), []);
+  const recu = useEcranRecu();
+  const filtresRecus = recu ? JSON.stringify([recu.massifs, recu.jours]) : '';
+  useEffect(() => {
+    // Ses filtres, sans les garder ; quand je ne suis plus, je retrouve les miens.
+    try {
+      setMassifs(recu?.massifs ?? JSON.parse(localStorage.getItem('skitourMassifs') ?? '[]'));
+      setJours(recu?.jours ?? (Number(localStorage.getItem('skitourTexteJours')) || 14));
+    } catch { /* ignoré */ }
+  }, [filtresRecus]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!recu || start) return;
+    const s = recu.sortie ?? null;
+    if ((s?.id ?? null) === (sheetRow?.id ?? null)) return;
+    if (s) open(s); else { setSheetRow(null); setSheet(null); setBig(null); setTopoOpen(null); }
+  }, [recu?.sortie?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (sheetRow) {
     const f = sheet;
@@ -172,16 +192,7 @@ export function SkiTextPanel({ password, start, onShowOnMap, onOpenMap, onMode, 
         {f?.recit && <><h3>Récit</h3><p className="ski-text"><BbText text={f.recit} onLink={(url, nom) => openTopo({ nom, url })} /></p></>}
         {photos.length > 0 && <><h3>Photos</h3>
           <div className="ski-photos">{photos.map((p, i) => <figure key={p.url}><Photo p={p} onOpen={() => setBig(i)} /><figcaption>© {p.auteur}</figcaption></figure>)}</div></>}
-        {big != null && photos[big] && <div className="ski-big" onClick={() => setBig(null)}>
-          <button className="ski-big-close" onClick={() => setBig(null)} aria-label="Fermer la photo">✕</button>
-          <Photo p={photos[big]} />
-          <p>{photos[big].legende}{photos[big].legende ? ' · ' : ''}© {photos[big].auteur} · skitour.fr</p>
-          <div className="row">
-            <button disabled={big === 0} onClick={(e) => { e.stopPropagation(); setBig(big - 1); }}>‹</button>
-            <span>{big + 1} / {photos.length}</span>
-            <button disabled={big === photos.length - 1} onClick={(e) => { e.stopPropagation(); setBig(big + 1); }}>›</button>
-          </div>
-        </div>}
+        {big != null && photos[big] && <PhotosZoom photos={photos} i={big} onClose={() => setBig(null)} />}
         <div className="row">
           <button className="primary" onClick={() => window.open(o.url, '_system')}>Voir sur skitour.fr</button>
           {o.lat != null && o.lon != null && <button onClick={() => onMap()}>Sur la carte</button>}
@@ -203,7 +214,7 @@ export function SkiTextPanel({ password, start, onShowOnMap, onOpenMap, onMode, 
         <button className="ski-massifs" onClick={() => setPicking(true)}>
           <small>Massifs</small> {massifs.length === 0 ? 'Tous' : massifs.length === 1 ? massifs[0] : `${massifs.length} massifs`} ▾</button>
         <label className="ski-limit"><small>Limiter à</small>
-          <select value={jours} onChange={(e) => setJours(Number(e.target.value))}>
+          <select value={jours} onChange={(e) => { setJours(Number(e.target.value)); try { localStorage.setItem('skitourTexteJours', e.target.value); } catch { /* ignoré */ } }}>
             {LIMITS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
       </span>
       <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filtrer : sommet, auteur…" />
