@@ -10,7 +10,7 @@ export const ICON_HELP: Record<IconKey, { title: string; text: string }> = {
   locate: { title: 'Me localiser', text: 'Centre la carte sur toi. Encore : coupe le GPS.' },
   search: { title: '🔍 Chercher un lieu', text: 'Cherche une ville, un sommet, un col… Tape ou dis le nom avec 🎤.' },
   batterie: { title: 'Batterie', text: 'Fait sortir à gauche le mode avion, le mode poche et les réglages du suivi. Allumée : mode avion ou mode poche en marche.' },
-  partage: { title: 'Partager', text: 'Fait sortir Position et Carte à gauche. Allumée : tu partages ta position ou ta carte.' },
+  partage: { title: 'Partages', text: 'Fait sortir Position et Carte à gauche. Allumée : tu partages ta position ou ta carte.' },
   carte: { title: 'Montrer interactivement ma carte à mes buddies', text: 'Tes buddies voient ta carte bouger en direct, tes traces et ce que tu dessines. Verte : tu la montres ; un appui arrête.' },
   photo: { title: '📷 Appareil photo', text: 'Ouvre l’appareil photo.' },
   layer: { title: '🗺 Fond de carte', text: 'SCAN 25, Plan IGN ou auto.' },
