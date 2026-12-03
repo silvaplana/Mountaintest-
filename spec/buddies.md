@@ -1002,7 +1002,7 @@ Pas de message vocal : la messagerie d'AppBase n'en a pas.
 - **Un seul bouton Partager (Seb, 3/12)** : Position et « Montrer ma carte » quittent la colonne. À leur place, une
   icône Partager au trait (un point plein qui envoie vers deux autres, ondes à droite), allumée tant que la position
   ou la carte est partagée. Un toucher la déplie : Position et Carte sortent à sa gauche, sur la même ligne (comme
-  Avion et Calques) ; toucher ailleurs replie. Avec les mots : « Partager », « Position », « Carte ».
+  Avion et Calques) ; toucher ailleurs replie. Avec les mots : « Partages », « Position », « Carte ».
 - **Colonne allégée (Seb, 3/12)** : en icônes seules, Avion, Tracer et Météo ne se voient plus (il reste Ici, 🔍,
   Partager, 📷, Calques et l'activité). Colonne totalement dépliée (avec les mots) : Tracer puis Avion à gauche de
   Calques, Météo à gauche de l'activité ; si la ligne ne tient pas, la suite passe en dessous. Tracer reste visible
@@ -1015,6 +1015,18 @@ Pas de message vocal : la messagerie d'AppBase n'en a pas.
 - **Tracer et Météo en dessous (Seb, 3/12)** : pour ne pas élargir la colonne, Tracer passe sous Calques et Météo
   sous l'activité (colonne totalement dépliée, apparition en fondu). Seb a écarté Météo dans le choix d'activité : on
   la regarde souvent.
+- **Avion et Poche avec leurs mots (Seb, 3/12)** : colonne dépliée, « Avion » et « Poche » s'écrivent à côté de leurs
+  icônes ; ⚙ reste sans mot et monte au-dessus de Poche. Un toucher sur ⚙ ouvre ses réglages en colonne vers le
+  haut (il y en aura beaucoup).
+- **Mots de la colonne (Seb, 3/12)** : « Partages » (au lieu de « Partager »), « Traces » (au lieu de « Tracer ») et
+  « Retours » (au lieu de « Un souci, un avis ») : une colonne de noms, comme Calques, Batterie et Météo.
+- **Sous-menus qui montent (Seb, 3-4/12)** : un toucher sur Partages, Batterie ou Calques met le premier sous-menu à
+  côté du bouton, les suivants montent en colonne au-dessus (l'écran est vide en haut à gauche) ; avec les mots, noms
+  complets sur une ou deux lignes. Batterie : Avion, Poche, Réglages du suivi (⚙) puis ses réglages au-dessus (Écran
+  aux carrefours, Vibration hors trace, Double tap). Calques : Traces en premier, puis Pentes, Vue 3D, Ombres, Forêts,
+  Zones drones, Hors ligne, Fond de carte ; sur un écran bas la colonne descend juste assez pour rester visible.
+  Traces quitte la colonne (il y reste pendant une trace commencée) ; Météo est toujours visible sous l'activité.
+  Remplace « ⚙ au-dessus de Poche » ci-dessus.
 - **☰ du Super User (Seb, 28/11)** : le bouton qui ouvre le bandeau du bas quitte la carte pour le bas de la colonne
   de Buddies, sous la clé 🔑 ; il ferme Buddies et ouvre le bandeau. Toujours visible du Super User seul.
 - **Appui long : écran « Ma position »** (simplifié le 26/11, Seb ne comprenait pas l'écran de choix) : en haut, ma
