@@ -4,6 +4,7 @@ import { Capacitor } from '@capacitor/core';
 import { nomAffiche } from '../compte/auth';
 import { Defile, Image, Visionneuse } from './Album';
 import { dates, Natif, Visage } from './Buddies';
+import { PartageAlbum } from './PartageAlbum';
 import { MicIcon, Onde, useDictee } from './Dictee';
 import {
   carnetDe, chiffres, choixPhotos, duree, fiches as fichesDe, joursDe, km, lireDuree, lireKm, lireMetres, metres, relief, reliefGarde,
@@ -134,6 +135,7 @@ export function UnCarnet({ x, photos, traces, depenses, onRetour, onEcrire, onCh
   const fs = fichesDe(x, tc, reliefs);
   const tuiles = chiffres(x, tc, reliefs, fs);
   const [pratique, setPratique] = useState(false);
+  const [partage, setPartage] = useState(false);
   const dist = tuiles.find((t) => t.l === 'distance'), montee = tuiles.find((t) => t.l === 'montée');
   // En couverture : la première photo (pas le film) ; la toucher l'ouvre en grand, comme toutes les photos (Seb, 25/11).
   const couverture = choix.photos.find((p) => !p.video) ?? choix.photos[0];
@@ -190,8 +192,10 @@ export function UnCarnet({ x, photos, traces, depenses, onRetour, onEcrire, onCh
     <span style={{ flex: 1 }} />
     <div className="bd-plus">
       <button onClick={onEcrire}>✏️ Modifier</button>
-      <button className="primary" onClick={() => void partager()}>Partager</button>
+      {/* Partager = l'album de la sortie (groupe, buddy, lien), comme en haut de l'album (Seb, 3/12, §7.38). */}
+      <button className="primary" onClick={() => setPartage(true)}>Partager</button>
     </div>
+    {partage && <PartageAlbum x={x} nPhotos={photos.length - nFilms} onFermer={() => setPartage(false)} onToast={onToast} onTexte={() => void partager()} />}
   </div>;
 }
 
