@@ -242,10 +242,15 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
   useEffect(() => {
     if (!pairOpen) return;
     const ref = pairOpen === 'avion' ? pairRef : pairOpen === 'relief' ? reliefRef : pairOpen === 'partage' ? partageRef : meteoRef;
-    const close = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) setPairOpen(null); };
+    // Le joystick ou la flèche qui ajoutent les mots ne referment pas le sous-menu : il se déplie avec (Seb, 4/12).
+    const close = (e: PointerEvent) => {
+      if ((e.target as Element).closest?.('.joystick, .toggle.arrow')) return;
+      if (!ref.current?.contains(e.target as Node)) setPairOpen(null);
+    };
     document.addEventListener('pointerdown', close, true);
     return () => document.removeEventListener('pointerdown', close, true);
   }, [pairOpen]);
+  useEffect(() => { if (niveau === 0) setPairOpen(null); }, [niveau]);
 
   useEffect(() => {
     if (!geo) return;
