@@ -50,23 +50,6 @@ async function capture(navigateur, e) {
   for (let t = 0; t < 30 && tuiles < 6; t++) await page.waitForTimeout(1000);
   await page.waitForTimeout(e.nom.startsWith('zoom-') ? 15000 : 4000); // le reste des tuiles et le fondu
   await page.screenshot({ path: path.join(DIR, `${e.nom}.png`) });
-  if (e.nom === 'zoom-8') {
-    // Découpe d'une vraie tuile OpenTopoMap dans la page, comme le fait l'appli à la frontière.
-    const r = await page.evaluate(async () => {
-      try {
-        const t0 = performance.now();
-        const res = await fetch('https://a.tile.opentopomap.org/9/272/180.png');
-        const buf = await res.arrayBuffer();
-        const head = Array.from(new Uint8Array(buf.slice(0, 8))).join(',');
-        const img = await createImageBitmap(new Blob([buf]));
-        const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
-        c.getContext('2d').drawImage(img, 0, 0);
-        const blob = await new Promise((ok) => c.toBlob(ok, 'image/png'));
-        return `${Math.round(performance.now() - t0)} ms ${res.status} ${res.headers.get('content-type')} ${buf.byteLength} o [${head}] ${img.width}x${img.height} -> ${blob ? blob.size : 'null'} o`;
-      } catch (err) { return `erreur ${err}`; }
-    });
-    console.log(`Découpe OTM : ${r}`);
-  }
   if (Object.keys(planIgn).length) console.log(`${e.nom} : Plan IGN ${JSON.stringify(planIgn)}`);
   await ctx.close();
   return tuiles;
@@ -123,25 +106,8 @@ async function panneaux(navigateur) {
   await ctx.close();
 }
 
-/** Ce que voit l'appli Android : origine https://localhost et en-tête X-Requested-With du WebView. */
-async function commeAndroid() {
-  const urls = ['https://wmtsod1.bayernwolke.de/wmts/by_amtl_karte/smerc/15/17437/11371', 'https://a.tile.opentopomap.org/15/17421/11446.png',
-    'https://www.ign.es/wmts/mapa-raster?service=WMTS&request=GetTile&version=1.0.0&layer=MTN&style=default&tilematrixset=GoogleMapsCompatible&tilematrix=14&tilerow=6000&tilecol=8177&format=image/jpeg'];
-  const ua = 'Mozilla/5.0 (Linux; Android 14; Pixel 8 Build/AP1A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.0.0 Mobile Safari/537.36';
-  for (const u of urls) {
-    for (const h of [{}, { Origin: 'https://localhost', Referer: 'https://localhost/', 'User-Agent': ua, 'X-Requested-With': 'fr.assomoutain.rando' }]) {
-      try {
-        const r = await fetch(u, { headers: h });
-        const b = await r.arrayBuffer();
-        console.log(`Android ? ${Object.keys(h).length ? 'oui' : 'non'} ${r.status} ${r.headers.get('content-type')} ${b.byteLength} o, CORS=${r.headers.get('access-control-allow-origin')} ${u.slice(0, 60)}`);
-      } catch (e) { console.log(`Android ? ${Object.keys(h).length ? 'oui' : 'non'} échec ${e.message} ${u.slice(0, 60)}`); }
-    }
-  }
-}
-
 (async () => {
   fs.mkdirSync(DIR, { recursive: true });
-  await commeAndroid();
   const navigateur = await chromium.launch();
   const vides = [];
   for (const e of ENDROITS) {
