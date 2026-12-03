@@ -2265,6 +2265,97 @@ def image_massif(massif: int, nom: str) -> tuple:
     return v
 
 
+# ---------- Bulletins avalanche hors de France : données ouvertes EAWS (CAAMLv6 JSON, Seb 3/12) ----------
+# Un fichier par service et par jour : static.avalanche.report/eaws_bulletins/<jour>/<jour>-<région>.json, sans clé.
+# Italie (AINEVA), Suisse (SLF), Autriche, Espagne, Andorre. Gardé 30 min. EAWS_ETAT (vu dans GET /ia/) dit, pour
+# chaque région essayée, si le fichier existe : de quoi vérifier la liste sans mot de passe.
+
+EAWS_API = "https://static.avalanche.report/eaws_bulletins"
+EAWS_REGIONS = ("IT-21", "IT-23", "IT-25", "IT-32-BZ", "IT-32-TN", "IT-34", "IT-36", "IT-42", "IT-57", "CH",
+                "AT-02", "AT-03", "AT-04", "AT-05", "AT-06", "AT-07", "AT-08", "ES-CT", "ES-CT-L", "AD")
+EAWS_DANGER = {"low": 1, "moderate": 2, "considerable": 3, "high": 4, "very_high": 5}
+EAWS_ETAT: dict = {}
+_EAWS_CACHE: dict = {}
+_EAWS_VERROU = threading.Lock()
+
+
+def _sans_html(t) -> str:
+    t = re.sub(r"<br\s*/?>", "\n", str(t or ""))
+    return html.unescape(re.sub(r"<[^>]+>", "", t)).strip()
+
+
+def _bornes(e) -> dict:
+    e = e or {}
+    return {"bas": str(e.get("lowerBound", "")), "haut": str(e.get("upperBound", ""))}
+
+
+def lire_eaws(j: dict) -> list:
+    """Bulletins CAAMLv6 en JSON simple pour l'appli : risques par altitude, problèmes, textes sans HTML."""
+    out = []
+    for b in j.get("bulletins") or []:
+        notes = [{"v": EAWS_DANGER.get(d.get("mainValue")), **_bornes(d.get("elevation")), "periode": d.get("validTimePeriod", "")}
+                 for d in b.get("dangerRatings") or []]
+        notes = [n for n in notes if n["v"]]
+        act = b.get("avalancheActivity") or {}
+        tend = (b.get("tendency") or [{}])[0] or {}
+        out.append({
+            "zones": [r.get("name") or r.get("regionID") for r in b.get("regions") or []],
+            "debut": (b.get("validTime") or {}).get("startTime", ""), "fin": (b.get("validTime") or {}).get("endTime", ""),
+            "notes": notes, "maxi": max((n["v"] for n in notes), default=None),
+            "problemes": [{"type": p.get("problemType", ""), **_bornes(p.get("elevation")), "aspects": p.get("aspects") or []}
+                          for p in b.get("avalancheProblems") or []],
+            "resume": _sans_html(b.get("highlights") or act.get("highlights")), "texte": _sans_html(act.get("comment")),
+            "neige": _sans_html((b.get("snowpackStructure") or {}).get("comment")),
+            "tendance": _sans_html(tend.get("highlights")), "langue": b.get("lang", ""),
+        })
+    return out
+
+
+def eaws_region(rid: str) -> dict:
+    with _EAWS_VERROU:
+        c = _EAWS_CACHE.get(rid)
+        if c and time.time() - c[0] < 1800:
+            return c[1]
+    from datetime import date, timedelta
+    erreur = ""
+    for jour in (date.today() + timedelta(days=1), date.today(), date.today() - timedelta(days=1)):
+        url = f"{EAWS_API}/{jour}/{jour}-{rid}.json"
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "MountainBuddies"}), timeout=20) as r:
+                bulletins = lire_eaws(json.loads(r.read()))
+        except urllib.error.HTTPError as ex:
+            erreur = f"HTTP {ex.code}"
+            continue
+        except Exception as ex:  # noqa: BLE001
+            erreur = str(ex)[:120]
+            continue
+        # Le fichier du lendemain paraît la veille vers 17 h : on le prend s'il existe, sinon celui du jour.
+        v = {"id": rid, "jour": str(jour), "bulletins": bulletins,
+             "maxi": max((b["maxi"] or 0 for b in bulletins), default=0) or None}
+        EAWS_ETAT[rid] = f"{jour} : {len(bulletins)} bulletin(s)"
+        with _EAWS_VERROU:
+            _EAWS_CACHE[rid] = (time.time(), v)
+        return v
+    EAWS_ETAT[rid] = erreur
+    raise ValueError(f"pas de bulletin ({erreur})")
+
+
+def eaws_regions(ids: list) -> list:
+    def un(rid):
+        try:
+            return eaws_region(rid)
+        except Exception as ex:  # noqa: BLE001
+            return {"id": rid, "erreur": str(ex)}
+    with ThreadPoolExecutor(max_workers=4) as ex:
+        return list(ex.map(un, ids))
+
+
+def _eaws_decouverte():
+    """Au démarrage : quelles régions ont un fichier (lu dans GET /ia/, « eaws »)."""
+    time.sleep(5)
+    eaws_regions(list(EAWS_REGIONS))
+
+
 # ---------- Stations de montagne Météo-France : dernières mesures (API Paquet Observations, Seb 1/12) ----------
 # Abonnement « Paquet Observations » (DPPaquetObs) sur portail-api.meteofrance.fr, même clé que le bulletin avalanche.
 # Liste des stations gardée 1 jour, mesures horaires d'un département gardées 20 min.
@@ -2476,7 +2567,7 @@ class Relais(BaseHTTPRequestHandler):
 
     def do_GET(self):
         # Page d'état : modèle et cumul des coûts (aucune donnée sensible).
-        self._json(200, {"ok": True, "modele": MODELE, "routes": ["randos", "bud", "voiture", "voyage", "invitation", "hebergement", "facture", "photos-choix", "skitour", "skitour-liste", "skitour-sortie", "skitour-massifs", "skitour-photo", "skitour-tout", "skitour-details", "skitour-topo", "skitour-topos", "visugpx-liste", "visugpx-trace", "geotrek-liste", "geotrek-trace", "refuges", "skitour-chercher", "bera", "bera-pdf", "bera-zone", "bera-image", "stations-meteo"], "meteofrance": bool(METEOFRANCE_CLE or METEOFRANCE_APP), "geotrek": GEOTREK_ETAT, "skitour": bool(SKITOUR_CLE), "visugpx": bool(VISUGPX_CLE), "visugpx_champs": sorted(VISUGPX_CHAMPS), **appels_visugpx(), "skitour_champs": sorted(CHAMPS_VUS), "skitour_depart": sorted(CHAMPS_DEPART), "mail": MAIL_ACTIF, **cumuls(), **detail_couts(), **appels_skitour(), "skitour_topo_brut": TOPO_BRUT})
+        self._json(200, {"ok": True, "modele": MODELE, "routes": ["randos", "bud", "voiture", "voyage", "invitation", "hebergement", "facture", "photos-choix", "skitour", "skitour-liste", "skitour-sortie", "skitour-massifs", "skitour-photo", "skitour-tout", "skitour-details", "skitour-topo", "skitour-topos", "visugpx-liste", "visugpx-trace", "geotrek-liste", "geotrek-trace", "refuges", "skitour-chercher", "bera", "bera-pdf", "bera-zone", "bera-image", "stations-meteo", "eaws"], "eaws": EAWS_ETAT, "meteofrance": bool(METEOFRANCE_CLE or METEOFRANCE_APP), "geotrek": GEOTREK_ETAT, "skitour": bool(SKITOUR_CLE), "visugpx": bool(VISUGPX_CLE), "visugpx_champs": sorted(VISUGPX_CHAMPS), **appels_visugpx(), "skitour_champs": sorted(CHAMPS_VUS), "skitour_depart": sorted(CHAMPS_DEPART), "mail": MAIL_ACTIF, **cumuls(), **detail_couts(), **appels_skitour(), "skitour_topo_brut": TOPO_BRUT})
 
     def _visugpx(self, liste: bool):
         if not VISUGPX_CLE:
@@ -2581,6 +2672,15 @@ class Relais(BaseHTTPRequestHandler):
             return self._chemins()
         if chemin.endswith("/chemins-info"):
             return self._json(200, chemins_info())
+        if chemin.endswith("/eaws"):
+            try:
+                d = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length", 0)), 2_000)))
+                ids = [str(x) for x in d["regions"]]
+                if not 1 <= len(ids) <= 25 or not all(x in EAWS_REGIONS for x in ids):
+                    raise ValueError
+            except (ValueError, KeyError, TypeError):
+                return self._json(400, {"erreur": "régions invalides"})
+            return self._json(200, {"regions": eaws_regions(ids)})
         if chemin.endswith(("/bera-zone", "/bera-image")):
             if not (METEOFRANCE_CLE or METEOFRANCE_APP):
                 return self._json(503, {"erreur": "accès Météo-France pas encore installé sur le serveur"})
@@ -3036,4 +3136,5 @@ if __name__ == "__main__":
     print(f"Relais IA prêt (modèle {MODELE}, {MAX_PAR_JOUR} recherches par jour)", flush=True)
     threading.Thread(target=_geotrek_decouverte, daemon=True).start()
     threading.Thread(target=_topos_par_massif_en_fond, daemon=True).start()
+    threading.Thread(target=_eaws_decouverte, daemon=True).start()
     ThreadingHTTPServer(("0.0.0.0", 8080), Relais).serve_forever()
