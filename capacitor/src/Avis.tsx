@@ -45,7 +45,7 @@ export function Avis({ nature, reponses, photosDepart, onLire, onEnvoyer, onToas
     } finally { setCache(false); }
   };
   return <div className="avis-bas" style={cache ? { visibility: 'hidden' } : undefined}>
-    <section className={`sheet avis-fenetre${sheet.classe}`} role="dialog" aria-label={souci ? 'Un souci' : 'Un avis'}>
+    <section className={`avis-fenetre${sheet.classe}`} role="dialog" aria-label={souci ? 'Un souci' : 'Un avis'}>
       <div {...sheet.prise}><div className="handle" />
         {/* Pas de titre (Seb, 3/12) : le choix Un souci | Un avis en tient lieu, avec ✕ pour fermer. */}
         <div className="avis-titre"><div className="avis-choix">{([['souci', 'Un souci'], ['avis', 'Un avis']] as [NatureAvis, string][]).map(([v, t]) => (
