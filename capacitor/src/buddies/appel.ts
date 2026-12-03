@@ -319,7 +319,7 @@ async function entrer(r: Reponse, nom: string, muette?: { carte: string; montre:
 
 /**
  * 📓 Mode diagnostic seulement, toutes les 15 s tant qu'on est dans une salle : par où passe le son (UDP direct, ou TCP / relais quand les ports
- * UDP sont fermés : ça rame), l'aller-retour, et pour la voix reçue les paquets perdus et la gigue.
+ * UDP sont fermés : ça rame), l'aller-retour, pour la voix reçue les paquets perdus, la gigue et la part masquée, et les paquets de voix envoyés.
  */
 function surveiller(room: Room) {
   const pcs = () => {
@@ -341,7 +341,10 @@ function surveiller(room: Room) {
       const voix: string[] = [];
       par.forEach((v) => {
         if (v.type === 'transport' && v.selectedCandidatePairId) paire = par.get(v.selectedCandidatePairId as string);
-        if (v.type === 'inbound-rtp' && v.kind === 'audio') voix.push(`voix reçue perdus=${v.packetsLost} gigue=${Math.round(Number(v.jitter ?? 0) * 1000)}ms`);
+        // masquée : part de la voix reçue inventée par le téléphone faute de paquets à temps (voix hachée ou robotique).
+        if (v.type === 'inbound-rtp' && v.kind === 'audio') voix.push(`voix reçue perdus=${v.packetsLost} gigue=${Math.round(Number(v.jitter ?? 0) * 1000)}ms`
+          + ` masquée=${Math.round(100 * Number(v.concealedSamples ?? 0) / Math.max(1, Number(v.totalSamplesReceived ?? 0)))}%`);
+        if (v.type === 'outbound-rtp' && v.kind === 'audio') voix.push(`voix envoyée paquets=${v.packetsSent}`);
       });
       const l = paire && par.get(paire.localCandidateId as string), d = paire && par.get(paire.remoteCandidateId as string);
       noter('réseau', l ? `${l.candidateType}/${l.protocol}→${d?.candidateType}/${d?.port}` : 'pas de route',
