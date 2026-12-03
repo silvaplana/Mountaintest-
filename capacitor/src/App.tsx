@@ -491,6 +491,8 @@ export function App() {
   /** « 🔍 Rechercher ici » : cadre de la carte affichée, et recherche en cours. */
   const [c2cView, setC2cView] = useState<[number, number, number, number] | null>(null);
   const [c2cLoading, setC2cLoading] = useState(false);
+  /** Zone des résultats qu'on vient de fermer : « Rechercher des itinéraires » ne revient qu'une fois la carte déplacée. */
+  const [c2cDone, setC2cDone] = useState<[number, number, number, number] | null>(null);
   /** Tracés en cours de téléchargement (lots) : la recherche continue tant qu'il en reste. */
   const [c2cLinesBusy, setC2cLinesBusy] = useState(0);
   /** Itinéraires dont le tracé n'a pas pu venir (verrouillé par son auteur, serveur injoignable) : dits dans le bandeau. */
@@ -535,7 +537,7 @@ export function App() {
     setC2cRoutes([]); setC2cLines([]); setC2cMap(onMap); setC2cPick(null);
     setC2c({ act, bike, bbox: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()], center: { lon: c.lng, lat: c.lat } });
   };
-  const closeC2c = () => { setC2c(null); setC2cRoutes([]); setC2cLines([]); setC2cMap(false); setC2cPick(null); };
+  const closeC2c = () => { if (c2c) setC2cDone(c2c.bbox); setC2c(null); setC2cRoutes([]); setC2cLines([]); setC2cMap(false); setC2cPick(null); };
   // 🗺 Montrer ma carte montre aussi l'écran d'activité ouvert (Seb, 2/12) : je note le mien (ecranMontre.ts)…
   useEffect(() => {
     noterEcran({ e: c2c ? 'itineraires' : skiText ? 'sorties' : skiOn ? 'carte' : topoText ? 'topos' : topoMapOn ? 'carteTopos' : null,
@@ -702,7 +704,7 @@ export function App() {
   useEffect(() => { if ((drawing || framing) && tilted) map?.jumpTo({ pitch: 0, bearing: 0 }); }, [drawing, framing, tilted, map]);
   // Itinéraires sur la carte : on suit les déplacements pour proposer « 🔍 Rechercher ici » hors de la zone cherchée.
   useEffect(() => {
-    if (!map || !c2c || !c2cMap) { setC2cView(null); return; }
+    if (!map) { setC2cView(null); return; }
     const seen = () => { const b = map.getBounds(); setC2cView([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]); };
     seen();
     map.on('moveend', seen);
@@ -1755,14 +1757,19 @@ export function App() {
         const fresh = !!c2cView && !isCovered(c2c.bbox, c2cView);
         const busy = c2cLoading || c2cLinesBusy > 0;
         // Compteur qui monte pendant la recherche : tracés dessinés / tracés à dessiner (100 au plus).
-        return <button className={`search-here${busy ? ' loading' : ''}`} disabled={!fresh || busy} onClick={searchHere}>
-          {busy ? `↻ Recherche…${c2cRoutes.length ? ` ${c2cLines.length} / ${Math.min(c2cRoutes.length, C2C_MAP_LINES)}` : ''}` : '↻ Rechercher dans cette zone'}</button>;
+        // Façon Google Maps (Seb, 3/12) : le bouton ne revient que si la carte a été déplacée ou zoomée depuis la recherche,
+        // et se cache quand une trace est ouverte.
+        if (!busy && (!fresh || traceMenu)) return null;
+        return <button className={`search-here${busy ? ' loading' : ''}`} disabled={busy} onClick={searchHere}>
+          {busy ? `↻ Recherche…${c2cRoutes.length ? ` ${c2cLines.length} / ${Math.min(c2cRoutes.length, C2C_MAP_LINES)}` : ''}` : '↻ Rechercher des itinéraires'}</button>;
       })()}
       {/* Dans un mode 🚵 🚴 🚲 🥾, le même bouton directement sur la carte (Seb) : les itinéraires de l'écran, tracés dessus. */}
-      {!c2c && activity !== 'ski' && !open && !travel && !lodging && !searching && !framing && map
+      {/* Caché quand une trace est ouverte ou suivie (Seb, 3/12 : il restait indéfiniment). */}
+      {!c2c && activity !== 'ski' && !open && !travel && !lodging && !searching && !framing && map && !traceMenu && navId == null && !freeRec
+        && (!c2cDone || (!!c2cView && !isCovered(c2cDone, c2cView)))
         && <button className="search-here alone"
           onClick={() => openC2c(isBike(activity) ? 'mountain_biking' : 'hiking', isBike(activity) ? activity as Bike : undefined, true)}>
-          ↻ Rechercher dans cette zone</button>}
+          ↻ Rechercher des itinéraires</button>}
       {skiOn && map && !framing && <SkiPanel map={map} password={[IA_MOT_DE_PASSE_INTEGRE, iaPassword].filter(Boolean).join('\n')}
         outings={skiOutings} selected={skiSel} onOutings={setSkiOutings} onSelect={setSkiSel} hidden={!!skiSheet}
         onSheet={(o) => setSkiSheet(rowOf(o))} onMode={skiMode}
