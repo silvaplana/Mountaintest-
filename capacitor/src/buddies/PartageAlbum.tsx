@@ -4,7 +4,7 @@ import { Capacitor } from '@capacitor/core';
 import { api, API_URL, nomAffiche } from '../compte/auth';
 import { appliquer, envoyerAttente, envoyerMessage, lire, ouvrirDuo, synchroniser, vue, type Buddy, type PhotoBuddy, type Sortie } from './store';
 import { Defile } from './Album';
-import { Natif, PartagerIcon, useBuddies, Visage } from './Buddies';
+import { dates, Natif, PartagerIcon, useBuddies, Visage } from './Buddies';
 import { usePseudo } from './Messages';
 
 /**
@@ -13,12 +13,14 @@ import { usePseudo } from './Messages';
  * en dessous, un lien pour l'extérieur (WhatsApp, mail…). Le lien ouvre la page de l'album, sans compte ; le message
  * « album » de la messagerie porte le même lien. Un buddy de la sortie peut arrêter les liens de l'album.
  */
-export function PartageAlbum({ x, nPhotos, onFermer, onToast, onInviter, onTexte }: {
+export function PartageAlbum({ x, nPhotos, onFermer, onToast, onInviter, onTexte, sortie }: {
   x: Sortie; nPhotos: number; onFermer: () => void; onToast: (m: string) => void;
   /** Depuis l'appui long sur une sortie : « Inviter à rejoindre la sortie » (le partage d'avant). */
   onInviter?: () => void;
   /** Depuis le carnet : « Envoyer le récit en texte » (le partage d'avant). */
   onTexte?: () => void;
+  /** Partager la sortie elle-même (appui long sur une sortie) : son résumé et son lien, en message ou ailleurs. */
+  sortie?: { texte: () => string; ailleurs: () => Promise<void> };
 }) {
   const e = useBuddies();
   const moi = e.moi ?? 'moi';
@@ -41,19 +43,26 @@ export function PartageAlbum({ x, nPhotos, onFermer, onToast, onInviter, onTexte
   const envoyer = async () => {
     setEnvoi(true);
     try {
-      const code = await lienAlbum(x);
+      let message: { nature: 'album' | 'texte'; texte: string };
+      if (sortie) {
+        // Le lien d'invitation doit être connu du serveur avant de partir.
+        await Promise.race([envoyerAttente(), new Promise((r) => setTimeout(r, 4000))]);
+        message = { nature: 'texte', texte: sortie.texte() };
+      } else message = { nature: 'album', texte: await lienAlbum(x) };
       for (const id of choix) {
         const g = groupes.find((y) => y.id === id);
         const b = g ? undefined : [...personnes, ...trouves].find((y) => y.id === id);
         const dest = g ? { groupe: g.id } : b ? { groupe: await ouvrirDuo(b) } : null;
-        if (dest) envoyerMessage(dest, { nature: 'album', texte: code });
+        if (dest) envoyerMessage(dest, message);
       }
       void synchroniser().catch(() => undefined);
-      onToast(choix.length > 1 ? `Album envoyé à ${choix.length} conversations` : 'Album envoyé');
+      const quoi = sortie ? 'Sortie envoyée' : 'Album envoyé';
+      onToast(choix.length > 1 ? `${quoi} à ${choix.length} conversations` : quoi);
       onFermer();
     } catch (err) { onToast((err as Error).message); } finally { setEnvoi(false); }
   };
   const ailleurs = async () => {
+    if (sortie) { await sortie.ailleurs(); return; }
     try {
       const code = await lienAlbum(x);
       const texte = `${nomAffiche()} te montre l'album « ${x.nom} » (${nPhotos} photo${nPhotos > 1 ? 's' : ''}) sur Mountain Buddies : ${lienPublic(code)}`;
@@ -73,8 +82,8 @@ export function PartageAlbum({ x, nPhotos, onFermer, onToast, onInviter, onTexte
     <label key={id} className="pa-ligne">{v}<span className="pa-nom">{nom}{sous && <small>{sous}</small>}</span>
       <input type="checkbox" checked={choix.includes(id)} onChange={() => basculer(id, b)} /></label>);
   return <div className="bd-voile" onClick={onFermer}><div className="bd-feuille pa-feuille" onClick={(ev) => ev.stopPropagation()}>
-    <h3>Partager l'album</h3>
-    <small className="pa-sous">{x.nom} · {nPhotos} photo{nPhotos > 1 ? 's' : ''}</small>
+    <h3>{sortie ? 'Partager la sortie' : 'Partager l\'album'}</h3>
+    <small className="pa-sous">{x.nom} · {sortie ? dates(x) : `${nPhotos} photo${nPhotos > 1 ? 's' : ''}`}</small>
     <input type="search" className="pa-chercher" value={q} onChange={(ev) => setQ(ev.target.value)} placeholder="Pseudo d'un buddy…" />
     <div className="pa-liste">
       {gs.length > 0 && <h4 className="bd-section">Groupes</h4>}
@@ -88,7 +97,7 @@ export function PartageAlbum({ x, nPhotos, onFermer, onToast, onInviter, onTexte
     <button className="pa-ailleurs" onClick={() => void ailleurs()}><LienIcone />Envoyer un lien ailleurs (WhatsApp, mail…)</button>
     {onTexte && <button className="bd-lien pa-arreter" onClick={onTexte}>Envoyer le récit en texte</button>}
     {onInviter && <button className="bd-lien pa-arreter" onClick={onInviter}>Inviter à rejoindre la sortie</button>}
-    <button className="bd-lien pa-arreter" onClick={() => void arreter()}>Arrêter les liens de cet album</button>
+    {!sortie && <button className="bd-lien pa-arreter" onClick={() => void arreter()}>Arrêter les liens de cet album</button>}
   </div></div>;
 }
 
