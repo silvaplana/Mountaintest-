@@ -99,7 +99,12 @@ export function appelerAuTelephone(numero: string) {
   if (Capacitor.getPlatform() === 'android') { void VraiAppel.appeler({ numero: n }).catch(() => { window.location.href = `tel:${n}`; }); return; }
   window.location.href = `tel:${n}`;
 }
-const VraiAppel = registerPlugin<{ appeler(o: { numero: string }): Promise<void> }>('VraiAppel');
+const VraiAppel = registerPlugin<{
+  appeler(o: { numero: string }): Promise<void>;
+  addListener(e: 'essai', f: (x: { ms: number; resultat: string }) => void): Promise<unknown>;
+}>('VraiAppel');
+// Chaque essai pour remettre l'appli devant après un appel par le téléphone, dans le journal (Envoyer le journal).
+if (Capacitor.getPlatform() === 'android') void VraiAppel.addListener('essai', (x) => noter('vrai appel', `${x.ms} ms`, x.resultat)).catch(() => undefined);
 /** Je suis dans une salle (LiveKit) ou sur une carte par le serveur. */
 const branche = () => !!salle || !!parServeur;
 /** Qui je suis dans la salle, ou sur la carte par le serveur. */
