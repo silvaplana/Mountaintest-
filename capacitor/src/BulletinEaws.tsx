@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { ouvrirDansAppli } from './LiensCourse';
 import { altitudeEaws, aspectsEaws, NIVEAU_EAWS, PROBLEMES_EAWS, type BulletinEaws, type RegionDuJour, type RegionEaws } from './weather/eaws';
 
@@ -38,17 +39,28 @@ const jourFr = (iso: string) => (iso ? new Date(iso).toLocaleDateString('fr-FR',
  * les données du service (EAWS) : risque selon l'altitude, problèmes et orientations, texte du service dans sa langue.
  */
 export function BulletinEawsVue({ region, jour, onClose }: { region: RegionEaws; jour?: RegionDuJour; onClose: () => void }) {
-  const bulletins = jour?.bulletins ?? [];
+  const tous = jour?.bulletins ?? [];
+  // Plusieurs bulletins (la Suisse en publie plus de 100, un par groupe de zones) : d'abord la liste des zones.
+  const [choisi, setChoisi] = useState<number | null>(null);
+  const liste = tous.length > 1 && choisi == null;
+  const bulletins = liste ? [] : tous.length > 1 ? [tous[choisi!]] : tous;
   return (
     <div className="bera-liste eaws">
       <div className="travel-head"><b className="ski-head-title">Avalanche · {region.nom}</b>
-        <button className="close" onClick={onClose} aria-label="Fermer">✕</button></div>
+        <button className="close" onClick={() => (choisi != null ? setChoisi(null) : onClose())} aria-label={choisi != null ? 'Retour aux zones' : 'Fermer'}>✕</button></div>
+      {liste && <p className="hint">Choisis ta zone.</p>}
+      {liste && tous.map((b, i) => (
+        <button key={i} className="bera-m eaws-zone" onClick={() => setChoisi(i)}>
+          <span className={`bera-r r${b.maxi ?? 0}`}>{b.maxi ?? '·'}</span>
+          <span className="nom">{b.zones.slice(0, 3).join(', ')}{b.zones.length > 3 ? ` et ${b.zones.length - 3} autre${b.zones.length > 4 ? 's' : ''}` : ''}</span>
+        </button>
+      ))}
       {!jour && <p className="hint">Chargement du bulletin…</p>}
       {jour?.erreur && <p className="hint">Bulletin indisponible : {jour.erreur}.</p>}
-      {jour && !jour.erreur && !bulletins.length && <p className="hint">Pas de bulletin aujourd'hui pour cette région.</p>}
+      {jour && !jour.erreur && !tous.length && <p className="hint">Pas de bulletin aujourd'hui pour cette région.</p>}
       {bulletins.map((b, i) => (
         <div key={i} className="eaws-bulletin">
-          <p className="hint">Valable {jourFr(b.fin)}{bulletins.length > 1 ? ` · ${b.zones.slice(0, 4).join(', ')}${b.zones.length > 4 ? '…' : ''}` : ''}</p>
+          <p className="hint">Valable {jourFr(b.fin)}{tous.length > 1 ? ` · ${b.zones.join(', ')}` : ''}</p>
           <div className="eaws-carte"><h3>Risque selon l'altitude</h3>
             <div className="eaws-alt"><MontagneRisque b={b} />
               <div>{b.notes.map((n, k) => <p key={k}><b>{n.v} · {NIVEAU_EAWS[n.v]}</b> {altitudeEaws(n.bas, n.haut)}</p>)}</div></div></div>
