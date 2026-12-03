@@ -173,9 +173,15 @@ button.micro { border: 0; border-radius: 50%; background: var(--micro-bg); color
 /* Colonne alignée à droite (les icônes de 44 px centrées sous la flèche de 56 px) : un duo qui se déplie
    vers la gauche ne la fait pas bouger. */
 .quick > button:not(.arrow), .quick > .pair, .quick-reste > button, .quick-reste > .pair { margin-right: 6px; }
+/* Lignes (Seb, 3/12) : Calques avec Tracer et Avion à sa gauche, l'activité avec Météo ; en aide, l'un sous l'autre. */
+.quick-reste > .ligne { margin-right: 6px; display: flex; flex-direction: row-reverse; flex-wrap: wrap; gap: 8px; align-items: flex-start;
+  max-width: calc(100vw - 26px); }
+.quick.help .quick-reste > .ligne { flex-direction: column; align-items: flex-end; }
+.icones-gauche .quick-reste > .ligne { flex-direction: row; margin-right: 0; margin-left: 6px; }
+.icones-gauche .quick.help .quick-reste > .ligne { flex-direction: column; align-items: flex-start; }
 /* La colonne elle-même laisse passer le doigt vers la carte (Seb, 1/12 : sous le joystick, un doigt du pincement
    était perdu) : seuls les boutons le prennent, et pas ceux des icônes rangées. */
-.quick:not(.help), .quick:not(.help) .pair, .quick:not(.help) .quick-reste { pointer-events: none; }
+.quick:not(.help), .quick:not(.help) .pair, .quick:not(.help) .ligne, .quick:not(.help) .quick-reste { pointer-events: none; }
 .quick:not(.help) button { pointer-events: auto; }
 .quick:not(.help) .quick-reste:not(.ouverte) button { pointer-events: none; }
 .quick button {
@@ -1365,8 +1371,11 @@ div.bd-rembourser { background: var(--card); border-radius: 16px; padding: 10px 
 /* Appui long sur un bouton à variantes (activité, fond de carte) : elles s'ouvrent à sa gauche, une seule au choix.
    Mêmes boutons que la barre (taille, fond), sans bandeau derrière (Seb, 24/11). */
 .variants {
-  position: fixed; transform: translateY(-50%); display: flex; gap: 8px; pointer-events: auto;
+  position: fixed; transform: translateY(-22px); display: flex; gap: 8px; pointer-events: auto;
+  /* Trop d'activités pour la largeur : la suite passe à la ligne en dessous (Seb, 3/12). */
+  flex-wrap: wrap; justify-content: flex-end;
 }
+.icones-gauche .variants { justify-content: flex-start; }
 .variants button {
   width: 44px; height: 44px; min-height: 0; padding: 0; border-radius: 50%; border: 0;
   font-size: 22px; line-height: 1; background: var(--card); box-shadow: 0 1px 6px #0004; color: inherit;
@@ -1992,6 +2001,10 @@ body:has(.accueil-voile) .quick .arrow { outline: 3px solid var(--accent); outli
 .bd-colonne { transition: transform .35s ease, width .35s ease; }
 /* Calques reste en bout de sa ligne : la ligne lui laisse sa largeur de pastille. */
 .apprentissage .quick:not(.help) .pair.calques { padding-right: 140px; }
+.apprentissage.icones-gauche .quick:not(.help) .pair.calques { padding-right: 0; padding-left: 140px; }
+/* Calques fermé : juste son bouton, Tracer et Avion collés à sa gauche (Seb, 3/12). */
+.quick:not(.help) .pair.calques:not(.ouverte) { padding: 0 !important; }
+.quick:not(.help) .pair.calques:not(.ouverte) > button:first-child { position: static; }
 /* Buddies : colonne plus large, l'écran d'à côté se resserre d'autant. */
 .apprentissage .bd-colonne:not(.aide) { width: 160px; }
 .apprentissage .bd-colonne:not(.aide) .bd-col-icones { align-items: flex-end; }
