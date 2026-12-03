@@ -129,11 +129,16 @@ async function skiItalie(navigateur) {
     localStorage.setItem('skitourMassifs', JSON.stringify(["Vallée d'Aoste"]));
     localStorage.setItem('skitourTexteJours', '30');
   });
-  // Sur le téléphone, Camptocamp passe par le natif (pas de CORS) ; dans un navigateur, Playwright fait la demande.
-  await ctx.route(/api\.camptocamp\.org/, async (r) => {
-    const rep = await r.fetch({ headers: { accept: 'application/json' } });
-    if (rep.status() !== 200) console.log(`Ski Italie : Camptocamp ${rep.status()} ${r.request().url()} ${(await rep.text()).slice(0, 200)}`);
-    await r.fulfill({ response: rep, headers: { ...rep.headers(), 'access-control-allow-origin': '*' } });
+  // Le navigateur sans écran de Playwright est refusé par Camptocamp (403) : la page reçoit les vraies réponses
+  // lues juste au-dessus (sorties et itinéraires de la Vallée d'Aoste, une fiche de chaque).
+  const reponses = { sorties: so, sortie: so.documents?.[0] ? JSON.parse(fs.readFileSync(path.join(d, 'sortie.json'), 'utf8')) : null,
+    itis: it, iti: it.documents?.[0] ? JSON.parse(fs.readFileSync(path.join(d, 'iti.json'), 'utf8')) : null };
+  await ctx.route(/api\.camptocamp\.org/, (r) => {
+    const p = new globalThis.URL(r.request().url()).pathname;
+    const body = /^\/outings\/\d+/.test(p) ? reponses.sortie : p === '/outings' ? reponses.sorties
+      : /^\/routes\/\d+/.test(p) ? reponses.iti : p === '/routes' ? reponses.itis : null;
+    return body ? r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) })
+      : r.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' }, body: '' });
   });
   const page = await ctx.newPage();
   page.on('console', (m) => { if (m.type() === 'error') console.log(`Ski Italie, console : ${m.text().slice(0, 200)}`); });
