@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import unicodedata
 import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any
@@ -448,15 +449,31 @@ def refuser_invitation(s: Session, u: Utilisateur, op: dict) -> None:
         toucher(g)
 
 
+def simple(p: str) -> str:
+    """Un pseudo pour comparer : sans majuscules, sans accents, espaces en trop retirés (« Le  Gros S » = « le gros s »)."""
+    p = unicodedata.normalize("NFKD", p or "")
+    return " ".join("".join(c for c in p if not unicodedata.combining(c)).lower().split())[:40]
+
+
+def chercher_pseudos(s: Session, u: Utilisateur, p: str, n: int = 8) -> list[dict[str, Any]]:
+    """Inviter un buddy, lui écrire (§7.37) : ceux dont le pseudo contient ce qui est tapé (2 lettres au moins), le
+    pseudo exact d'abord, puis ceux qui commencent ainsi, 8 au plus. Seb, 2/12 : « Le gros » doit trouver le pseudo
+    « Ben (le gros) ». Comparé en Python (accents ignorés sans extension de Postgres) : il y a peu de comptes. Celui
+    qui m'a bloqué reste introuvable."""
+    q = simple(p)
+    if len(q) < 2:
+        return []
+    lignes = s.execute(select(Utilisateur.id, Utilisateur.pseudo).where(
+        Utilisateur.supprime_le.is_(None), Utilisateur.pseudo.is_not(None), Utilisateur.id != u.id,
+        Utilisateur.id.not_in(bloques_par(s, u)))).all()
+    trouves = sorted(((simple(ps) != q, not simple(ps).startswith(q), simple(ps), i) for i, ps in lignes if q in simple(ps)))[:n]
+    return [personne(s.get(Utilisateur, i), public=True) for *_, i in trouves]
+
+
 def chercher_pseudo(s: Session, u: Utilisateur, p: str) -> dict[str, Any] | None:
-    """Inviter un buddy par son pseudo (§7.37) : le pseudo exact (majuscules ignorées), pas de liste ni de début de
-    pseudo, pour qu'on ne puisse pas parcourir les comptes. Celui qui m'a bloqué reste introuvable."""
-    p = " ".join(p.split())[:40].lower()
-    if not p:
-        return None
-    x = s.scalar(select(Utilisateur).where(func.lower(Utilisateur.pseudo) == p, Utilisateur.supprime_le.is_(None),
-                                           Utilisateur.id != u.id, Utilisateur.id.not_in(bloques_par(s, u))))
-    return personne(x, public=True) if x else None
+    """La personne qui a exactement ce pseudo (majuscules, accents et espaces en trop ignorés), ou None."""
+    x = next(iter(chercher_pseudos(s, u, p, 1)), None)
+    return x if x and simple(x["pseudo"]) == simple(p) else None
 
 
 def invitations_recues(s: Session, u: Utilisateur) -> list[dict[str, Any]]:

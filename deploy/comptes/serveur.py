@@ -17,6 +17,7 @@ Routes (préfixe /api, ou l ancien /mountaintest-api, retiré par le gateway Cad
   PUT  /moi      changer mon pseudo (unique, 409 s'il est pris) / ma photo
   GET  /pseudo-libre?p=…  ce pseudo est-il libre ?
   GET  /buddies/pseudo?p=…  inviter un buddy : la personne qui a exactement ce pseudo (404 sinon)
+  GET  /buddies/pseudos?p=…  inviter un buddy, lui écrire : les pseudos qui commencent ainsi (8 au plus)
   POST /buddies/sync          Buddies : envoyer ce que le téléphone a fait, recevoir les nouveautés (buddies.py)
   POST /buddies/ecrit         « écrit… » dans une conversation (gardé 12 s en mémoire)
   POST /ouverture            l'appli vient d'être ouverte (jours et ouvertures, plateforme, version)
@@ -484,6 +485,12 @@ def chercher_pseudo(p: str = "", u: Utilisateur = Depends(moi_requis), s: Sessio
     if x is None:
         raise HTTPException(404, "Personne avec ce pseudo")
     return x
+
+
+@app.get("/buddies/pseudos")
+def chercher_pseudos(p: str = "", u: Utilisateur = Depends(moi_requis), s: Session = Depends(db)):
+    """Inviter un buddy, lui écrire (§7.37) : ceux dont le pseudo commence par ce qui est tapé, 8 au plus."""
+    return {"trouves": buddies.chercher_pseudos(s, u, p)}
 
 
 @app.put("/moi")
