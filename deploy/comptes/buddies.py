@@ -1209,7 +1209,7 @@ def retirer_hebergement(s: Session, u: Utilisateur, op: dict) -> None:
     toucher(so)
 
 
-NATURES_MESSAGE = {"texte", "point", "photo", "fichier", "sondage", "planning", "carte", "carte_fin"}
+NATURES_MESSAGE = {"texte", "point", "photo", "fichier", "sondage", "planning", "carte", "carte_fin", "album"}
 # Comme AppBase (§7.13) : 25 Mo par fichier ou photo, 100 Mo par vidéo ; un sondage a 2 à 10 réponses.
 MAX_FICHIER, MAX_VIDEO = 25 * 1024 * 1024, 100 * 1024 * 1024
 MAX_REPONSES = 10
@@ -1296,6 +1296,10 @@ def message(s: Session, u: Utilisateur, op: dict) -> None:
         if pl is None or pl.groupe_id != (so.groupe_id if so else g.id):
             raise Refus("Planning inconnu")
         planning, texte = pl.id, pl.nom
+    if nature == "album":  # 🔗 l'album d'une sortie que je vois, par son lien (§7.38) ; le texte est le code du lien
+        import albums_partages
+        texte = texte[:24]
+        albums_partages.verifier_message(s, u, texte)
     # Réponse à un message de la même conversation (sinon le rappel est ignoré).
     cible = s.get(MessageBuddy, uuid.UUID(str(op["repond_a"]))) if op.get("repond_a") else None
     repond_a = cible.id if cible and (cible.groupe_id, cible.sortie_id) == (None if so else g.id, so.id if so else None) else None
@@ -1319,6 +1323,8 @@ def resume_message(m: MessageBuddy, f: FichierBuddy | None) -> str:
         return "📅 Planning : " + m.texte
     if m.nature == "carte":
         return "🗺 a montré sa carte"
+    if m.nature == "album":
+        return "📷 Album photo partagé"
     if m.nature == "carte_fin":
         return "🗺 a arrêté de montrer sa carte"
     return m.texte[:200]

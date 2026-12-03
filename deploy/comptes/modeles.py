@@ -280,6 +280,19 @@ class Photo(Base):
     modifie_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=maintenant, index=True)
 
 
+class LienAlbum(Base):
+    """🔗 Lien public de l'album d'une sortie (Seb, 3/12, §7.38) : qui a le lien voit les photos dans son navigateur,
+    sans compte ; le même lien part dans un message « album » de la messagerie. Arrêté : plus rien ne s'ouvre."""
+
+    __tablename__ = "liens_albums"
+
+    code: Mapped[str] = mapped_column(String(24), primary_key=True)
+    sortie_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("sorties.id", ondelete="CASCADE"), nullable=False, index=True)
+    par: Mapped[uuid.UUID] = mapped_column(ForeignKey("utilisateurs.id"), nullable=False)
+    cree_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=maintenant)
+    arrete_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
 class Recit(Base):
     """Carnet d'une sortie (spec/buddies.md §5.8) : le texte de chaque buddy, signé de son visage.
     Un texte par personne ; le dernier envoyé gagne."""
