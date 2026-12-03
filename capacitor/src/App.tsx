@@ -612,7 +612,7 @@ export function App() {
   useEffect(() => ecouterBuddies(setToast, (planning) => {
     if (planning) { setCarteSortie(null); setBuddiesDepart({ ecran: 'planning', id: planning }); }
     setBuddies(true);
-  }), []);
+  }, (x) => { setCarteSortie(null); setBuddiesDepart({ ecran: 'album', sortie: x.id, groupe: x.groupe }); setBuddies(true); }), []);
   // 📞 Appel : la sonnerie (écran 10) et, une fois en ligne, la carte à l'écran avec la barre d'appel (écran 24).
   useSonnerie(setToast);
   // 🔔 Toucher la notification d'un message : sa conversation s'ouvre (celle d'une sortie, sur sa carte).
