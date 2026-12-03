@@ -3,6 +3,7 @@
  * Le son passe par LiveKit (sur le VPS) ; le serveur des comptes donne le jeton d'entrée et fait sonner les autres.
  * Même rôle côté Kotlin (Appel.kt).
  */
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { LogLevel, Room, RoomEvent, setLogExtension, Track, type Participant, type RemoteTrack } from 'livekit-client';
 import { enDiagnostic, envoyerAuServeur, noter, noterDetail, verifierDiagnostic } from './journal';
 import { api } from '../compte/auth';
@@ -93,8 +94,12 @@ export function faconAppel(): FaconAppel {
 export function choisirFaconAppel(f: FaconAppel) { try { localStorage.setItem('appels-par', f); } catch { /* rien */ } }
 /** Ouvre le téléphone du smartphone avec le numéro déjà tapé (Android et iPhone) ; on n'a plus qu'à appuyer. */
 export function appelerAuTelephone(numero: string) {
-  window.location.href = `tel:${numero.replace(/[^\d+]/g, '')}`;
+  const n = numero.replace(/[^\d+]/g, '');
+  // Android (Seb, 3/12) : l'appel part sans le composeur et l'appli revient devant. iPhone et web : le lien tel:.
+  if (Capacitor.getPlatform() === 'android') { void VraiAppel.appeler({ numero: n }).catch(() => { window.location.href = `tel:${n}`; }); return; }
+  window.location.href = `tel:${n}`;
 }
+const VraiAppel = registerPlugin<{ appeler(o: { numero: string }): Promise<void> }>('VraiAppel');
 /** Je suis dans une salle (LiveKit) ou sur une carte par le serveur. */
 const branche = () => !!salle || !!parServeur;
 /** Qui je suis dans la salle, ou sur la carte par le serveur. */

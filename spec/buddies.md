@@ -1540,13 +1540,20 @@ Android et iPhone : le téléphone s'ouvre, le numéro déjà tapé).
   à plusieurs ne peut pas passer par le téléphone), puis ses buddies, appelés par le téléphone. Un buddy sans
   numéro est appelé par l'appli (« pas de numéro · par l'appli »).
 - **Mon numéro** : le champ Téléphone de Mes infos (le même, pas un deuxième). Case « Mes buddies voient mon numéro,
-  pour m'appeler », non cochée par défaut. Cochée, le numéro part seulement vers les membres de mes groupes (jamais
+  pour m'appeler », cochée par défaut pour un nouveau compte (Seb, 3/12 ; les comptes d'avant gardent la leur). Sous
+  le champ : « Mets ton numéro : tes buddies pourront t'appeler par le téléphone. Il n'est jamais visible en dehors de
+  tes groupes. » Cochée, le numéro part seulement vers les membres de mes groupes (jamais
   hors de mes groupes, ni par le support).
 - **Fiche d'un buddy** (toucher son visage dans le groupe) : « Appeler <nom> » s'il montre son numéro.
 - « Montrer ma carte » hors appel passe par le serveur : on peut montrer sa carte pendant un appel par le téléphone.
 - **Fiche d'un buddy depuis la messagerie** (Seb, 2/12 au soir) : toucher la pastille en haut d'une discussion à deux,
   ou le nom au-dessus d'un message dans un groupe, ouvre sa fiche : pastille en grand, nom, groupes, « Appeler » (par
   le téléphone ou par l'appli selon Mes appels et son numéro), Signaler, Bloquer, Fermer.
+- **Appel discret sur Android** (Seb, 3/12) : l'appel part sans passer par le composeur (permission « passer des
+  appels », demandée au premier appel), puis l'appli revient devant après 1,5 s ; le son de l'appel continue, la
+  pastille verte du téléphone ramène à l'écran d'appel (haut-parleur, raccrocher). Permission refusée : le composeur
+  comme avant. iPhone : impossible pour une appli web, le lien `tel:` demande confirmation puis montre l'écran d'appel ;
+  on revient à l'appli à la main, l'appel continue.
 
 ### 7.37 Inviter un buddy qui a déjà Mountain Buddies (Seb, 2 décembre 2026)
 
