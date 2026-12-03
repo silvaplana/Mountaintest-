@@ -12,11 +12,12 @@ from __future__ import annotations
 import json
 import os
 import re
+import unicodedata
 import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from sqlalchemy import delete, or_, select, text
+from sqlalchemy import delete, func, or_, select, text
 from sqlalchemy.exc import DataError, IntegrityError
 from sqlalchemy.orm import Session
 
@@ -31,7 +32,7 @@ log = logging.getLogger(__name__)
 DUREE_INVITATION = timedelta(days=30)
 # Lien « un admin accepte » (Seb, 27/11, §7.29) : il ne périme pas (on peut l'épingler dans un groupe WhatsApp).
 SANS_FIN = timedelta(days=36500)
-CANAUX = {"sms", "mail", "contacts", "qr", "lien"}
+CANAUX = {"sms", "mail", "contacts", "qr", "lien", "buddy"}
 # Groupe perso (ex-Me Time) : un par personne, même identifiant sur tous ses téléphones.
 ESPACE_ME_TIME = uuid.UUID("6f0c2f7e-5b8f-4a43-9a2e-0c1f6d2b7d11")
 # Discussion à deux : toujours la même pour deux buddies (comme AppBase), même identifiant chez l'un et l'autre.
@@ -107,7 +108,11 @@ def duo(s: Session, u: Utilisateur, op: dict) -> None:
     """Discussion à deux (§7.13, comme AppBase) : un groupe « duo » de deux personnes qui partagent déjà une bande."""
     autre = s.get(Utilisateur, uuid.UUID(str(op["buddy"])))
     mes_bandes = select(Membre.groupe_id).join(Groupe, Groupe.id == Membre.groupe_id).where(Membre.utilisateur_id == u.id, Groupe.nature == "bande")
-    if autre is None or autre.id == u.id or s.scalar(select(Membre).where(Membre.utilisateur_id == autre.id, Membre.groupe_id.in_(mes_bandes))) is None:
+    if autre is None or autre.id == u.id or autre.supprime_le is not None:
+        raise Refus("Buddy inconnu")
+    # Hors de mes groupes (Seb, 2/12, §7.37) : seulement quelqu'un trouvé par son pseudo exact, qui ne m'a pas bloqué.
+    par_pseudo = (chercher_pseudo(s, u, str(op.get("pseudo") or "")) or {}).get("id") == str(autre.id)
+    if not par_pseudo and s.scalar(select(Membre).where(Membre.utilisateur_id == autre.id, Membre.groupe_id.in_(mes_bandes))) is None:
         raise Refus("Seulement avec un buddy de tes groupes")
     gid = uuid.uuid5(ESPACE_DUO, ":".join(sorted([str(u.id), str(autre.id)])))
     if s.get(Groupe, gid) is None:
@@ -254,13 +259,33 @@ def inviter(s: Session, u: Utilisateur, op: dict) -> None:
         raise Refus("Code d'invitation invalide")
     canal = op.get("canal") if op.get("canal") in CANAUX else "lien"
     contact = propre(op.get("contact"), 320)
+    invite = None
+    if canal == "buddy":
+        # Un buddy qui a déjà un compte (Seb, 2/12, §7.37) : choisi parmi ceux de mes groupes ou trouvé par son pseudo.
+        if sortie is not None:
+            raise Refus("On invite un buddy dans un groupe")
+        invite = s.get(Utilisateur, uuid.UUID(str(op["buddy"])))
+        if invite is None or invite.supprime_le is not None or invite.id == u.id:
+            raise Refus("Buddy inconnu")
+        deja = s.scalar(select(Invitation.id).where(Invitation.groupe_id == g.id, Invitation.invite_id == invite.id,
+                                                    Invitation.acceptee_par.is_(None), Invitation.expire_le > maintenant()))
+        if membre(s, g.id, invite.id) is not None or deja is not None:
+            return  # déjà dedans, ou déjà invité
+        contact = ""
     # Deux liens de groupe au choix (Seb, 27/11) : « un admin accepte » (sans fin) ou « entrée directe » (30 jours).
     approbation = bool(op.get("approbation")) and canal == "qr" and sortie is None
     s.add(Invitation(id=iid, code=code, groupe_id=g.id, sortie_id=sortie.id if sortie else None, invite_par=u.id,
                      canal=canal, nom=propre(op.get("nom"), 80), contact=contact, approbation=approbation,
-                     email=contact.lower() if canal == "mail" else None,
+                     email=contact.lower() if canal == "mail" else None, invite_id=invite.id if invite else None,
                      expire_le=maintenant() + (SANS_FIN if approbation else DUREE_INVITATION)))
     toucher(sortie or g)
+    if invite is not None and s.get(Blocage, (invite.id, u.id)) is None:
+        # 🔔 Lui seul est prévenu ; toucher la notification ouvre Buddies, où il accepte ou refuse.
+        s.info.setdefault("invites", set()).add(invite.id)
+        s.info.setdefault("a_prevenir", []).append(([invite.id], {
+            "type": "message", "cle": f"invitation:{g.id}", "groupe": "", "sortie": "", "titre": g.nom,
+            "de": personne(u, public=True)["pseudo"], "texte": "t'invite dans le groupe", "duo": "",
+            "envoye_le": str(int(datetime.now(timezone.utc).timestamp() * 1000))}))
     if canal == "mail" and contact:
         s.info.setdefault("mails", []).append(iid)
 
@@ -307,6 +332,8 @@ def rejoindre(s: Session, u: Utilisateur, op: dict) -> None:
     inv = s.scalar(select(Invitation).where(Invitation.code == str(op.get("code") or "")))
     if inv is None or inv.groupe_id is None or s.get(Groupe, inv.groupe_id).supprime_le is not None:
         raise Refus("Invitation inconnue")
+    if inv.canal == "buddy" and inv.invite_id != u.id:
+        raise Refus("Invitation inconnue")  # une invitation dans l'appli ne sert qu'à celui qui l'a reçue
     if inv.sortie_id:  # une sortie de Me Time : participant seulement
         if s.get(Participant, (inv.sortie_id, u.id)) is not None:
             return
@@ -409,6 +436,55 @@ def transmettre(s: Session, u: Utilisateur, op: dict) -> None:
         x.role = droits.ADMIN
     m.role = droits.ADMIN_PRINCIPAL
     toucher(g)
+
+
+def refuser_invitation(s: Session, u: Utilisateur, op: dict) -> None:
+    """« Non merci » sur une invitation reçue dans l'appli (§7.37) : elle disparaît, chez lui comme dans le groupe."""
+    inv = s.get(Invitation, uuid.UUID(str(op["invitation"])))
+    if inv is None or inv.invite_id != u.id or inv.acceptee_par is not None:
+        return
+    g = s.get(Groupe, inv.groupe_id)
+    s.delete(inv)
+    if g is not None:
+        toucher(g)
+
+
+def simple(p: str) -> str:
+    """Un pseudo pour comparer : sans majuscules, sans accents, espaces en trop retirés (« Le  Gros S » = « le gros s »)."""
+    p = unicodedata.normalize("NFKD", p or "")
+    return " ".join("".join(c for c in p if not unicodedata.combining(c)).lower().split())[:40]
+
+
+def chercher_pseudos(s: Session, u: Utilisateur, p: str, n: int = 8) -> list[dict[str, Any]]:
+    """Inviter un buddy, lui écrire (§7.37) : ceux dont le pseudo contient ce qui est tapé (2 lettres au moins), le
+    pseudo exact d'abord, puis ceux qui commencent ainsi, 8 au plus. Seb, 2/12 : « Le gros » doit trouver le pseudo
+    « Ben (le gros) ». Comparé en Python (accents ignorés sans extension de Postgres) : il y a peu de comptes. Celui
+    qui m'a bloqué reste introuvable."""
+    q = simple(p)
+    if len(q) < 2:
+        return []
+    lignes = s.execute(select(Utilisateur.id, Utilisateur.pseudo).where(
+        Utilisateur.supprime_le.is_(None), Utilisateur.pseudo.is_not(None), Utilisateur.id != u.id,
+        Utilisateur.id.not_in(bloques_par(s, u)))).all()
+    trouves = sorted(((simple(ps) != q, not simple(ps).startswith(q), simple(ps), i) for i, ps in lignes if q in simple(ps)))[:n]
+    return [personne(s.get(Utilisateur, i), public=True) for *_, i in trouves]
+
+
+def chercher_pseudo(s: Session, u: Utilisateur, p: str) -> dict[str, Any] | None:
+    """La personne qui a exactement ce pseudo (majuscules, accents et espaces en trop ignorés), ou None."""
+    x = next(iter(chercher_pseudos(s, u, p, 1)), None)
+    return x if x and simple(x["pseudo"]) == simple(p) else None
+
+
+def invitations_recues(s: Session, u: Utilisateur) -> list[dict[str, Any]]:
+    """Les invitations dans l'appli qui m'attendent (§7.37) : « Seb t'invite dans « groupe » », Rejoindre / Non merci."""
+    lignes = s.execute(select(Invitation, Groupe, Utilisateur).join(Groupe, Groupe.id == Invitation.groupe_id)
+                       .join(Utilisateur, Utilisateur.id == Invitation.invite_par)
+                       .where(Invitation.invite_id == u.id, Invitation.acceptee_par.is_(None), Invitation.expire_le > maintenant(),
+                              Groupe.supprime_le.is_(None), Invitation.invite_par.not_in(bloques_par(s, u)))
+                       .order_by(Invitation.cree_le)).all()
+    return [{"id": str(i.id), "code": i.code, "groupe": str(g.id), "nom": g.nom, "photo": g.photo, "par": personne(par, public=True)}
+            for i, g, par in lignes if membre(s, g.id, u.id) is None]
 
 
 def annuler_invitation(s: Session, u: Utilisateur, op: dict) -> None:
@@ -1484,6 +1560,7 @@ def supprimer_compte(s: Session, u: Utilisateur) -> None:
         s.execute(delete(table).where(table.utilisateur_id == u.id))
     s.execute(delete(Blocage).where(or_(Blocage.utilisateur_id == u.id, Blocage.bloque_id == u.id)))
     s.execute(delete(Invitation).where(Invitation.invite_par == u.id, Invitation.acceptee_par.is_(None)))
+    s.execute(delete(Invitation).where(Invitation.invite_id == u.id, Invitation.acceptee_par.is_(None)))
     u.logto_id = f"supprime:{u.id}"  # une nouvelle connexion avec le même compte Google repart de zéro
     u.email = u.photo = u.telephone = u.iban = u.wero_numero = None
     u.voiture_modele = u.voiture_forme = u.voiture_couleur = None
@@ -1495,7 +1572,7 @@ def supprimer_compte(s: Session, u: Utilisateur) -> None:
 OPERATIONS = {
     "creer_groupe": creer_groupe, "renommer_groupe": renommer_groupe, "inviter": inviter, "rejoindre": rejoindre, "quitter": quitter,
     "retirer": retirer, "nommer_admin": nommer_admin, "retirer_admin": retirer_admin, "transmettre": transmettre,
-    "annuler_invitation": annuler_invitation, "renvoyer_mail": renvoyer_mail, "accepter_demande": accepter_demande,
+    "annuler_invitation": annuler_invitation, "refuser_invitation": refuser_invitation, "renvoyer_mail": renvoyer_mail, "accepter_demande": accepter_demande,
     "creer_sortie": creer_sortie, "retirer_sortie": retirer_sortie,
     "supprimer_sortie": supprimer_sortie, "supprimer_groupe": supprimer_groupe, "remettre_sortie": remettre_sortie, "renommer_sortie": renommer_sortie, "partager_trace": partager_trace, "creer_planning": creer_planning, "dispo": dispo,
     "ajouter_photo": ajouter_photo, "etoile": etoile, "placer_photo": placer_photo, "retirer_photo": retirer_photo,
@@ -1537,7 +1614,8 @@ def vue_groupe(s: Session, g: Groupe) -> dict[str, Any]:
         "organisation": str(g.organisation_id) if g.organisation_id else None,
         "membres": [{**personne(u), "role": m.role, **telephone_pour_buddies(g, u)} for m, u in membres],
         "invitations": [{"id": str(i.id), "code": i.code, "canal": i.canal, "nom": i.nom, "contact": i.contact, "mail": i.mail,
-                         "par": str(i.invite_par), "approbation": i.approbation} for i in invitations],
+                         "par": str(i.invite_par), "approbation": i.approbation,
+                         "buddy": str(i.invite_id) if i.invite_id else None} for i in invitations],
         "demandes": [personne(x, public=True) for x in s.scalars(select(Utilisateur).join(DemandeEntree, DemandeEntree.utilisateur_id == Utilisateur.id)
                                                     .where(DemandeEntree.groupe_id == g.id).order_by(DemandeEntree.cree_le))],
     }
@@ -1726,7 +1804,7 @@ def synchroniser(s: Session, u: Utilisateur, ops: list[dict], depuis: str | None
             # SCAN 25 de la version Play : le mien ; et pour le Super User, la liste de ceux qui l'ont.
             "scan25": u.scan25 or u.super_user,
             "scan25_ids": [str(x) for x in s.scalars(select(Utilisateur.id).where(Utilisateur.scan25))] if u.super_user else [],
-            "demandes": mes_demandes(s, u), "refus": refus}
+            "demandes": mes_demandes(s, u), "invitations_recues": invitations_recues(s, u), "refus": refus}
 
 
 def reste(s: Session, u: Utilisateur) -> dict[str, Any]:
@@ -1748,7 +1826,7 @@ def reste(s: Session, u: Utilisateur) -> dict[str, Any]:
             "vus": {str(x.id): iso(x.vu_le) for x in s.scalars(select(Utilisateur).where(Utilisateur.id.in_(qui - {u.id})))},
             "signalements": vue_signalements(s, u), "scan25": u.scan25 or u.super_user,
             "scan25_ids": [str(x) for x in s.scalars(select(Utilisateur.id).where(Utilisateur.scan25))] if u.super_user else [],
-            "demandes": mes_demandes(s, u)}
+            "demandes": mes_demandes(s, u), "invitations_recues": invitations_recues(s, u)}
 
 
 def soldes(depenses: list[Depense]) -> dict[uuid.UUID, float]:

@@ -218,13 +218,18 @@ téléchargées remplies d'un vert franc (un carré du zoom 14 gardé = tout son
 toutes les traces de Mes traces sont dessinées dans le même vert. Rien n'y est touchable.
 « Stockage téléphone » (Seb 30/11, maquette 14) : plus de panneau en bas ; un compteur à aiguille, en haut, l'ouvre en
 haut de l'écran : cartes, photos et vidéos, données, nombre de tuiles téléchargées et poids moyen d'une tuile, place libre. La croix à droite le referme. Une tuile (on ne dit pas « carré ») = un carré du zoom 14 ; vert franc = SCAN 25 téléchargé, bleue =
-Plan IGN seulement. Calque allumé, en haut avant la colonne d'icônes : une légende sur deux lignes (Seb 30/11) : main + « Appui long pour faire apparaître le sélectionneur
-de tuiles », puis compteur + « Stockage téléphone » (touchable). L'appui long pose une petite zone (≈ 150 × 110 px) centrée sur le doigt, accrochée à la carte (plus d'étirement du doigt), avec 8 petites flèches pour
+Plan IGN seulement. Calque allumé, en haut avant la colonne d'icônes : une légende (Seb 30/11, 03/12) : main + « Appui court sur la carte pour faire apparaître le sélectionneur
+de tuiles », compteur + « Stockage téléphone » (touchable), trait vert + « Mes traces enregistrées » (les traces restent vertes, choix A). Un appui court sur un endroit vide de la carte pose le sélectionneur ; s'il est là, un nouvel appui l'enlève (un appui sur une trace ou un point garde son effet ; l'appui long marche aussi). L'appui long pose une petite zone (≈ 150 × 110 px) centrée sur le doigt, accrochée à la carte (plus d'étirement du doigt), avec 8 petites flèches pour
 l'agrandir (coins en diagonale, milieux d'un seul côté) et une croix au milieu pour la déplacer ; ailleurs, la carte se
 déplace et se zoome normalement. On voit chaque tuile prise (cadre aligné sur les tuiles entières) : vertes = déjà là,
 pointillés = à ajouter. Encart en haut, à la place de la consigne : « N tuiles », le compteur, la croix, deux boutons de même taille,
 « Ajouter M tuiles » (toutes celles qui manquent dans la zone ; Plan IGN de loin, SCAN 25 de près, relief) et
-« Supprimer K tuiles » (toutes celles déjà téléchargées dans la zone). Les traces ne sont plus dans cet encart. Supprimer = « Annuler » pendant 6 s, puis effacé du téléphone (maquettes maquettes/calque-hors-ligne/).
+« Supprimer K tuiles » (toutes celles déjà téléchargées dans la zone). Sous les deux boutons, « N traces de Mes traces » + poubelle pour les traces touchées (Seb 03/12). Supprimer = « Annuler » pendant 6 s, puis effacé du téléphone (maquettes maquettes/calque-hors-ligne/).
+Pastille hors ligne d'une trace (Seb 03/12, maquette 15) : au drapeau de départ de la trace choisie, une pastille au trait
+(nuage + flèche), pleine = la carte est là tout le long, à moitié = en partie, absente = rien (calque allumé ou non ; un point
+vérifié tous les ~100 m, sa tuile du zoom 16). Un appui montre 3 s l'emprise téléchargée en vert et les tuiles qui manquent en
+pointillés rouges, avec « Il manque N tuiles · Ajouter » (= 📶 Hors ligne de la trace). Le panneau de la trace dit
+« Hors ligne : complète » ou « en partie ».
 Le même panneau montre aussi ma place sur le serveur des comptes (mes photos et films, mes fichiers joints, mes traces et
 messages), pas celle des autres. Le Super User voit en plus, pour chacun, sa place sur le serveur et sur son téléphone
 (chaque appli l'envoie une fois par jour : PUT /stockage/telephone ; GET /stockage).
@@ -1520,8 +1525,8 @@ Maquette : `maquettes/profil-pseudo` (captures `captures/pseudo/`), validée par
 - **Dans mes groupes, on me voit sous** : « Mon vrai nom » (prénom nom, par défaut) ou « Mon pseudo ». Hors de mes
   groupes (aperçu d'une invitation, mails d'invitation, demandes pour entrer, personnes bloquées), toujours le pseudo.
 - Mentions dans Mes infos et dans « Choisis ton pseudo » : le prénom et le nom ne sont jamais montrés en dehors de
-  mes groupes ; le pseudo est visible par tout le monde dans la recherche de la messagerie. Aujourd'hui, la
-  recherche ne trouve que les buddies de mes groupes : chercher n'importe qui par pseudo reste à faire.
+  mes groupes ; le pseudo est visible par tout le monde dans la recherche de la messagerie. Depuis le 2 décembre
+  (§7.37), la recherche trouve aussi quelqu'un hors de mes groupes, par un morceau de son pseudo.
 
 ### 7.36 📞 Appeler par le vrai téléphone (Seb, 2 décembre 2026)
 
@@ -1542,3 +1547,28 @@ Android et iPhone : le téléphone s'ouvre, le numéro déjà tapé).
 - **Fiche d'un buddy depuis la messagerie** (Seb, 2/12 au soir) : toucher la pastille en haut d'une discussion à deux,
   ou le nom au-dessus d'un message dans un groupe, ouvre sa fiche : pastille en grand, nom, groupes, « Appeler » (par
   le téléphone ou par l'appli selon Mes appels et son numéro), Signaler, Bloquer, Fermer.
+
+### 7.37 Inviter un buddy qui a déjà Mountain Buddies (Seb, 2 décembre 2026)
+
+Seb veut faire entrer dans un groupe quelqu'un qui a déjà un compte, sans passer par un lien ; et la recherche de la
+messagerie doit trouver un inscrit (« le gros s ») qui n'est dans aucun de ses groupes.
+
+- **« Inviter mes copains »** : un 5e bouton, **Buddy** (icône au trait, en premier), seulement pour un groupe (pas
+  pour une sortie). Il ouvre « Inviter un buddy » : les buddies de mes autres groupes (pas ceux déjà dedans ni déjà
+  invités, ni ceux que j'ai bloqués), filtrés pendant la frappe, et les comptes dont le pseudo **contient** ce
+  qui est tapé (« trouvé par son pseudo »). Le toucher l'invite : il apparaît dans « Dans le groupe » avec « invité dans
+  l'appli » et la croix pour annuler.
+- **Recherche** (Seb, 2/12 au soir : « Le gros » doit trouver le pseudo « Ben (le gros) ») : le pseudo qui contient
+  ce qui est tapé, 2 lettres au moins, majuscules, accents et espaces en trop ignorés ; le pseudo exact en tête, puis
+  ceux qui commencent ainsi, 8 résultats au plus ; pas de liste de tous les comptes. Le serveur rend seulement le pseudo, la photo et les initiales (jamais le prénom et le nom). Celui qui m'a bloqué est introuvable, et mon invitation ne lui arrive pas.
+- **L'invité** reçoit une notification « <pseudo> : t'invite dans le groupe » (la toucher ouvre Buddies) et, en
+  haut de la liste des groupes, une carte avec le groupe, « <pseudo> t'invite dans ce groupe », **Rejoindre** /
+  **Non merci**. Rejoindre le fait entrer comme par un lien (les membres sont prévenus) ; Non merci efface
+  l'invitation, chez lui comme dans le groupe. Elle sert 30 jours, et à lui seul : le code ne fait entrer personne
+  d'autre.
+- **Messagerie** : dans la recherche et dans « Nouvelle discussion », un morceau du pseudo de quelqu'un hors de mes
+  groupes le montre sous Contacts (« trouvé par son pseudo ») ; le toucher ouvre la discussion à deux.
+- Serveur : canal `buddy` de l'op `inviter` (avec `buddy`), colonne `invitations.invite_id`, op
+  `refuser_invitation`, `invitations_recues` dans la synchro, `GET /buddies/pseudos?p=…` (et `/buddies/pseudo`,
+  le pseudo exact) ; l'op `duo` accepte
+  quelqu'un hors de mes groupes si `pseudo` est son pseudo exact.
