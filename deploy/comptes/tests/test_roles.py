@@ -179,6 +179,21 @@ def test_ecrire_au_support(client, monkeypatch):
     assert sonne and sonne[-1][0] == [seb["moi"]] and sonne[-1][2] == "1"
 
 
+def test_le_super_user_seul_s_ecrit_au_support(client):
+    """Seb, 3/12 : seul Super User, il envoie « Un souci » depuis son téléphone ; avant, c'était refusé sans bruit
+    (« Le support n'est pas encore ouvert ») et il ne le retrouvait nulle part."""
+    import buddies
+    sync(client, sub="seb")
+    rendre_super_user("seb")
+    op = {"id": str(uuid.uuid4()), "type": "support", "infos": "Android 14 · version 1.5.0"}
+    r = sync(client, sub="seb", ops=[op])
+    assert r["refus"] == []
+    gid = str(uuid.uuid5(buddies.ESPACE_DUO, f"support:{r['moi']}"))
+    sync(client, sub="seb", ops=[nouveau_message(groupe=gid, texte="Souci : essai")])
+    g = next(x for x in sync(client, sub="seb")["groupes"] if x["id"] == gid)
+    assert g["nature"] == "support" and len(g["membres"]) == 1
+
+
 def test_retirer_un_membre_super_user_et_le_retire_ne_voit_plus_le_groupe(client):
     """Seb, 27 novembre : un admin ou le Super User retire un buddy (appui long) ; le retiré ne voit plus le groupe."""
     gid, julie, luc = bande_a_trois(client)
