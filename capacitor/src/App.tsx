@@ -20,7 +20,7 @@ import { Expenses } from './Expenses';
 import { Account, ChoisirPseudo, ecouterCompte, suppressionDemandee } from './Account';
 import { appliquerIcones, appliquerNiveau, faconIcones, faconParDefaut } from './doigt';
 import { Avis, type NatureAvis } from './Avis';
-import { captureEcran, ecouterSecousses } from './secousse';
+import { captureEcran, ecouterTroisDoigts, ecouterVolumes } from './signaler';
 import { envoyerAuServeur } from './buddies/journal';
 import { preparer } from './buddies/fichiers';
 import { API_URL } from './compte/auth';
@@ -412,15 +412,21 @@ export function App() {
   const [avisOuvert, setAvisOuvert] = useState<NatureAvis | null>(null);
   // Photos partagées depuis la galerie vers « Un souci / Un avis » (Seb, 2/12) : la fenêtre s'ouvre avec elles.
   const [avisPhotos, setAvisPhotos] = useState<File[]>([]);
-  // Secouer le téléphone (trois secousses franches, appli à l'écran) : « Un souci » avec la capture de l'écran (Seb, 3/12).
+  // Seb, 3/12 : un seul bouton « Un souci, un avis », les deux boutons de volume ensemble, ou trois doigts
+  // posés sur l'écran ; chaque fois la capture
+  // de l'écran est prise juste avant la fenêtre (on choisit souci ou avis dedans).
   const avisOuvertRef = useRef(avisOuvert);
   avisOuvertRef.current = avisOuvert;
+  const ouvrirAvis = () => {
+    if (avisOuvertRef.current) return;
+    void captureEcran().then((f) => { setAvisPhotos(f ? [f] : []); setAvisOuvert('souci'); });
+  };
+  const ouvrirAvisRef = useRef(ouvrirAvis);
+  ouvrirAvisRef.current = ouvrirAvis;
   useEffect(() => {
     if (!avisTesteurs) return;
-    return ecouterSecousses(() => {
-      if (avisOuvertRef.current) return;
-      void captureEcran().then((f) => { setAvisPhotos(f ? [f] : []); setAvisOuvert('souci'); });
-    });
+    const fins = [ecouterVolumes(() => ouvrirAvisRef.current()), ecouterTroisDoigts(() => ouvrirAvisRef.current())];
+    return () => fins.forEach((f) => f());
   }, [avisTesteurs]);
   // Le message part dans la discussion avec le support, avec la façon d'ouvrir les icônes ; un souci emporte le journal.
   const envoyerAvis = async (nature: NatureAvis, texte: string, photos: File[]) => {
@@ -1789,7 +1795,7 @@ export function App() {
         offVibrate={offVibrate} onOffVibrate={(on) => { setOffVibrate(on); void setOffTrackVibrateEnabled(on); }}
         onBuddies={() => { setBuddies(true); setOpen(false); setSearching(false); }}
         nouveautes={nouveautes(buddiesEtat)}
-        avis={avisTesteurs ? reponsesSupport(buddiesEtat) : undefined} onAvis={setAvisOuvert}
+        avis={avisTesteurs ? reponsesSupport(buddiesEtat) : undefined} onAvis={ouvrirAvis}
         onSkiText={() => skiMode('sorties')}
         activity={activity} onActivity={(a) => {
           setActivity(a); closeC2c();

@@ -8,7 +8,7 @@ import { DRONE_HELP, DRONE_LEGEND, ICON_HELP, SLOPE_LEGEND, SLOPE_TAGS_HELP, typ
 import { choisirNiveau, faconIcones, iconesAGauche, niveauIcones, type Niveau } from './doigt';
 import { Joystick, type Zone } from './Joystick';
 import type { NatureAvis } from './Avis';
-import { AvisIcon, SouciIcon } from './icones';
+import { SouciIcon } from './icones';
 
 /** Plugins natifs (android/.../PocketMode.java et BatterySettings.java, identiques côté Kotlin). */
 const PocketMode = registerPlugin<{
@@ -504,10 +504,9 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
         }}>🌦<span className="mot">Météo</span></button>
       {(meteo || help) && <button aria-label="Météo montagne" data-help="Météo montagne" {...lp('weatherMountain')} onClick={() => openWeather(true)}>🏔</button>}
       </div>
-      {/* Phase de test (Seb, 1/12) : « Un souci » et « Un avis » sur une même ligne, seulement avec les mots. */}
+      {/* Phase de test (Seb, 3/12) : un seul bouton, seulement avec les mots ; souci ou avis se choisit dans la fenêtre. */}
       {avis !== undefined && onAvis && (niveau === 2 || help) && <div className="pair qb-avis">
-        <button aria-label="Un avis" data-help="Donner ton avis" {...lp('avis')} onClick={() => onAvis('avis')}><AvisIcon /><span className="mot">Un avis</span></button>
-        <button aria-label="Un souci" data-help="Signaler un souci" {...lp('souci')} onClick={() => onAvis('souci')}><SouciIcon /><span className="mot">Un souci</span>
+        <button aria-label="Un souci, un avis" data-help="Signaler un souci ou donner ton avis" {...lp('souci')} onClick={() => onAvis('souci')}><SouciIcon /><span className="mot">Un souci, un avis</span>
           {avis > 0 && <span className="nb-dot">{avis}</span>}</button>
       </div>}
       {/* Buddies tout en bas de la colonne, après la météo : c'est le bouton important (Seb, 26/11). */}

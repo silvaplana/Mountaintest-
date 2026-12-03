@@ -17,12 +17,23 @@ import java.io.File;
 import java.io.FileOutputStream;
 
 /**
- * Capture de l'écran de l'appli, carte comprise (Seb, 3/12 : secouer le téléphone ouvre « Un souci » avec la capture).
+ * Capture de l'écran de l'appli, carte comprise (Seb, 3/12 : « Un souci » s'ouvre avec la capture).
  * PixelCopy (Android 8+) copie la fenêtre telle qu'affichée, WebGL compris ; avant, dessin de la vue (carte noire).
  * CaptureEcran.prendre() → { chemin } : un JPEG dans le cache de l'appli.
+ * Événement « deuxVolumes » : volume + et volume − pressés ensemble, appli à l'écran (Seb, 3/12 ; MainActivity).
  */
 @CapacitorPlugin(name = "CaptureEcran")
 public class CaptureEcranPlugin extends Plugin {
+    private static CaptureEcranPlugin instance;
+
+    @Override
+    public void load() { instance = this; }
+
+    /** Appelé par MainActivity quand les deux boutons de volume sont enfoncés en même temps. */
+    static void deuxVolumes() {
+        if (instance != null) instance.notifyListeners("deuxVolumes", new JSObject());
+    }
+
     @PluginMethod
     public void prendre(PluginCall call) {
         Activity a = getActivity();
