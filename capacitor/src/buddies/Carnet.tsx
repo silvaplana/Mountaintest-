@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { TracesAssociees } from './Associer';
 import { Capacitor } from '@capacitor/core';
 import { nomAffiche } from '../compte/auth';
@@ -136,6 +136,14 @@ export function UnCarnet({ x, photos, traces, depenses, onRetour, onEcrire, onCh
   const tuiles = chiffres(x, tc, reliefs, fs);
   const [pratique, setPratique] = useState(false);
   const [partage, setPartage] = useState(false);
+  // Appui long sur la bannière (photo, nom, dates) : Partager l'album, sans sélectionner le texte (Seb, 3/12).
+  const minuteur = useRef<number | undefined>(undefined), long = useRef(false);
+  const lacher = () => clearTimeout(minuteur.current);
+  const appuiBanniere = {
+    onPointerDown: () => { long.current = false; lacher(); minuteur.current = window.setTimeout(() => { long.current = true; navigator.vibrate?.(20); setPartage(true); }, 550); },
+    onPointerUp: lacher, onPointerLeave: lacher, onPointerCancel: lacher, onContextMenu: (ev: React.MouseEvent) => ev.preventDefault(),
+    onClickCapture: (ev: React.MouseEvent) => { if (long.current) { ev.stopPropagation(); ev.preventDefault(); long.current = false; } },
+  };
   const dist = tuiles.find((t) => t.l === 'distance'), montee = tuiles.find((t) => t.l === 'montée');
   // En couverture : la première photo (pas le film) ; la toucher l'ouvre en grand, comme toutes les photos (Seb, 25/11).
   const couverture = choix.photos.find((p) => !p.video) ?? choix.photos[0];
@@ -148,7 +156,7 @@ export function UnCarnet({ x, photos, traces, depenses, onRetour, onEcrire, onCh
     } catch { /* annulé */ }
   };
   return <div className="bd-corps bd-carnet">
-    <div className="bd-couverture" style={x.photo ? { background: `linear-gradient(#0000 35%, #000a), center/cover url("${x.photo}")` } : undefined}>
+    <div className="bd-couverture" {...appuiBanniere} style={x.photo ? { background: `linear-gradient(#0000 35%, #000a), center/cover url("${x.photo}")` } : undefined}>
       {!x.photo && couverture && <span className="bd-couverture-image" role="button" aria-label="Voir la photo en grand" onClick={() => setOuverte(choix.photos.indexOf(couverture))}><Image p={couverture} taille="grande" className="bd-couverture-image" /></span>}
       <button onClick={onRetour} aria-label="Retour">‹</button>
       <span className="bd-texte"><b>{x.nom}</b><small>{dates(x)} · {x.participants.map((p) => p.pseudo).join(', ')}</small></span>
