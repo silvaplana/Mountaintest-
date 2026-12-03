@@ -996,6 +996,10 @@ Pas de message vocal : la messagerie d'AppBase n'en a pas.
   appui demande « Partager ma position avec qui ? » (la même feuille que « Partager ma carte avec qui ? » : groupes,
   sorties, buddies un par un, derniers choisis en tête) ; allumé, un appui l'éteint partout. Appui long : l'écran
   « Ma position » ci-dessous.
+- **Un seul bouton Partager (Seb, 3/12)** : Position et « Montrer ma carte » quittent la colonne. À leur place, une
+  icône Partager au trait (un point plein qui envoie vers deux autres, ondes à droite), allumée tant que la position
+  ou la carte est partagée. Un toucher la déplie : Position et Carte sortent à sa gauche, sur la même ligne (comme
+  Avion et Calques) ; toucher ailleurs replie. Avec les mots : « Partager », « Position », « Carte ».
 - **☰ du Super User (Seb, 28/11)** : le bouton qui ouvre le bandeau du bas quitte la carte pour le bas de la colonne
   de Buddies, sous la clé 🔑 ; il ferme Buddies et ouvre le bandeau. Toujours visible du Super User seul.
 - **Appui long : écran « Ma position »** (simplifié le 26/11, Seb ne comprenait pas l'écran de choix) : en haut, ma

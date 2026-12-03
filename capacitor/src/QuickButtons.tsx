@@ -77,6 +77,12 @@ export interface QuickProps {
   pays: string | null;
 }
 
+/** Partager : un point plein qui envoie vers deux autres, ondes à droite, au trait (choix C de Seb, 3/12). */
+function PartageIcon() {
+  return <svg viewBox="0 0 32 32" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <circle cx="6.5" cy="16" r="3.2" fill="currentColor" /><circle cx="16" cy="9" r="2.6" /><circle cx="16" cy="23" r="2.6" />
+    <path d="M9.2 14l4.6-3.4M9.2 18l4.6 3.4" /><path d="M22 11a7 7 0 0 1 0 10" /><path d="M26.5 7.5a12 12 0 0 1 0 17" opacity=".55" /></svg>;
+}
 const ACTIVITY_LABEL: Record<Activity, string> = { ski: 'Sorties ski', vtt: 'Itinéraires VTT', route: 'Circuits vélo de route', gravel: 'Circuits gravel', rando: 'Randos' };
 /** Mot du mode apprentissage (Seb, 30/11). */
 const ACTIVITY_MOT: Record<Activity, string> = { ski: 'Ski', vtt: 'VTT', route: 'Vélo', gravel: 'Gravel', rando: 'Rando' };
@@ -208,8 +214,8 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
   const [pocket, setPocket] = useState(false);
   // Duos : ✈ seul d'habitude, un appui le « déplie » et 👖 apparaît à sa gauche ; de même Calques puis la ligne des calques, 🌦 puis 🏔.
   // Ensuite chaque icône bascule son mode ; toucher ailleurs replie. La colonne ne bouge pas (alignée à droite).
-  const [pairOpen, setPairOpen] = useState<'avion' | 'relief' | 'meteo' | null>(null);
-  const pair = pairOpen === 'avion', relief = pairOpen === 'relief', meteo = pairOpen === 'meteo';
+  const [pairOpen, setPairOpen] = useState<'avion' | 'relief' | 'meteo' | 'partage' | null>(null);
+  const pair = pairOpen === 'avion', relief = pairOpen === 'relief', meteo = pairOpen === 'meteo', partage = pairOpen === 'partage';
   // ⚙ réglages du suivi (à gauche de 👖) : un appui déplie ⑂, la vibration hors trace et le double tap ; replié avec le duo.
   const [settingsOpen, setSettingsOpen] = useState(false);
   useEffect(() => { if (!pair) setSettingsOpen(false); }, [pair]);
@@ -218,9 +224,10 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
   const pairRef = useRef<HTMLDivElement>(null);
   const reliefRef = useRef<HTMLDivElement>(null);
   const meteoRef = useRef<HTMLDivElement>(null);
+  const partageRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!pairOpen) return;
-    const ref = pairOpen === 'avion' ? pairRef : pairOpen === 'relief' ? reliefRef : meteoRef;
+    const ref = pairOpen === 'avion' ? pairRef : pairOpen === 'relief' ? reliefRef : pairOpen === 'partage' ? partageRef : meteoRef;
     const close = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) setPairOpen(null); };
     document.addEventListener('pointerdown', close, true);
     return () => document.removeEventListener('pointerdown', close, true);
@@ -425,14 +432,21 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
         onClick={() => { void geo?.trigger(); setTimeout(() => setWatch(((geo as unknown as { _watchState?: WatchState })?._watchState) ?? 'OFF'), 50); }}><LocateIcon /><span className="mot">Ici</span></button>
       {/* 🔍 de nouveau visible sous ◎, même en colonne réduite (Seb, 25/11). */}
       <button aria-label="Rechercher un lieu" data-help="Chercher un lieu" {...lp('search')} onClick={onSearch}>🔍</button>
-      {onPosition && <button className={`qb-position${positionOn ? ' on' : ''}`} aria-pressed={!!positionOn}
+      {/* Partager (Seb, 3/12, icône C) : une seule icône, allumée tant que la position ou la carte est partagée ; un toucher
+          fait sortir Position et Carte à sa gauche. */}
+      {(onPosition || onCarte) && <div className="pair" ref={partageRef}>
+      <button className={`qb-partage${positionOn || carteOn ? ' on' : ''}${partage ? ' ouvert' : ''}`} aria-expanded={partage}
+        aria-label={positionOn || carteOn ? 'Partager (en cours)' : 'Partager ma position ou ma carte'} data-help="Partager ma position ou ma carte"
+        {...lp('partage')} onClick={() => { if (!help) setPairOpen(partage ? null : 'partage'); }}><PartageIcon /><span className="mot">Partager</span></button>
+      {onPosition && (partage || help) && <button className={`qb-position${positionOn ? ' on' : ''}`} aria-pressed={!!positionOn}
         aria-label={positionOn ? 'Arrêter de partager ma position' : 'Partager ma position'} data-help="Signaler ma position à mes buddies"
         onPointerDown={() => { posPress.current.long = false; clearTimeout(posPress.current.t);
           if (onPositionLong) posPress.current.t = window.setTimeout(() => { posPress.current.long = true; onPositionLong(); }, 550); }}
         onPointerUp={() => clearTimeout(posPress.current.t)} onPointerLeave={() => clearTimeout(posPress.current.t)}
-        onClick={() => { if (!posPress.current.long) onPosition(); }}><PositionIcon on={!!positionOn} /><span className="mot">Position</span></button>}
-      {onCarte && <button className={`qb-carte${carteOn ? ' on' : ''}`} aria-label={carteOn ? 'Arrêter de montrer ma carte' : 'Montrer ma carte'} data-help="Montrer interactivement ma carte à mes buddies"
-        {...lp('carte')} onClick={onCarte}><IconeSuisCarte /><span className="mot">Montrer</span></button>}
+        onClick={() => { if (!posPress.current.long) { setPairOpen(null); onPosition(); } }}><PositionIcon on={!!positionOn} /><span className="mot">Position</span></button>}
+      {onCarte && (partage || help) && <button className={`qb-carte${carteOn ? ' on' : ''}`} aria-label={carteOn ? 'Arrêter de montrer ma carte' : 'Montrer ma carte'} data-help="Montrer interactivement ma carte à mes buddies"
+        {...lp('carte')} onClick={() => { setPairOpen(null); onCarte(); }}><IconeSuisCarte /><span className="mot">Carte</span></button>}
+      </div>}
       <button disabled={!native} aria-label="Prendre une photo" data-help="Prendre des photos sans quitter l'application" {...lp('photo')}
         onClick={() => { Photo.open().catch((e) => onToast(String((e as Error).message ?? e))); }}>📷</button>
       <div className="pair" ref={pairRef}>
