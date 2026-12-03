@@ -120,7 +120,7 @@ export function Albums({ sorties, photos, onOuvrir, onRetour, onClose }: {
       const ph = photos.filter((p) => p.sortie === x.id);
       return <button key={x.id} className="bd-ligne" onClick={() => onOuvrir(x)}>
         {ph[0] ? <span className="bd-album-mini"><Image p={ph[0]} /></span> : <span className="bd-album-mini">📸</span>}
-        <span className="bd-texte"><b>{x.nom}</b><b className="bd-dates">{dates(x)}</b><small>{ph.length ? `${ph.length} photo${ph.length > 1 ? 's' : ''}` : 'pas encore de photo'}</small></span>
+        <span className="bd-texte"><b>{x.nom}</b><b className="bd-periode">{dates(x)}</b><small>{ph.length ? `${ph.length} photo${ph.length > 1 ? 's' : ''}` : 'pas encore de photo'}</small></span>
       </button>;
     })}
     {!l.length && <p className="bd-vide">L’album d’une sortie s’ouvre le jour du départ : chacun y dépose ses photos.</p>}
