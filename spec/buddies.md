@@ -1619,8 +1619,11 @@ messagerie Mountain Buddies, à un pseudo, à une personne du groupe, ou à un g
   page web montre les photos déjà envoyées (pas les vidéos), ⭐ d'abord, sans compte, en lecture seule, avec un aperçu
   (og:image) dans WhatsApp. « Ouvrir dans Mountain Buddies » ouvre l'album dans l'appli si on est de la sortie, sinon
   la page. Tout buddy de la sortie peut arrêter les liens : la page répond alors « Ce lien […] ne marche plus ».
-- **Messagerie** : un message de nature « album » qui porte le code ; la bulle montre trois photos (« +n »), le nom et
-  les dates. Toucher : l'album dans l'appli pour qui est de la sortie, la page web pour les autres.
+- **Messagerie** : un message de nature « album » qui porte le code (ou `code/photo` pour une seule photo), ou de
+  nature « sortie ». Cartes sobres (Seb, 3/12 soir, maquette `maquettes/cartes-messagerie/`) : une petite vignette, un
+  mot en tête (PHOTO, ALBUM, SORTIE), le nom et les dates. Toucher : les photos en grand (à la bonne photo) ou la sortie
+  dans l'appli pour qui en est, la page web pour les autres (`#p=` ouvre la photo).
+- **Une photo** : « Partager » de la photo en plein écran ouvre la feuille « Partager la photo ».
 - **Dates** (Seb, même jour, maquette `maquettes/dates-sorties/`) : partout où une sortie est nommée (albums, listes,
   affiches du groupe), début et fin avec l'année, en court : `11/01/2026`, `11-13/01/2026`, `30/01-02/02/2026`,
   `30/12/2026-02/01/2027`.
