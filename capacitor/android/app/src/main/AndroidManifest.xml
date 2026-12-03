@@ -137,6 +137,10 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- 📞 Appeler un buddy par le vrai téléphone sans passer par le composeur (Seb, 3/12). -->
     <uses-permission android:name="android.permission.CALL_PHONE" />
+    <!-- Rester devant pendant un appel par le téléphone (Seb, 3/12) : se remettre devant depuis l'arrière-plan. -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <!-- Appels reçus (Seb, 3/12) : savoir qu'on a décroché pour remettre l'appli devant. -->
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- ⑂ Écran rallumé avant les carrefours pendant le suivi de trace (Android 14 et plus). -->
     <uses-permission android:name="android.permission.TURN_SCREEN_ON" />

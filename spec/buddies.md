@@ -1035,6 +1035,11 @@ Pas de message vocal : la messagerie d'AppBase n'en a pas.
   et apparaît sur sa carte chez tous ; le lien est gardé avec la trace (`lien` : Groupe + Sortie, dans
   `tracesAffichees` et `tracesEnregistrees`) ; le film 🎥 prend les photos de l'album de cette sortie même s'il n'est
   pas ouvert. Une trace ouverte depuis une sortie arrive déjà associée.
+- **Pas de double (Seb, 3/12)** : une trace que j'ai déjà mise dans cette sortie (ou ce groupe) n'y repart pas, que ce
+  soit par « Associer », « ＋ Associer une de mes traces » ou le partage. « Même trace » = même tracé, ou même nom et
+  même longueur à 1 % près ; le téléphone ne l'envoie pas et le serveur l'ignore (`meme_trace`). Un buddy peut
+  toujours y mettre la même trace de son côté. Les doubles d'avant s'enlèvent sur le VPS avec
+  `docker exec mb-api python dedoublonner_traces.py` (montre), puis `… --supprimer` (garde la plus ancienne).
 - **Petit plan « La trace » du carnet** : la trace est posée sur un fond Plan IGN (Seb, 25/11), tuiles gardées sur le
   téléphone d'abord (hors ligne), sinon le réseau ; sans rien, le fond beige reste.
 - **Derniers ouverts** : gardés sur le téléphone (`localStorage` « buddiesOuverts ») quand on ouvre un groupe,
@@ -1508,6 +1513,11 @@ Pour les 12 testeurs du Play Store : un accès au support très discret, la cart
 - **Super User › Actus › Phase de test** : une case « Montrer « Un souci » et « Un avis » à tout le monde » ;
   décochée, les boutons disparaissent. Serveur : `GET /reglages` rend `avis_testeurs` (vrai par défaut),
   `PUT /super/reglages {avis_testeurs}`.
+- **Photos** (Seb, 2/12) : « Ajouter une photo » dans les deux fenêtres (galerie du téléphone, 4 au plus, ✕ pour
+  en enlever). Elles partent après le texte, comme des photos jointes de la messagerie (réduites à 1600 px).
+- **Partager depuis la galerie** (Android) : « Partager » une photo vers Mountain Buddies ouvre déjà « dans quel
+  album ? » ; en dessous, « Ou pour l'équipe : Un souci · Un avis » ouvre la fenêtre avec la photo jointe. iPhone :
+  il faudrait une extension de partage (cible Xcode à part), pas faite ; « Ajouter une photo » y marche.
 
 ### 7.35 Pseudo unique et obligatoire, vrai nom dans les groupes (Seb, 1er décembre 2026)
 
@@ -1550,7 +1560,7 @@ Android et iPhone : le téléphone s'ouvre, le numéro déjà tapé).
   ou le nom au-dessus d'un message dans un groupe, ouvre sa fiche : pastille en grand, nom, groupes, « Appeler » (par
   le téléphone ou par l'appli selon Mes appels et son numéro), Signaler, Bloquer, Fermer.
 - **Appel discret sur Android** (Seb, 3/12) : l'appel part sans passer par le composeur (permission « passer des
-  appels », demandée au premier appel), puis l'appli revient devant après 1,5 s ; le son de l'appel continue, la
+  appels », demandée au premier appel), puis l'appli revient devant après 1,5 s, et pendant 10 s elle revient dès que l'écran Téléphone la recouvre (Seb, 3/12 : « pendant l'appel mon appli devant »). Il faut « Afficher par-dessus les autres applis » (choix de Seb) : au premier appel sans elle, l'appli ouvre ce réglage au lieu d'appeler, une seule fois. Essais notés dans le journal (« vrai appel ») ; avant d'ouvrir ce réglage, une fenêtre prévient (« Garder l'appli devant pendant les appels » : Ouvrir les réglages / Appeler sans, ou Plus tard depuis le profil). Appels reçus : si l'appli était devant quand ça sonne, elle revient devant une fois décroché (permission Téléphone, demandée au premier appel ou en choisissant « Par le téléphone » ; tous les appels reçus, on ne sait pas qui appelle) ; le son de l'appel continue, la
   pastille verte du téléphone ramène à l'écran d'appel (haut-parleur, raccrocher). Permission refusée : le composeur
   comme avant. iPhone : impossible pour une appli web, le lien `tel:` demande confirmation puis montre l'écran d'appel ;
   on revient à l'appli à la main, l'appel continue.

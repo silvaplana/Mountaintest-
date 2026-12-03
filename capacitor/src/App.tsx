@@ -21,6 +21,7 @@ import { Account, ChoisirPseudo, ecouterCompte, suppressionDemandee } from './Ac
 import { appliquerIcones, appliquerNiveau, faconIcones, faconParDefaut } from './doigt';
 import { Avis, type NatureAvis } from './Avis';
 import { envoyerAuServeur } from './buddies/journal';
+import { preparer } from './buddies/fichiers';
 import { API_URL } from './compte/auth';
 import { connecte } from './compte/auth';
 import { BandeauSortie, Buddies, ecouterBuddies, PartagePanel, useBuddies, type CarteBuddies, type DepartBuddies } from './buddies/Buddies';
@@ -28,6 +29,7 @@ import { PointSurCarte } from './buddies/Messages';
 import { basculerPosition, BuddiesVisiblesSurCarte, PositionIcon, PositionsBuddiesSurCarte, useEpingle, VoituresSurCarte } from './buddies/Positions';
 import { BarreAppel, DoigtsSurCarte, EcranSonnerie, PropositionCarteAppli, useAppel, useSonnerie } from './buddies/Appel';
 import { CarteSuivie, envoyerTrait } from './buddies/CarteSuivie';
+import { AvantAppel } from './buddies/AvantAppel';
 import { appelEnCours, montrer, montrerMaCarte, montrerMaCarteDesQue, raccrocher, reprendreMaCarte, suivreUneCarte } from './buddies/appel';
 import { AppelerQui } from './buddies/AppelerQui';
 import { envoyerJournal } from './buddies/journalEnvoi';
@@ -35,7 +37,7 @@ import { partagerMaCarteAvec } from './buddies/Buddies';
 import { IconeSuisCarte } from './buddies/IconeSuisCarte';
 import { EcranSuivi } from './buddies/EcranSuivi';
 import { noterEcran, useEcranRecu } from './buddies/ecranMontre';
-import { appliquer as groupesBuddies, aujourdhui, lire as lireBuddies, envoyerMessage, mesEpingles, nouveautes, ouvrirSupport, reponsesSupport, partagerTrace, vue as vueBuddies, type Sortie, type TraceBuddy } from './buddies/store';
+import { appliquer as groupesBuddies, aujourdhui, lire as lireBuddies, envoyerMessage, mesEpingles, synchroniser, nouveautes, ouvrirSupport, reponsesSupport, partagerTrace, vue as vueBuddies, type Sortie, type TraceBuddy } from './buddies/store';
 import { AssocierPanel } from './buddies/Associer';
 import { jourIso, meteoblueUrl, setJourSortie } from './weather/liensCourse';
 import { MeteoIcon, ouvrirDansAppli } from './LiensCourse';
@@ -407,13 +409,18 @@ export function App() {
   // « Un souci » / « Un avis » (Seb, 1/12, phase de test) : visibles tant que le Super User ne les cache pas.
   const [avisTesteurs, setAvisTesteurs] = useState(() => { try { return localStorage.getItem('avisTesteurs') !== '0'; } catch { return true; } });
   const [avisOuvert, setAvisOuvert] = useState<NatureAvis | null>(null);
+  // Photos partagées depuis la galerie vers « Un souci / Un avis » (Seb, 2/12) : la fenêtre s'ouvre avec elles.
+  const [avisPhotos, setAvisPhotos] = useState<File[]>([]);
   // Le message part dans la discussion avec le support, avec la façon d'ouvrir les icônes ; un souci emporte le journal.
-  const envoyerAvis = async (nature: NatureAvis, texte: string) => {
-    setAvisOuvert(null);
+  const envoyerAvis = async (nature: NatureAvis, texte: string, photos: File[]) => {
+    setAvisOuvert(null); setAvisPhotos([]);
     try {
       const id = await ouvrirSupport(await infosAppareil());
       const journal = nature === 'souci' ? await envoyerAuServeur('souci', true).then(() => ' · journal envoyé', () => ' · journal pas envoyé') : '';
       envoyerMessage({ groupe: id }, { texte: `${nature === 'souci' ? 'Souci' : 'Avis'} : ${texte.trim()}\n(${faconIcones() === 'joystick' ? 'joystick' : 'classique'}${journal})` });
+      // Les photos suivent, comme des photos jointes dans la messagerie (réduites, envoyées au retour du réseau).
+      for (const f of photos) envoyerMessage({ groupe: id }, { nature: 'fichier', fichier: await preparer(f) });
+      if (photos.length) void synchroniser().catch(() => undefined);
       setToast('Envoyé, merci !');
     } catch (err) { setToast((err as Error).message); }
   };
@@ -1855,8 +1862,8 @@ export function App() {
           setToast(navigator.onLine ? `✓ « ${selected.name} » est dans « ${n.titre} »` : `« ${selected.name} » ira dans « ${n.titre} » au retour du réseau 🕓`);
         }} />}
       {partage && <PartagePanel nom={partage.nom} ligne={partage.ligne} hebergement={partage.hebergement} onAilleurs={partage.ailleurs} onFermer={() => setPartage(null)} onToast={setToast} />}
-      {avisOuvert && <Avis nature={avisOuvert} reponses={reponsesSupport(buddiesEtat)} onLire={() => void ecrireAuSupport()}
-        onEnvoyer={(t) => void envoyerAvis(avisOuvert, t)} onClose={() => setAvisOuvert(null)} />}
+      {avisOuvert && <Avis nature={avisOuvert} reponses={reponsesSupport(buddiesEtat)} photosDepart={avisPhotos} onLire={() => void ecrireAuSupport()}
+        onEnvoyer={(t, p) => void envoyerAvis(avisOuvert, t, p)} onClose={() => { setAvisOuvert(null); setAvisPhotos([]); }} />}
       {account && <Account onToast={setToast} onClose={() => setAccount(false)} onSupport={() => void ecrireAuSupport()}
         onGroupe={(id) => { setAccount(false); setBuddiesDepart(id); setBuddies(true); }} />}
       {/* Pseudo unique et obligatoire (Seb, 1/12) : demandé à l'ouverture tant que le compte ne l'a pas choisi. */}
@@ -1869,6 +1876,7 @@ export function App() {
         onClose={() => { setTravel(false); setTravelRoutes([]); }} />}
       <DoigtsSurCarte map={map} onToast={setToast} />
       <PropositionCarteAppli onToast={setToast} />
+      <AvantAppel />
       {positionQui && <AppelerQui titre="Partager ma position avec qui ?" verbe="Partager ma position avec" memoire="positions-recentes" icone={<PositionIcon on />}
         choix={(dest, nom) => void basculerPosition(buddiesEtat, { cibles: [dest.sortie ? { sortie: dest.sortie } : { groupe: dest.groupe ?? '' }], nom }, setToast)
           .then((on) => { if (on) gpsOn(); })} onClose={() => setPositionQui(false)} onToast={setToast} />}
@@ -1882,7 +1890,8 @@ export function App() {
         onCalques={(c) => { setShowSlopes(c.pente); setShowShade(c.ombres); setShowDrones(c.drones); setShowWeather(c.meteo); }}
         profil={selected} onProfil={(t) => void selectTrail(t)} />
       <EcranSonnerie onToast={setToast} />
-      <PhotosRecues ici={position ? { lon: position.lon, lat: position.lat } : null} onToast={setToast} onAlbum={(x) => { setCarteSortie(null); setBuddiesDepart({ ecran: 'album', sortie: x.id, groupe: x.groupe }); setBuddies(true); }} />
+      <PhotosRecues ici={position ? { lon: position.lon, lat: position.lat } : null} onToast={setToast} onAlbum={(x) => { setCarteSortie(null); setBuddiesDepart({ ecran: 'album', sortie: x.id, groupe: x.groupe }); setBuddies(true); }}
+        onAvis={avisTesteurs ? (n, f) => { setAvisPhotos(f); setAvisOuvert(n); } : undefined} />
       <Restauration cache={account || accueilOuvert} />
       {toast && <div className="toast">{toast}</div>}
       {showOffline && !open && !drawing && !framing && (

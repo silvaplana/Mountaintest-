@@ -12,7 +12,7 @@ import {
 import { appliquer, lire as lireBuddies, oublierTout, suivre as suivreBuddies } from './buddies/store';
 import { BlockIcon, PersonnesBloquees } from './buddies/Moderation';
 import { TrashIcon } from './icones';
-import { choisirFaconAppel, faconAppel, type FaconAppel } from './buddies/appel';
+import { choisirFaconAppel, faconAppel, preparerAppelsTelephone, type FaconAppel } from './buddies/appel';
 import { reduire, Visage } from './buddies/Buddies';
 
 /** Pages publiques exigées par le Play Store (dans deploy/site, servies par le VPS). */
@@ -136,7 +136,7 @@ function ChoixMain() {
       <p className="acc-main-titre">Mes appels</p>
       <div className="acc-main-choix">
         {([['appli', 'Par l’appli'], ['telephone', 'Par le téléphone']] as [FaconAppel, string][]).map(([v, t]) => (
-          <button key={v} className={appels === v ? 'on' : ''} onClick={() => { choisirFaconAppel(v); setAppels(v); }}>{t}</button>))}
+          <button key={v} className={appels === v ? 'on' : ''} onClick={() => { choisirFaconAppel(v); setAppels(v); if (v === 'telephone') void preparerAppelsTelephone(); }}>{t}</button>))}
       </div>
       <p className="hint">{appels === 'appli' ? 'Appeler passe par Mountain Buddies, à plusieurs si tu veux.'
         : 'Appeler ouvre le téléphone avec le numéro de ton buddy. Pour un groupe, tu choisis qui appeler. Sans numéro, l’appel passe par l’appli.'}</p>

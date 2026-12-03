@@ -239,8 +239,11 @@ button.micro { border: 0; border-radius: 50%; background: var(--micro-bg); color
 .profile-overview .ov-area { fill: var(--muted); opacity: .25; }
 .profile-overview .ov-line { fill: none; stroke: var(--muted); stroke-width: 1.2; }
 .profile-overview .ov-frame { fill: #1a73e822; stroke: #1a73e8; stroke-width: 2.5; }
-.profile-zoom { display: flex; gap: 8px; margin: 6px 0 2px; }
-.profile-zoom button { flex: 1; min-height: 48px; font-size: 17px; border-radius: 12px; }
+.profile-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-bottom: 4px; }
+.profile-head .profile-info { flex: 1 1 140px; }
+.profile-zoom { display: flex; gap: 4px; margin-left: auto; }
+.profile-zoom button { height: 30px; min-height: 0; padding: 0 12px; font-size: 14px; border-radius: 15px; position: relative; }
+.profile-zoom button::after { content: ''; position: absolute; inset: -8px -2px; } /* doigt : 46 px de haut */
 .profile-zoom button.on { background: #1a73e8; color: #fff; border-color: #1a73e8; font-weight: 600; }
 .profile-info { margin: 0; font-size: 13px; color: var(--muted); }
 .profile-info b { color: var(--fg); }
@@ -2256,3 +2259,20 @@ body.cond-ajout-on .ski-page { display: none; }
 .bd-fiche { align-items: center; text-align: center; }
 .bd-fiche > button { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; }
 .bd-qui-ecrit[role="button"] { cursor: pointer; }
+/* ⛷ Camptocamp dans le ski de rando (Seb, 3/12) : pastille de la source, et « … ailleurs » (skitour, Camptocamp, Gulliver). */
+.ski-src { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 4px; background: #0e7c86; color: #fff; font-size: 11px; font-weight: 700; line-height: 17px; vertical-align: 2px; }
+.ailleurs { margin: 12px 0 6px; padding: 8px 10px; background: var(--card); border-radius: 12px; }
+.ailleurs h4 { margin: 0 0 6px; font-size: 15px; font-weight: 600; color: var(--muted); }
+.ailleurs .row { gap: 6px; }
+.ailleurs button { flex: 1; min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
+.ailleurs small { font-size: 12px; color: var(--muted); }
+.avis-fenetre .avis-photo { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border-radius: 12px;
+  border: 1.5px dashed var(--glass-line); background: none; color: var(--fg); font-size: 17px; }
+.avis-fenetre .avis-photos { display: flex; gap: 8px; flex-wrap: wrap; }
+.avis-fenetre .avis-photos span { position: relative; }
+.avis-fenetre .avis-photos img { width: 64px; height: 64px; object-fit: cover; border-radius: 10px; display: block; }
+.avis-fenetre .avis-photos button { position: absolute; top: -10px; right: -10px; width: 32px; height: 32px; border-radius: 50%; border: 0;
+  background: var(--fg); color: var(--bg); font-size: 15px; padding: 0; min-height: 0; min-width: 0; line-height: 1; }
+.bd-recues-avis { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; border-top: 1px solid var(--glass-line); padding-top: 8px; }
+.bd-recues-avis span { flex-basis: 100%; color: var(--muted); }
+.bd-recues .bd-recues-avis button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 700; }

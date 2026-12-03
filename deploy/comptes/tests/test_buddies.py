@@ -278,6 +278,46 @@ def test_trace_refusee(client):
     assert sync(client, sub="luc", ops=[op])["refus"]
 
 
+def test_trace_pas_en_double(client):
+    """Seb, 3/12 : « aiguille lauze » associée deux fois à la même sortie apparaissait deux fois."""
+    gid, julie = bande_avec_julie(client)
+    so = nouvelle_sortie(gid, participants=[julie])
+    ligne = [[6.7, 44.65], [6.71, 44.66], [6.72, 44.67]]
+    t = lambda **k: {"id": str(uuid.uuid4()), "type": "partager_trace", "trace": str(uuid.uuid4()), "sortie": so["sortie"],  # noqa: E731
+                     "nom": "aiguille lauze", "ligne": ligne, **k}
+    r = sync(client, ops=[so, t(), t(), t(nom="Autre nom"), t(ligne=[*ligne, [6.720001, 44.670001]]),
+                          t(nom="Le Roux", ligne=[[6.7, 44.65], [6.8, 44.7]]), t(groupe=gid, sortie=None)])
+    assert r["refus"] == [] and len(r["ids_traces"]) == 3  # la trace, « Le Roux », et la même dans le groupe
+    # Julie peut partager la même trace : ce n'est pas la sienne.
+    assert len(sync(client, sub="julie", ops=[t()])["ids_traces"]) == 4
+
+
+def test_dedoublonner_traces(client, capsys):
+    import dedoublonner_traces
+    import serveur
+    from modeles import TracePartagee, Utilisateur
+    from sqlalchemy import select
+    gid, julie = bande_avec_julie(client)
+    so = nouvelle_sortie(gid, participants=[julie])
+    sync(client, ops=[so])
+    ligne = '[[6.7,44.65],[6.71,44.66]]'
+    with serveur.Sessions() as s:
+        seb = s.scalar(select(Utilisateur).where(Utilisateur.logto_id == "seb"))
+        sid = uuid.UUID(so["sortie"])
+        for i, (nom, l) in enumerate([("aiguille lauze", ligne), ("Le Roux", '[[6.7,44.65],[6.8,44.7]]'),
+                                      ("aiguille lauze", ligne), ("Aiguille Lauze ", '[[6.7,44.65],[6.71,44.66001]]')]):
+            s.add(TracePartagee(id=uuid.uuid4(), sortie_id=sid, nom=nom, ligne=l, par=seb.id,
+                                cree_le=serveur.buddies.maintenant() + serveur.buddies.timedelta(seconds=i)))
+        s.commit()
+    assert dedoublonner_traces.main([]) == 0
+    assert "2 trace(s) en double" in capsys.readouterr().out
+    assert len(sync(client)["ids_traces"]) == 4  # rien d'enlevé sans --supprimer
+    dedoublonner_traces.main(["--supprimer"])
+    r = sync(client)
+    assert sorted(x["nom"] for x in r["traces"]) == ["Le Roux", "aiguille lauze"]
+    assert dedoublonner_traces.main([]) == 0 and "0 trace(s)" in capsys.readouterr().out.splitlines()[-1]
+
+
 # ------------------------------------------------------------------ bloc 3 : planning de saison
 
 def nouveau_planning(gid, dates=(("2026-12-05", "2026-12-06"), ("2026-12-12", "2026-12-13"))):
