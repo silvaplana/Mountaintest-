@@ -821,6 +821,14 @@ function useChoix(e: Etat, groupes: Groupe[], onToast: (m: string) => void, supp
   return { appui, choisi, barre: <>{barre}{confirmation}{partage}</> };
 }
 
+/** La liste des albums, avec l'appui long des sorties (Partager l'album, Modifier, Supprimer). */
+function AlbumsChoix(p: Omit<Parameters<typeof Albums>[0], 'appui' | 'choisi' | 'barre'> & { onToast: (m: string) => void }) {
+  const e = useBuddies();
+  const suppression = useSuppression();
+  const ch = useChoix(e, appliquer(e), p.onToast, suppression.supprimer);
+  return <>{suppression.bandeau}<Albums {...p} appui={(x) => ch.appui({ sortie: x })} choisi={(x) => ch.choisi({ sortie: x })} barre={ch.barre} /></>;
+}
+
 type Vue = { ecran: 'liste' } | { ecran: 'groupe'; id: string } | { ecran: 'nouveau' } | { ecran: 'sortie'; groupe: string }
   | { ecran: 'plannings'; groupe?: string } | { ecran: 'planning'; id: string; groupe?: string; conv?: string } | { ecran: 'dispos'; id: string; groupe?: string; conv?: string }
   | { ecran: 'nvPlanning'; groupe?: string; poster?: { groupe?: string; sortie?: string } } | { ecran: 'albums'; groupe?: string } | { ecran: 'album'; id: string; groupe?: string; carnet?: boolean }
@@ -964,7 +972,7 @@ export function Buddies({ onClose, onToast, onAccount, onExpenses, onLodging, on
     {vue.ecran === 'position' ? <MaPosition onToast={onToast} onClose={onClose} ici={ciblesIci(e, groupes, sorties, vue.sortie, vue.groupe)}
       onVoir={(r) => onCarte({ traces: [], positions: r.b.id })}
       onRetour={() => setVue(vue.groupe ? { ecran: 'groupe', id: vue.groupe } : { ecran: 'liste' })} />
-      : vue.ecran === 'albums' ? <Albums sorties={sorties.filter((x) => !vue.groupe || x.groupe === vue.groupe)} photos={photos} onClose={onClose}
+      : vue.ecran === 'albums' ? <AlbumsChoix sorties={sorties.filter((x) => !vue.groupe || x.groupe === vue.groupe)} photos={photos} onClose={onClose} onToast={onToast}
       onOuvrir={(x) => setVue({ ecran: 'album', id: x.id, groupe: vue.groupe })}
       onRetour={() => setVue(vue.groupe ? { ecran: 'groupe', id: vue.groupe } : { ecran: 'liste' })} />
       : vue.ecran === 'comptes' ? (() => {
