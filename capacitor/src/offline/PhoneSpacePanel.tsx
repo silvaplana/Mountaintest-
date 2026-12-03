@@ -47,8 +47,10 @@ export function PhoneSpacePanel({ cartes, squares, squaresBytes, ouvert, onOuvri
   if (!ouvert) return zoneOuverte ? null : (
     // Une légende sur deux lignes (Seb, 30/11) : l'icône de chaque geste, puis ce qu'il fait.
     <div className="hl-consigne">
-      <div className="hl-ligne"><HandIcon /><span>Appui long pour faire apparaître le sélectionneur de tuiles</span></div>
+      <div className="hl-ligne"><HandIcon /><span>Appui court sur la carte pour faire apparaître le sélectionneur de tuiles</span></div>
       <button className="hl-ligne" onClick={onOuvrir}><GaugeIcon /><span>Stockage téléphone</span></button>
+      {/* Ce que sont les traits de couleur (Seb, 03/12) : mes traces enregistrées. */}
+      <div className="hl-ligne"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" className="hl-trace-ico" aria-hidden="true"><path d="M3 18c3-1 4-8 8-8s4 6 10-4" /></svg><span>Mes traces enregistrées</span></div>
     </div>
   );
 

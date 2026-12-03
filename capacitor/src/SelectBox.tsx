@@ -47,6 +47,13 @@ export interface Prise { traces: number[]; pins: { id: number; i: number }[] }
  * mes traces et les épingles dedans sont prises, puis la poubelle les efface (« ↶ Annuler » pendant quelques secondes).
  * Une trace est prise dès qu'un de ses points est dans le rectangle.
  */
+/** Petit trait de trace, de la couleur des traces du calque Hors ligne. */
+const TraceLineIcon = () => (
+  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" className="sel-trace-ico" aria-hidden="true">
+    <path d="M3 18c3-1 4-8 8-8s4 6 10-4" />
+  </svg>
+);
+
 export function SelectBox({ map, depart, trails, onFin, onEffacer, offline }: {
   map: MlMap; depart: Pt; trails: Trail[]; onFin: () => void; offline?: OfflineSel;
   /** Efface la prise ; rend de quoi annuler. */
@@ -58,7 +65,7 @@ export function SelectBox({ map, depart, trails, onFin, onEffacer, offline }: {
     const { clientWidth: w, clientHeight: h } = map.getContainer();
     // Petite au départ (Seb, 30/11, maquette 14), centrée sur le doigt : il reste de la place pour bouger la carte.
     const cw = Math.min(150, w - 80) / 2, ch = Math.min(110, h - 80) / 2;
-    const cx = Math.max(cw + 30, Math.min(w - cw - 30, depart.x)), cy = Math.max(ch + 30, Math.min(h - ch - 30, depart.y));
+    const cx = Math.max(cw + 30, Math.min(w - cw - 90, depart.x)) /* hors de la colonne d'icônes */, cy = Math.max(ch + 240, Math.min(h - ch - 30, depart.y)); // sous l'encart du haut
     return [{ x: cx - cw, y: cy - ch }, { x: cx + cw, y: cy + ch }];
   };
   const [a, setA] = useState<Pt>(() => offline ? zoneDepart()[0] : depart);
@@ -112,6 +119,23 @@ export function SelectBox({ map, depart, trails, onFin, onEffacer, offline }: {
     const p = map.project([lon, lat]);
     return p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1;
   };
+  /** Un morceau de la trace passe-t-il dans le rectangle ? (pas seulement un de ses points : le sélectionneur est petit) */
+  const coupe = (line: [number, number][]) => {
+    const pts = line.map(([lon, lat]) => map.project([lon, lat]));
+    return pts.some((a, i) => {
+      const b = pts[i + 1] ?? a;
+      // Liang-Barsky : le segment a→b coupe-t-il [x0, x1] × [y0, y1] ?
+      let t0 = 0, t1 = 1;
+      const dx = b.x - a.x, dy = b.y - a.y;
+      for (const [p, q] of [[-dx, a.x - x0], [dx, x1 - a.x], [-dy, a.y - y0], [dy, y1 - a.y]]) {
+        if (p === 0) { if (q < 0) return false; continue; }
+        const r = q / p;
+        if (p < 0) t0 = Math.max(t0, r); else t1 = Math.min(t1, r);
+        if (t0 > t1) return false;
+      }
+      return true;
+    });
+  };
   const prise: Prise = { traces: [], pins: [] };
   if (x1 - x0 > 8 && y1 - y0 > 8) for (const t of trails) {
     if (t.segments.some((s) => s.some((p) => dedans(p.lon, p.lat)))) prise.traces.push(t.id);
@@ -127,7 +151,7 @@ export function SelectBox({ map, depart, trails, onFin, onEffacer, offline }: {
     const { squares, frame } = squaresInBbox([nw.lng, se.lat, se.lng, nw.lat]);
     return {
       frame, own: squares.filter((p) => offline.owned.has(p)), miss: squares.filter((p) => !offline.owned.has(p)),
-      traces: offline.saved.filter((t) => t.line.some(([lon, lat]) => dedans(lon, lat))).map((t) => t.id),
+      traces: offline.saved.filter((t) => coupe(t.line)).map((t) => t.id),
     };
   })();
   const [effaceCadre, setEffaceCadre] = useState(false);
@@ -227,6 +251,12 @@ export function SelectBox({ map, depart, trails, onFin, onEffacer, offline }: {
               onClick={() => { setEffaceCadre(true); setAnnuler(() => offline.onDeleteSquares(sel.own)); }}>
               <TrashIcon size={22} />{sel.own.length ? `Supprimer ${sel.own.length} tuile${sel.own.length > 1 ? 's' : ''}` : 'Aucune à supprimer'}
               {sel.own.length > 0 && <small>libère {formatBytes(ownBytes)}</small>}</button>
+          </div>}
+          {/* Mes traces touchées par le rectangle, à poubelliser aussi (Seb, 03/12, maquette 17). */}
+          {sel && sel.traces.length > 0 && <div className="sel-traces">
+            <TraceLineIcon /><span><b>{sel.traces.length} trace{sel.traces.length > 1 ? 's' : ''}</b> de Mes traces</span>
+            <button className="sel-effacer" aria-label="Supprimer ces traces"
+              onClick={() => setAnnuler(() => offline.onDeleteTraces(sel.traces))}><TrashIcon size={24} /></button>
           </div>}
         </div>
       ) : <div className="sel-barre">
