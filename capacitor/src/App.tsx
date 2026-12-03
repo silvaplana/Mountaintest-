@@ -70,8 +70,9 @@ import { CORRIDOR_M, lineBbox, tilesForBbox, tilesForCorridor, type TileCoord } 
 import { parseGpx, type TrackPoint } from './track/gpx';
 import { SearchBar } from './SearchBar';
 import { clearPlaceNames, savePlaceNames } from './places/placeNames';
-import { coverageGeoJson, offlineVeil, ownedSquares, squareBbox, squareTileKeys } from './tiles/coverage';
+import { coverageGeoJson, offlineVeil, ownedSquares, squareBbox, squareTileKeys, traceCoverage } from './tiles/coverage';
 import { PhoneSpacePanel } from './offline/PhoneSpacePanel';
+import { TraceOfflineBadge } from './offline/TraceOfflineBadge';
 import { reportPhoneDaily } from './offline/phoneSpace';
 import { suivreSauvegardeTraces } from './trails/traceBackup';
 import { suivreOuvertures } from './compte/ouverture';
@@ -206,6 +207,9 @@ export function App() {
     if (!showOffline) return new Set<string>();
     return new Set([...ownedSquares([...tileKeys.scan, ...tileKeys.plan])].filter((p) => !hiddenSq.has(p)));
   }, [showOffline, tileKeys, hiddenSq]);
+  // Pastille hors ligne des traces (Seb, 03/12) : toutes les tuiles téléchargées, calque allumé ou non.
+  const tilesHave = useMemo(() => new Set([...tileKeys.scan, ...tileKeys.plan]), [tileKeys]);
+  const ownedAll = useMemo(() => ownedSquares(tilesHave), [tilesHave]);
   const offlineLayer = useMemo(() => {
     if (!showOffline) return null;
     const scan = ownedSquares(tileKeys.scan);
@@ -450,6 +454,7 @@ export function App() {
   const [trails, setTrails] = useState<Trail[]>([]);
   const [trailsMsg, setTrailsMsg] = useState('');
   const [selected, setSelected] = useState<Trail | null>(null);
+  const traceHL = useMemo(() => selected ? traceCoverage(selected.segments.flat(), tilesHave).etat : null, [selected, tilesHave]);
   /** 🗺 Traces d'un buddy qui me montre sa carte pendant un appel. */
   const [invitees, setInvitees] = useState<Trail[]>([]);
   const [elevated, setElevated] = useState<ElevatedTrail | 'loading' | 'error' | null>(null);
@@ -1645,6 +1650,7 @@ export function App() {
           lien={selected.lien ? nomLien(selected.lien, vueBuddies(buddiesEtat).sorties, groupesBuddies(buddiesEtat)) : null}
           onAssocier={() => setAssocier(true)} />
       )}
+      {map && selected && !survol && <TraceOfflineBadge map={map} trail={selected} have={tilesHave} owned={ownedAll} onAdd={() => void downloadTrace(selected)} />}
       {map && selection && <SelectBox map={map} depart={selection} trails={trails.filter((t) => isMine(t.id))}
         onFin={() => setSelection(null)} onEffacer={effacerPrise}
         offline={showOffline ? { saved: savedAll.filter((t) => !hiddenTr.has(t.id)), owned, squaresBytes, avg: owned.size ? ownedBytes / owned.size : 0,
@@ -1678,7 +1684,8 @@ export function App() {
           }}
           navigating={navId === selected.id} onNavigate={startNav} onStopNav={() => { setNavId(null); setTraceMenu(false); }}
           paused={navPaused} onPause={pauseNav} onResume={resumeNav}
-          offline={traceOffline?.id === selected.id ? traceOffline.msg + (downloading && progress ? ` ${progress.done + progress.failed}/${progress.total}` : '') : null}
+          offline={traceOffline?.id === selected.id ? traceOffline.msg + (downloading && progress ? ` ${progress.done + progress.failed}/${progress.total}` : '')
+            : traceHL === 'complete' ? 'Hors ligne : complète' : traceHL === 'partie' ? 'Hors ligne : en partie' : null}
           onOffline={() => void downloadTrace(selected)}
           onGo={() => { const p = selected.segments[0][0]; openDirections(p.lat, p.lon); }}
           onTopo={selected.topo ? () => setTopoTrace(selected.topo ?? null) : undefined}
