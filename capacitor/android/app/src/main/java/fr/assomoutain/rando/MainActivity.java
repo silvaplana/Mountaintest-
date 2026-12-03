@@ -18,6 +18,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(StorageUsagePlugin.class);
         registerPlugin(TraceFilePlugin.class);
         registerPlugin(PhotosRecuesPlugin.class);
+        registerPlugin(ChoixPhotosPlugin.class);
         registerPlugin(TraceWakePlugin.class);
         registerPlugin(TraceSharePlugin.class);
         registerPlugin(BuddiesPlugin.class);

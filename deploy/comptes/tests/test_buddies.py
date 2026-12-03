@@ -418,6 +418,20 @@ def test_album_deposer_voir_etoile_retirer(client, photos):
     assert r["ids_photos"] == [] and list(photos.iterdir()) == []
 
 
+def test_album_photo_placee_par_l_heure(client, photos):
+    """🕓 Photo posée d'après son heure sur la trace de son auteur : marquée ; replacée à la main, elle ne l'est plus."""
+    gid, julie = bande_avec_julie(client)
+    so = nouvelle_sortie(gid, participants=[julie])
+    ph = {**nouvelle_photo(so["sortie"]), "par_heure": True}
+    sans = {**nouvelle_photo(so["sortie"], lon=None, lat=None), "par_heure": True}  # sans lieu : rien d'estimé
+    r = sync(client, ops=[so, ph, sans])
+    assert sorted(p["par_heure"] for p in r["photos"]) == [False, True]
+    r = sync(client, ops=[{"id": "p1", "type": "placer_photo", "photo": ph["photo"], "lon": 6.36, "lat": 45.04}])
+    assert [p["par_heure"] for p in r["photos"] if p["id"] == ph["photo"]] == [False]
+    r = sync(client, ops=[{"id": "p2", "type": "placer_photo", "photo": sans["photo"], "lon": 6.4, "lat": 45, "par_heure": True}])
+    assert [p["par_heure"] for p in r["photos"] if p["id"] == sans["photo"]] == [True]
+
+
 MP4 = b"\x00\x00\x00\x18ftypmp42" + b"v" * 100
 
 

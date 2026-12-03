@@ -729,7 +729,7 @@ def ajouter_photo(s: Session, u: Utilisateur, op: dict) -> None:
     else:
         lon = lat = None
     s.add(Photo(id=pid, sortie_id=so.id, par=u.id, prise_le=heure_photo(op.get("prise_le")), lon=lon, lat=lat,
-                video=bool(op.get("video"))))
+                video=bool(op.get("video")), par_heure=lon is not None and bool(op.get("par_heure"))))
     toucher(so)
     ajoutees = s.info.setdefault("photos_ajoutees", {})
     ajoutees[so.id] = ajoutees.get(so.id, 0) + 1
@@ -755,6 +755,7 @@ def placer_photo(s: Session, u: Utilisateur, op: dict) -> None:
     if not (-180 <= lon <= 180 and -90 <= lat <= 90):
         raise Refus("Position impossible")
     p.lon, p.lat = lon, lat
+    p.par_heure = bool(op.get("par_heure"))  # 🕓 d'après son heure ; à la main : lieu choisi
     p.modifie_le = maintenant()
 
 
@@ -1845,7 +1846,7 @@ def vue_planning(s: Session, p: Planning) -> dict[str, Any]:
 
 def vue_photo(s: Session, p: Photo) -> dict[str, Any]:
     return {"id": str(p.id), "sortie": str(p.sortie_id), "par": personne(s.get(Utilisateur, p.par)), "prise_le": p.prise_le,
-            "lon": p.lon, "lat": p.lat, "etoile": p.etoile, "envoyee": p.envoyee, "video": p.video, "modifie_le": iso(p.modifie_le)}
+            "lon": p.lon, "lat": p.lat, "etoile": p.etoile, "envoyee": p.envoyee, "video": p.video, "par_heure": p.par_heure, "modifie_le": iso(p.modifie_le)}
 
 
 def vue_count(c: BuddyCount) -> dict[str, Any]:
