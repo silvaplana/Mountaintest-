@@ -1946,6 +1946,7 @@ body:has(.accueil-voile) .quick .arrow { outline: 3px solid var(--accent); outli
 .su-jeton { display: flex; gap: 10px; align-items: center; padding: 8px 16px; }
 .su-jeton code { flex: 1; min-width: 0; word-break: break-all; font-size: 15px; background: #eef1f4; padding: 8px; border-radius: 8px; }
 .su-jeton button { min-height: 48px; padding: 0 16px; border-radius: 24px; border: 0; background: #2f7d4f; color: #fff; font-size: 17px; }
+.su-crash { margin: 0 16px 8px; padding: 8px; max-height: 50vh; overflow: auto; font-size: 13px; white-space: pre-wrap; word-break: break-word; background: #eef1f4; border-radius: 8px; }
 
 /* Icônes + mots, 3e marche de la flèche ou du joystick (Seb, 30/11) : un mot à côté de l'icône, dans une pastille de la
    même hauteur ; la colonne ne prend pas de place en plus en hauteur, elle s'élargit. Le mot glisse et apparaît en

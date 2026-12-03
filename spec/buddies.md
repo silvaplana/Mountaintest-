@@ -1584,3 +1584,20 @@ messagerie doit trouver un inscrit (« le gros s ») qui n'est dans aucun de ses
   `refuser_invitation`, `invitations_recues` dans la synchro, `GET /buddies/pseudos?p=…` (et `/buddies/pseudo`,
   le pseudo exact) ; l'op `duo` accepte
   quelqu'un hors de mes groupes si `pseudo` est son pseudo exact.
+
+### 7.38 💥 Rapports de plantage (Seb, 3 décembre 2026)
+
+Seb : « un copain m'a dit que son application a crashé […] faire un fichier de crash et l'envoyer à la prochaine
+ouverture, quand on le peut, au serveur pour analyse, et que le Super User soit prévenu ». Sans service extérieur.
+
+- Téléphone : le rapport s'écrit dans `files/crashs/` au moment du plantage. Android : l'attrapeur Java
+  (`Crashs.java`) et, au lancement (Android 11 et plus), la raison de la dernière sortie donnée par Android
+  (plantage natif, appli bloquée, tuée faute de mémoire à l'écran). Écran : `crashs.ts`, erreurs non attrapées
+  et écran tombé (React), avec les 100 dernières lignes du journal léger ; 3 par session au plus. 20 rapports en
+  attente au plus.
+- À l'ouverture suivante, connecté et avec du réseau : `POST /crashs`, puis le rapport est effacé du téléphone.
+  Rien à l'écran pour la personne.
+- Serveur : `/data/crashs`, 30 jours, 500 au plus ; ligne « 💥 a vu l'appli planter » dans le journal du Super
+  User ; notification « 💥 L'appli a planté » aux Super Users, une par personne et par heure au plus.
+- Super User › Utilisateurs › Plantages : les 20 derniers, un appui montre le rapport. Claude les lit avec le
+  jeton des journaux : `GET /api/crashs?n=10`, en-tête `X-Journal-Jeton`.
