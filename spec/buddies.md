@@ -1525,6 +1525,8 @@ Pour les 12 testeurs du Play Store : un accès au support très discret, la cart
   « Un souci » avec la capture de l'écran jointe (Android, carte comprise : `CaptureEcranPlugin`, PixelCopy). Une
   vibration dit « compris » ; 10 s de repos ensuite. Rien ne part sans Envoyer. Case « Secouer pour signaler un
   souci » dans le profil (allumée par défaut) ; seulement tant que le Super User montre Un souci / Un avis.
+- **Dans la fenêtre** (maquette validée par Seb, 3/12) : choix « Un souci | Un avis » en haut, texte écrit ou dicté
+  (gros micro à côté, rouge pendant l'écoute), puis Envoyer.
 
 ### 7.35 Pseudo unique et obligatoire, vrai nom dans les groupes (Seb, 1er décembre 2026)
 
