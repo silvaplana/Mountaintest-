@@ -172,12 +172,12 @@ button.micro { border: 0; border-radius: 50%; background: var(--micro-bg); color
 }
 /* Colonne alignée à droite (les icônes de 44 px centrées sous la flèche de 56 px) : un duo qui se déplie
    vers la gauche ne la fait pas bouger. */
-.quick > button:not(.arrow), .quick > .pair, .quick-reste > button, .quick-reste > .pair { margin-right: 6px; }
+.quick > button:not(.arrow), .quick > .pair, .quick-reste > button, .quick-reste > .pair, .quick-reste > .ligne { margin-right: 6px; }
 /* Lignes (Seb, 3/12) : Calques avec Tracer et Avion à sa gauche, l'activité avec Météo ; en aide, l'un sous l'autre. */
-.quick-reste > .ligne { margin-right: 6px; display: flex; flex-direction: row-reverse; flex-wrap: wrap; gap: 8px; align-items: flex-start;
+.quick-reste > .ligne { display: flex; flex-direction: row-reverse; flex-wrap: wrap; gap: 8px; align-items: flex-start;
   max-width: calc(100vw - 26px); }
 .quick.help .quick-reste > .ligne { flex-direction: column; align-items: flex-end; }
-.icones-gauche .quick-reste > .ligne { flex-direction: row; margin-right: 0; margin-left: 6px; }
+.icones-gauche .quick-reste > .ligne { flex-direction: row; }
 .icones-gauche .quick.help .quick-reste > .ligne { flex-direction: column; align-items: flex-start; }
 /* La colonne elle-même laisse passer le doigt vers la carte (Seb, 1/12 : sous le joystick, un doigt du pincement
    était perdu) : seuls les boutons le prennent, et pas ceux des icônes rangées. */
@@ -193,7 +193,7 @@ button.micro { border: 0; border-radius: 50%; background: var(--micro-bg); color
 .quick button.toggle.arrow { width: 56px; height: 56px; border-radius: 50%; font-size: 30px; }
 .quick button.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 /* Partager ouvert (Seb, 3/12) : entouré, Position et Carte à sa gauche. */
-.quick button.qb-partage.ouvert { box-shadow: 0 0 0 3px var(--accent), 0 1px 6px #0004; }
+.quick button.qb-partage.ouvert, .quick button.qb-batterie.ouvert { box-shadow: 0 0 0 3px var(--accent), 0 1px 6px #0004; }
 /* Calques qui ne marchent qu'en France, vus ailleurs (Seb, 3/12). */
 .quick button.gris { opacity: 0.4; filter: grayscale(1); }
 /* Duos ✈ / 👖 et Calques / pente : se déplient vers la gauche (✈ et Calques restent à leur place) ; en aide, l'un sous l'autre. */
@@ -1396,7 +1396,7 @@ html:not(.apprentissage) .quick button.velo-col .mot { position: absolute; }
   .quick { gap: 5px; }
   .quick button:not(.toggle) { width: 40px; height: 40px; font-size: 20px; }
   .quick:not(.help) .pair.calques { height: 40px; padding-right: 48px; }
-  .quick > button:not(.arrow), .quick > .pair, .quick-reste > button, .quick-reste > .pair { margin-right: 8px; }
+  .quick > button:not(.arrow), .quick > .pair, .quick-reste > button, .quick-reste > .pair, .quick-reste > .ligne { margin-right: 8px; }
 }
 /* Aide (appui long sur la flèche) : toute la colonne doit tenir, jusqu'à 👥 Buddies tout en bas (Seb, 26/11). */
 @media (max-height: 800px) {
@@ -1614,7 +1614,7 @@ html:not(.apprentissage) .quick button.velo-col .mot { position: absolute; }
 .icones-gauche .quick:not(.help) .pair.calques { padding-right: 0; padding-left: 52px; }
 .icones-gauche .quick:not(.help) .pair.calques > button:first-child { right: auto; left: 0; }
 .icones-gauche .quick.help button::before { right: auto; left: 52px; }
-.icones-gauche .quick > button:not(.arrow), .icones-gauche .quick > .pair, .icones-gauche .quick-reste > button, .icones-gauche .quick-reste > .pair { margin-right: 0; margin-left: 6px; }
+.icones-gauche .quick > button:not(.arrow), .icones-gauche .quick > .pair, .icones-gauche .quick-reste > button, .icones-gauche .quick-reste > .pair, .icones-gauche .quick-reste > .ligne { margin-right: 0; margin-left: 6px; }
 .icones-gauche .layers, .icones-gauche .scale-bar { left: auto; right: 10px; }
 .icones-gauche .search, .icones-gauche .frame-banner, .icones-gauche .nav-bar { left: 64px; right: 10px; }
 .icones-gauche .c2c-bar { left: 70px; right: 10px; }
@@ -2043,8 +2043,8 @@ body:has(.accueil-voile) .quick .arrow { outline: 3px solid var(--accent); outli
 .joystick .joy-bas svg { width: 20px; height: 20px; filter: none; }
 .joystick .joy-bas .nb-dot { top: -6px; right: -14px; }
 /* Les icônes centrées sous le joystick. */
-.quick.joy .quick-reste > button, .quick.joy .quick-reste > .pair { margin-right: 18px; }
-.icones-gauche .quick.joy .quick-reste > button, .icones-gauche .quick.joy .quick-reste > .pair { margin-right: 0; margin-left: 18px; }
+.quick.joy .quick-reste > button, .quick.joy .quick-reste > .pair, .quick.joy .quick-reste > .ligne { margin-right: 18px; }
+.icones-gauche .quick.joy .quick-reste > button, .icones-gauche .quick.joy .quick-reste > .pair, .icones-gauche .quick.joy .quick-reste > .ligne { margin-right: 0; margin-left: 18px; }
 /* Zone du calque Hors ligne accrochée à la carte : la carte reste libre autour des flèches (Seb, 30/11). */
 .sel-voile.sel-voile-libre { pointer-events: none; }
 .sel-deux { display: flex; gap: 8px; padding-top: 4px; }
