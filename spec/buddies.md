@@ -218,13 +218,13 @@ téléchargées remplies d'un vert franc (un carré du zoom 14 gardé = tout son
 toutes les traces de Mes traces sont dessinées dans le même vert. Rien n'y est touchable.
 « Stockage téléphone » (Seb 30/11, maquette 14) : plus de panneau en bas ; un compteur à aiguille, en haut, l'ouvre en
 haut de l'écran : cartes, photos et vidéos, données, nombre de tuiles téléchargées et poids moyen d'une tuile, place libre. La croix à droite le referme. Une tuile (on ne dit pas « carré ») = un carré du zoom 14 ; vert franc = SCAN 25 téléchargé, bleue =
-Plan IGN seulement. Calque allumé, en haut avant la colonne d'icônes : une légende sur deux lignes (Seb 30/11) : main + « Appui long pour faire apparaître le sélectionneur
-de tuiles », puis compteur + « Stockage téléphone » (touchable). L'appui long pose une petite zone (≈ 150 × 110 px) centrée sur le doigt, accrochée à la carte (plus d'étirement du doigt), avec 8 petites flèches pour
+Plan IGN seulement. Calque allumé, en haut avant la colonne d'icônes : une légende (Seb 30/11, 03/12) : main + « Appui court sur la carte pour faire apparaître le sélectionneur
+de tuiles », compteur + « Stockage téléphone » (touchable), trait vert + « Mes traces enregistrées » (les traces restent vertes, choix A). Un appui court sur un endroit vide de la carte pose le sélectionneur ; s'il est là, un nouvel appui l'enlève (un appui sur une trace ou un point garde son effet ; l'appui long marche aussi). L'appui long pose une petite zone (≈ 150 × 110 px) centrée sur le doigt, accrochée à la carte (plus d'étirement du doigt), avec 8 petites flèches pour
 l'agrandir (coins en diagonale, milieux d'un seul côté) et une croix au milieu pour la déplacer ; ailleurs, la carte se
 déplace et se zoome normalement. On voit chaque tuile prise (cadre aligné sur les tuiles entières) : vertes = déjà là,
 pointillés = à ajouter. Encart en haut, à la place de la consigne : « N tuiles », le compteur, la croix, deux boutons de même taille,
 « Ajouter M tuiles » (toutes celles qui manquent dans la zone ; Plan IGN de loin, SCAN 25 de près, relief) et
-« Supprimer K tuiles » (toutes celles déjà téléchargées dans la zone). Les traces ne sont plus dans cet encart. Supprimer = « Annuler » pendant 6 s, puis effacé du téléphone (maquettes maquettes/calque-hors-ligne/).
+« Supprimer K tuiles » (toutes celles déjà téléchargées dans la zone). Sous les deux boutons, « N traces de Mes traces » + poubelle pour les traces touchées (Seb 03/12). Supprimer = « Annuler » pendant 6 s, puis effacé du téléphone (maquettes maquettes/calque-hors-ligne/).
 Pastille hors ligne d'une trace (Seb 03/12, maquette 15) : au drapeau de départ de la trace choisie, une pastille au trait
 (nuage + flèche), pleine = la carte est là tout le long, à moitié = en partie, absente = rien (calque allumé ou non ; un point
 vérifié tous les ~100 m, sa tuile du zoom 16). Un appui montre 3 s l'emprise téléchargée en vert et les tuiles qui manquent en
