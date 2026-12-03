@@ -22,6 +22,8 @@ const ENDROITS = [
   { nom: 'munich', lon: 11.575, lat: 48.137, zoom: 15, serveur: /bayernwolke\.de/ },
   { nom: 'innsbruck', lon: 11.393, lat: 47.269, zoom: 15, serveur: /opentopomap\.org/ },
   { nom: 'innsbruck-z17', lon: 11.393, lat: 47.269, zoom: 17, serveur: /opentopomap\.org/ },
+  // En zoomant au-dessus de la Bavière et du Tyrol : jamais blanc entre le Plan IGN et les cartes des pays.
+  ...[5.5, 6, 6.5, 7, 8, 10].map((zoom) => ({ nom: `zoom-${zoom}`, lon: 11.4, lat: 47.7, zoom, serveur: /geopf\.fr|bayernwolke\.de|opentopomap\.org/ })),
   { nom: 'vue-de-haut', lon: 4.5, lat: 44.5, zoom: 5.5, serveur: /data\.geopf\.fr/ },
 ];
 
@@ -30,9 +32,14 @@ async function capture(navigateur, e) {
   await ctx.addInitScript((v) => localStorage.setItem('derniereVue', JSON.stringify(v)), { lon: e.lon, lat: e.lat, zoom: e.zoom });
   const page = await ctx.newPage();
   let tuiles = 0, erreurs = 0, pages = 0;
+  const planIgn = {};
   page.on('requestfailed', (r) => { if (e.serveur.test(r.url()) && erreurs++ < 3) console.log(`${e.nom} : échec ${r.failure()?.errorText} ${r.url()}`); });
-  page.on('console', (m) => { if (m.type() === 'error' && erreurs++ < 3) console.log(`${e.nom} : console ${m.text().slice(0, 200)}`); });
+  page.on('console', (m) => { if (m.type() === 'error' && (erreurs++ < 3 || e.nom.startsWith('zoom-'))) console.log(`${e.nom} : console ${m.text().slice(0, 200)}`); });
   page.on('response', (r) => {
+    const ign = /PLANIGNV2.*TILEMATRIX=(\d+)/.exec(r.url());
+    const otm = /opentopomap\.org\/(\d+)\//.exec(r.url());
+    if (otm && e.nom.startsWith('zoom-')) planIgn[`OTM z${otm[1]} ${r.status()}`] = (planIgn[`OTM z${otm[1]} ${r.status()}`] || 0) + 1;
+    if (ign && e.nom.startsWith('zoom-')) planIgn[`z${ign[1]} ${r.status()}`] = (planIgn[`z${ign[1]} ${r.status()}`] || 0) + 1;
     if (r.status() >= 400 && pages++ < 4) console.log(`${e.nom} : ${r.status()} ${r.url().slice(0, 160)}`);
     if (e.serveur.test(r.url()) && r.status() === 200 && (r.headers()['content-type'] || '').startsWith('image/')) tuiles++;
   });
@@ -41,8 +48,9 @@ async function capture(navigateur, e) {
   await page.locator('button.acc-plus-tard').click({ timeout: 10_000 }).catch(() => {});
   await page.addStyleTag({ content: '.accueil-voile{display:none!important}' });
   for (let t = 0; t < 30 && tuiles < 6; t++) await page.waitForTimeout(1000);
-  await page.waitForTimeout(4000); // le reste des tuiles et le fondu
+  await page.waitForTimeout(e.nom.startsWith('zoom-') ? 15000 : 4000); // le reste des tuiles et le fondu
   await page.screenshot({ path: path.join(DIR, `${e.nom}.png`) });
+  if (Object.keys(planIgn).length) console.log(`${e.nom} : Plan IGN ${JSON.stringify(planIgn)}`);
   await ctx.close();
   return tuiles;
 }
@@ -98,93 +106,8 @@ async function panneaux(navigateur) {
   await ctx.close();
 }
 
-/**
- * ⛷ Camptocamp en Italie (Seb, 3/12) : vraies réponses de l'API (gardées en JSON pour vérifier la lecture de l'appli),
- * puis captures de la liste des sorties en Vallée d'Aoste, d'une fiche Camptocamp et de la carte des topos.
- * Ne fait pas échouer le test.
- */
-async function skiItalie(navigateur) {
-  const d = path.join(DIR, 'c2c-ski');
-  fs.mkdirSync(d, { recursive: true });
-  const R = 6378137;
-  const merc = (lon, lat) => [R * lon * Math.PI / 180, R * Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360))];
-  const bbox = (b) => [...merc(b[0], b[1]), ...merc(b[2], b[3])].map(Math.round).join(',');
-  const aoste = [6.8, 45.46, 7.95, 45.99];
-  const jour = (t) => new Date(t).toISOString().slice(0, 10);
-  const lire = async (nom, url) => {
-    const r = await fetch(url);
-    const j = await r.json();
-    fs.writeFileSync(path.join(d, `${nom}.json`), JSON.stringify(j, null, 1));
-    console.log(`Camptocamp ${nom} : ${r.status}, ${j.documents ? `${j.documents.length} sur ${j.total}` : 'fiche'} ${url}`);
-    return j;
-  };
-  const so = await lire('sorties-aoste', `https://api.camptocamp.org/outings?act=skitouring&bbox=${bbox(aoste)}&date=${jour(Date.now() - 30 * 86400_000)},${jour(Date.now())}&pl=fr&limit=100`);
-  const it = await lire('itis-aoste', `https://api.camptocamp.org/routes?act=skitouring&bbox=${bbox(aoste)}&pl=fr&limit=100&offset=0`);
-  if (so.documents?.[0]) await lire('sortie', `https://api.camptocamp.org/outings/${so.documents[0].document_id}?l=fr`);
-  if (it.documents?.[0]) await lire('iti', `https://api.camptocamp.org/routes/${it.documents[0].document_id}?l=fr`);
-
-  const ctx = await navigateur.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'fr-FR' });
-  await ctx.addInitScript(() => {
-    localStorage.setItem('derniereVue', JSON.stringify({ lon: 7.2, lat: 45.75, zoom: 11 }));
-    localStorage.setItem('skitourMassifs', JSON.stringify(["Vallée d'Aoste"]));
-    localStorage.setItem('skitourTexteJours', '30');
-  });
-  // Le navigateur sans écran de Playwright est refusé par Camptocamp (403) : la page reçoit les vraies réponses
-  // lues juste au-dessus (sorties et itinéraires de la Vallée d'Aoste, une fiche de chaque).
-  const reponses = { sorties: so, sortie: so.documents?.[0] ? JSON.parse(fs.readFileSync(path.join(d, 'sortie.json'), 'utf8')) : null,
-    itis: it, iti: it.documents?.[0] ? JSON.parse(fs.readFileSync(path.join(d, 'iti.json'), 'utf8')) : null };
-  await ctx.route(/api\.camptocamp\.org/, (r) => {
-    const p = new globalThis.URL(r.request().url()).pathname;
-    const body = /^\/outings\/\d+/.test(p) ? reponses.sortie : p === '/outings' ? reponses.sorties
-      : /^\/routes\/\d+/.test(p) ? reponses.iti : p === '/routes' ? reponses.itis : null;
-    return body ? r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) })
-      : r.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' }, body: '' });
-  });
-  const page = await ctx.newPage();
-  page.on('console', (m) => { if (m.type() === 'error') console.log(`Ski Italie, console : ${m.text().slice(0, 200)}`); });
-  const cap = (nom) => page.screenshot({ path: path.join(DIR, `ski-italie-${nom}.png`) });
-  await page.goto(URL, { waitUntil: 'load' });
-  await page.locator('button.acc-plus-tard').click({ timeout: 10_000 }).catch(() => {});
-  await page.addStyleTag({ content: '.accueil-voile{display:none!important}' });
-  await page.waitForTimeout(4000);
-  await page.click('button[aria-label="Toutes les icônes"]').catch(() => {});
-  await page.waitForTimeout(700);
-  await page.click('button[aria-label^="Sorties ski"]');
-  await page.waitForSelector('.ski-src', { timeout: 30_000 }).catch(() => console.log('Ski Italie : aucune sortie Camptocamp dans la liste'));
-  await page.waitForTimeout(1500);
-  await cap('1-liste');
-  await page.locator('tr', { has: page.locator('.ski-src') }).first().click();
-  await page.waitForTimeout(5000);
-  await cap('2-fiche');
-  await page.locator('.ailleurs').scrollIntoViewIfNeeded().catch(() => {});
-  await page.waitForTimeout(500);
-  await cap('3-ailleurs');
-  await page.click('text=← Liste').catch(() => {});
-  await page.getByRole('tab', { name: /Carte topos/ }).click();
-  await page.waitForTimeout(12000);
-  await cap('4-carte-topos');
-  await ctx.close();
-}
-
-/** Ce que voit l'appli Android : origine https://localhost et en-tête X-Requested-With du WebView. */
-async function commeAndroid() {
-  const urls = ['https://wmtsod1.bayernwolke.de/wmts/by_amtl_karte/smerc/15/17437/11371', 'https://a.tile.opentopomap.org/15/17421/11446.png',
-    'https://www.ign.es/wmts/mapa-raster?service=WMTS&request=GetTile&version=1.0.0&layer=MTN&style=default&tilematrixset=GoogleMapsCompatible&tilematrix=14&tilerow=6000&tilecol=8177&format=image/jpeg'];
-  const ua = 'Mozilla/5.0 (Linux; Android 14; Pixel 8 Build/AP1A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.0.0 Mobile Safari/537.36';
-  for (const u of urls) {
-    for (const h of [{}, { Origin: 'https://localhost', Referer: 'https://localhost/', 'User-Agent': ua, 'X-Requested-With': 'fr.assomoutain.rando' }]) {
-      try {
-        const r = await fetch(u, { headers: h });
-        const b = await r.arrayBuffer();
-        console.log(`Android ? ${Object.keys(h).length ? 'oui' : 'non'} ${r.status} ${r.headers.get('content-type')} ${b.byteLength} o, CORS=${r.headers.get('access-control-allow-origin')} ${u.slice(0, 60)}`);
-      } catch (e) { console.log(`Android ? ${Object.keys(h).length ? 'oui' : 'non'} échec ${e.message} ${u.slice(0, 60)}`); }
-    }
-  }
-}
-
 (async () => {
   fs.mkdirSync(DIR, { recursive: true });
-  await commeAndroid();
   const navigateur = await chromium.launch();
   const vides = [];
   for (const e of ENDROITS) {
@@ -193,7 +116,6 @@ async function commeAndroid() {
     if (n === 0) vides.push(e.nom);
   }
   await panneaux(navigateur).catch((e) => console.log(`Panneaux : ${e.message.split('\n')[0]}`));
-  await skiItalie(navigateur).catch((e) => console.log(`Ski Italie : ${e.message.split('\n')[0]}`));
   await navigateur.close();
   if (vides.length) {
     console.error(`Carte vide : ${vides.join(', ')}`);
