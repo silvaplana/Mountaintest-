@@ -643,8 +643,9 @@ export function Conversations({ groupes, sorties, onGroupe, onSortie, onContact,
     const ecrit = (e.ecrivent ?? []).find((y) => y.cle === c.id);
     return { ...c, dernier: f.at(-1), n: nonLus(e, c.id, v.messages), ecrit: ecrit && (c.duo ? 'écrit…' : `${c.membres.find((b) => b.id === ecrit.qui)?.pseudo ?? '?'} écrit…`) };
   }).filter((c) => c.dernier || 'groupe' in c.dest)
-    // Une discussion encore vide se classe à sa création (comme AppBase).
-    .sort((a, b) => Date.parse(b.dernier?.quand ?? b.cree) - Date.parse(a.dernier?.quand ?? a.cree));
+    // Les conversations non lues en tête (Seb, 3/12), puis la plus récente ; une discussion encore vide se classe à
+    // sa création (comme AppBase).
+    .sort((a, b) => Number(b.n > 0) - Number(a.n > 0) || Date.parse(b.dernier?.quand ?? b.cree) - Date.parse(a.dernier?.quand ?? a.cree));
   const q = cherche.trim().toLowerCase();
   const trouvees = q ? l.filter((c) => c.nom.toLowerCase().includes(q)) : l;
   const deja = new Set(l.filter((c) => c.duo).map((c) => c.nom));
