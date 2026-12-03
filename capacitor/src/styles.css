@@ -2353,3 +2353,9 @@ small > .bd-periode { margin: 0 4px 0 0; font-size: 15px; }
 .avis-fenetre .avis-titre .avis-choix button { padding: 0 6px; gap: 6px; }
 .pa-sur-photo { pointer-events: auto; color: var(--fg); }
 .pa-mot { position: absolute; left: 50%; top: 45%; transform: translateX(-50%); background: #000c; color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 17px; pointer-events: none; }
+/* Sorties rangées par année, pliables (Buddies.tsx, ParAnnee ; Seb, 3/12). */
+.bd-annee { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); }
+.bd-annee-titre { display: flex; align-items: center; gap: 12px; background: none; border: 0; box-shadow: none; padding: 0 4px; min-height: 52px; color: var(--fg); text-align: left; width: 100%; }
+.bd-annee-titre b { font-size: 20px; flex: 1; }
+.bd-annee-titre small { font-size: 17px; color: var(--muted); }
+.bd-annee-fleche { width: 20px; color: var(--muted); font-size: 18px; }

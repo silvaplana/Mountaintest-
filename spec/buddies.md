@@ -1633,6 +1633,10 @@ messagerie Mountain Buddies, à un pseudo, à une personne du groupe, ou à un g
   affiches du groupe), début et fin avec l'année, en court : `11/01/2026`, `11-13/01/2026`, `30/01-02/02/2026`,
   `30/12/2026-02/01/2027`.
 - Limite connue : la page ouvre l'appli par le schéma de l'APK GitHub ; la version Play Store n'est pas encore prise.
+- **Sorties rangées par année** (Seb, 3/12 soir, maquette `maquettes/sorties-annees/`) : dans la liste « Sorties » et
+  les « Sorties passées » d'un groupe, une ligne par année (la plus récente en haut) avec le nombre de sorties ; un
+  toucher plie ou déplie. Au départ l'année en cours et les suivantes sont dépliées, les autres pliées ; le choix est
+  gardé sur le téléphone. Pas de séparateur quand toutes les sorties sont de la même année.
 
 ### 7.39 💥 Rapports de plantage (Seb, 3 décembre 2026)
 

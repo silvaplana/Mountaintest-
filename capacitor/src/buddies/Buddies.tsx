@@ -1160,13 +1160,13 @@ function Liste({ e, groupes, sorties, plannings, onRemplir, onOuvrir, onSortie, 
       <small className="bd-quand">{g.attente ? '🕓' : quand(g.modifie_le)}</small>
     </button>)}
     {sorties.length > 0 && <h3 className="bd-section">Sorties</h3>}
-    {sorties.map((x) => <div key={x.id} className="bd-ligne-outils"><button className={`bd-ligne${ch.choisi({ sortie: x }) ? ' choisi' : ''}`}
+    <ParAnnee l={sorties} rendu={(x) => <div key={x.id} className="bd-ligne-outils"><button className={`bd-ligne${ch.choisi({ sortie: x }) ? ' choisi' : ''}`}
       onClick={() => onSortie(x)} {...ch.appui({ sortie: x })}>
       <Carre x={x} />
       <span className="bd-texte"><b>{x.nom}</b><b className="bd-periode">{dates(x)}</b>
         <small>{[nomGroupe(x), x.participants.length > 1 ? `${x.participants.length} partants` : '', x.fin < aujourdhui() ? 'sortie passée' : ''].filter(Boolean).join(' · ')}</small></span>
       {x.attente && <small className="bd-quand">🕓</small>}
-    </button></div>)}
+    </button></div>} />
     {suppression.bandeau}
     <span style={{ flex: 1 }} />
     <div className="bd-plus">
@@ -1176,6 +1176,35 @@ function Liste({ e, groupes, sorties, plannings, onRemplir, onOuvrir, onSortie, 
         <span className="bd-plus-texte"><b>＋ Sortie</b></span></button>
     </div>
   </div>;
+}
+
+/**
+ * Sorties rangées par année, pliables (Seb, 3/12, maquette maquettes/sorties-annees/) : une ligne par année avec le
+ * nombre de sorties ; l'année en cours (et celles d'après) dépliée, les années d'avant pliées. Le choix de chacun est
+ * gardé sur le téléphone. Pas de séparateur quand toutes les sorties sont de la même année.
+ */
+function ParAnnee({ l, rendu }: { l: Sortie[]; rendu: (x: Sortie) => React.ReactNode }) {
+  const [choix, setChoix] = useState<Record<string, boolean>>(() => { try { return JSON.parse(localStorage.getItem('sortiesAnnees') ?? '{}') as Record<string, boolean>; } catch { return {}; } });
+  const annees: string[] = [];
+  for (const x of l) if (!annees.includes(x.debut.slice(0, 4))) annees.push(x.debut.slice(0, 4));
+  if (annees.length < 2) return <>{l.map(rendu)}</>;
+  annees.sort().reverse();
+  const cette = aujourdhui().slice(0, 4);
+  const ouverte = (a: string) => choix[a] ?? a >= cette;
+  const basculer = (a: string) => {
+    const c = { ...choix, [a]: !ouverte(a) };
+    setChoix(c);
+    try { localStorage.setItem('sortiesAnnees', JSON.stringify(c)); } catch { /* ignoré */ }
+  };
+  return <>{annees.map((a) => {
+    const n = l.filter((x) => x.debut.startsWith(a));
+    return <div key={a} className="bd-annee">
+      <button className="bd-annee-titre" aria-expanded={ouverte(a)} onClick={() => basculer(a)}>
+        <span className="bd-annee-fleche">{ouverte(a) ? '▾' : '▸'}</span><b>{a}</b><small>{n.length} sortie{n.length > 1 ? 's' : ''}</small>
+      </button>
+      {ouverte(a) && n.map(rendu)}
+    </div>;
+  })}</>;
 }
 
 function UnGroupe({ g, plannings, onRemplir, sorties, traces, onToast, onOuvrir, onTrace, onNouvelle, onRetour, onClose }: {
@@ -1216,8 +1245,8 @@ function UnGroupe({ g, plannings, onRemplir, sorties, traces, onToast, onOuvrir,
       : <p className="bd-vide">Rien de prévu pour l’instant</p>}
     {/* Sorties passées, chacune sur toute la largeur (Seb, 26/11). */}
     {souvenirs.length > 0 && <><h3 className="bd-section">Sorties passées</h3>
-      <div className="bd-passees">{souvenirs.map((x) => <div key={x.id} className={`bd-affiche-outils${ch.choisi({ sortie: x }) ? ' choisi' : ''}`} {...ch.appui({ sortie: x })}>
-        <Affiche x={x} petite onClick={() => onOuvrir(x)} /></div>)}</div></>}
+      <div className="bd-passees"><ParAnnee l={souvenirs} rendu={(x) => <div key={x.id} className={`bd-affiche-outils${ch.choisi({ sortie: x }) ? ' choisi' : ''}`} {...ch.appui({ sortie: x })}>
+        <Affiche x={x} petite onClick={() => onOuvrir(x)} /></div>} /></div></>}
     {suppression.bandeau}
     {/* Plus de « Traces partagées » ici : les traces se partagent dans le chat pour l’instant (Seb, 26/11). */}
     <span style={{ flex: 1 }} />
