@@ -1164,7 +1164,7 @@ function Liste({ e, groupes, sorties, plannings, onRemplir, onOuvrir, onSortie, 
       onClick={() => onSortie(x)} {...ch.appui({ sortie: x })}>
       <Carre x={x} />
       <span className="bd-texte"><b>{x.nom}</b><b className="bd-periode">{dates(x)}</b>
-        <small>{[nomGroupe(x), x.participants.length > 1 ? `${x.participants.length} partants` : '', x.fin < aujourdhui() ? 'sortie passée' : ''].filter(Boolean).join(' · ')}</small></span>
+        <small>{[nomGroupe(x), x.participants.length > 1 ? `${x.participants.length} partants` : ''].filter(Boolean).join(' · ')}</small></span>
       {x.attente && <small className="bd-quand">🕓</small>}
     </button></div>} />
     {suppression.bandeau}
