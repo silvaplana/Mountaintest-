@@ -44,6 +44,13 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="${applicationId}" android:host="rejoindre" />
             </intent-filter>
+            <!-- 🔗 « Ouvrir dans Mountain Buddies » de la page d'un album partagé (§7.40) : fr.assomoutain.rando://album?s=…&c=… -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="${applicationId}" android:host="album" />
+            </intent-filter>
             <!-- 🔗 Lien d'application (spec §7.29) : le lien d'invitation https://mountainbuddies.silvaplana.cloud/api/i?c=…
                  ouvre directement l'appli si elle est installée ; vérifié par /.well-known/assetlinks.json (deploy/vitrine). -->
             <intent-filter android:autoVerify="true">
