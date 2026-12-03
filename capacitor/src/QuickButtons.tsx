@@ -73,6 +73,8 @@ export interface QuickProps {
   offVibrate: boolean; onOffVibrate: (on: boolean) => void;
   /** Trace commencée : pastille sur ✏ (maquette B), verte ▶ en cours, orange ⏸ en pause. */
   traceState: 'none' | 'run' | 'pause';
+  /** Hors de France : nom de la carte du pays au centre (« Carte suisse »…), sinon null. */
+  pays: string | null;
 }
 
 const ACTIVITY_LABEL: Record<Activity, string> = { ski: 'Sorties ski', vtt: 'Itinéraires VTT', route: 'Circuits vélo de route', gravel: 'Circuits gravel', rando: 'Randos' };
@@ -190,7 +192,7 @@ const LocateIcon = () => (
 const ACTIVITIES = Object.keys(ACTIVITY_ICON) as Activity[];
 const LAYER_SHORT: Record<BaseMode, string> = { auto: 'Auto', scan25: 'SCAN 25', planign: 'Plan IGN' };
 
-export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte, carteOn, positionOn, onPosition, onPositionLong, onBaseLayer, fonds, baseLayer, onPickBaseLayer, slopes, onSlopes, shade, onShade, tilted, onTilt3d, onFlat, forests, onForests, drones, onDrones, offline, onOffline, onBuddies, nouveautes, avis, onAvis, onSkiText, activity, onActivity, onTopos, weather, onWeather, junctionWake, onJunctionWake, offVibrate, onOffVibrate, traceState }: QuickProps) {
+export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte, carteOn, positionOn, onPosition, onPositionLong, onBaseLayer, fonds, baseLayer, onPickBaseLayer, slopes, onSlopes, shade, onShade, tilted, onTilt3d, onFlat, forests, onForests, drones, onDrones, offline, onOffline, onBuddies, nouveautes, avis, onAvis, onSkiText, activity, onActivity, onTopos, weather, onWeather, junctionWake, onJunctionWake, offVibrate, onOffVibrate, traceState, pays }: QuickProps) {
   // Trois marches (Seb, 30/11) : rangé, icônes seules, icônes + mots ; flèche ou joystick, voir doigt.ts. Choix gardé.
   const [niveau, setNiveau] = useState<Niveau>(niveauIcones);
   const [facon, setFacon] = useState(faconIcones);
@@ -315,6 +317,8 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
   // Appui long sur une icône : bulle d'aide à sa gauche (pour ⛰, la légende des couleurs en degrés) ; toucher ailleurs la ferme.
   const [tip, setTip] = useState<{ key: IconKey; top: number; right?: number; left?: number; maxWidth: number } | null>(null);
   const tipPress = useRef<{ timer: ReturnType<typeof setTimeout> | null; long: boolean }>({ timer: null, long: false });
+  /** Calques qui ne marchent qu'en France : grisés ailleurs, un appui le dit (Seb, 3/12). */
+  const franceSeule = (nom: string) => onToast(`${nom} : en France seulement pour l'instant`);
   const lp = (key: IconKey) => {
     const stop = () => { if (tipPress.current.timer) { clearTimeout(tipPress.current.timer); tipPress.current.timer = null; } };
     return {
@@ -380,6 +384,8 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
         {pick.kind === 'activity'
           ? ACTIVITIES.map((a) => <button key={a} className={`${a === activity ? 'sel' : ''}${VELO_MOT[a] ? ' velo' : ''}`} aria-label={ACTIVITY_LABEL[a]}
               onClick={() => { setPick(null); if (a !== activity) onActivity(a); }}>{activiteIcone(a)}</button>)
+          // Hors de France, un seul fond : la carte du pays (Seb, 3/12).
+          : pays ? <button className="txt sel" aria-label={pays} onClick={() => setPick(null)}>{pays}</button>
           : fonds.map((m) => <button key={m} className={`txt ${m === baseLayer ? 'sel' : ''}`} aria-label={BASE_MODES[m]}
               onClick={() => { setPick(null); if (m !== baseLayer) onPickBaseLayer(m); }}>{LAYER_SHORT[m]}</button>)}
       </div>
@@ -471,12 +477,13 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
       {/* Aide : une seule bulle pour tous les calques (Seb, 26/11). */}
       <button className="aide-long" aria-label="Calques de la carte" data-help="Calques : pentes, vue 3D, ombres, forêts, zones drones, hors ligne, fond de carte" {...lp('layers')}
         onClick={() => { if (!help) setPairOpen(relief ? null : 'relief'); }}><LayersIcon /><span className="mot">Calques</span></button>
-      {relief && !help && <button className={slopes ? 'on' : ''} aria-label="Pentes" data-help="Pentes" {...lp('slopes')} onClick={() => onSlopes(!slopes)}><SlopeIcon /></button>}
-      {relief && !help && <button className={tilted ? 'on' : ''} aria-label="Vue 3D du relief" data-help="Vue 3D" {...lp('view3d')} onClick={() => (tilted ? onFlat() : onTilt3d())}><View3dIcon /></button>}
-      {relief && !help && <button className={shade ? 'on' : ''} aria-label="Ombres du relief" data-help="Ombres" {...lp('shade')} onClick={() => onShade(!shade)}>🌗</button>}
-      {relief && !help && <button className={forests ? 'on' : ''} aria-label="Forêts" data-help="Forêts" {...lp('forests')} onClick={onForests}>🌲</button>}
-      {relief && !help && <button className={drones ? 'on' : ''} aria-label="Zones drones" data-help="Zones drones · appui long : légende" {...lp('drones')}
+      {relief && !help && <button className={pays ? 'gris' : slopes ? 'on' : ''} aria-label="Pentes" data-help="Pentes" {...lp('slopes')} onClick={() => (pays ? franceSeule('Pentes') : onSlopes(!slopes))}><SlopeIcon /></button>}
+      {relief && !help && <button className={pays ? 'gris' : tilted ? 'on' : ''} aria-label="Vue 3D du relief" data-help="Vue 3D" {...lp('view3d')} onClick={() => (pays ? franceSeule('Vue 3D') : tilted ? onFlat() : onTilt3d())}><View3dIcon /></button>}
+      {relief && !help && <button className={pays ? 'gris' : shade ? 'on' : ''} aria-label="Ombres du relief" data-help="Ombres" {...lp('shade')} onClick={() => (pays ? franceSeule('Ombres') : onShade(!shade))}>🌗</button>}
+      {relief && !help && <button className={pays ? 'gris' : forests ? 'on' : ''} aria-label="Forêts" data-help="Forêts" {...lp('forests')} onClick={() => (pays ? franceSeule('Forêts') : onForests())}>🌲</button>}
+      {relief && !help && <button className={pays ? 'gris' : drones ? 'on' : ''} aria-label="Zones drones" data-help="Zones drones · appui long : légende" {...lp('drones')}
         onClick={() => {
+          if (pays) { franceSeule('Zones drones'); return; }
           onDrones(!drones);
           if (!drones) onToast('Drones : rouge = interdit, orange = hauteur limitée, sans couleur = 120 m max. Appui long : légende');
         }}><DroneIcon /></button>}
@@ -484,7 +491,8 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
         onClick={() => onOffline(!offline)}><OfflineLayerIcon /></button>}
       {/* 🗺 avec ⛰ : tout ce qui touche à la vue de la carte au même endroit (Seb, 24/11). */}
       {/* Version Play Store sans SCAN 25 : Plan IGN seul, rien à choisir. */}
-      {relief && !help && fonds.length > 1 && <button aria-label="Changer de fond de carte (appui long : choisir)" data-help="Fond de carte · appui long : choisir" {...lpPick('layer')} onClick={onBaseLayer}>🗺</button>}
+      {relief && !help && (fonds.length > 1 || pays) && <button aria-label="Changer de fond de carte (appui long : choisir)" data-help="Fond de carte · appui long : choisir" {...lpPick('layer')}
+        onClick={() => (pays ? onToast(`Fond de carte ici : ${pays}`) : onBaseLayer())}>🗺</button>}
       </div>
       {/* Activité : toucher ouvre les sorties ⛷ ou les itinéraires ; appui long : ⛷ 🚵 🚴 🚲 🥾 au choix. */}
       <button aria-label={`${ACTIVITY_LABEL[activity]} (appui long : changer d'activité)`}
