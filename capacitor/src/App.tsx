@@ -1888,7 +1888,7 @@ export function App() {
         }} />}
       {partage && <PartagePanel nom={partage.nom} ligne={partage.ligne} hebergement={partage.hebergement} onAilleurs={partage.ailleurs} onFermer={() => setPartage(null)} onToast={setToast} />}
       {avisOuvert && <Avis nature={avisOuvert} reponses={reponsesSupport(buddiesEtat)} photosDepart={avisPhotos} onLire={() => void ecrireAuSupport()}
-        onEnvoyer={(t, p) => void envoyerAvis(avisOuvert, t, p)} onClose={() => { setAvisOuvert(null); setAvisPhotos([]); }} />}
+        onEnvoyer={(n, t, p) => void envoyerAvis(n, t, p)} onToast={setToast} onClose={() => { setAvisOuvert(null); setAvisPhotos([]); }} />}
       {account && <Account onToast={setToast} onClose={() => setAccount(false)} onSupport={() => void ecrireAuSupport()}
         onGroupe={(id) => { setAccount(false); setBuddiesDepart(id); setBuddies(true); }} />}
       {/* Pseudo unique et obligatoire (Seb, 1/12) : demandé à l'ouverture tant que le compte ne l'a pas choisi. */}
