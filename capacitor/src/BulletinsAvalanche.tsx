@@ -41,7 +41,13 @@ export function BulletinsAvalanche({ ici, centre, onClose }: {
     setMsg('');
     chargerEaws(ids)
       .then((l) => { if (live) setEaws((j) => ({ ...j, ...Object.fromEntries(l.map((x) => [x.id, x])) })); })
-      .catch((e) => { if (live) setMsg(`Bulletins indisponibles : ${e instanceof TypeError ? 'pas de réseau' : (e as Error).message}.`); });
+      .catch((e) => {
+        if (!live) return;
+        // L'erreur va aussi dans chaque région : la fenêtre du bulletin la montre au lieu de « Chargement… » sans fin.
+        const erreur = e instanceof TypeError ? 'pas de réseau' : (e as Error).message;
+        setMsg(`Bulletins indisponibles : ${erreur}.`);
+        setEaws((j) => ({ ...j, ...Object.fromEntries(ids.map((id) => [id, { id, erreur }])) }));
+      });
     return () => { live = false; };
   }, [ouverte]); // eslint-disable-line react-hooks/exhaustive-deps
 
