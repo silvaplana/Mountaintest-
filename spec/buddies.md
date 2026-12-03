@@ -1531,7 +1531,12 @@ Pour les 12 testeurs du Play Store : un accès au support très discret, la cart
   retirée. Case « Volume + et − ensemble, ou trois doigts posés » dans le profil (allumée par défaut) ; seulement tant
   que le Super User montre le bouton.
 - **Dans la fenêtre** (maquette validée par Seb, 3/12) : choix « Un souci | Un avis » en haut, texte écrit ou dicté
-  (gros micro à côté, rouge pendant l'écoute), puis Envoyer.
+  (gros micro à côté ; pendant l'écoute il devient une flèche rouge « J'ai fini »), puis Envoyer. Pas de titre ni
+  d'Annuler : une ✕ en haut à droite. C'est un panneau du bas qu'on descend pour voir l'écran ; « Capturer l'écran »
+  cache le panneau, prend une nouvelle capture et le rouvre (Seb, 3/12).
+- **Numéros et nom** (Seb, 3/12) : le serveur numérote « Souci 1 », « Avis 2 », « Souci 3 »… un compteur par personne,
+  le même pour les soucis et les avis. Chez le Super User, la discussion et sa notification s'appellent
+  « Support · Prénom Nom (surnom) ». Chaque personne a sa discussion de support, seule avec le Super User.
 
 ### 7.35 Pseudo unique et obligatoire, vrai nom dans les groupes (Seb, 1er décembre 2026)
 
