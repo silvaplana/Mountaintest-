@@ -463,38 +463,46 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
       <button className={`qb-batterie${airplane || pocket ? ' on' : ''}${pair ? ' ouvert' : ''}`} aria-expanded={pair} aria-label="Batterie : mode avion, mode poche, réglages du suivi"
         data-help="Économies de batterie : mode avion, mode poche, réglages du suivi" {...lp('batterie')}
         onClick={() => { if (!help) setPairOpen(pair ? null : 'avion'); }}><BatterieIcon /><span className="mot">Batterie</span></button>
-      {(pair || help) && <button className={airplane ? 'on' : ''} aria-label="Mode avion (sans réseau, Wi-Fi ni Bluetooth)" data-help="Mode avion" {...lp('avion')}
+      {(pair || help) && <button className={`serre${airplane ? ' on' : ''}`} aria-label="Mode avion (sans réseau, Wi-Fi ni Bluetooth)" data-help="Mode avion" {...lp('avion')}
         onClick={() => {
           if (!native) { onToast('Mode avion : seulement dans l’appli'); return; }
           onToast(airplane ? 'Désactive le mode avion' : 'Active le mode avion : ni réseau, ni Wi-Fi, ni Bluetooth. Le GPS continue.');
           void BatterySettings.open({ what: 'avion' });
-        }}>✈</button>}
-      {(pair || help) && <button className={pocket ? 'on' : ''} disabled={!native} aria-label="Mode poche (écran noir quand le téléphone est vertical)" data-help="Mode poche (écran noir)" {...lp('poche')}
-        onClick={() => {
-          const on = !pocket;
-          setPocket(on);
-          void PocketMode.set({ on });
-          onToast(on ? 'Mode poche activé : téléphone vertical 3 s = écran noir ; à plat ou 2 secousses pour rallumer' : 'Mode poche désactivé');
-        }}>👖</button>}
-      {/* Pas d'aide pour les 4 réglages du suivi (Seb, 26/11) : cachés pendant l'aide. */}
-      {pair && !help && <button className={`ring ${settingsOpen || junctionWake || offVibrate ? 'on' : 'off'}`} aria-label="Réglages du suivi de trace" data-help="Réglages du suivi de trace" {...lp('reglages')}
-        onClick={() => setSettingsOpen(!settingsOpen)}><span className="gear">⚙</span></button>}
-      {pair && settingsOpen && !help && <button className={`ring ${junctionWake ? 'on' : 'off'}`} aria-label="Écran rallumé avant les carrefours pendant le suivi de trace" data-help="Écran aux carrefours" {...lp('carrefours')}
-        onClick={() => {
-          const on = !junctionWake;
-          onJunctionWake(on);
-          onToast(on ? 'Écran aux carrefours activé : pendant ▶ Commencer la trace, l’écran se rallume avant chaque carrefour et si tu quittes la trace'
-            : 'Écran aux carrefours désactivé');
-        }}><JunctionWakeIcon /></button>}
-      {pair && settingsOpen && !help && <button className={`ring ${offVibrate ? 'on' : 'off'}`} aria-label="Vibration quand je quitte la trace suivie" data-help="Vibration hors trace" {...lp('vibre')}
-        onClick={() => {
-          const on = !offVibrate;
-          onOffVibrate(on);
-          onToast(on ? 'Vibration hors trace activée : pendant ▶ Commencer la trace, le téléphone vibre si tu t’éloignes de plus de 50 m'
-            : 'Vibration hors trace désactivée');
-        }}><OffTrackVibrateIcon /></button>}
-      {pair && settingsOpen && !help && <button aria-label="Double tap pour allumer l'écran (réglage du téléphone)" data-help="Double tap pour allumer l'écran" {...lp('doubletap')}
-        onClick={() => setDtBubble(true)}><DoubleTapIcon /></button>}
+        }}>✈<span className="mot">Avion</span></button>}
+      {/* Seb, 3/12 : ⚙ monte au-dessus de Poche (la ligne avec les mots serait trop longue) et ses réglages continuent
+          vers le haut (il y en aura beaucoup). */}
+      {(pair || help) && <div className="poche">
+        <button className={`serre${pocket ? ' on' : ''}`} disabled={!native} aria-label="Mode poche (écran noir quand le téléphone est vertical)" data-help="Mode poche (écran noir)" {...lp('poche')}
+          onClick={() => {
+            const on = !pocket;
+            setPocket(on);
+            void PocketMode.set({ on });
+            onToast(on ? 'Mode poche activé : téléphone vertical 3 s = écran noir ; à plat ou 2 secousses pour rallumer' : 'Mode poche désactivé');
+          }}>👖<span className="mot">Poche</span></button>
+        {/* Pas d'aide pour les 4 réglages du suivi (Seb, 26/11) : cachés pendant l'aide. */}
+        {pair && !help && <div className="reglages">
+        <button className={`ring ${settingsOpen || junctionWake || offVibrate ? 'on' : 'off'}`} aria-label="Réglages du suivi de trace" data-help="Réglages du suivi de trace" {...lp('reglages')}
+          onClick={() => setSettingsOpen(!settingsOpen)}><span className="gear">⚙</span></button>
+        {settingsOpen && <>
+          <button className={`ring ${junctionWake ? 'on' : 'off'}`} aria-label="Écran rallumé avant les carrefours pendant le suivi de trace" data-help="Écran aux carrefours" {...lp('carrefours')}
+            onClick={() => {
+              const on = !junctionWake;
+              onJunctionWake(on);
+              onToast(on ? 'Écran aux carrefours activé : pendant ▶ Commencer la trace, l’écran se rallume avant chaque carrefour et si tu quittes la trace'
+                : 'Écran aux carrefours désactivé');
+            }}><JunctionWakeIcon /></button>
+          <button className={`ring ${offVibrate ? 'on' : 'off'}`} aria-label="Vibration quand je quitte la trace suivie" data-help="Vibration hors trace" {...lp('vibre')}
+            onClick={() => {
+              const on = !offVibrate;
+              onOffVibrate(on);
+              onToast(on ? 'Vibration hors trace activée : pendant ▶ Commencer la trace, le téléphone vibre si tu t’éloignes de plus de 50 m'
+                : 'Vibration hors trace désactivée');
+            }}><OffTrackVibrateIcon /></button>
+          <button aria-label="Double tap pour allumer l'écran (réglage du téléphone)" data-help="Double tap pour allumer l'écran" {...lp('doubletap')}
+            onClick={() => setDtBubble(true)}><DoubleTapIcon /></button>
+        </>}
+      </div>}
+      </div>}
       </div>
       <div className="ligne">
         {/* Seb, 3/12 : Tracer ne se voit que la colonne totalement dépliée (avec les mots), sous Calques ;
