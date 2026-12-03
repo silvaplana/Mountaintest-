@@ -6,6 +6,8 @@ import com.getcapacitor.BridgeActivity;
 public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        // 💥 Plantages : l'attrapeur, et pourquoi la dernière session s'est arrêtée (Crashs.java).
+        Crashs.installer(this);
         // Plugins maison : à enregistrer avant super.onCreate().
         registerPlugin(EcoLocationPlugin.class);
         registerPlugin(BenchLogPlugin.class);
