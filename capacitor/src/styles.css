@@ -2226,3 +2226,9 @@ body.cond-ajout-on .ski-page { display: none; }
   display: flex; align-items: center; justify-content: center; padding: 0; }
 .sel-trace-ico, .hl-trace-ico { flex: none; color: var(--hl-traces, #0f7a45); }
 .hl-consigne .hl-ligne + .hl-ligne { border-top: 1px solid #ffffff33; padding-top: 4px; }
+
+/* Fiche d'un buddy (Seb, 2/12) : la pastille de la messagerie s'ouvre sur sa fiche. */
+.bd-visage-bouton { background: none; border: 0; padding: 0; border-radius: 50%; box-shadow: none; min-width: 48px; min-height: 48px; display: flex; align-items: center; justify-content: center; }
+.bd-fiche { align-items: center; text-align: center; }
+.bd-fiche > button { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.bd-qui-ecrit[role="button"] { cursor: pointer; }
