@@ -2110,6 +2110,17 @@ body:has(.accueil-voile) .quick .arrow { outline: 3px solid var(--accent); outli
 .bera-r { width: 28px; height: 28px; border-radius: 6px; display: grid; place-items: center; font-weight: 700; font-size: 16px; background: #d5dbe2; color: #1d2b3a; flex: none; }
 .bera-r.r1 { background: #ccf266; } .bera-r.r2 { background: #ffe94a; } .bera-r.r3 { background: #f7952d; color: #fff; }
 .bera-r.r4 { background: #e0312a; color: #fff; } .bera-r.r5 { background: repeating-conic-gradient(#e0312a 0 25%, #111 0 50%) 0 0 / 14px 14px; color: #fff; }
+.eaws-bulletin { display: flex; flex-direction: column; gap: 8px; }
+.eaws-carte { background: #fff; border-radius: 14px; padding: 12px; }
+.eaws-carte h3 { margin: 0 0 8px; font-size: 17px; }
+.eaws-alt { display: flex; align-items: center; gap: 12px; }
+.eaws-alt svg { width: 110px; flex: none; }
+.eaws-alt p { margin: 0 0 4px; }
+.eaws-prob { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.eaws-prob div { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; font-size: 16px; }
+.eaws-prob small { font-size: 15px; opacity: .8; }
+.eaws-texte { margin: 0 0 8px; font-size: 16px; line-height: 1.35; white-space: pre-line; }
+.eaws-officiel { min-height: 52px; border-radius: 26px; border: 0; background: var(--accent, #3e5368); color: #fff; font-size: 17px; font-weight: 600; flex: none; }
 .bera-grille { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-bottom: 16px; }
 .bera-case { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 6px 8px; border-radius: 12px; border: 0;
   background: #fff; font-size: 16px; font-weight: 600; color: inherit; }

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Browser } from '@capacitor/browser';
 import { BulletinPdf } from './BulletinPdf';
 import { BulletinsAvalanche } from './BulletinsAvalanche';
+import { regionEaws } from './weather/eaws';
 import { jourIso, meteoFranceUrl, nomRegionBera, joursDici, lireJourSortie, massifBera, meteoblueUrl, weekEndSuivant } from './weather/liensCourse';
 
 /** Nuage et soleil au trait : la météo Meteoblue. */
@@ -39,6 +40,8 @@ export function LiensCourse({ lat, lon, altitude }: { lat: number; lon: number; 
   const [bulletin, setBulletin] = useState(false);
   const [zone, setZone] = useState(false);
   const massif = massifBera(lat, lon);
+  // Hors de France : le bulletin de la région (Italie, Suisse, Autriche, Espagne, Andorre), dans la page avalanche.
+  const ailleurs = massif ? null : regionEaws(lat, lon);
   const go = ouvrirDansAppli;
   const auj = new Date();
   const semaine = Array.from({ length: 7 }, (_, i) => jourIso(new Date(auj.getFullYear(), auj.getMonth(), auj.getDate() + i)));
@@ -51,12 +54,13 @@ export function LiensCourse({ lat, lon, altitude }: { lat: number; lon: number; 
         <button onClick={() => void meteoFranceUrl(lat, lon).then(go)}><MeteoIcon /> Météo-France</button>
         {massif && <button onClick={() => setBulletin(true)}><AvalancheIcon /> Avalanche · {massif.nom}</button>}
         {massif && <button onClick={() => setZone(true)}>{nomRegionBera(massif)}</button>}
+        {ailleurs && <button onClick={() => setZone(true)}><AvalancheIcon /> Avalanche · {ailleurs.nom}</button>}
       </div>
       {choisir && <div className="row liens-jours">
         {semaine.map((j) => <button key={j} className={j === jour ? 'on' : ''} onClick={() => { setJour(j); setChoisir(false); }}>{court(j)}</button>)}
       </div>}
       {bulletin && massif && <BulletinPdf massif={massif} onClose={() => setBulletin(false)} />}
-      {zone && massif && <BulletinsAvalanche ici={massif} onClose={() => setZone(false)} />}
+      {zone && <BulletinsAvalanche ici={massif} centre={{ lat, lon }} onClose={() => setZone(false)} />}
     </div>
   );
 }

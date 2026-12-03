@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { BulletinPdf } from './BulletinPdf';
 import { MASSIFS_BERA, nomRegionBera, regionBera } from './weather/liensCourse';
 import { chargerDessinBera, chargerZoneBera, type Enneigement, type MassifDuJour } from './weather/bera';
+import { BulletinEawsVue } from './BulletinEaws';
+import { chargerEaws, PAYS_EAWS, REGIONS_EAWS, regionEaws, type RegionDuJour, type RegionEaws } from './weather/eaws';
 
 type Massif = { n: number; nom: string };
 const ZONES = ['alpes-du-nord', 'alpes-du-sud', 'pyrenees', 'corse'].map((z) => {
@@ -17,12 +19,31 @@ const Risque = ({ r }: { r?: number | null }) =>
  * Bouton « Avalanche » de la barre météo (Seb, 2/12) : les grandes zones dépliables, puis leurs massifs avec le risque
  * du jour ; toucher un massif ouvre son PDF. « Comparer » montre l'enneigement de tous les massifs d'une zone.
  */
-export function BulletinsAvalanche({ ici, onClose }: { ici: Massif | null; onClose: () => void }) {
-  const [ouverte, setOuverte] = useState<string | null>(ici ? regionBera(ici) : null);
+export function BulletinsAvalanche({ ici, centre, onClose }: {
+  ici: Massif | null; onClose: () => void;
+  /** Lieu regardé (centre de la carte, ou la course) : met en avant sa région hors de France. */
+  centre?: { lat: number; lon: number };
+}) {
+  const ailleurs = !ici && centre ? regionEaws(centre.lat, centre.lon) : null;
+  const [ouverte, setOuverte] = useState<string | null>(ici ? regionBera(ici) : ailleurs ? ailleurs.pays : null);
+  // Hors de France (Seb, 3/12) : Italie, Suisse, Autriche, Espagne et Andorre, par les données ouvertes EAWS.
+  const [eaws, setEaws] = useState<Record<string, RegionDuJour>>({});
+  const [regionOuverte, setRegionOuverte] = useState<RegionEaws | null>(null);
   const [jour, setJour] = useState<Record<number, MassifDuJour>>({});
   const [msg, setMsg] = useState('');
   const [pdf, setPdf] = useState<Massif | null>(null);
   const [comparer, setComparer] = useState<string | null>(null);
+
+  useEffect(() => {
+    const ids = REGIONS_EAWS.filter((r) => r.pays === ouverte && !eaws[r.id]).map((r) => r.id);
+    if (!ids.length) return;
+    let live = true;
+    setMsg('');
+    chargerEaws(ids)
+      .then((l) => { if (live) setEaws((j) => ({ ...j, ...Object.fromEntries(l.map((x) => [x.id, x])) })); })
+      .catch((e) => { if (live) setMsg(`Bulletins indisponibles : ${e instanceof TypeError ? 'pas de réseau' : (e as Error).message}.`); });
+    return () => { live = false; };
+  }, [ouverte]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const zone = ZONES.find((x) => x.z === ouverte);
@@ -60,7 +81,25 @@ export function BulletinsAvalanche({ ici, onClose }: { ici: Massif | null; onClo
             </div>
           );
         })}
+        {PAYS_EAWS.map((pays) => {
+          const ouv = ouverte === pays;
+          return (
+            <div key={pays} className="bera-zone">
+              <div className="bera-zt">
+                <button className="bera-plier" aria-expanded={ouv} onClick={() => setOuverte(ouv ? null : pays)}>
+                  <span className="chev">{ouv ? '▾' : '▸'}</span>{pays}</button>
+              </div>
+              {ouv && REGIONS_EAWS.filter((r) => r.pays === pays).map((r) => (
+                <button key={r.id} className={`bera-m${ailleurs?.id === r.id ? ' ici' : ''}`} onClick={() => setRegionOuverte(r)}>
+                  <Risque r={eaws[r.id]?.maxi} /><span className="nom">{r.nom}</span>
+                  {ailleurs?.id === r.id && <span className="tag">centre de la carte</span>}
+                </button>
+              ))}
+            </div>
+          );
+        })}
       </div>
+      {regionOuverte && <BulletinEawsVue region={regionOuverte} jour={eaws[regionOuverte.id]} onClose={() => setRegionOuverte(null)} />}
       {zc && <Comparer zone={zc} ici={ici} jour={jour} ouvrir={setPdf} onClose={() => setComparer(null)} />}
       {pdf && <BulletinPdf massif={pdf} onClose={() => setPdf(null)} />}
     </div>

@@ -42,7 +42,7 @@ export function WeatherLayer({ map, hidden, onToast, onClose }: { map: MlMap; hi
   // Moment choisi : jour (0 = aujourd'hui) et moment de la journée, comme dans l'appli Météo-France.
   const firstMoment = (d: number) => MOMENTS.findIndex((m) => momentAvailable(d, m.hour));
   // Page « Bulletins avalanche » ouverte, avec le massif du centre de la carte (null : aucun massif au centre).
-  const [bulletins, setBulletins] = useState<{ ici: { n: number; nom: string } | null } | null>(null);
+  const [bulletins, setBulletins] = useState<{ ici: { n: number; nom: string } | null; centre: { lat: number; lon: number } } | null>(null);
   const [day, setDay] = useState(() => (firstMoment(0) < 0 ? 1 : 0));
   const [moment, setMoment] = useState(() => firstMoment(firstMoment(0) < 0 ? 1 : 0));
   const [points, setPoints] = useState<PointForecast[]>([]);
@@ -227,7 +227,7 @@ export function WeatherLayer({ map, hidden, onToast, onClose }: { map: MlMap; hi
           <button key={m.key} className={moment === i ? 'on' : ''} disabled={!momentAvailable(day, m.hour)} onClick={() => setMoment(i)}>{m.label}</button>
         ))}
       </div>
-      {bulletins && <BulletinsAvalanche ici={bulletins.ici} onClose={() => setBulletins(null)} />}
+      {bulletins && <BulletinsAvalanche ici={bulletins.ici} centre={bulletins.centre} onClose={() => setBulletins(null)} />}
       {/* En petit devant Meteoblue (Seb, 2/12) : les liens parlent du centre de la carte, là où est la mire. */}
       <div className="row wx-liens">
         <span className="wx-centre"><MireIcone /><small>Centre de la carte</small></span>
@@ -236,7 +236,7 @@ export function WeatherLayer({ map, hidden, onToast, onClose }: { map: MlMap; hi
           <button aria-label="Météo-France de la commune au centre de la carte" data-help="Météo-France de la commune la plus proche"
             onClick={() => { const c = map.getCenter(); void meteoFranceUrl(c.lat, c.lng).then(ouvrirDansAppli); }}>Météo-France</button>
           <button aria-label="Bulletins avalanche, massif au centre de la carte en premier" data-help="Bulletins avalanche Météo-France par zone et par massif"
-          onClick={() => { const c = map.getCenter(); setBulletins({ ici: massifBera(c.lat, c.lng) }); }}><AvalancheIcon /> Avalanche</button>
+          onClick={() => { const c = map.getCenter(); setBulletins({ ici: massifBera(c.lat, c.lng), centre: { lat: c.lat, lon: c.lng } }); }}><AvalancheIcon /> Avalanche</button>
       </div>
     </div>
   );
