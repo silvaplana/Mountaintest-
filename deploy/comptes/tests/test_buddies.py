@@ -1260,7 +1260,9 @@ def test_numero_vu_par_les_buddies_seulement_si_choisi(client):
     coche « Mes buddies voient mon numéro » ; jamais hors de mes groupes."""
     op = nouveau_groupe()
     sync(client, ops=[op, invitation(op["groupe"])])
-    assert client.put("/moi", headers=entete(sub="seb"), json={"telephone": "06 12 34 56 78"}).json()["telephone_buddies"] is False
+    # Oui par défaut pour un nouveau compte (Seb, 3/12) : décoché ici pour vérifier qu'il ne part pas.
+    assert client.put("/moi", headers=entete(sub="seb"), json={"telephone": "06 12 34 56 78"}).json()["telephone_buddies"] is True
+    client.put("/moi", headers=entete(sub="seb"), json={"telephone_buddies": False})
     sync(client, sub="julie", ops=[{"id": "j", "type": "rejoindre", "code": "CodeSecret0123456789"}])
     seb = lambda: par_nom(sync(client, sub="julie"), "Ski du dimanche")["membres"][0]  # noqa: E731
     assert "telephone" not in seb()

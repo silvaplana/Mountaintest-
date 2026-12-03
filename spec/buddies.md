@@ -1540,7 +1540,9 @@ Android et iPhone : le téléphone s'ouvre, le numéro déjà tapé).
   à plusieurs ne peut pas passer par le téléphone), puis ses buddies, appelés par le téléphone. Un buddy sans
   numéro est appelé par l'appli (« pas de numéro · par l'appli »).
 - **Mon numéro** : le champ Téléphone de Mes infos (le même, pas un deuxième). Case « Mes buddies voient mon numéro,
-  pour m'appeler », non cochée par défaut. Cochée, le numéro part seulement vers les membres de mes groupes (jamais
+  pour m'appeler », cochée par défaut pour un nouveau compte (Seb, 3/12 ; les comptes d'avant gardent la leur). Sous
+  le champ : « Mets ton numéro : tes buddies pourront t'appeler par le téléphone. Il n'est jamais visible en dehors de
+  tes groupes. » Cochée, le numéro part seulement vers les membres de mes groupes (jamais
   hors de mes groupes, ni par le support).
 - **Fiche d'un buddy** (toucher son visage dans le groupe) : « Appeler <nom> » s'il montre son numéro.
 - « Montrer ma carte » hors appel passe par le serveur : on peut montrer sa carte pendant un appel par le téléphone.
