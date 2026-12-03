@@ -34,9 +34,11 @@ async function capture(navigateur, e) {
   let tuiles = 0, erreurs = 0, pages = 0;
   const planIgn = {};
   page.on('requestfailed', (r) => { if (e.serveur.test(r.url()) && erreurs++ < 3) console.log(`${e.nom} : échec ${r.failure()?.errorText} ${r.url()}`); });
-  page.on('console', (m) => { if (m.type() === 'error' && erreurs++ < 3) console.log(`${e.nom} : console ${m.text().slice(0, 200)}`); });
+  page.on('console', (m) => { if (m.type() === 'error' && (erreurs++ < 3 || e.nom.startsWith('zoom-'))) console.log(`${e.nom} : console ${m.text().slice(0, 200)}`); });
   page.on('response', (r) => {
     const ign = /PLANIGNV2.*TILEMATRIX=(\d+)/.exec(r.url());
+    const otm = /opentopomap\.org\/(\d+)\//.exec(r.url());
+    if (otm && e.nom.startsWith('zoom-')) planIgn[`OTM z${otm[1]} ${r.status()}`] = (planIgn[`OTM z${otm[1]} ${r.status()}`] || 0) + 1;
     if (ign && e.nom.startsWith('zoom-')) planIgn[`z${ign[1]} ${r.status()}`] = (planIgn[`z${ign[1]} ${r.status()}`] || 0) + 1;
     if (r.status() >= 400 && pages++ < 4) console.log(`${e.nom} : ${r.status()} ${r.url().slice(0, 160)}`);
     if (e.serveur.test(r.url()) && r.status() === 200 && (r.headers()['content-type'] || '').startsWith('image/')) tuiles++;
