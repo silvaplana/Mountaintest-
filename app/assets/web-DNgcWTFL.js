@@ -1,0 +1,2 @@
+import{y as e}from"./index-KHLBNQ90.js";var t=class extends e{async registerCore(){throw Error(`This code path is not supported on web.`)}};export{t as PowerSyncWeb};
+//# sourceMappingURL=web-DNgcWTFL.js.map
