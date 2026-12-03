@@ -1555,7 +1555,7 @@ Android et iPhone : le téléphone s'ouvre, le numéro déjà tapé).
   ou le nom au-dessus d'un message dans un groupe, ouvre sa fiche : pastille en grand, nom, groupes, « Appeler » (par
   le téléphone ou par l'appli selon Mes appels et son numéro), Signaler, Bloquer, Fermer.
 - **Appel discret sur Android** (Seb, 3/12) : l'appel part sans passer par le composeur (permission « passer des
-  appels », demandée au premier appel), puis l'appli revient devant après 1,5 s ; le son de l'appel continue, la
+  appels », demandée au premier appel), puis l'appli revient devant après 1,5 s, revérifié à 3 s et 5 s si l'écran d'appel l'a recouverte (Seb, 3/12 : 2 fois sur 3 il restait devant ; essais notés dans le journal) ; le son de l'appel continue, la
   pastille verte du téléphone ramène à l'écran d'appel (haut-parleur, raccrocher). Permission refusée : le composeur
   comme avant. iPhone : impossible pour une appli web, le lien `tel:` demande confirmation puis montre l'écran d'appel ;
   on revient à l'appli à la main, l'appel continue.
