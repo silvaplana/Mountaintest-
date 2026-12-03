@@ -7,7 +7,7 @@ import { noter } from './buddies/journal';
  * était « super fatigante ».
  */
 const Capture = registerPlugin<{
-  prendre(): Promise<{ chemin: string }>;
+  prendre(): Promise<{ donnees: string }>;
   addListener(e: 'deuxVolumes', f: () => void): Promise<{ remove: () => Promise<void> }>;
 }>('CaptureEcran');
 
@@ -68,9 +68,9 @@ export async function captureEcran(): Promise<File | null> {
 
 async function prendre(): Promise<File | null> {
   try {
-    const { chemin } = await Capture.prendre();
-    const b = await fetch(Capacitor.convertFileSrc(chemin)).then((r) => (r.ok ? r.blob() : null));
-    return b ? new File([b], 'capture.jpg', { type: 'image/jpeg', lastModified: Date.now() }) : null;
+    const { donnees } = await Capture.prendre();
+    const octets = Uint8Array.from(atob(donnees), (c) => c.charCodeAt(0));
+    return new File([octets], 'capture.jpg', { type: 'image/jpeg', lastModified: Date.now() });
   } catch (e) {
     noter('signaler : capture impossible', String(e));
     return null;
