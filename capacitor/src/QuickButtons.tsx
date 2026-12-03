@@ -447,7 +447,7 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
       {(onPosition || onCarte) && <div className="pair" ref={partageRef}>
       <button className={`qb-partage${positionOn || carteOn ? ' on' : ''}${partage ? ' ouvert' : ''}`} aria-expanded={partage}
         aria-label={positionOn || carteOn ? 'Partager (en cours)' : 'Partager ma position ou ma carte'} data-help="Partager ma position ou ma carte"
-        {...lp('partage')} onClick={() => { if (!help) setPairOpen(partage ? null : 'partage'); }}><PartageIcon /><span className="mot">Partager</span></button>
+        {...lp('partage')} onClick={() => { if (!help) setPairOpen(partage ? null : 'partage'); }}><PartageIcon /><span className="mot">Partages</span></button>
       {onPosition && (partage || help) && <button className={`qb-position${positionOn ? ' on' : ''}`} aria-pressed={!!positionOn}
         aria-label={positionOn ? 'Arrêter de partager ma position' : 'Partager ma position'} data-help="Signaler ma position à mes buddies"
         onPointerDown={() => { posPress.current.long = false; clearTimeout(posPress.current.t);
@@ -530,7 +530,7 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
           onClick={() => (pays ? onToast(`Fond de carte ici : ${pays}`) : onBaseLayer())}>🗺</button>}
         </div>
         {(tout || traceState !== 'none') && !relief && <>
-          <button className="qb-apparait" disabled={!onDraw} aria-label="Tracer un parcours au doigt" data-help="Trace : tracer au doigt, suivi et vidéo 3D" {...lp('draw')} onClick={onDraw}>✏<span className="mot">Tracer</span>
+          <button className="qb-apparait" disabled={!onDraw} aria-label="Tracer un parcours au doigt" data-help="Trace : tracer au doigt, suivi et vidéo 3D" {...lp('draw')} onClick={onDraw}>✏<span className="mot">Traces</span>
             {traceState !== 'none' && <span className={`pencil-badge ${traceState}`} aria-label={traceState === 'run' ? 'Trace en cours' : 'Trace en pause'}>{traceState === 'run' ? '▶' : '⏸'}</span>}</button>
         </>}
       </div>
@@ -560,7 +560,7 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
       </div>
       {/* Phase de test (Seb, 3/12) : un seul bouton, seulement avec les mots ; souci ou avis se choisit dans la fenêtre. */}
       {avis !== undefined && onAvis && (niveau === 2 || help) && <div className="pair qb-avis">
-        <button aria-label="Un souci, un avis" data-help="Signaler un souci ou donner ton avis" {...lp('souci')} onClick={() => onAvis('souci')}><SouciIcon /><span className="mot">Un souci, un avis</span>
+        <button aria-label="Un souci, un avis" data-help="Signaler un souci ou donner ton avis" {...lp('souci')} onClick={() => onAvis('souci')}><SouciIcon /><span className="mot">Remarques</span>
           {avis > 0 && <span className="nb-dot">{avis}</span>}</button>
       </div>}
       {/* Buddies tout en bas de la colonne, après la météo : c'est le bouton important (Seb, 26/11). */}
