@@ -10,6 +10,7 @@ l'oublie, pour que sa file d'attente ne reste jamais bloquée.
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 import unicodedata
@@ -628,12 +629,38 @@ def partager_trace(s: Session, u: Utilisateur, op: dict) -> None:
     if not isinstance(ligne, list) or not 2 <= len(ligne) <= MAX_POINTS:
         raise Refus("Trace vide ou trop longue")
     points = [[round(float(p[0]), 5), round(float(p[1]), 5)] for p in ligne]
+    nom = propre(op.get("nom"), 80) or "Trace"
+    deja = s.scalars(select(TracePartagee).where(
+        TracePartagee.par == u.id,
+        (TracePartagee.sortie_id == so.id) if so else (TracePartagee.groupe_id == g.id))).all()
+    if any(meme_trace(nom, points, t.nom, json.loads(t.ligne)) for t in deja):
+        return  # déjà là (Seb, 3/12 : « aiguille lauze » associée deux fois à Ristolas)
     s.add(TracePartagee(id=tid, sortie_id=so.id if so else None, groupe_id=g.id if g else None,
                         nom=propre(op.get("nom"), 80) or "Trace", ligne=json.dumps(points, separators=(",", ":")),
                         mot=propre(op.get("mot"), 300), par=u.id))
     toucher(so or g)
     qui = participants(s, so) if so else set(s.scalars(select(Membre.utilisateur_id).where(Membre.groupe_id == g.id)))
     prevenir(s, u, list(qui), so or g, (so or g).nom, f"a partagé la trace « {propre(op.get('nom'), 80) or 'Trace'} »")
+
+
+def longueur_m(points: list[list[float]]) -> float:
+    """Longueur d'une ligne [[lon, lat], …] en mètres (formule de haversine)."""
+    m = 0.0
+    for (x1, y1), (x2, y2) in zip(points, points[1:]):
+        a = math.sin(math.radians(y2 - y1) / 2) ** 2 + math.cos(math.radians(y1)) * math.cos(math.radians(y2)) * math.sin(math.radians(x2 - x1) / 2) ** 2
+        m += 2 * 6_371_000 * math.asin(math.sqrt(a))
+    return m
+
+
+def meme_trace(nom_a: str, ligne_a: list, nom_b: str, ligne_b: list) -> bool:
+    """Même trace partagée deux fois : même tracé, ou même nom et même longueur (à 1 % près). Même règle sur le
+    téléphone (store.ts, memeTrace) et dans le nettoyage (dedoublonner_traces.py)."""
+    if ligne_a == ligne_b:
+        return True
+    if nom_a.strip().casefold() != nom_b.strip().casefold():
+        return False
+    la, lb = longueur_m(ligne_a), longueur_m(ligne_b)
+    return abs(la - lb) <= 0.01 * max(la, lb, 1)
 
 
 def creer_planning(s: Session, u: Utilisateur, op: dict) -> None:
