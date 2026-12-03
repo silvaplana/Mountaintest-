@@ -186,6 +186,8 @@ button.micro { border: 0; border-radius: 50%; background: var(--micro-bg); color
 /* La flèche, l'icône la plus utilisée (demande de Seb) : plus grosse. */
 .quick button.toggle.arrow { width: 56px; height: 56px; border-radius: 50%; font-size: 30px; }
 .quick button.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+/* Partager ouvert (Seb, 3/12) : entouré, Position et Carte à sa gauche. */
+.quick button.qb-partage.ouvert { box-shadow: 0 0 0 3px var(--accent), 0 1px 6px #0004; }
 /* Calques qui ne marchent qu'en France, vus ailleurs (Seb, 3/12). */
 .quick button.gris { opacity: 0.4; filter: grayscale(1); }
 /* Duos ✈ / 👖 et Calques / pente : se déplient vers la gauche (✈ et Calques restent à leur place) ; en aide, l'un sous l'autre. */
