@@ -97,6 +97,7 @@ import { junctionAlongs, junctionsFor, lineKey, nextJunctionM, prefetchWays, way
 import { wayRunLines, type WayRun } from './trails/wayTypes';
 import { ACTIVITY_ICON, isBike, loadActivity, saveActivity, type Activity } from './activity';
 import { C2cPanel, isCovered, C2cTopo } from './C2cPanel';
+import { legende, seuilsKm } from './topos/couleurs';
 import { byDistance, C2C_MAP_LINES, fetchLines, type Bike, type C2cActivity, type C2cRoute } from './topos/c2c';
 import { fetchOtherSheet, srcLabel } from './topos/sources';
 import { offTrackVibrateEnabled, setOffTrackVibrateEnabled, setTraceWakeEnabled, startTraceWake, stopTraceWake, traceWakeAvailable, traceWakeEnabled } from './trails/traceWake';
@@ -1600,7 +1601,7 @@ export function App() {
           void selectTrail(trails.find((t) => t.id === id) ?? invitees.find((t) => t.id === id) ?? null);
         }}
         slopeTags={slopeTags} wayLines={wayLines}
-        c2cPoints={c2c ? c2cRoutes : []} c2cLines={c2c && c2cMap ? c2cLines : []}
+        c2cPoints={c2c ? c2cRoutes : []} c2cLines={c2c && c2cMap ? c2cLines : []} c2cSeuils={seuilsKm(activity)}
         onC2cClick={(id) => {
           // Toucher un tracé trouvé le choisit comme une de mes traces (Seb, 2/12) : son menu s'ouvre (profil, 🚗 Y aller,
           // ▶ Commencer, 📶 Hors ligne), les autres tracés trouvés restent. Sans tracé, sa fiche s'ouvre comme avant.
@@ -1749,7 +1750,8 @@ export function App() {
       {c2c && c2cMap && <div className="c2c-bar">
         <span>{ACTIVITY_ICON[activity]} {c2cLoading || c2cLinesBusy > 0
           ? (c2cRoutes.length ? `${c2cLines.length} / ${Math.min(c2cRoutes.length, C2C_MAP_LINES)} tracés…` : 'Recherche…')
-          : `${c2cRoutes.length} itinéraire${c2cRoutes.length > 1 ? 's' : ''}${c2cMissing ? ` · ${c2cMissing} sans tracé` : ''} · touche un tracé`}</span>
+          : `${c2cRoutes.length} itinéraire${c2cRoutes.length > 1 ? 's' : ''}${c2cMissing ? ` · ${c2cMissing} sans tracé` : ''} · touche un tracé`}
+          <div className="c2c-legende">{legende(seuilsKm(activity)).map((x) => <b key={x.texte}><i style={{ background: x.couleur }} />{x.texte}</b>)}</div></span>
         <button onClick={() => setC2cMap(false)}>☰ Liste</button>
         <button className="close" onClick={closeC2c} aria-label="Fermer les itinéraires">✕</button>
       </div>}
