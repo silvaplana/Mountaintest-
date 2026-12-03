@@ -634,6 +634,11 @@ body:has(.sel-barre, .sel-panneau) .draw-banner { display: none; }
 .acc-lecture { background: var(--card) !important; color: var(--muted) !important; }
 .acc-bandeau { display: flex; gap: 8px; border-radius: 10px; padding: 9px 12px; font-size: 13px; line-height: 1.4; }
 .acc-bandeau.orange { background: #fdf0d5; color: #6b4a00; }
+/* Invitation reçue dans l'appli (§7.37) : « Seb t'invite dans « groupe » », Rejoindre / Non merci. */
+.bd-recue { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: center; padding: 12px; border-radius: 14px; background: var(--accent-soft); }
+.bd-recue .bd-texte { font-size: 17px; }
+.bd-recue-boutons { grid-column: 1 / -1; display: flex; gap: 10px; }
+.bd-recue-boutons button { flex: 1; min-height: 48px; font-size: 17px; }
 .acc-bandeau.vert { background: var(--accent-soft); color: var(--fg); }
 .acc-deco { color: var(--danger); border-color: #e7b6b2; }
 .quick .acc-dot { position: absolute; right: -2px; bottom: -2px; width: 14px; height: 14px; border-radius: 50%; border: 2px solid #fff; pointer-events: none; }
@@ -2201,6 +2206,26 @@ body.cond-ajout-on .ski-page { display: none; }
 .cond-source.europe { background: #eef0f2; color: #66737d; }
 .cond-ou { margin: 0; font-size: 14px; color: #66737d; }
 .cond-grille .cond-vent { display: inline-flex; }
+
+/* Pastille hors ligne au départ de la trace choisie (Seb, 03/12) : pleine = complète, à moitié = en partie. */
+.hl-pastille { width: 30px; height: 30px; min-width: 0; min-height: 0; max-height: 30px; box-sizing: border-box; padding: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  border: 2px solid #0f7a45; box-shadow: 0 1px 3px rgba(0,0,0,.45); cursor: pointer; }
+/* Zone de toucher plus grande que le dessin. */
+.hl-pastille::after { content: ''; position: absolute; inset: -9px; }
+.hl-pastille.hl-complete { background: #0f7a45; color: #fff; }
+.hl-pastille.hl-partie { background: linear-gradient(90deg, #0f7a45 50%, #fff 50%); color: #1d2733; }
+.hl-pastille.hl-partie svg { background: #fff; border-radius: 50%; }
+.hl-trace-info { position: absolute; z-index: 8; left: 8px; right: 72px; top: calc(env(safe-area-inset-top) + 8px); display: flex; align-items: center; gap: 10px;
+  background: #1d2733; color: #fff; border-radius: 14px; padding: 8px 8px 8px 14px; font-size: 17px; min-height: 48px; box-sizing: border-box; box-shadow: 0 2px 8px #0005; }
+.icones-gauche .hl-trace-info { left: 72px; right: 8px; }
+.hl-trace-info > button { margin-left: auto; min-height: 44px; border: 0; border-radius: 10px; background: #fff; color: #1d2733; font: inherit; font-weight: 700; padding: 0 14px; }
+
+/* Mes traces dans le sélectionneur et la légende du calque Hors ligne (Seb, 03/12). */
+.sel-traces { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--line, #c9d3de); min-height: 52px; }
+.sel-traces > .sel-effacer { margin-left: auto; width: 48px; height: 48px; flex: none; border-radius: 12px; border: 1.5px solid #c6282888; background: var(--bg, #fff); color: #c62828;
+  display: flex; align-items: center; justify-content: center; padding: 0; }
+.sel-trace-ico, .hl-trace-ico { flex: none; color: var(--hl-traces, #0f7a45); }
+.hl-consigne .hl-ligne + .hl-ligne { border-top: 1px solid #ffffff33; padding-top: 4px; }
 
 /* Fiche d'un buddy (Seb, 2/12) : la pastille de la messagerie s'ouvre sur sa fiche. */
 .bd-visage-bouton { background: none; border: 0; padding: 0; border-radius: 50%; box-shadow: none; min-width: 48px; min-height: 48px; display: flex; align-items: center; justify-content: center; }

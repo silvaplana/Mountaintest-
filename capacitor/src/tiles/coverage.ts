@@ -148,3 +148,32 @@ export function squareTileKeys(p: string): string[] {
   }
   return out;
 }
+
+/**
+ * Carte hors ligne le long d'une trace (Seb, 03/12) : un point tous les ~100 m, et sa tuile du zoom 16 est-elle là ?
+ * have : clés « z/x/y » des tuiles téléchargées. Rend les carrés (zoom 14) touchés par la trace et ceux où il manque une tuile.
+ */
+export function traceCoverage(pts: { lon: number; lat: number }[], have: Set<string>) {
+  const tile = (lon: number, lat: number, z: number) => {
+    const r = (lat * Math.PI) / 180;
+    return [Math.floor(((lon + 180) / 360) * 2 ** z), Math.floor(((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * 2 ** z)];
+  };
+  const shift = DETAIL_ZOOM - COVER_ZOOM;
+  const squares = new Set<string>(), missing = new Set<string>();
+  let n = 0, ok = 0;
+  const check = (lon: number, lat: number) => {
+    const [x, y] = tile(lon, lat, DETAIL_ZOOM), p = `${x >> shift}/${y >> shift}`;
+    squares.add(p); n++;
+    if (have.has(`${DETAIL_ZOOM}/${x}/${y}`)) ok++; else missing.add(p);
+  };
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i], b = pts[i + 1];
+    check(a.lon, a.lat);
+    if (!b) break;
+    // ~100 m entre deux points vérifiés (1° de latitude ≈ 111 km).
+    const d = Math.hypot((b.lon - a.lon) * Math.cos((a.lat * Math.PI) / 180), b.lat - a.lat) * 111_000;
+    const k = Math.floor(d / 100);
+    for (let j = 1; j <= k; j++) check(a.lon + ((b.lon - a.lon) * j) / (k + 1), a.lat + ((b.lat - a.lat) * j) / (k + 1));
+  }
+  return { squares: [...squares], missing: [...missing], etat: ok === 0 ? 'rien' as const : ok === n ? 'complete' as const : 'partie' as const };
+}
