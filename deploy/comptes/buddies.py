@@ -1301,8 +1301,12 @@ def message(s: Session, u: Utilisateur, op: dict) -> None:
         planning, texte = pl.id, pl.nom
     if nature == "album":  # 🔗 l'album d'une sortie que je vois, par son lien (§7.38) ; le texte est le code du lien
         import albums_partages
-        texte = texte[:24]
-        albums_partages.verifier_message(s, u, texte)
+        # « code » : tout l'album ; « code/photo » : une seule photo de l'album, en carte (Seb, 3/12).
+        texte = texte[:64]
+        code, _, pid = texte.partition("/")
+        albums_partages.verifier_message(s, u, code)
+        if pid and pid not in albums_partages.infos(s, code)["photos"]:
+            raise Refus("Photo inconnue")
     if nature == "sortie":  # 🗓 une sortie que je vois, en carte (Seb, 3/12) : {s: id, n: nom, d: dates, l: lien pour la rejoindre}
         try:
             c = json.loads(texte)
