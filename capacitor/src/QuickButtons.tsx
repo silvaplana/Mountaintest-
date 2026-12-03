@@ -71,7 +71,7 @@ export interface QuickProps {
   junctionWake: boolean; onJunctionWake: (on: boolean) => void;
   /** Vibration quand on quitte la trace suivie (à gauche de ⑂). */
   offVibrate: boolean; onOffVibrate: (on: boolean) => void;
-  /** Trace commencée : pastille sur ✏ (maquette B), verte ▶ en cours, orange ⏸ en pause. */
+  /** Trace commencée : pastille sur Traces (maquette B), verte ▶ en cours, orange ⏸ en pause. */
   traceState: 'none' | 'run' | 'pause';
   /** Hors de France : nom de la carte du pays au centre (« Carte suisse »…), sinon null. */
   pays: string | null;
@@ -150,6 +150,15 @@ const OfflineLayerIcon = () => (
     <rect x="6" y="6" width="36" height="36" rx="3" />
     <path d="M18 6v36M30 6v36M6 18h36M6 30h36" strokeWidth="1.4" />
     <path d="M8 40c6-2 6-10 12-12s10 2 14-6 4-10 6-14" strokeWidth="3.2" />
+  </svg>
+);
+
+/** Icône « Traces » (Seb, 4/12, maquette D1) : le crayon ✏ d'avant (glyphe de DejaVu Sans, licence libre) et une trace
+ *  qui part de sa pointe. */
+const TracesIcon = () => (
+  <svg viewBox="0 0 1760 1500" width="30" height="26" aria-hidden="true" fill="currentColor">
+    <path transform="translate(-53,1186) scale(1,-1)" d="M1429 788Q1424 795 1414 801Q1414 801 1204 927Q1204 894 1183 874Q1234 818 1234.0 746.0Q1234 674 1183 618Q1204 598 1204 565Q1204 565 1414 691Q1424 697 1429 704Q1436 713 1439.5 723.5Q1443 734 1443.0 746.0Q1443 758 1439.5 768.5Q1436 779 1429 788ZM322 638Q322 638 322 854Q322 854 228 966Q228 966 134 854Q134 854 134 638Q134 638 228 526Q228 526 322 638ZM53 886Q53 886 228 1086Q228 1086 1078 1086Q1078 1086 1678 746Q1678 746 1078 406Q1078 406 228 406Q228 406 53 606Q53 606 53 886ZM382 906H1074Q1099 931 1099 954Q1099 981 1064 1006H302ZM1094 826H412V666H1094Q1144 690 1144.0 746.0Q1144 802 1094 826ZM193 816Q200 830 209.0 838.0Q218 846 228.0 846.0Q238 846 247.0 838.0Q256 830 263 816Q271 801 274.5 783.5Q278 766 278.0 746.0Q278 726 274.5 708.5Q271 691 263 676Q256 662 247.0 654.0Q238 646 228.0 646.0Q218 646 209.0 654.0Q200 662 193 676Q185 691 181.5 708.5Q178 726 178.0 746.0Q178 766 181.5 783.5Q185 801 193 816ZM382 586 302 486H1064Q1099 511 1099 538Q1099 561 1074 586Z" />
+    <path d="M1625 440C1700 560 1380 700 1460 900S1760 1080 1700 1420" fill="none" stroke="currentColor" strokeWidth="110" strokeLinecap="round" />
   </svg>
 );
 
@@ -525,7 +534,7 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
           onClick={() => { if (!help) setPairOpen(relief ? null : 'relief'); }}><LayersIcon /><span className="mot">Calques</span></button>
         {relief && !help && <div className="sous">
         {traceState === 'none' && <button disabled={!onDraw} aria-label="Tracer un parcours au doigt" data-help="Trace : tracer au doigt, suivi et vidéo 3D" {...lp('draw')}
-          onClick={() => { setPairOpen(null); onDraw?.(); }}>✏<span className="mot">Traces</span></button>}
+          onClick={() => { setPairOpen(null); onDraw?.(); }}><TracesIcon /><span className="mot">Traces</span></button>}
         <button className={pays ? 'gris' : slopes ? 'on' : ''} aria-label="Pentes" data-help="Pentes" {...lp('slopes')} onClick={() => (pays ? franceSeule('Pentes') : onSlopes(!slopes))}><SlopeIcon /><span className="mot">Pentes</span></button>
         <button className={pays ? 'gris' : tilted ? 'on' : ''} aria-label="Vue 3D du relief" data-help="Vue 3D" {...lp('view3d')} onClick={() => (pays ? franceSeule('Vue 3D') : tilted ? onFlat() : onTilt3d())}><View3dIcon /><span className="mot">Vue 3D</span></button>
         <button className={pays ? 'gris' : shade ? 'on' : ''} aria-label="Ombres du relief" data-help="Ombres" {...lp('shade')} onClick={() => (pays ? franceSeule('Ombres') : onShade(!shade))}>🌗<span className="mot">Ombres</span></button>
@@ -546,7 +555,7 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
         </div>
         {/* Seb, 4/12 : Traces est le premier sous-menu de Calques ; il reste dans la colonne pendant une trace commencée. */}
         {(traceState !== 'none' || help) && <>
-          <button className="qb-apparait" disabled={!onDraw} aria-label="Tracer un parcours au doigt" data-help="Trace : tracer au doigt, suivi et vidéo 3D" {...lp('draw')} onClick={onDraw}>✏<span className="mot">Traces</span>
+          <button className="qb-apparait" disabled={!onDraw} aria-label="Tracer un parcours au doigt" data-help="Trace : tracer au doigt, suivi et vidéo 3D" {...lp('draw')} onClick={onDraw}><TracesIcon /><span className="mot">Traces</span>
             {traceState !== 'none' && <span className={`pencil-badge ${traceState}`} aria-label={traceState === 'run' ? 'Trace en cours' : 'Trace en pause'}>{traceState === 'run' ? '▶' : '⏸'}</span>}</button>
         </>}
       </div>
