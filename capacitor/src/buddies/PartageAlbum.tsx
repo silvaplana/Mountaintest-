@@ -11,10 +11,12 @@ import { usePseudo } from './Messages';
  * en dessous, un lien pour l'extérieur (WhatsApp, mail…). Le lien ouvre la page de l'album, sans compte ; le message
  * « album » de la messagerie porte le même lien. Un buddy de la sortie peut arrêter les liens de l'album.
  */
-export function PartageAlbum({ x, nPhotos, onFermer, onToast, onInviter }: {
+export function PartageAlbum({ x, nPhotos, onFermer, onToast, onInviter, onTexte }: {
   x: Sortie; nPhotos: number; onFermer: () => void; onToast: (m: string) => void;
   /** Depuis l'appui long sur une sortie : « Inviter à rejoindre la sortie » (le partage d'avant). */
   onInviter?: () => void;
+  /** Depuis le carnet : « Envoyer le récit en texte » (le partage d'avant). */
+  onTexte?: () => void;
 }) {
   const e = useBuddies();
   const moi = e.moi ?? 'moi';
@@ -82,6 +84,7 @@ export function PartageAlbum({ x, nPhotos, onFermer, onToast, onInviter }: {
     <button className="primary bd-grand" disabled={!choix.length || envoi} onClick={() => void envoyer()}>
       {envoi ? 'Envoi…' : choix.length ? `Envoyer à ${choix.length}` : 'Choisis à qui envoyer'}</button>
     <button className="pa-ailleurs" onClick={() => void ailleurs()}><LienIcone />Envoyer un lien ailleurs (WhatsApp, mail…)</button>
+    {onTexte && <button className="bd-lien pa-arreter" onClick={onTexte}>Envoyer le récit en texte</button>}
     {onInviter && <button className="bd-lien pa-arreter" onClick={onInviter}>Inviter à rejoindre la sortie</button>}
     <button className="bd-lien pa-arreter" onClick={() => void arreter()}>Arrêter les liens de cet album</button>
   </div></div>;
