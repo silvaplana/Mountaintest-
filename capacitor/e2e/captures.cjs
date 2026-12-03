@@ -22,6 +22,8 @@ const ENDROITS = [
   { nom: 'munich', lon: 11.575, lat: 48.137, zoom: 15, serveur: /bayernwolke\.de/ },
   { nom: 'innsbruck', lon: 11.393, lat: 47.269, zoom: 15, serveur: /opentopomap\.org/ },
   { nom: 'innsbruck-z17', lon: 11.393, lat: 47.269, zoom: 17, serveur: /opentopomap\.org/ },
+  // En zoomant au-dessus de la Bavière et du Tyrol : jamais blanc entre le Plan IGN et les cartes des pays.
+  ...[6.5, 7, 7.5, 8, 9, 10].map((zoom) => ({ nom: `zoom-${zoom}`, lon: 11.4, lat: 47.7, zoom, serveur: /geopf\.fr|bayernwolke\.de|opentopomap\.org/ })),
   { nom: 'vue-de-haut', lon: 4.5, lat: 44.5, zoom: 5.5, serveur: /data\.geopf\.fr/ },
 ];
 
@@ -30,9 +32,12 @@ async function capture(navigateur, e) {
   await ctx.addInitScript((v) => localStorage.setItem('derniereVue', JSON.stringify(v)), { lon: e.lon, lat: e.lat, zoom: e.zoom });
   const page = await ctx.newPage();
   let tuiles = 0, erreurs = 0, pages = 0;
+  const planIgn = {};
   page.on('requestfailed', (r) => { if (e.serveur.test(r.url()) && erreurs++ < 3) console.log(`${e.nom} : échec ${r.failure()?.errorText} ${r.url()}`); });
   page.on('console', (m) => { if (m.type() === 'error' && erreurs++ < 3) console.log(`${e.nom} : console ${m.text().slice(0, 200)}`); });
   page.on('response', (r) => {
+    const ign = /PLANIGNV2.*TILEMATRIX=(\d+)/.exec(r.url());
+    if (ign && e.nom.startsWith('zoom-')) planIgn[`z${ign[1]} ${r.status()}`] = (planIgn[`z${ign[1]} ${r.status()}`] || 0) + 1;
     if (r.status() >= 400 && pages++ < 4) console.log(`${e.nom} : ${r.status()} ${r.url().slice(0, 160)}`);
     if (e.serveur.test(r.url()) && r.status() === 200 && (r.headers()['content-type'] || '').startsWith('image/')) tuiles++;
   });
@@ -43,6 +48,7 @@ async function capture(navigateur, e) {
   for (let t = 0; t < 30 && tuiles < 6; t++) await page.waitForTimeout(1000);
   await page.waitForTimeout(4000); // le reste des tuiles et le fondu
   await page.screenshot({ path: path.join(DIR, `${e.nom}.png`) });
+  if (Object.keys(planIgn).length) console.log(`${e.nom} : Plan IGN ${JSON.stringify(planIgn)}`);
   await ctx.close();
   return tuiles;
 }
