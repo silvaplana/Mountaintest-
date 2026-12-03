@@ -225,6 +225,11 @@ déplace et se zoome normalement. On voit chaque tuile prise (cadre aligné sur 
 pointillés = à ajouter. Encart en haut, à la place de la consigne : « N tuiles », le compteur, la croix, deux boutons de même taille,
 « Ajouter M tuiles » (toutes celles qui manquent dans la zone ; Plan IGN de loin, SCAN 25 de près, relief) et
 « Supprimer K tuiles » (toutes celles déjà téléchargées dans la zone). Les traces ne sont plus dans cet encart. Supprimer = « Annuler » pendant 6 s, puis effacé du téléphone (maquettes maquettes/calque-hors-ligne/).
+Pastille hors ligne d'une trace (Seb 03/12, maquette 15) : au drapeau de départ de la trace choisie, une pastille au trait
+(nuage + flèche), pleine = la carte est là tout le long, à moitié = en partie, absente = rien (calque allumé ou non ; un point
+vérifié tous les ~100 m, sa tuile du zoom 16). Un appui montre 3 s l'emprise téléchargée en vert et les tuiles qui manquent en
+pointillés rouges, avec « Il manque N tuiles · Ajouter » (= 📶 Hors ligne de la trace). Le panneau de la trace dit
+« Hors ligne : complète » ou « en partie ».
 Le même panneau montre aussi ma place sur le serveur des comptes (mes photos et films, mes fichiers joints, mes traces et
 messages), pas celle des autres. Le Super User voit en plus, pour chacun, sa place sur le serveur et sur son téléphone
 (chaque appli l'envoie une fois par jour : PUT /stockage/telephone ; GET /stockage).

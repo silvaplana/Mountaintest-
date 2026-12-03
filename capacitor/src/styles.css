@@ -2206,3 +2206,16 @@ body.cond-ajout-on .ski-page { display: none; }
 .cond-source.europe { background: #eef0f2; color: #66737d; }
 .cond-ou { margin: 0; font-size: 14px; color: #66737d; }
 .cond-grille .cond-vent { display: inline-flex; }
+
+/* Pastille hors ligne au départ de la trace choisie (Seb, 03/12) : pleine = complète, à moitié = en partie. */
+.hl-pastille { width: 30px; height: 30px; min-width: 0; min-height: 0; max-height: 30px; box-sizing: border-box; padding: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  border: 2px solid #0f7a45; box-shadow: 0 1px 3px rgba(0,0,0,.45); cursor: pointer; }
+/* Zone de toucher plus grande que le dessin. */
+.hl-pastille::after { content: ''; position: absolute; inset: -9px; }
+.hl-pastille.hl-complete { background: #0f7a45; color: #fff; }
+.hl-pastille.hl-partie { background: linear-gradient(90deg, #0f7a45 50%, #fff 50%); color: #1d2733; }
+.hl-pastille.hl-partie svg { background: #fff; border-radius: 50%; }
+.hl-trace-info { position: absolute; z-index: 8; left: 8px; right: 72px; top: calc(env(safe-area-inset-top) + 8px); display: flex; align-items: center; gap: 10px;
+  background: #1d2733; color: #fff; border-radius: 14px; padding: 8px 8px 8px 14px; font-size: 17px; min-height: 48px; box-sizing: border-box; box-shadow: 0 2px 8px #0005; }
+.icones-gauche .hl-trace-info { left: 72px; right: 8px; }
+.hl-trace-info > button { margin-left: auto; min-height: 44px; border: 0; border-radius: 10px; background: #fff; color: #1d2733; font: inherit; font-weight: 700; padding: 0 14px; }
