@@ -111,6 +111,7 @@ import { legende, loadCaches, montre, saveCaches, seuilsKm } from './topos/coule
 import { byDistance, C2C_MAP_LINES, fetchLines, type Bike, type C2cActivity, type C2cRoute } from './topos/c2c';
 import { fetchOtherSheet, srcLabel } from './topos/sources';
 import { komootLink } from './topos/balises';
+import { FenetreNote } from './topos/NotesItineraire';
 import { offTrackVibrateEnabled, setOffTrackVibrateEnabled, setTraceWakeEnabled, startTraceWake, stopTraceWake, traceWakeAvailable, traceWakeEnabled } from './trails/traceWake';
 import { NavBar } from './NavBar';
 import { PhotosRecues } from './buddies/PhotosRecues';
@@ -643,6 +644,8 @@ export function App() {
   const [navId, setNavIdState] = useState<number | null>(null);
   /** ⏸ Suivi en pause : GPS du bouton ◎ coupé, plus d'alerte ; ▶ reprend. */
   const [navPaused, setNavPaused] = useState(false);
+  /** ⭐ Fin d'une sortie faite sur un itinéraire trouvé : « Tu la referais ? » (Seb, 4/12). */
+  const [aNoter, setANoter] = useState<C2cRoute | null>(null);
   /** ⑂ Écran rallumé avant les carrefours pendant le suivi (bouton à gauche de 👖), et carrefours de la trace suivie. */
   const [junctionWake, setJunctionWake] = useState(true);
   useEffect(() => { void traceWakeEnabled().then(setJunctionWake); }, []);
@@ -1822,7 +1825,7 @@ export function App() {
             const st = { id: 0, name: selected.name, onPaths: false, line: selected.segments.flat().map((p) => [p.lon, p.lat] as [number, number]) };
             setPartage({ nom: st.name, ligne: st.line, ailleurs: () => void shareTrace(st).catch((e) => setToast(`Partage impossible : ${(e as Error).message}`)) });
           }}
-          navigating={navId === selected.id} onNavigate={startNav} onStopNav={() => { setNavId(null); setTraceMenu(false); }}
+          navigating={navId === selected.id} onNavigate={startNav} onStopNav={() => { setNavId(null); setTraceMenu(false); if (selected.topo) setANoter(selected.topo); }}
           paused={navPaused} onPause={pauseNav} onResume={resumeNav}
           offline={traceOffline?.id === selected.id ? traceOffline.msg + (downloading && progress ? ` ${progress.done + progress.failed}/${progress.total}` : '')
             : traceHL === 'complete' ? 'Hors ligne : complète' : traceHL === 'partie' ? 'Hors ligne : en partie' : null}
@@ -1891,6 +1894,7 @@ export function App() {
           showMine(sh.line, { onPaths: false, name: sh.title, kind: srcLabel(sh), topo: sh });
           setToast(`« ${sh.title} » ajoutée à tes traces : profil, 🚗 Y aller, ▶ Commencer, 📶 Hors ligne`);
         }} />}
+      {aNoter && <FenetreNote route={aNoter} onClose={() => setANoter(null)} />}
       {topoTrace && <C2cTopo route={topoTrace} password={[IA_MOT_DE_PASSE_INTEGRE, iaPassword].filter(Boolean).join('\n')} onClose={() => setTopoTrace(null)} />}
       {/* Bandeau et bouton empilés (Seb, 4/12) : le bouton ne passe plus par-dessus Liste, Komoot, ✕. */}
       {c2c && c2cMap && <div className="c2c-haut"><div className="c2c-bar">
