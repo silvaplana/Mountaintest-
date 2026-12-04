@@ -3,7 +3,7 @@ import type { Map as MlMap } from 'maplibre-gl';
 import { useEffect, useRef, useState } from 'react';
 import { adresse, choixNatif } from './buddies/album';
 import { ajouterFichiers, choisirPourLaTrace } from './trails/photosPrises';
-import { appliquer, creerSortie, deposerPhotos, lire, partagerTrace, vue, type Sortie } from './buddies/store';
+import { appliquer, courseDuJour, creerSortie, deposerPhotos, lire, partagerTrace, vue, type Sortie } from './buddies/store';
 import { dates } from './buddies/Buddies';
 import {
   basculer, dansLOrdre, deLaTrace, finirTri, jourDeLaTrace, lirePhotos, PHOTOS_TRACE_CHANGED, sortiesDuJour, type PhotoTrace,
@@ -87,14 +87,18 @@ export function TriPhotos({ trace, map, onFermer, onToast }: {
   const sorties = vue(e).sorties;
   const duJour = sortiesDuJour(sorties, jour);
 
-  /** Les gardées partent dans la sortie, avec la trace (une course de la sortie). */
+  /**
+   * Les gardées partent dans la sortie, chacune à sa place (calculée sur MA trace avant l'envoi). Une trace par course :
+   * si un copain a déjà mis la sienne pour cette course, mes photos s'y rattachent et ma trace n'est pas ajoutée.
+   */
   async function mettre(x: { id: string; groupe: string }, nom: string) {
-    const ids = partagerTrace(trace.name, trace.line, '', { sorties: [x.id], groupes: [] });
+    const deja = courseDuJour(lire(), x.id, jour, { nom: trace.name, ligne: trace.line });
+    const course = deja?.id ?? partagerTrace(trace.name, trace.line, '', { sorties: [x.id], groupes: [] })[x.id];
     deposerPhotos(x.id, gardees.map((p) => ({ photo: p.id, prise_le: p.prise_le, lon: p.lon, lat: p.lat,
-      ...(p.par_heure ? { par_heure: true } : {}), ...(ids[x.id] ? { trace: ids[x.id] } : {}) })));
+      ...(p.par_heure ? { par_heure: true } : {}), ...(course ? { trace: course } : {}) })));
     await updateTrace(trace.id, trace.line.map(([lon, lat]) => ({ lon, lat })), trace.pins ?? [], { groupe: x.groupe, sortie: x.id });
     await finirTri(trace.id, 'envoyees');
-    onToast(`${gardees.length} photo${gardees.length > 1 ? 's' : ''} et la trace dans « ${nom} »${navigator.onLine ? '' : ' : elles partiront au retour du réseau'}`);
+    onToast(`${gardees.length} photo${gardees.length > 1 ? 's' : ''}${deja ? ` sur la course « ${deja.nom} »` : ' et la trace'} dans « ${nom} »${navigator.onLine ? '' : ' : elles partiront au retour du réseau'}`);
     onFermer();
   }
   async function ici() {

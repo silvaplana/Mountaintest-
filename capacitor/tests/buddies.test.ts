@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { _reinitialiser as reinitCompte, ecrire as ecrireCompte, HorsLigne } from '../src/compte/auth';
 import {
   _ecouterCompte, _reinitialiser, aRemplir, appliquer, deposerPhotos, mettreEtoile, parJour, retirerPhoto, creerGroupe, creerPlanning, creerSortie, datesPlanning, inviter, joursAvant, lire, nouveauCode,
-  enregistrerCarnet, enregistrerDepense, nouveautes, reponsesSupport, retirerDepense, partagerTrace, prochaine, quitter, rejoindre, repondre, sortieDeLigne, synchroniser, vue, type Groupe, type PhotoBuddy, type Planning, type Sortie, type TraceBuddy,
+  enregistrerCarnet, enregistrerDepense, nouveautes, reponsesSupport, retirerDepense, partagerTrace, courseDuJour, prochaine, quitter, rejoindre, repondre, sortieDeLigne, synchroniser, vue, type Groupe, type PhotoBuddy, type Planning, type Sortie, type TraceBuddy,
 } from '../src/buddies/store';
 import { exif } from '../src/buddies/album';
 import { placerPhoto } from '../src/buddies/store';
@@ -193,6 +193,16 @@ describe('Sorties et traces partagées (bloc 2)', () => {
     expect(ops.map((o) => [o.sortie ?? null, o.groupe ?? null])).toEqual([['s1', null], [null, 'a']]);
     expect(ops[0].ligne).toEqual([[6.7, 44.6], [6.71, 44.61]]);
     expect(vue(lire()).traces).toHaveLength(2);
+  });
+
+  it('une trace par course : mes photos se rattachent à la course déjà mise par un copain ce jour-là', async () => {
+    reseau(() => ({ curseur: 'c', moi: 'u-seb', ids: ['me'], groupes: [ME], refus: [], ids_sorties: ['s1'], sorties: [sortie('s1', '2026-12-12')],
+      ids_traces: ['t1'], traces: [{ id: 't1', sortie: 's1', groupe: null, nom: 'Col (Julie)', ligne: [[6, 44], [6.1, 44.1]], mot: '', par: { id: 'u-j', pseudo: 'Julie', photo: null }, cree_le: '2026-12-12T18:00:00+00:00' }] }));
+    await synchroniser();
+    const mienne = { nom: 'Ma trace', ligne: [[6.0005, 44.0005], [6.1, 44.1]] as [number, number][] };
+    expect(courseDuJour(lire(), 's1', '2026-12-12', mienne)?.id).toBe('t1');
+    expect(courseDuJour(lire(), 's1', '2026-12-13', mienne)).toBeUndefined();
+    expect(courseDuJour(lire(), 's1', '2026-12-12', { nom: 'Autre', ligne: [[7, 45]] })).toBeUndefined();
   });
 
   it('la synchro garde les sorties et traces reçus', async () => {
