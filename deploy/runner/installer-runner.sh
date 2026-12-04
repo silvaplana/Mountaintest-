@@ -12,12 +12,17 @@
 #  3. maj.sh et maj-beta.sh (toutes les 5 min) vont les chercher là au lieu de GitHub : plus besoin
 #     d'accès à GitHub depuis le VPS, donc ni clé ni jeton quand le dépôt sera privé.
 set -euo pipefail
+trap 'echo "ÉCHEC à la ligne $LINENO : $BASH_COMMAND"' ERR
+echo "Installation du runner sur $(hostname)…"
 JETON="${1:-}"
+[ -d "$HOME/mountainbuddies" ] || { echo "Pas de dossier ~/mountainbuddies ici : ce n'est pas le VPS. Connecte-toi d'abord : ssh srichard@187.124.17.136"; exit 1; }
+command -v docker >/dev/null || { echo "Docker n'est pas installé ici : ce n'est pas le VPS ?"; exit 1; }
 DEPOT_GITHUB=https://github.com/silvaplana/Mountaintest-
 R="$HOME/mb-runner"
 D="$HOME/mb-depot/site.git"
 mkdir -p "$R/partage"
 
+echo "1/5 Dépôt local ~/mb-depot…"
 # 1. Dépôt local des fichiers du site, rempli tout de suite avec ce qui est en ligne aujourd'hui.
 [ -d "$D" ] || git init -q --bare "$D"
 git config --global --get-all safe.directory 2>/dev/null | grep -qx "$D" || git config --global --add safe.directory "$D"
@@ -26,6 +31,7 @@ for b in site site-beta; do
 done
 
 # 2. Image du runner.
+echo "2/5 Image Docker du runner (quelques minutes la première fois)…"
 V=$(curl -fsSL https://api.github.com/repos/actions/runner/releases/latest | sed -n 's/.*"tag_name": *"v\([^"]*\)".*/\1/p')
 [ -n "$V" ] || { echo "Je n'arrive pas à lire la version du runner sur GitHub : réessaie dans une minute."; exit 1; }
 cat > "$R/Dockerfile" <<DOCKER
@@ -37,9 +43,10 @@ WORKDIR /runner
 RUN curl -fsSL https://github.com/actions/runner/releases/download/v$V/actions-runner-linux-x64-$V.tar.gz | tar xz \\
  && ./bin/installdependencies.sh && rm -rf /var/lib/apt/lists/*
 DOCKER
-docker build -q -t mb-runner "$R" >/dev/null
+docker build -q -t mb-runner "$R" >/dev/null || { echo "La construction de l'image a échoué (docker build -t mb-runner $R pour voir)."; exit 1; }
 
 # 3. Un runner par tranche de ~6 Go de mémoire (une compilation Android en prend 3 ou 4), deux au plus.
+echo "3/5 Lancement des runners…"
 MEM=$(awk '/MemTotal/ {print int($2/1048576)}' /proc/meminfo)
 N=1; [ "$MEM" -ge 7 ] && N=2
 for i in $(seq 1 $N); do
@@ -50,6 +57,7 @@ for i in $(seq 1 $N); do
     sh -c "[ -f .runner ] || ./config.sh --unattended --replace --url $DEPOT_GITHUB --token \"\$JETON\" --name mb-runner-$i --labels vps; exec ./run.sh" >/dev/null
 done
 
+echo "4/5 Branchement de maj.sh sur ~/mb-depot…"
 # 4. maj.sh / maj-beta.sh : récupérer le site depuis ~/mb-depot au lieu de GitHub (copie de sauvegarde *.avant-prive).
 CHANGES=""
 for f in $(crontab -l 2>/dev/null | grep -o '/[^ ]*maj[^ ]*\.sh' | sort -u); do
@@ -62,6 +70,7 @@ for f in $(crontab -l 2>/dev/null | grep -o '/[^ ]*maj[^ ]*\.sh' | sort -u); do
 done
 
 # 5. Vérification.
+echo "5/5 Vérification…"
 sleep 15
 echo
 echo "=== Mémoire : ${MEM} Go, runners : $N ==="
