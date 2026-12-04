@@ -1453,6 +1453,11 @@ html:not(.apprentissage) .quick button.velo-col .mot { position: absolute; }
   min-height: 48px; padding: 0 18px; border-radius: 24px; border: 2px solid transparent; font-size: 17px; font-weight: 600;
   background: #ffffffcc; color: #111; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); box-shadow: 0 2px 8px #0003; }
 .search-here.alone { top: calc(env(safe-area-inset-top) + 56px); }
+/* Bouton seul sur la carte avec sa croix à droite (Seb, 4/12) : une pastille, deux touches. */
+.search-here.avec-croix { display: flex; align-items: center; padding: 0 0 0 4px; }
+.search-here.avec-croix > button { border: 0; background: none; box-shadow: none; color: inherit; font: inherit; min-height: 48px; padding: 0 10px; }
+.search-here.avec-croix > .croix { width: 48px; padding: 0; border-left: 1px solid #0002; border-radius: 0 24px 24px 0; display: flex; align-items: center; justify-content: center; }
+.search-here.avec-croix .croix svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 /* Ombres ouvertes en haut (Seb, 4/12) : l'échelle et le bouton descendent sous leur panneau. */
 .app:has(.barre-haut .shade-bar:not([hidden])) .scale-bar { top: calc(env(safe-area-inset-top) + 86px) !important; }
 .app:has(.barre-haut .shade-bar:not([hidden]) .hint) .scale-bar { top: calc(env(safe-area-inset-top) + 112px) !important; }

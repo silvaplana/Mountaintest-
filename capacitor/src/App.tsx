@@ -383,7 +383,7 @@ export function App() {
     setTravel(false); setLodging(false); setOpen(false); setSearching(false);
     fermerSki();
     if (m === 'sorties') setSkiText(true);
-    else if (m === 'carte') setSkiOn(true);
+    else if (m === 'carte') { setSkiOn(true); remettreRecherche(); }
     else if (m === 'topos') setTopoText(true);
     else setTopoMapOn(true);
   };
@@ -555,6 +555,15 @@ export function App() {
   const [c2cPick, setC2cPick] = useState<{ id: number } | null>(null);
   /** « 🔍 Rechercher ici » : cadre de la carte affichée, et recherche en cours. */
   const [c2cView, setC2cView] = useState<[number, number, number, number] | null>(null);
+  /** « Rechercher des itinéraires » enlevé par sa croix : il ne revient plus (Seb, 4/12). */
+  const [rechercheEnlevee, setRechercheEnlevee] = useState(() => {
+    try { return localStorage.getItem('rechercheItinerairesEnlevee') === '1'; } catch { return false; }
+  });
+  /** … sauf en repassant par le bouton d'activité et sa carte (🗺 de la liste, carte Skitour) : il revient (Seb, 4/12). */
+  const remettreRecherche = () => {
+    setRechercheEnlevee(false);
+    try { localStorage.removeItem('rechercheItinerairesEnlevee'); } catch { /* ignoré */ }
+  };
   const [c2cLoading, setC2cLoading] = useState(false);
   /** Zone des résultats qu'on vient de fermer : « Rechercher des itinéraires » ne revient qu'une fois la carte déplacée. */
   const [c2cDone, setC2cDone] = useState<[number, number, number, number] | null>(null);
@@ -1885,7 +1894,7 @@ export function App() {
         }}
         onTopos={() => openC2c(isBike(activity) ? 'mountain_biking' : 'hiking', isBike(activity) ? activity as Bike : undefined)} />}
       {c2c && <C2cPanel password={[IA_MOT_DE_PASSE_INTEGRE, iaPassword].filter(Boolean).join('\n')} act={c2c.act} bike={c2c.bike} ski={c2c.ski} seuils={seuilsKm(activity)} caches={kmCaches} bbox={c2c.bbox} center={c2c.center} onRoutes={(r) => { if (!c2cStopped) setC2cRoutes(r); }} onLoading={setC2cLoading} onPlace={placeC2c} pick={c2cPick}
-        hidden={c2cMap} onMap={() => setC2cMap(true)} onClose={closeC2c}
+        hidden={c2cMap} onMap={() => { setC2cMap(true); remettreRecherche(); }} onClose={closeC2c}
         onShowLine={(sh) => {
           closeC2c();
           showMine(sh.line, { onPaths: false, name: sh.title, kind: srcLabel(sh), topo: sh });
@@ -1922,10 +1931,18 @@ export function App() {
       {/* Caché quand une trace est ouverte ou suivie (Seb, 3/12 : il restait indéfiniment). */}
       {/* ⛷ En ski de rando (Seb, 4/12) : le même bouton, pour les itinéraires balisés seulement, quand Skitour n'est pas ouvert. */}
       {!c2c && (activity !== 'ski' || (!skiOn && !skiText && !skiSheet && !topoText && !topoMapOn && !conditions)) && !open && !travel && !lodging && !searching && !framing && map && !traceMenu && navId == null && !freeRec
-        && (!c2cDone || (!!c2cView && !isCovered(c2cDone, c2cView)))
-        && <button className="search-here alone"
-          onClick={() => openC2c(isBike(activity) ? 'mountain_biking' : 'hiking', isBike(activity) ? activity as Bike : undefined, true, activity === 'ski')}>
-          ↻ Rechercher des itinéraires</button>}
+        && (!c2cDone || (!!c2cView && !isCovered(c2cDone, c2cView))) && !rechercheEnlevee
+        && <div className="search-here alone avec-croix">
+          <button onClick={() => openC2c(isBike(activity) ? 'mountain_biking' : 'hiking', isBike(activity) ? activity as Bike : undefined, true, activity === 'ski')}>
+            ↻ Rechercher des itinéraires</button>
+          {/* ✕ (Seb, 4/12) : « si on l'enlève, il ne revient pas » (gardé sur le téléphone). Pour chercher ensuite :
+              un appui sur le bouton d'activité ouvre la liste des itinéraires de l'écran. */}
+          <button className="croix" aria-label="Enlever ce bouton" onClick={() => {
+            setRechercheEnlevee(true);
+            try { localStorage.setItem('rechercheItinerairesEnlevee', '1'); } catch { /* ignoré */ }
+            setToast('Bouton enlevé. Pour chercher des itinéraires : touche le bouton de ton activité.');
+          }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+        </div>}
       {skiOn && map && !framing && <SkiPanel map={map} password={[IA_MOT_DE_PASSE_INTEGRE, iaPassword].filter(Boolean).join('\n')}
         outings={skiOutings} selected={skiSel} onOutings={setSkiOutings} onSelect={setSkiSel} hidden={!!skiSheet}
         onSheet={(o) => setSkiSheet(rowOf(o))} onMode={skiMode}
