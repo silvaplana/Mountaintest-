@@ -531,6 +531,15 @@ def jour(t: Any) -> str:
     return t
 
 
+ACTIVITES = {"ski", "vtt", "route", "gravel", "rando"}
+
+
+def activite(op: dict) -> str:
+    """Activité d'une sortie (Seb, 4/12) : une des activités de l'appli, ou vide."""
+    a = str(op.get("activite") or "")
+    return a if a in ACTIVITES else ""
+
+
 def creer_sortie(s: Session, u: Utilisateur, op: dict) -> None:
     """Sortie : elle naît quand on est sûr de partir (§5.4). Dans un groupe, les membres cochés partent."""
     sid = uuid.UUID(str(op["sortie"]))
@@ -544,7 +553,7 @@ def creer_sortie(s: Session, u: Utilisateur, op: dict) -> None:
     if fin < debut:
         raise Refus("La fin est avant le début")
     so = Sortie(id=sid, groupe_id=g.id, nom=nom, photo=photo_valide(op.get("photo")), debut=debut, fin=fin,
-                lieu=propre(op.get("lieu"), 120), cree_par=u.id)
+                lieu=propre(op.get("lieu"), 120), activite=activite(op), cree_par=u.id)
     s.add(so)
     s.flush()
     qui = {u.id}
@@ -618,6 +627,15 @@ def renommer_sortie(s: Session, u: Utilisateur, op: dict) -> None:
         raise Refus("Donne un nom à la sortie")
     if so.nom != nom:
         so.nom, so.modifie_le = nom, maintenant()
+        toucher(s.get(Groupe, so.groupe_id))
+
+
+def activite_sortie(s: Session, u: Utilisateur, op: dict) -> None:
+    """Changer l'activité d'une sortie (appui long › crayon) : tout buddy qui la voit, comme son nom."""
+    so = sortie_de(s, u, op["sortie"])
+    a = activite(op)
+    if so.activite != a:
+        so.activite, so.modifie_le = a, maintenant()
         toucher(s.get(Groupe, so.groupe_id))
 
 
@@ -1639,7 +1657,7 @@ OPERATIONS = {
     "retirer": retirer, "nommer_admin": nommer_admin, "retirer_admin": retirer_admin, "transmettre": transmettre,
     "annuler_invitation": annuler_invitation, "refuser_invitation": refuser_invitation, "renvoyer_mail": renvoyer_mail, "accepter_demande": accepter_demande,
     "creer_sortie": creer_sortie, "retirer_sortie": retirer_sortie,
-    "supprimer_sortie": supprimer_sortie, "supprimer_groupe": supprimer_groupe, "remettre_sortie": remettre_sortie, "renommer_sortie": renommer_sortie, "partager_trace": partager_trace, "creer_planning": creer_planning, "dispo": dispo,
+    "supprimer_sortie": supprimer_sortie, "supprimer_groupe": supprimer_groupe, "remettre_sortie": remettre_sortie, "renommer_sortie": renommer_sortie, "activite_sortie": activite_sortie, "partager_trace": partager_trace, "creer_planning": creer_planning, "dispo": dispo,
     "ajouter_photo": ajouter_photo, "etoile": etoile, "placer_photo": placer_photo, "retirer_photo": retirer_photo,
     "recit": recit, "fiche": fiche, "carnet": carnet, "depense": depense, "retirer_depense": retirer_depense, "paye": paye, "recu": recu, "buddy_count": buddy_count,
     "epingle": epingle, "position": position, "voiture": voiture, "proposer_hebergement": proposer_hebergement, "coeur": coeur,
@@ -1846,7 +1864,7 @@ def vue_sortie(s: Session, so: Sortie) -> dict[str, Any]:
                                                      Invitation.expire_le > maintenant()).order_by(Invitation.cree_le)).all()
     return {
         "id": str(so.id), "groupe": str(so.groupe_id), "nom": so.nom, "photo": so.photo, "debut": so.debut, "fin": so.fin,
-        "lieu": so.lieu, "modifie_le": iso(so.modifie_le), "par": str(so.cree_par), "participants": [personne(x) for x in qui],
+        "lieu": so.lieu, "activite": so.activite, "modifie_le": iso(so.modifie_le), "par": str(so.cree_par), "participants": [personne(x) for x in qui],
         "invitations": [{"id": str(i.id), "code": i.code, "canal": i.canal, "nom": i.nom, "contact": i.contact, "mail": i.mail,
                          "par": str(i.invite_par)} for i in invitations],
         "carnet": vue_carnet(s, so),
