@@ -60,6 +60,8 @@ Pendant un appel, l'appui long montre toujours l'endroit aux autres. Trace chois
 Si le doigt finit (ou commence) un peu au-delà du bout d'un chemin, la trace recalée s'arrête au bout du chemin :
 on coupe la fin de l'itinéraire qui s'écarte du dessin (plus de 25 m) au lieu de faire un aller-retour par un autre
 chemin (Seb, 26/11). Les aller-retours en pointe sont aussi enlevés, comme pour Recoller.
+Petits bouts en trop aux carrefours (Seb, 4/12) : tout aller-retour en pointe d'au moins 4 m (retour par le même chemin,
+à moins de 6 m de l'aller) est enlevé ; seul un aller-retour de plus de 40 m que le doigt fait lui-même est gardé.
 Avec ✏ ouvert, la carte se déplace et se zoome normalement ; un APPUI LONG d'un doigt (0,45 s, une vibration) démarre
 le trait, on glisse sans lever ; un appui TRÈS LONG sans bouger (1,4 s, deux vibrations) ouvre le rectangle de sélection.
 
