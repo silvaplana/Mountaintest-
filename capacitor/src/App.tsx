@@ -1833,6 +1833,7 @@ export function App() {
       )}
       {traceList && !drawing && (
         <TraceList traces={traceList} onPick={loadTrace} aTrier={aTrier(photosTraces)} recentes={Capacitor.isNativePlatform() && faconPhoto() === 'telephone'} onTrier={(t) => { setTraceList(null); loadTrace(t); setTriTrace(t); }} onClose={() => setTraceList(null)} onFile={() => void openTraceFile()} onFolder={() => void openTraceFolder()}
+          onChanged={() => void listTraces().then(setTraceList)}
           onShare={(t) => setPartage({ nom: t.name, ligne: t.line, ailleurs: () => void shareTrace(t).catch((e) => setToast(`Partage impossible : ${(e as Error).message}`)) })}
           onRename={(t, name) => void renameSaved(t, name).then(listTraces).then(setTraceList)}
           onDelete={(t) => {

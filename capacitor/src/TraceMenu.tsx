@@ -1,11 +1,11 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CameraIcon as AppareilPhoto } from './TriPhotos';
 import { Profile, WayLegend } from './Profile';
 import type { ElevatedTrail } from './trails/elevation';
 import type { Trail } from './trails/osmTrails';
 import { bikeHours, walkingHours } from './trails/route';
 import type { WayRun } from './trails/wayTypes';
-import { traceLengthM, type SavedTrace } from './trails/savedTraces';
+import { creerDossier, listDossiers, rangerTrace, renommerDossier, supprimerDossier, traceLengthM, type SavedTrace } from './trails/savedTraces';
 import { TRACE_FOLDER } from './trails/traceShare';
 import { canPickFolder } from './trails/pickFile';
 import { formatKm } from './track/stats';
@@ -114,7 +114,7 @@ export function TraceMenu({ trail, onFilm, onEdit, lien, onAssocier, pique, onPi
 }
 
 /** 📂 Charger des traces : 📥 un fichier du téléphone, ou une de Mes traces (toucher pour l'afficher, 🗑 pour l'effacer). */
-export function TraceList({ traces, onPick, onDelete, onShare, onRename, onClose, onFile, onFolder, aTrier, onTrier, recentes }: {
+export function TraceList({ traces, onPick, onDelete, onShare, onRename, onClose, onFile, onFolder, onChanged, aTrier, onTrier, recentes }: {
   traces: SavedTrace[];
   /** Photos à trier par trace (§7.41) : pastille appareil photo + nombre, qui ouvre le tri. */
   aTrier?: Map<number | null, number>; onTrier?: (t: SavedTrace) => void;
@@ -128,7 +128,32 @@ export function TraceList({ traces, onPick, onDelete, onShare, onRename, onClose
   onFile: () => void;
   /** 📁 Reprendre tout le dossier Mountain Buddies (Android). */
   onFolder: () => void;
+  /** 📁 Dossiers changés (trace rangée, dossier créé, renommé, supprimé) : relire Mes traces. */
+  onChanged: () => void;
 }) {
+  // 📁 Dossiers (Seb, 4/12, maquettes/dossiers-traces) : un seul niveau ; appui long sur une trace = « Ranger dans… »,
+  // sur un dossier = Renommer / Supprimer (ses traces reviennent hors dossier).
+  const [dossiers, setDossiers] = useState<string[]>([]);
+  const [rev, setRev] = useState(0);
+  useEffect(() => { void listDossiers(traces).then(setDossiers); }, [traces, rev]);
+  const [ouvert, setOuvert] = useState<string | null>(null);
+  const [choix, setChoix] = useState<{ trace: SavedTrace } | { dossier: string } | null>(null);
+  const changer = (p: Promise<unknown>) => void p.then(() => { setChoix(null); setRev((r) => r + 1); onChanged(); });
+  const demanderNom = (titre: string, avant = '') => {
+    const n = window.prompt(titre, avant)?.trim();
+    return n ? n.slice(0, 60) : null;
+  };
+  const appui = useRef<{ t?: ReturnType<typeof setTimeout>; long: boolean }>({ long: false });
+  const lacher = () => { if (appui.current.t) clearTimeout(appui.current.t); appui.current.t = undefined; };
+  const long = (f: () => void) => ({
+    onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
+    onPointerDown: () => { lacher(); appui.current.long = false; appui.current.t = setTimeout(() => { appui.current.long = true; try { navigator.vibrate?.(20); } catch { /* sans vibreur */ } f(); }, 550); },
+    onPointerUp: lacher, onPointerLeave: lacher, onPointerCancel: lacher,
+  });
+  /** Un appui long ne doit pas aussi ouvrir la trace ou le dossier. */
+  const touche = (f: () => void) => () => { if (appui.current.long) { appui.current.long = false; return; } f(); };
+  const ici = ouvert && !dossiers.includes(ouvert) ? null : ouvert;
+  const visibles = traces.filter((t) => (ici ? t.dossier === ici : !t.dossier || !dossiers.includes(t.dossier)));
   const [showFolder, setShowFolder] = useState(false);
   /** Trace dont on change le nom, et le nom en cours de frappe. */
   const [nommer, setNommer] = useState<{ id: number; nom: string } | null>(null);
@@ -148,16 +173,31 @@ export function TraceList({ traces, onPick, onDelete, onShare, onRename, onClose
       </div></div>
       <div className="row"><button onClick={onFile}>📥 Ouvrir des fichiers (GPX, KML, GeoJSON)</button></div>
       {/* Appui long sur « Mes traces » : le dossier des fichiers GPX (demande de Seb : pas affiché en permanence). */}
-      <b className="list-title" onContextMenu={(e) => e.preventDefault()}
+      {ici ? <div className="dossier-fil">
+        <button onClick={() => setOuvert(null)}><RetourIcon />Mes traces</button>
+        <DossierIcon size={26} /><b>{ici}</b>
+      </div> : <div className="dossier-titre"><b className="list-title" onContextMenu={(e) => e.preventDefault()}
         onPointerDown={() => { if (press.current) clearTimeout(press.current); press.current = setTimeout(() => setShowFolder((v) => !v), 550); }}
         onPointerUp={() => { if (press.current) clearTimeout(press.current); }}
         onPointerLeave={() => { if (press.current) clearTimeout(press.current); }}>Mes traces</b>
+        <button className="dossier-nouveau" onClick={() => { const n = demanderNom('Nom du nouveau dossier'); if (n) changer(creerDossier(n)); }}>
+          <DossierIcon plus size={24} />Dossier</button></div>}
       {showFolder && <p className="hint">📁 Fichiers GPX dans {TRACE_FOLDER} (appli Fichiers du téléphone)</p>}
       {/* Reprendre tout le dossier : caché derrière le même appui long (Seb, 27/11 : bouton jugé laid, rarement utile). */}
       {showFolder && canPickFolder() && <div className="row"><button onClick={onFolder}>📁 Reprendre tout le dossier</button></div>}
-      {!traces.length && <p className="hint">Aucune trace enregistrée. Dessine une trace, touche-la puis « Sauvegarder ».</p>}
+      {!traces.length && !ici && <p className="hint">Aucune trace enregistrée. Dessine une trace, touche-la puis « Sauvegarder ».</p>}
       <ul className="trail-list">
-        {traces.map((t) => (
+        {!ici && dossiers.map((d) => (
+          <li key={`d-${d}`} className="dossier">
+            <button {...long(() => setChoix({ dossier: d }))} onClick={touche(() => setOuvert(d))}>
+              <span className="dossier-ic"><DossierIcon size={30} /></span>
+              <span><b>{d}</b><small>{nbTraces(traces.filter((t) => t.dossier === d).length)}</small></span>
+              <span className="dossier-chev"><ChevronIcon /></span>
+            </button>
+          </li>
+        ))}
+        {ici && !visibles.length && <p className="hint">Dossier vide. Appui long sur une trace de Mes traces pour l'y ranger.</p>}
+        {visibles.map((t) => (
           nommer?.id === t.id ? (
           <li key={t.id} className="trace-nommer">
             <input autoFocus value={nommer.nom} aria-label="Nom de la trace" enterKeyHint="done"
@@ -168,7 +208,7 @@ export function TraceList({ traces, onPick, onDelete, onShare, onRename, onClose
           </li>
           ) : (
           <li key={t.id}>
-            <button onClick={() => onPick(t)}>
+            <button {...long(() => setChoix({ trace: t }))} onClick={touche(() => onPick(t))}>
               <i style={{ background: '#7b3fe4' }} />
               <span><b>{t.name}</b><small>{formatKm(traceLengthM(t))}{t.onPaths ? ' · recalée sur les chemins' : ''}</small></span>
             </button>
@@ -180,8 +220,49 @@ export function TraceList({ traces, onPick, onDelete, onShare, onRename, onClose
           </li>
           )))}
       </ul>
+      {choix && <div className="dossier-voile" onClick={() => setChoix(null)}>
+        <div className="dossier-choix" onClick={(e) => e.stopPropagation()}>
+          {'trace' in choix ? <>
+            <h3>Ranger « {choix.trace.name} » dans…</h3>
+            {dossiers.map((d) => (
+              <button key={d} className={choix.trace.dossier === d ? 'sel' : ''} onClick={() => changer(rangerTrace(choix.trace.id, d))}>
+                <DossierIcon size={28} />{d}</button>
+            ))}
+            <button onClick={() => { const n = demanderNom('Nom du nouveau dossier'); if (n) changer(rangerTrace(choix.trace.id, n)); }}>
+              <DossierIcon plus size={28} />Nouveau dossier…</button>
+            {choix.trace.dossier && <button onClick={() => changer(rangerTrace(choix.trace.id, null))}><DossierIcon sortir size={28} />Hors dossier</button>}
+          </> : <>
+            <h3>Dossier « {choix.dossier} »</h3>
+            <button onClick={() => { const n = demanderNom('Nouveau nom du dossier', choix.dossier); if (n && n !== choix.dossier) { if (ouvert === choix.dossier) setOuvert(n); changer(renommerDossier(choix.dossier, n)); } }}>
+              <PencilIcon size={26} />Renommer</button>
+            <button className="rouge" onClick={() => { if (ouvert === choix.dossier) setOuvert(null); changer(supprimerDossier(choix.dossier)); }}>
+              <TrashIcon />Supprimer le dossier</button>
+            <p className="hint">Les traces du dossier ne sont pas effacées : elles reviennent dans Mes traces.</p>
+          </>}
+          <button className="annuler" onClick={() => setChoix(null)}>Annuler</button>
+        </div>
+      </div>}
     </section>
   );
+}
+
+const nbTraces = (n: number) => (n === 0 ? 'vide' : n === 1 ? '1 trace' : `${n} traces`);
+
+/** 📁 Dossier au trait ; `plus` : nouveau dossier ; `sortir` : flèche qui sort du dossier. */
+function DossierIcon({ size = 26, plus, sortir }: { size?: number; plus?: boolean; sortir?: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.2l2 2h8.8A1.5 1.5 0 0 1 21 8.5v9A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5z" />
+      {plus && <path d="M12 10v6M9 13h6" />}
+      {sortir && <path d="M8.5 13h7m-3-3l3 3-3 3" />}
+    </svg>
+  );
+}
+function ChevronIcon() {
+  return <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M9 5l7 7-7 7" /></svg>;
+}
+function RetourIcon() {
+  return <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg>;
 }
 
 /** Partager : 3 ronds reliés par 2 traits (même dessin que ic_share_trace côté Kotlin). */
