@@ -793,8 +793,16 @@ export function App() {
           const after = recorder.current.last?.time ?? 0;
           recorder.current.add((await EcoLocation.drainBuffer()).fixes.filter((f) => f.time > after));
         }
-        setRecorded([...recorder.current.points]);
-        setStatus(`Sortie précédente récupérée (${recorder.current.points.length} points).`);
+        // Le parcours récupéré devient une trace comme une autre dans 📂 Mes traces (Seb, 4/12) : plus de trait
+        // orange à part, qu'on ne pouvait ni sélectionner ni effacer.
+        const pts = recorder.current.points;
+        if (pts.length >= 2) {
+          const t0 = pts[0].time;
+          const st = await saveTrace(defaultTraceName(t0 ? new Date(t0) : new Date()).replace('Tracé', 'Parcours'), pts.map((p) => ({ lon: p.lon, lat: p.lat })), false);
+          await writeTraceFile(st).catch(() => null);
+          setToast(`📂 Parcours GPS précédent rangé dans Mes traces : « ${st.name} »`);
+        }
+        await clearRecorded();
       }
     })();
     // Le panneau du bas est toujours fermé quand on ouvre l'appli, même en revenant de l'arrière-plan (demande de Seb).
@@ -980,6 +988,13 @@ export function App() {
     setRecording(false);
     await recorder.current.save();
     bench('recording-stop', { points: recorder.current.points.length, fixes: metrics.gpsFixes, batches: metrics.gpsBatches });
+  }
+
+  /** Le parcours enregistré est devenu une de mes traces (ou n'est pas gardé) : on efface le trait orange et le fichier. */
+  async function clearRecorded() {
+    recorder.current.reset();
+    await recorder.current.save();
+    setRecorded([]);
   }
 
   async function exportGpx() {
@@ -1527,7 +1542,12 @@ export function App() {
       recByTrace.current = false;
       const pts = recorder.current.points.map((p) => ({ lon: p.lon, lat: p.lat }));
       const base = navName.current;
-      void stopRecording().then(() => offerSave(pts, base ? `${base} (${defaultTraceName().replace('Tracé du ', 'parcours du ')})` : defaultTraceName().replace('Tracé', 'Trace')));
+      const name = base ? `${base} (${defaultTraceName().replace('Tracé du ', 'parcours du ')})` : defaultTraceName().replace('Tracé', 'Trace');
+      void stopRecording().then(async () => {
+        const st = await offerSave(pts, name);
+        await clearRecorded();
+        if (st) showMine(pts, { onPaths: false, name: st.name, savedId: st.id, kind: 'Parcours enregistré au GPS' });
+      });
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [navId]);
@@ -1563,6 +1583,7 @@ export function App() {
     setFreeRec(false); recByTrace.current = false;
     const pts = [...recorder.current.points];
     await stopRecording();
+    await clearRecorded();
     if (pts.length < 2) { setToast('Trace trop courte : rien à garder.'); return; }
     const line = pts.map((p) => ({ lon: p.lon, lat: p.lat }));
     const name = defaultTraceName().replace('Tracé', 'Trace');
