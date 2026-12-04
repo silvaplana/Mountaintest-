@@ -39,11 +39,11 @@ export function PointsPhotos({ map, photos, choisie }: { map: MlMap; photos: Pho
   return null;
 }
 
-function Vignette({ p, onClick, onLong }: { p: PhotoTrace; onClick: () => void; onLong: () => void }) {
+function Vignette({ p, choisie, onClick, onLong }: { p: PhotoTrace; choisie: boolean; onClick: () => void; onLong: () => void }) {
   const [src, setSrc] = useState<string | null>(null);
   useEffect(() => { let vivant = true; void adresse(p.id, 'petite', false).then((u) => { if (vivant) setSrc(u); }); return () => { vivant = false; }; }, [p.id]);
   let minuteur: number | undefined;
-  return <button className={`tri-vignette${p.enlevee ? ' enlevee' : ''}`} aria-label={p.enlevee ? 'Remettre la photo' : 'Enlever la photo'}
+  return <button className={`tri-vignette${p.enlevee ? ' enlevee' : ''}${choisie ? ' choisie' : ''}`} aria-label={p.enlevee ? 'Remettre la photo' : 'Enlever la photo'}
     onPointerDown={() => { minuteur = window.setTimeout(() => { minuteur = undefined; navigator.vibrate?.(20); onLong(); }, 550); }}
     onPointerUp={() => { if (minuteur != null) { clearTimeout(minuteur); onClick(); } }}
     onPointerLeave={() => clearTimeout(minuteur)} onContextMenu={(ev) => ev.preventDefault()}>
@@ -104,7 +104,7 @@ export function TriPhotos({ trace, map, onFermer, onToast }: {
     {ecran.e === 'tri' && <>
       <div className="tri-tete"><b>{gardees.length} gardée{gardees.length > 1 ? 's' : ''} sur {photos.length}</b><small>Toucher = enlever</small></div>
       <div className="tri-grille">
-        {photos.map((p) => <Vignette key={p.id} p={p} onClick={() => { setChoisie(p.id); void basculer(p.id); }} onLong={() => { setChoisie(p.id); setGrand(p); }} />)}
+        {photos.map((p) => <Vignette key={p.id} p={p} choisie={p.id === choisie} onClick={() => { setChoisie(p.id); void basculer(p.id); }} onLong={() => { setChoisie(p.id); setGrand(p); }} />)}
       </div>
       <div className="tri-bas">
         <button className="bd-lien" onClick={onFermer}>Plus tard</button>

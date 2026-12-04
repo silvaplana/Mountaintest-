@@ -2427,7 +2427,8 @@ small > .bd-periode { margin: 0 4px 0 0; font-size: 15px; }
 .tri-grille { flex: 1; overflow-y: auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; align-content: start; }
 .tri-vignette { aspect-ratio: 1; padding: 0; border: 0; border-radius: 6px; overflow: hidden; background: var(--bg); min-height: 0; }
 .tri-vignette img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.tri-vignette.enlevee { opacity: .28; filter: grayscale(1); }
+.tri-vignette.enlevee { opacity: .35; filter: grayscale(1); }
+.tri-vignette.choisie { outline: 3px solid #f2a33a; outline-offset: -3px; }
 .tri-bas { display: flex; align-items: center; gap: 12px; }
 .tri-bas .bd-grand { flex: 1 !important; }
 .tri-liste { flex: 1; overflow-y: auto; }
@@ -2438,7 +2439,8 @@ small > .bd-periode { margin: 0 4px 0 0; font-size: 15px; }
 .tri-form label { display: flex; flex-direction: column; gap: 4px; font-size: 15px; color: var(--muted); }
 .tri-form input, .tri-form select { font-size: 17px; min-height: 48px; }
 .tri-dates { display: flex; gap: 10px; }
-.tri-dates label { flex: 1; }
+.tri-dates label { flex: 1; min-width: 0; }
+.tri-dates input { width: 100%; min-width: 0; box-sizing: border-box; }
 .tri-grand { position: fixed; inset: 0; z-index: 70; background: #000; display: flex; align-items: center; justify-content: center; }
 .tri-grand img { max-width: 100%; max-height: 100%; }
 .tri-bandeau { position: absolute; left: 10px; right: 10px; top: calc(env(safe-area-inset-top, 0px) + 56px); z-index: 35; display: flex; align-items: center; gap: 10px;

@@ -411,7 +411,8 @@ export function App() {
   /** 📷 Pendant une trace : photo gardée sur le téléphone, posée sur la trace (§7.41). */
   async function prendrePhoto() {
     try {
-      const n = await photosDeLaTrace();
+      const d = recorder.current.points.at(-1);
+      const n = await photosDeLaTrace(d ? { lon: d.lon, lat: d.lat } : null);
       if (n) setToast(`${n} photo${n > 1 ? 's' : ''} sur la trace, gardée${n > 1 ? 's' : ''} sur ton téléphone`);
     } catch (e) { setToast(String((e as Error).message ?? e)); }
   }
