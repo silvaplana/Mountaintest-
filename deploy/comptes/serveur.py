@@ -28,6 +28,7 @@ Routes (préfixe /api, ou l ancien /mountaintest-api, retiré par le gateway Cad
   GET  /actus                 📰 le texte d'accueil et les actus en cours (sans connexion)
   GET  /super/actus           Super User : toutes les actus ; POST : publier ; DELETE /super/actus/{id} : retirer
   GET  /invitations/{code}    aperçu d'une invitation pour la page du lien (sans connexion)
+  PUT  /notes/{itineraire}   ⭐ ma note (1 à 5) et mon avis d'un itinéraire ; POST /notes {cles} : notes et avis (notes_itineraires.py)
   POST/DELETE /buddies/sorties/{id}/lien-album   🔗 mon lien vers l'album d'une sortie ; l'arrêter (albums_partages.py)
   GET  /a/{code}  /a/{code}/infos  /a/{code}/photos/{photo}/{taille}   la page publique de l'album, sans connexion
   GET  /i?c=CODE              le lien d'invitation : aperçu pour WhatsApp, puis la page principale
@@ -73,6 +74,7 @@ import appels
 import buddies
 from evenements import Evenements
 import albums_partages
+import notes_itineraires
 import cartes_montrees
 import droits
 import mails
@@ -1277,6 +1279,24 @@ def lien_invitation(c: str = "", p: str = "", s: Session = Depends(db)):
 <meta property="og:url" content="{c}"><meta property="og:type" content="website"><meta property="og:site_name" content="Mountain Buddies">
 <meta http-equiv="refresh" content="0;url={c}"></head>
 <body><script>location.replace({json.dumps(cible)})</script><a href="{c}">{t}</a></body></html>"""
+
+
+# ------------------------------------------------------------------ ⭐ étoiles et avis des itinéraires (Seb, 4/12)
+
+@app.put("/notes/{cle:path}")
+def noter_itineraire(cle: str, corps: dict, j: dict = Depends(jeton_requis), s: Session = Depends(db)):
+    """Ma note (1 à 5) d'un itinéraire et mon avis écrit facultatif ; une nouvelle remplace l'ancienne."""
+    u = utilisateur(s, j)
+    refus(lambda: notes_itineraires.noter(s, u, cle, corps.get("note"), corps.get("avis", "")))
+    s.commit()
+    return {"ok": True}
+
+
+@app.post("/notes")
+def notes_itineraires_(corps: dict, j: dict = Depends(jeton_requis), s: Session = Depends(db)):
+    """Notes des itinéraires d'une liste (300 au plus) ; pour un seul itinéraire, aussi ses avis écrits."""
+    u = utilisateur(s, j)
+    return refus(lambda: notes_itineraires.notes(s, u, corps.get("cles", [])))
 
 
 # ------------------------------------------------------------------ 🔗 partager l'album d'une sortie (§7.38)
