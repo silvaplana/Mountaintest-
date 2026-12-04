@@ -479,6 +479,11 @@ button.micro { border: 0; border-radius: 50%; background: var(--micro-bg); color
 .src-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
 .src-chips button { min-height: 44px; padding: 0 12px; border-radius: 22px; border: 1px solid var(--muted); background: var(--bg); color: var(--muted); font-size: 15px; }
 .src-chips button.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+/* Pastilles GR / GR de Pays / Petites randos, sous celles des sources (itinéraires balisés OSM). */
+.src-chips.niveaux button { font-size: 14px; }
+.src-chips.niveaux button.on { background: var(--accent-soft); border-color: var(--accent); color: var(--fg); }
+.drapeau { display: inline-block; width: 16px; height: 10px; border-radius: 2px; border: 1px solid #0004; margin-right: 5px; vertical-align: -1px; }
+.icone-lien { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vertical-align: -3px; }
 .ski-dif { font-size: 12px; color: var(--accent); }
 .ski-info { margin: 4px 0; padding: 8px 10px; background: var(--card); color: var(--fg); border-radius: 8px; }
 .ski-info div { display: flex; gap: 8px; padding: 3px 0; }
@@ -679,6 +684,10 @@ body:has(.sel-barre, .sel-panneau) .draw-banner { display: none; }
   padding: 6px 8px 6px 12px; box-shadow: 0 2px 8px #0003; font-size: 15px; }
 .c2c-bar span { flex: 1; min-width: 0; }
 .c2c-bar button { min-height: 44px; }
+/* Avec « Komoot » (4/12) : le texte sur toute la largeur, les boutons dessous, ✕ à droite. */
+.c2c-bar { flex-wrap: wrap; }
+.c2c-bar span { flex-basis: 100%; }
+.c2c-bar button.close { margin-left: auto; }
 /* Légende des couleurs des pistes (longueur des itinéraires) sous le nombre. */
 .c2c-legende { display: flex; flex-wrap: wrap; gap: 2px 10px; margin-top: 4px; font-size: 13px; }
 .c2c-legende b { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-weight: normal; }

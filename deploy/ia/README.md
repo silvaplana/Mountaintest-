@@ -96,3 +96,12 @@ dans `ia-data/osm/chemins.sqlite` (index spatial R*Tree), puis recommence chaque
 `ia-data/osm/journal.txt`). Autres régions : liste `REGIONS` de `chemins_osm.py` (chemins Geofabrik, ex.
 `europe/switzerland`). Place et date des données : `POST /chemins-info`, visibles par le Super User
 dans « Stockage téléphone ». Données © contributeurs OpenStreetMap (ODbL).
+
+## Itinéraires balisés (GR, GR de Pays, PR, VTT, vélo, ski de rando)
+
+« Rechercher des itinéraires » ajoute une source « Balisés » : `POST /balises-liste {"cadre": [o, s, e, n], "centre": [lon, lat],
+"activite": "rando"|"velo"|"ski"}` (ceux dont une voie passe dans l'écran, 300 au plus) et `POST /balises-trace {"id"}`
+(voies mises bout à bout, le morceau le plus long d'abord). Base (une fois) : `bash ~/mountainbuddies/www/ia/installer-balises.sh`.
+Elle télécharge l'extrait France de Geofabrik, n'en garde que les itinéraires (`route=hiking|foot|mtb|bicycle`, ski de rando
+`piste:type=skitour`) et leurs voies, les range dans `ia-data/osm/balises.sqlite`, puis recommence chaque lundi à 5 h
+(journal : `ia-data/osm/journal-balises.txt`). Autres pays : variable `BALISES_REGIONS`. Données © contributeurs OpenStreetMap (ODbL).
