@@ -1727,6 +1727,10 @@ la sortie n'est demandée qu'au moment d'envoyer les photos.
   la trace (lieu mis par l'appareil, sinon l'heure, sinon là où on est). Un compteur sur le bouton. **Rien ne part
   au serveur**, même avec du réseau. L'appli ne lit pas la galerie (refusé par le Play Store). Hors trace, et sur
   iPhone : l'appareil photo du téléphone, comme avant.
+- **Réglage du profil** « Photos pendant une trace » : Appareil de l'appli (par défaut) ou Appareil du téléphone.
+  Avec celui du téléphone, les photos restent dans la galerie : après ⏹ le bandeau dit « Les photos de ta trace ? ·
+  Choisir », le tri commence par « Choisir les photos » (choix d'Android qui garde le lieu), et Mes traces montre
+  l'appareil photo sur les traces des deux derniers jours. « ＋ Ajouter des photos du téléphone » reste au tri.
 - **Le soir** : après ⏹ Terminer (trace sauvegardée), un bandeau « n photos à trier · Trier · Plus tard » ; dans
   Mes traces, une pastille appareil photo + nombre ouvre le même tri. Trace non gardée : ses photos sont oubliées
   (elles restent dans la galerie).

@@ -92,7 +92,7 @@ import { TraceEdit } from './TraceEdit';
 import { PinLayer } from './PinLayer';
 import { BandeauATrier, PointsPhotos, TriPhotos } from './TriPhotos';
 import { photosDeLaTrace } from './trails/photosPrises';
-import { aTrier, deLaTrace, lirePhotos, oublierTrace, PHOTOS_TRACE_CHANGED, rattacher, type PhotoTrace } from './trails/photosTrace';
+import { aTrier, deLaTrace, faconPhoto, lirePhotos, oublierTrace, PHOTOS_TRACE_CHANGED, rattacher, type PhotoTrace } from './trails/photosTrace';
 import { SelectBox, type Prise } from './SelectBox';
 import { cutSpurs, trimStrayEnds, type Pin } from './trails/edit';
 import { removeTraceFile, shareTrace, writeTraceFile } from './trails/traceShare';
@@ -419,7 +419,9 @@ export function App() {
   /** ⏹ Trace terminée : ses photos s'y rattachent (ou sont oubliées si on ne la garde pas), puis « n photos à trier ». */
   async function apresTrace(st: SavedTrace | null) {
     await rattacher(st?.id ?? null);
-    if (st && deLaTrace(await lirePhotos(), st.id).length) setBandeauTri(st);
+    // Appareil du téléphone (réglage, ou iPhone) : rien n'est encore sur la trace, le bandeau propose de choisir.
+    const choisir = Capacitor.isNativePlatform() && (faconPhoto() === 'telephone' || Capacitor.getPlatform() !== 'android');
+    if (st && (choisir || deLaTrace(await lirePhotos(), st.id).length)) setBandeauTri(st);
   }
   // Un message peut demander moins de temps (« Buddy count de groupe créé » : 2 s, Seb 26/11).
   // Écrire au support (Seb, 26/11) : la discussion à deux avec le Super User, avec la version et le téléphone joints.
@@ -1830,7 +1832,7 @@ export function App() {
           vtt={vtt} ways={activity !== 'ski'} wayTypes={wayTypesOn} onWayTypes={setWayTypesOn} runs={selRuns} />
       )}
       {traceList && !drawing && (
-        <TraceList traces={traceList} onPick={loadTrace} aTrier={aTrier(photosTraces)} onTrier={(t) => { setTraceList(null); loadTrace(t); setTriTrace(t); }} onClose={() => setTraceList(null)} onFile={() => void openTraceFile()} onFolder={() => void openTraceFolder()}
+        <TraceList traces={traceList} onPick={loadTrace} aTrier={aTrier(photosTraces)} recentes={Capacitor.isNativePlatform() && faconPhoto() === 'telephone'} onTrier={(t) => { setTraceList(null); loadTrace(t); setTriTrace(t); }} onClose={() => setTraceList(null)} onFile={() => void openTraceFile()} onFolder={() => void openTraceFolder()}
           onShare={(t) => setPartage({ nom: t.name, ligne: t.line, ailleurs: () => void shareTrace(t).catch((e) => setToast(`Partage impossible : ${(e as Error).message}`)) })}
           onRename={(t, name) => void renameSaved(t, name).then(listTraces).then(setTraceList)}
           onDelete={(t) => {
