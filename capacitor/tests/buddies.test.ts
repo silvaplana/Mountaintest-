@@ -269,6 +269,11 @@ describe('Album (bloc 4)', () => {
     const tr = { id: 't1', sortie: 's1', groupe: null, nom: 'Col', ligne: [] as [number, number][], mot: '', par: l[0].par, cree_le: '' };
     expect(parJour(l.map((p) => (p.id === 'p2' ? { ...p, trace: 't1' } : p)), x, [tr]).map((j) => [j.jour, j.trace?.nom ?? null]))
       .toEqual([['2026-10-18', null], ['2026-10-19', 'Col']]);
+    // Le copain a fait la même course avec sa propre trace : ses photos vont dans le même groupe.
+    const sienne = { ...tr, id: 't2', nom: 'Col (Julie)', ligne: [[6.7, 44.6]] as [number, number][] };
+    const moi = { ...tr, ligne: [[6.7001, 44.6001]] as [number, number][] };
+    const deux = [...l, { ...l[1], id: 'p3', prise_le: '2026-10-19T09:00:00', trace: 't2' }].map((p) => (p.id === 'p2' ? { ...p, trace: 't1' } : p));
+    expect(parJour(deux, x, [moi, sienne]).map((j) => [j.jour, j.photos.length])).toEqual([['2026-10-18', 1], ['2026-10-19', 2]]);
     mettreEtoile('p1', true);
     retirerPhoto('p2');
     expect(vue(lire()).photos.map((p) => [p.id, p.etoile])).toEqual([['p1', true]]);

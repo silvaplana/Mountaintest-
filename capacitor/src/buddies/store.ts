@@ -525,7 +525,9 @@ export function parJour(photos: PhotoBuddy[], x: Sortie, traces: TraceBuddy[] = 
   for (const p of [...photos].sort((a, b) => a.prise_le.localeCompare(b.prise_le))) {
     if (p.video) continue;
     const trace = p.trace ? traces.find((t) => t.id === p.trace) : undefined;
-    const k = trace ? `t:${trace.id}` : p.prise_le.slice(0, 10);
+    // Plusieurs copains font la même course, chacun avec sa trace : un seul groupe (même jour, même départ ou même nom).
+    const meme = trace && [...groupes.entries()].find(([, g]) => g.trace && g.jour === p.prise_le.slice(0, 10) && memeCourse(g.trace, trace))?.[0];
+    const k = meme ?? (trace ? `t:${trace.id}` : p.prise_le.slice(0, 10));
     const g = groupes.get(k) ?? { jour: p.prise_le.slice(0, 10), trace, photos: [] };
     g.photos.push(p);
     groupes.set(k, g);
@@ -534,6 +536,13 @@ export function parJour(photos: PhotoBuddy[], x: Sortie, traces: TraceBuddy[] = 
     .sort(([ka, a], [kb, b]) => a.jour.localeCompare(b.jour) || a.photos[0].prise_le.localeCompare(b.photos[0].prise_le) || ka.localeCompare(kb))
     .map(([cle, g]) => ({ cle, ...g, n: Math.round((Date.parse(g.jour) - Date.parse(x.debut)) / 86400e3) + 1 }));
   return films.length ? [{ cle: 'films', jour: '', n: 0, trace: undefined, photos: films }, ...l] : l;
+}
+
+/** Deux traces de la même course : même nom, ou départs à moins de 300 m. */
+function memeCourse(a: TraceBuddy, b: TraceBuddy) {
+  if (a.id === b.id || a.nom.trim().toLowerCase() === b.nom.trim().toLowerCase()) return true;
+  const [x, y] = [a.ligne[0], b.ligne[0]];
+  return !!x && !!y && distanceM({ lon: x[0], lat: x[1] }, { lon: y[0], lat: y[1] }) < 300;
 }
 
 // ------------------------------------------------------------------ carnet (§5.8)
