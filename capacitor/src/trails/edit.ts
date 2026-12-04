@@ -92,24 +92,44 @@ export function keptAfterSpurs(line: LonLat[], ref: LonLat[], maxM = 3000): numb
   const idx = line.map((_, k) => k);
   const pt = (k: number) => line[idx[k]];
   const dessin = densify(ref, 5);
+  const { xy } = projector(line[0]?.lat ?? 45);
+  /** Le retour (après le point le plus loin) longe l'aller à moins de 6 m : c'est le même chemin, pas un lacet. */
+  const revient = (a: number, b: number) => {
+    let kt = a, dp = 0;
+    for (let k = a + 1; k < b; k++) { const d = distanceM(pt(a), pt(k)); if (d > dp) { dp = d; kt = k; } }
+    for (let k = kt + 1; k < b; k++) {
+      const [px, py] = xy(pt(k));
+      let dm = Infinity;
+      for (let m = a + 1; m <= kt; m++) {
+        const [ax, ay] = xy(pt(m - 1)), [bx, by] = xy(pt(m));
+        const sx = bx - ax, sy = by - ay, l2 = sx * sx + sy * sy;
+        const u = l2 ? Math.max(0, Math.min(1, ((px - ax) * sx + (py - ay) * sy) / l2)) : 0;
+        dm = Math.min(dm, Math.hypot(ax + u * sx - px, ay + u * sy - py));
+      }
+      if (dm > 6) return false;
+    }
+    return true;
+  };
   let i = 0;
   while (i < idx.length - 2) {
     let len = 0, best = -1;
     for (let j = i + 1; j < idx.length; j++) {
       len += distanceM(pt(j - 1), pt(j));
       if (len > maxM) break;
-      // Revenu à moins de 8 m du point de départ après au moins 15 m de pointe : un aller-retour.
+      // Revenu à moins de 8 m du point de départ après une pointe d'au moins 4 m, en repassant par le même
+      // chemin : un aller-retour. (Avant le 4/12, seulement à partir de 15 m : les petits bouts aux carrefours restaient.)
       const c = distanceM(pt(i), pt(j));
-      if (j > i + 1 && c < 8 && len > 2 * c + 30) best = j;
+      if (j > i + 1 && c < 8 && len > 2 * c + 8 && revient(i, j)) best = j;
     }
     if (best > 0) {
       let pointe = pt(i), dp = 0;
       for (let k = i + 1; k < best; k++) { const d = distanceM(pt(i), pt(k)); if (d > dp) { dp = d; pointe = pt(k); } }
-      // Voulu si le dessin passe au bout de la pointe ET y va depuis la base (il fait lui-même le chemin).
+      // Voulu si la pointe est longue (plus de 40 m), que le dessin passe au bout ET y va depuis la base (il fait
+      // lui-même le chemin). Une pointe courte est toujours un petit bout en trop au carrefour (Seb, 4/12).
       const base = nearestIndex(dessin, pt(i)).i, bout = nearestIndex(dessin, pointe);
       let le = 0;
       for (let k = Math.min(base, bout.i) + 1; k <= Math.max(base, bout.i); k++) le += distanceM(dessin[k - 1], dessin[k]);
-      if (!(bout.d <= 15 && le >= 0.7 * dp)) { idx.splice(i + 1, best - i - 1); continue; }
+      if (!(dp > 40 && bout.d <= 15 && le >= 0.7 * dp)) { idx.splice(i + 1, best - i - 1); continue; }
     }
     i++;
   }
