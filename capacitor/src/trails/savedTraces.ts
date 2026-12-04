@@ -18,6 +18,8 @@ export interface SavedTrace {
   lien?: { groupe: string; sortie: string | null } | null;
   /** 📥 Reprise d'un fichier : son GPX est déjà dans Téléchargements, on ne le réécrit pas (sinon un doublon « (1) »). */
   fichier?: boolean;
+  /** 📁 Dossier de Mes traces où elle est rangée (un seul niveau ; Seb, 4/12). Sauvegardé avec la trace sur le serveur. */
+  dossier?: string | null;
 }
 
 const KEY = 'tracesEnregistrees';
@@ -89,6 +91,53 @@ export async function renameTrace(id: number, name: string): Promise<SavedTrace 
   t.name = name;
   await write(all);
   return t;
+}
+
+// ---------------------------------------------------------------- 📁 Dossiers de Mes traces (Seb, 4/12)
+
+const KEY_DOSSIERS = 'dossiersTraces';
+
+/** Dossiers créés (même vides), dans l'ordre de création. */
+async function dossiersCrees(): Promise<string[]> {
+  try {
+    const v = JSON.parse((await Preferences.get({ key: KEY_DOSSIERS })).value ?? '[]');
+    return Array.isArray(v) ? v.filter((x) => typeof x === 'string' && x) : [];
+  } catch { return []; }
+}
+async function garderDossiers(l: string[]) { await Preferences.set({ key: KEY_DOSSIERS, value: JSON.stringify([...new Set(l)]) }); }
+
+/** Tous les dossiers : ceux créés ici, plus ceux des traces (revenues du serveur), triés par nom. */
+export function dossiersDe(traces: SavedTrace[], crees: string[]): string[] {
+  return [...new Set([...crees, ...traces.map((t) => t.dossier).filter((d): d is string => !!d)])]
+    .sort((a, b) => a.localeCompare(b, 'fr', { sensitivity: 'base' }));
+}
+export async function listDossiers(traces?: SavedTrace[]) { return dossiersDe(traces ?? (await listTraces()), await dossiersCrees()); }
+
+export async function creerDossier(nom: string) { await garderDossiers([...(await dossiersCrees()), nom]); }
+
+/** Range une trace dans un dossier (null : hors dossier). */
+export async function rangerTrace(id: number, dossier: string | null) {
+  const all = await listTraces();
+  const t = all.find((x) => x.id === id);
+  if (!t) return;
+  t.dossier = dossier;
+  if (dossier) await garderDossiers([...(await dossiersCrees()), dossier]);
+  await write(all);
+}
+
+export async function renommerDossier(ancien: string, nouveau: string) {
+  const all = await listTraces();
+  for (const t of all) if (t.dossier === ancien) t.dossier = nouveau;
+  await garderDossiers((await dossiersCrees()).map((d) => (d === ancien ? nouveau : d)).concat(nouveau));
+  await write(all);
+}
+
+/** Supprimer un dossier n'efface aucune trace : elles reviennent hors dossier. */
+export async function supprimerDossier(nom: string) {
+  const all = await listTraces();
+  for (const t of all) if (t.dossier === nom) t.dossier = null;
+  await garderDossiers((await dossiersCrees()).filter((d) => d !== nom));
+  await write(all);
 }
 
 /** Points lus d'un JSON (préférences) : on ne garde que ceux qui ont une position. */
