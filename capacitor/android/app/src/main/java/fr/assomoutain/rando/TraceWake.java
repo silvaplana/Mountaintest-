@@ -43,8 +43,8 @@ import java.util.Locale;
  * Pendant « ▶ Suivre la trace », ce service de premier plan garde le GPS actif écran éteint et :
  * - écran allumé : une position toutes les 2 s ; écran éteint : toutes les 5 s, et de nouveau toutes les 2 s
  *   à l'approche d'un carrefour (moins de 300 m, ou 30 s à la vitesse du moment) pour le prévenir à temps ;
- * - rallume l'écran à l'approche de chaque carrefour de la trace (50 m à pied, jusqu'à 200 m à vélo :
- *   environ 20 s avant d'y être), le garde allumé jusqu'à ce qu'on l'ait passé, puis laisse Android
+ * - rallume l'écran à l'approche de chaque carrefour de la trace (25 m à pied, jusqu'à 150 m à vélo :
+ *   environ 10 s avant d'y être, distance comptée le long de la trace comme le bandeau), le garde allumé jusqu'à ce qu'on l'ait passé, puis laisse Android
  *   l'éteindre à sa mise en veille habituelle ;
  * - rallume l'écran et vibre quand on quitte la trace (plus de 50 m).
  * L'appli s'affiche par-dessus l'écran de verrouillage pendant le suivi (comme une appli de navigation).
@@ -53,8 +53,8 @@ import java.util.Locale;
 public class TraceWake extends Service {
     private static final String CHANNEL = "trace-muet"; // sans chiffre sur l'icône (Seb, 26/11) ; l'ancien « trace » est effacé
     private static final double OFF_TRACK_M = 50;
-    /** Distance d'alerte : environ 20 s avant le carrefour, entre 50 m et 200 m. */
-    private static final double LEAD_S = 20, MIN_LEAD_M = 50, MAX_LEAD_M = 200;
+    /** Distance d'alerte : environ 10 s avant le carrefour, entre 25 m (à pied) et 150 m ; l'écran reste éteint plus longtemps (Seb, 4/12). */
+    private static final double LEAD_S = 10, MIN_LEAD_M = 25, MAX_LEAD_M = 150;
     /** Écran gardé allumé au plus 90 s pour un carrefour (si on s'arrête juste avant). */
     private static final long MAX_ON_MS = 90_000;
     /** Fréquence GPS : 2 s écran allumé ou près d'un carrefour, 5 s écran éteint sinon. */
