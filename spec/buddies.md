@@ -1030,6 +1030,10 @@ Pas de message vocal : la messagerie d'AppBase n'en a pas.
 - **Ombres en haut (Seb, 4/12)** : le panneau des ombres (▶, curseur, date, ✕) passe en haut de l'écran, en face du
   joystick, en plus petit (boutons de 40 px), même forme arrondie ; l'heure pend sous le curseur. L'échelle et
   « Rechercher des itinéraires » descendent sous lui. La barre de la météo reste en bas.
+- **Arrêter la recherche d'itinéraires (Seb, 4/12)** : pendant la recherche, le bouton devient « ■ Arrêter la
+  recherche » (pointillé + 3 points qui sautent, plus de clignotement) ; un appui l'arrête et garde les tracés déjà
+  dessinés. Toucher la carte n'arrête rien. Le bouton est sous le bandeau (Liste, Komoot, ✕), jamais dessus, et ne
+  revient en « ↻ Rechercher des itinéraires » qu'après un déplacement ou un zoom ; la recherche ne repart qu'à l'appui.
 - **☰ du Super User (Seb, 28/11)** : le bouton qui ouvre le bandeau du bas quitte la carte pour le bas de la colonne
   de Buddies, sous la clé 🔑 ; il ferme Buddies et ouvre le bandeau. Toujours visible du Super User seul.
 - **Appui long : écran « Ma position »** (simplifié le 26/11, Seb ne comprenait pas l'écran de choix) : en haut, ma
