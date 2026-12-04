@@ -1138,6 +1138,7 @@ let enCours: Promise<string[]> | null = null;
 /** Cet appareil, le temps de cette ouverture de l'appli : le serveur ne lui renvoie pas l'événement de ses propres envois. */
 export const APPAREIL = uuid();
 let suivante: Promise<string[]> | null = null;
+let generation = 0; // changée par _reinitialiser (tests)
 /** Un envoi : 200 opérations et 300 000 caractères au plus (le serveur en refuse plus de 500 d'un coup). */
 const MAX_OPS = 200, MAX_TAILLE = 300_000;
 /** Le début de la file qui tient dans un envoi (toujours au moins une opération), dans l'ordre. */
@@ -1164,6 +1165,7 @@ export function synchroniser(): Promise<string[]> {
     suivante ??= enCours.catch(() => []).then(() => { suivante = null; return synchroniser(); });
     return suivante;
   }
+  const tour0 = generation;
   enCours ??= (async () => {
     // Première synchro sur ce téléphone (installation, connexion) : l'encart dit ce qui revient (compte/Restauration.tsx).
     const premiere = !lire().synchro;
@@ -1216,7 +1218,8 @@ export function synchroniser(): Promise<string[]> {
      }
      return raisons;
     } finally {
-      enCours = null;
+      // Une synchro d'avant _reinitialiser (test précédent) ne libère pas celle d'après.
+      if (tour0 === generation) enCours = null;
       if (premiere) annoncerRestauration({}, true); // sans réseau : les lignes ne restent pas en attente
     }
   })();
@@ -1263,6 +1266,6 @@ export function oublierTout() {
 }
 
 /** Pour les tests. */
-export function _reinitialiser() { memoire = null; abonnes.clear(); enCours = null; suivante = null; envoisEnCours = null; charge = false; }
+export function _reinitialiser() { generation++; memoire = null; abonnes.clear(); enCours = null; suivante = null; envoisEnCours = null; charge = false; }
 /** Pour les tests : l'écriture IndexedDB en cours est finie. */
 export const _ecrit = () => ecriture ?? Promise.resolve();
