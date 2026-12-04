@@ -274,6 +274,8 @@ class Photo(Base):
     video: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     # 🕓 Lieu estimé : posée d'après son heure sur la trace enregistrée par son auteur (Seb, 3/12).
     par_heure: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # Course (trace partagée dans la sortie) où la photo a été prise : l'album se range course par course (Seb, 4/12).
+    trace_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
     cree_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=maintenant)
     modifie_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=maintenant, index=True)
 

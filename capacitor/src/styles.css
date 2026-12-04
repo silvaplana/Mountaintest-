@@ -767,6 +767,11 @@ body:has(.sel-barre, .sel-panneau) .draw-banner { display: none; }
 .buddies > .bd-corps .xp-head > button[aria-label="Retour"], .buddies .bd-couverture > button[aria-label="Retour"] { display: none; }
 .bd-section { margin: 6px 0 0; font-size: 14px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); display: flex; justify-content: space-between; }
 .bd-section small { text-transform: none; letter-spacing: 0; font-weight: 400; }
+/* Album course par course (§7.41) : pastille de la couleur de la trace, nom de la course ; course à venir en pâle. */
+.bd-course { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; text-transform: none; letter-spacing: 0; font-size: 17px; font-weight: 700; color: var(--fg); }
+.bd-course i { width: 14px; height: 14px; border-radius: 50%; background: var(--muted); flex: none; }
+.bd-course small { flex-basis: 100%; padding-left: 22px; font-size: 15px; color: var(--muted); }
+.bd-course-a-venir { opacity: .55; }
 .bd-ligne { display: flex; align-items: center; gap: 12px; border: 0; background: none; padding: 6px 0; text-align: left; width: 100%; font-size: 17px; min-height: 56px; }
 .bd-ligne.petite { min-height: 48px; }
 .bd-ligne:disabled { opacity: 1; }
@@ -2414,6 +2419,44 @@ small > .bd-periode { margin: 0 4px 0 0; font-size: 15px; }
 .bd-annee-titre small { font-size: 17px; color: var(--muted); }
 .bd-annee-fleche { width: 20px; color: var(--muted); font-size: 18px; }
 
+/* Tri des photos d'une trace, le soir (§7.41) : panneau du bas, la carte garde le haut de l'écran. */
+.tri-photos { position: absolute; left: 0; right: 0; bottom: 0; z-index: 40; height: 62%; display: flex; flex-direction: column; gap: 8px;
+  background: var(--card); border-radius: 20px 20px 0 0; box-shadow: 0 -2px 12px #0003; padding: 14px 14px calc(env(safe-area-inset-bottom, 0px) + 12px); font-size: 17px; }
+.tri-tete { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 19px; }
+.tri-tete small { font-size: 15px; color: var(--muted); }
+.tri-grille { flex: 1; overflow-y: auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; align-content: start; }
+.tri-vignette { aspect-ratio: 1; padding: 0; border: 0; border-radius: 6px; overflow: hidden; background: var(--bg); min-height: 0; }
+.tri-vignette img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tri-vignette.enlevee { opacity: .35; filter: grayscale(1); }
+.tri-vignette.choisie { outline: 3px solid #f2a33a; outline-offset: -3px; }
+.tri-bas { display: flex; align-items: center; gap: 12px; }
+.tri-bas .bd-grand { flex: 1 !important; }
+.tri-liste { flex: 1; overflow-y: auto; }
+.tri-option { border-bottom: 1px solid var(--line) !important; min-height: 60px; }
+.tri-rond { width: 44px; height: 44px; border-radius: 50%; background: var(--bg); color: var(--accent); display: flex; align-items: center; justify-content: center; flex: none; }
+.tri-annuler { align-self: center; min-height: 48px; font-size: 17px; }
+.tri-form { display: flex; flex-direction: column; gap: 12px; }
+.tri-form label { display: flex; flex-direction: column; gap: 4px; font-size: 15px; color: var(--muted); }
+.tri-form input, .tri-form select { font-size: 17px; min-height: 48px; }
+.tri-dates { display: flex; gap: 10px; }
+.tri-dates label { flex: 1; min-width: 0; }
+.tri-dates input { width: 100%; min-width: 0; box-sizing: border-box; }
+.tri-grand { position: fixed; inset: 0; z-index: 70; background: #000; display: flex; align-items: center; justify-content: center; }
+.tri-grand img { max-width: 100%; max-height: 100%; }
+.tri-bandeau { position: absolute; left: 10px; right: 10px; top: calc(env(safe-area-inset-top, 0px) + 56px); z-index: 35; display: flex; align-items: center; gap: 10px;
+  background: var(--glass, var(--card)); backdrop-filter: blur(8px); border-radius: 16px; padding: 10px 12px; box-shadow: 0 1px 6px #0003; color: var(--accent); font-size: 16px; }
+.tri-bandeau span { flex: 1; display: flex; flex-direction: column; color: var(--fg); }
+.tri-bandeau small { color: var(--muted); font-size: 14px; }
+.tri-bandeau .primary { min-height: 48px; padding: 0 16px; }
+.point-photo { width: 13px; height: 13px; border-radius: 50%; background: #fff; border: 2.5px solid var(--accent); box-shadow: 0 0 2px #0006; }
+.point-photo.choisie { width: 20px; height: 20px; background: #f2a33a; border-color: #fff; }
+/* Compteur des photos de la trace en cours, sur le bouton appareil photo. */
+.photo-compte { position: absolute; top: -4px; right: -6px; background: var(--accent); color: var(--on-accent, #fff); font-size: 12px; font-weight: 700; border-radius: 10px; padding: 1px 6px; pointer-events: none; }
+.photos-a-trier { position: relative; color: var(--accent); }
+.photo-bouton { position: relative; color: var(--accent); }
+.tri-aide { margin: 0; font-size: 17px; color: var(--muted); }
+.tri-ajouter { align-self: flex-start; min-height: 44px; font-size: 16px; }
+.tri-form-assoc { display: flex; flex-direction: column; gap: 10px; min-height: 60vh; }
 /* 📁 Dossiers de Mes traces (Seb, 4/12, maquettes/dossiers-traces) */
 .trace-menu .dossier-titre { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .trace-menu .dossier-nouveau { display: flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 12px; font-size: 17px; }
