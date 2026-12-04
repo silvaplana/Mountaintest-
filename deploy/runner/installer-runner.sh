@@ -45,14 +45,18 @@ RUN curl -fsSL https://github.com/actions/runner/releases/download/v$V/actions-r
 DOCKER
 docker build -q -t mb-runner "$R" >/dev/null || { echo "La construction de l'image a échoué (docker build -t mb-runner $R pour voir)."; exit 1; }
 
-# 3. Un runner par tranche de ~6 Go de mémoire (une compilation Android en prend 3 ou 4), deux au plus.
-echo "3/5 Lancement des runners…"
+# 3. Un seul runner (le 4/12, deux compilations Android en même temps ont saturé la mémoire du VPS),
+#    limité à la moitié de la mémoire : le reste du VPS (appli, serveur, appels) garde toujours sa part.
+echo "3/5 Lancement du runner…"
 MEM=$(awk '/MemTotal/ {print int($2/1048576)}' /proc/meminfo)
-N=1; [ "$MEM" -ge 7 ] && N=2
+N=1
+LIMITE=$(awk '/MemTotal/ {print int($2/2048)}' /proc/meminfo)m
+docker rm -f mb-runner-2 >/dev/null 2>&1 || true
+docker update --memory "$LIMITE" --memory-swap "$LIMITE" mb-runner-1 >/dev/null 2>&1 || true
 for i in $(seq 1 $N); do
   docker ps -a --format '{{.Names}}' | grep -qx "mb-runner-$i" && continue
   [ -n "$JETON" ] || { echo "Il manque le jeton d'enregistrement à la fin de la commande."; exit 1; }
-  docker run -d --name "mb-runner-$i" --restart unless-stopped \
+  docker run -d --name "mb-runner-$i" --restart unless-stopped --memory "$LIMITE" --memory-swap "$LIMITE" \
     -v "$HOME/mb-depot:/depot" -v "$R/partage:/partage" -e JETON="$JETON" mb-runner \
     sh -c "[ -f .runner ] || ./config.sh --unattended --replace --url $DEPOT_GITHUB --token \"\$JETON\" --name mb-runner-$i --labels vps; exec ./run.sh" >/dev/null
 done
@@ -73,7 +77,7 @@ done
 echo "5/5 Vérification…"
 sleep 15
 echo
-echo "=== Mémoire : ${MEM} Go, runners : $N ==="
+echo "=== Mémoire : ${MEM} Go, runner limité à $LIMITE ==="
 for i in $(seq 1 $N); do
   if docker logs "mb-runner-$i" 2>&1 | grep -q "Listening for Jobs"; then echo "mb-runner-$i : OK, en attente de compilations"
   else echo "mb-runner-$i : PAS PRÊT. Dernières lignes :"; docker logs --tail 5 "mb-runner-$i" 2>&1; fi
