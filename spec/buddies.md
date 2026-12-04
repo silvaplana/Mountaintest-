@@ -410,6 +410,9 @@ panneau du §3.4 **(Seb)**.
   Bud choisit ensuite (3 à 5) ; chacun arrive dans la conversation comme un endroit montré par Bud (« 🥾 nom, km, D+,
   pourquoi ») : le toucher montre le départ et pose la trace sur la carte (ajoutée à mes traces, avec son profil et sa
   fiche ⭐). 30 à 60 s de recherche.
+- **Bud dit où il en est** (Seb, 4/12) : pendant qu'il réfléchit, sa bulle « … » montre l'étape en cours (« je cherche
+  les itinéraires autour de Ceillac », « 47 trouvés, 18 gardés », « je mesure les traces : 5 / 12 », « je réfléchis à ce
+  que j'ai trouvé »). L'appli envoie un numéro de suivi dans `/bud` et lit `/bud-etat` toutes les 2 s (gardé 10 min, en mémoire).
 
 ## 6. Données (première esquisse)
 
