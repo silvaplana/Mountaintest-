@@ -56,6 +56,10 @@ quittent la carte (celles enregistrées restent dans 📂 Mes traces), les épin
 Pendant un appel, l'appui long montre toujours l'endroit aux autres. Trace choisie : halo jaune sous un liseré blanc.
 
 ## Tracé au doigt ✏ (Seb, 25/11)
+Le parcours enregistré au GPS (▶ Commencer une trace puis ⏹ Terminer, ou ▶ Commencer la trace d'une trace) devient
+une trace comme une autre (violette, sélectionnable, 🗑) : le trait orange de l'enregistrement est effacé à ⏹, et un
+parcours resté en mémoire (appli fermée pendant l'enregistrement) est rangé au lancement dans 📂 Mes traces sous le nom
+« Parcours du … » (Seb, 4/12).
 « recaler sur sentiers » est toujours décoché quand on ouvre ✏ ; le dernier choix n'est pas retenu.
 Si le doigt finit (ou commence) un peu au-delà du bout d'un chemin, la trace recalée s'arrête au bout du chemin :
 on coupe la fin de l'itinéraire qui s'écarte du dessin (plus de 25 m) au lieu de faire un aller-retour par un autre
