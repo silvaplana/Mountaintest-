@@ -138,6 +138,7 @@ COLONNES_AJOUTEES = [
     ("messages_buddies", "planning_id", "UUID"),
     ("photos", "video", "BOOLEAN NOT NULL DEFAULT FALSE"),
     ("photos", "par_heure", "BOOLEAN NOT NULL DEFAULT FALSE"),
+    ("photos", "trace_id", "UUID"),
     ("sorties", "supprime_le", "TIMESTAMP WITH TIME ZONE"),
     ("groupes", "supprime_le", "TIMESTAMP WITH TIME ZONE"),
     ("depenses", "remb", "VARCHAR(10)"),

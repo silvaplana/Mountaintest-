@@ -90,6 +90,9 @@ import { TraceList, TraceMenu } from './TraceMenu';
 import { defaultTraceName, deleteTrace, importTraces, listTraces, readLien, readPins, renameTrace, saveTrace, traceLine, updateTrace, TRACES_CHANGED, type SavedTrace } from './trails/savedTraces';
 import { TraceEdit } from './TraceEdit';
 import { PinLayer } from './PinLayer';
+import { BandeauATrier, PointsPhotos, TriPhotos } from './TriPhotos';
+import { photosDeLaTrace } from './trails/photosPrises';
+import { aTrier, deLaTrace, lirePhotos, oublierTrace, PHOTOS_TRACE_CHANGED, rattacher, type PhotoTrace } from './trails/photosTrace';
 import { SelectBox, type Prise } from './SelectBox';
 import { cutSpurs, trimStrayEnds, type Pin } from './trails/edit';
 import { removeTraceFile, shareTrace, writeTraceFile } from './trails/traceShare';
@@ -395,6 +398,28 @@ export function App() {
   const [geo, setGeo] = useState<GeolocateControl | null>(null);
   /** Petit message passager, visible même en mode nature. */
   const [toast, setToast] = useState('');
+  // 📷 Photos des traces gardées sur le téléphone jusqu'au tri du soir (§7.41).
+  const [photosTraces, setPhotosTraces] = useState<PhotoTrace[]>([]);
+  const [triTrace, setTriTrace] = useState<SavedTrace | null>(null);
+  const [bandeauTri, setBandeauTri] = useState<SavedTrace | null>(null);
+  useEffect(() => {
+    const l = () => void lirePhotos().then(setPhotosTraces);
+    l();
+    window.addEventListener(PHOTOS_TRACE_CHANGED, l);
+    return () => window.removeEventListener(PHOTOS_TRACE_CHANGED, l);
+  }, []);
+  /** 📷 Pendant une trace : photo gardée sur le téléphone, posée sur la trace (§7.41). */
+  async function prendrePhoto() {
+    try {
+      const n = await photosDeLaTrace();
+      if (n) setToast(`${n} photo${n > 1 ? 's' : ''} sur la trace, gardée${n > 1 ? 's' : ''} sur ton téléphone`);
+    } catch (e) { setToast(String((e as Error).message ?? e)); }
+  }
+  /** ⏹ Trace terminée : ses photos s'y rattachent (ou sont oubliées si on ne la garde pas), puis « n photos à trier ». */
+  async function apresTrace(st: SavedTrace | null) {
+    await rattacher(st?.id ?? null);
+    if (st && deLaTrace(await lirePhotos(), st.id).length) setBandeauTri(st);
+  }
   // Un message peut demander moins de temps (« Buddy count de groupe créé » : 2 s, Seb 26/11).
   // Écrire au support (Seb, 26/11) : la discussion à deux avec le Super User, avec la version et le téléphone joints.
   const infosAppareil = async () => {
@@ -801,6 +826,7 @@ export function App() {
           const st = await saveTrace(defaultTraceName(t0 ? new Date(t0) : new Date()).replace('Tracé', 'Parcours'), pts.map((p) => ({ lon: p.lon, lat: p.lat })), false);
           await writeTraceFile(st).catch(() => null);
           setToast(`📂 Parcours GPS précédent rangé dans Mes traces : « ${st.name} »`);
+          await apresTrace(st);
         }
         await clearRecorded();
       }
@@ -1549,6 +1575,7 @@ export function App() {
       void stopRecording().then(async () => {
         const st = await offerSave(pts, name);
         await clearRecorded();
+        await apresTrace(st);
         if (st) showMine(pts, { onPaths: false, name: st.name, savedId: st.id, kind: 'Parcours enregistré au GPS' });
       });
     }
@@ -1592,6 +1619,7 @@ export function App() {
     const name = defaultTraceName().replace('Tracé', 'Trace');
     const st = await offerSave(line, name);
     showMine(line, { onPaths: false, name: st?.name ?? name, savedId: st?.id ?? null, kind: 'Parcours enregistré au GPS' });
+    await apresTrace(st);
   }
 
   const geoState = () => (geo as unknown as { _watchState?: string } | null)?._watchState ?? 'OFF';
@@ -1760,6 +1788,10 @@ export function App() {
         onFin={() => setSelection(null)} onEffacer={effacerPrise}
         offline={showOffline ? { saved: savedAll.filter((t) => !hiddenTr.has(t.id)), owned, squaresBytes, avg: owned.size ? ownedBytes / owned.size : 0,
           onDeleteTraces: deleteSaved, onDeleteSquares: deleteSquares, onDownload: (sq) => void downloadSquares(sq), onPlace: () => setPlaceOuverte(true) } : undefined} />}
+      {map && recording && !triTrace && <PointsPhotos map={map} photos={deLaTrace(photosTraces, null)} />}
+      {bandeauTri && !triTrace && <BandeauATrier n={deLaTrace(photosTraces, bandeauTri.id).length} nom={bandeauTri.name}
+        onTrier={() => { setTriTrace(bandeauTri); setBandeauTri(null); }} onPlusTard={() => setBandeauTri(null)} />}
+      {triTrace && <TriPhotos trace={triTrace} map={map} onFermer={() => setTriTrace(null)} onToast={setToast} />}
       {map && <PinLayer map={map} trails={trails.filter((t) => isMine(t.id) && t.pins?.length || t.id === selected?.id)}
         pique={pique && traceMenu && !modifier && !survol} targetId={traceMenu && selected && isMine(selected.id) ? selected.id : null}
         editing={pinEdit} onEditing={setPinEdit} onPins={(id, pins) => changeMine(id, { pins })}
@@ -1797,18 +1829,20 @@ export function App() {
           vtt={vtt} ways={activity !== 'ski'} wayTypes={wayTypesOn} onWayTypes={setWayTypesOn} runs={selRuns} />
       )}
       {traceList && !drawing && (
-        <TraceList traces={traceList} onPick={loadTrace} onClose={() => setTraceList(null)} onFile={() => void openTraceFile()} onFolder={() => void openTraceFolder()}
+        <TraceList traces={traceList} onPick={loadTrace} aTrier={aTrier(photosTraces)} onTrier={(t) => { setTraceList(null); loadTrace(t); setTriTrace(t); }} onClose={() => setTraceList(null)} onFile={() => void openTraceFile()} onFolder={() => void openTraceFolder()}
           onShare={(t) => setPartage({ nom: t.name, ligne: t.line, ailleurs: () => void shareTrace(t).catch((e) => setToast(`Partage impossible : ${(e as Error).message}`)) })}
           onRename={(t, name) => void renameSaved(t, name).then(listTraces).then(setTraceList)}
           onDelete={(t) => {
             if (!window.confirm(`Effacer « ${t.name} » du téléphone ?`)) return;
             void removeTraceFile(t);
+            void oublierTrace(t.id);
             void deleteTrace(t.id).then(listTraces).then(setTraceList);
             setTrails((prev) => prev.map((x) => (x.savedId === t.id ? { ...x, savedId: null } : x)));
             setSelected((cur) => (cur?.savedId === t.id ? { ...cur, savedId: null } : cur));
           }} />
       )}
-      {!framing && !drawing && <QuickButtons onFermer={carteSortie && !buddies ? retourSortie : undefined} geo={geo} onToast={setToast} onDraw={map ? startDrawing : undefined}
+      {!framing && !drawing && <QuickButtons photosEnCours={recording ? deLaTrace(photosTraces, null).length : 0}
+        onPhoto={recording ? () => void prendrePhoto() : undefined} onFermer={carteSortie && !buddies ? retourSortie : undefined} geo={geo} onToast={setToast} onDraw={map ? startDrawing : undefined}
         onSearch={() => { setNature(false); setSearching(true); }}
         onCarte={partagerCarte} carteOn={!!appel?.jeMontre}
         // Ma position sous la loupe (Seb, 28/11) : allumée, un appui l'éteint ; éteinte, on choisit à qui la montrer.

@@ -77,6 +77,8 @@ export type PhotoBuddy = {
   video?: boolean;
   /** 🕓 Posée d'après son heure sur la trace de son auteur (track/historique.ts) : un lieu estimé. */
   par_heure?: boolean;
+  /** Course (trace partagée dans la sortie) où elle a été prise : l'album se range course par course (§7.41). */
+  trace?: string | null;
 };
 /**
  * Buddy count (spec §5.10, §7.20) : une dépense ; montant en centimes, pour = identifiants des buddies.
@@ -355,7 +357,7 @@ export function vue(e: Etat): {
     } else if (op.type === 'ajouter_photo' && !photos.some((x) => x.id === op.photo)) {
       photos.push({ id: String(op.photo), sortie: String(op.sortie), par: moiBuddy(e), prise_le: String(op.prise_le),
         lon: (op.lon as number) ?? null, lat: (op.lat as number) ?? null, etoile: false, envoyee: false, modifie_le: quand(op), attente: true,
-        ...(op.video ? { video: true } : {}), ...(op.par_heure ? { par_heure: true } : {}) });
+        ...(op.video ? { video: true } : {}), ...(op.par_heure ? { par_heure: true } : {}), ...(op.trace ? { trace: String(op.trace) } : {}) });
       const x = sorties.find((y) => y.id === op.sortie);
       if (x) x.modifie_le = quand(op);
     } else if (op.type === 'etoile') {
@@ -525,14 +527,24 @@ export const sortieDeLigne = (sorties: Sortie[], p: Planning, debut: string) => 
 // ------------------------------------------------------------------ album (§5.8)
 
 /** Photos rangées par jour de la sortie : « Jour 1 », « Jour 2 »… (avant ou après : jour 0 ou au-delà).
- * Les films passent devant, dans un groupe à part (jour '' ; Seb, 25/11 : le film du parcours en premier). */
-export function parJour(photos: PhotoBuddy[], x: Sortie) {
-  const jours = new Map<string, PhotoBuddy[]>();
+ * Les films passent devant, dans un groupe à part (jour '' ; Seb, 25/11 : le film du parcours en premier).
+ * Course par course (Seb, 4/12, §7.41) : les photos rattachées à une course (trace de la sortie) forment son groupe,
+ * dans son jour ; les autres restent rangées par jour. */
+export function parJour(photos: PhotoBuddy[], x: Sortie, traces: TraceBuddy[] = []) {
+  const groupes = new Map<string, { jour: string; trace?: TraceBuddy; photos: PhotoBuddy[] }>();
   const films = photos.filter((p) => p.video).sort((a, b) => b.prise_le.localeCompare(a.prise_le));
-  for (const p of photos) { if (p.video) continue; const j = p.prise_le.slice(0, 10); jours.set(j, [...(jours.get(j) ?? []), p]); }
-  const l = [...jours.entries()].sort(([a], [b]) => a.localeCompare(b))
-    .map(([jour, l]) => ({ jour, n: Math.round((Date.parse(jour) - Date.parse(x.debut)) / 86400e3) + 1, photos: l }));
-  return films.length ? [{ jour: '', n: 0, photos: films }, ...l] : l;
+  for (const p of [...photos].sort((a, b) => a.prise_le.localeCompare(b.prise_le))) {
+    if (p.video) continue;
+    const trace = p.trace ? traces.find((t) => t.id === p.trace) : undefined;
+    const k = trace ? `t:${trace.id}` : p.prise_le.slice(0, 10);
+    const g = groupes.get(k) ?? { jour: p.prise_le.slice(0, 10), trace, photos: [] };
+    g.photos.push(p);
+    groupes.set(k, g);
+  }
+  const l = [...groupes.entries()]
+    .sort(([ka, a], [kb, b]) => a.jour.localeCompare(b.jour) || a.photos[0].prise_le.localeCompare(b.photos[0].prise_le) || ka.localeCompare(kb))
+    .map(([cle, g]) => ({ cle, ...g, n: Math.round((Date.parse(g.jour) - Date.parse(x.debut)) / 86400e3) + 1 }));
+  return films.length ? [{ cle: 'films', jour: '', n: 0, trace: undefined, photos: films }, ...l] : l;
 }
 
 // ------------------------------------------------------------------ carnet (§5.8)
@@ -704,15 +716,20 @@ export function memeTrace(a: { nom: string; ligne: [number, number][] }, b: { no
 }
 /** Partager une trace dans des sorties et des groupes (un envoi par destination), sauf là où je l'ai déjà mise
  * (Seb, 3/12 : « aiguille lauze » deux fois dans Ristolas). */
-export function partagerTrace(nom: string, ligne: [number, number][], mot: string, dest: { sorties: string[]; groupes: string[] }) {
+/** Rend l'identifiant de la trace dans chaque sortie (celle déjà partagée, ou la nouvelle). */
+export function partagerTrace(nom: string, ligne: [number, number][], mot: string, dest: { sorties: string[]; groupes: string[] }): Record<string, string> {
   const pts = ligne.map(([x, y]) => [+x.toFixed(5), +y.toFixed(5)] as [number, number]);
   const e = lire();
   const moi = e.moi ?? 'moi';
   const miennes = vue(e).traces.filter((t) => (t.par.id === moi || t.par.id === 'moi') && memeTrace(t, { nom, ligne: pts }));
   const sorties = dest.sorties.filter((sortie) => !miennes.some((t) => t.sortie === sortie));
   const groupes = dest.groupes.filter((groupe) => !miennes.some((t) => !t.sortie && t.groupe === groupe));
-  ajouter(...sorties.map((sortie) => ({ type: 'partager_trace', trace: uuid(), sortie, nom, ligne: pts, mot })),
+  const ids: Record<string, string> = {};
+  for (const t of miennes) if (t.sortie && dest.sorties.includes(t.sortie)) ids[t.sortie] = t.id;
+  for (const sortie of sorties) ids[sortie] = uuid();
+  ajouter(...sorties.map((sortie) => ({ type: 'partager_trace', trace: ids[sortie], sortie, nom, ligne: pts, mot })),
     ...groupes.map((groupe) => ({ type: 'partager_trace', trace: uuid(), groupe, nom, ligne: pts, mot })));
+  return ids;
 }
 /** Publier un planning de saison pour une bande. */
 export function creerPlanning(n: { groupe: string; nom: string; dates: [string, string][]; limite: string }): string {
@@ -727,7 +744,7 @@ export function creerPlanning(n: { groupe: string; nom: string; dates: [string, 
 export const repondre = (planning: string, debut: string, etat: Etat3 | '', mot = '') =>
   ajouter({ type: 'dispo', planning, debut, etat, mot: mot.trim().slice(0, 200) });
 /** Déposer des photos déjà réduites et gardées sur le téléphone (album.ts) : elles partent au retour du réseau. */
-export function deposerPhotos(sortie: string, l: { photo: string; prise_le: string; lon: number | null; lat: number | null; video?: boolean; par_heure?: boolean }[]) {
+export function deposerPhotos(sortie: string, l: { photo: string; prise_le: string; lon: number | null; lat: number | null; video?: boolean; par_heure?: boolean; trace?: string }[]) {
   if (!l.length) return;
   ecrire({ ...lire(), envois: [...(lire().envois ?? []), ...l.map((x) => x.photo)] });
   ajouter(...l.map((x) => ({ type: 'ajouter_photo', sortie, ...x })));

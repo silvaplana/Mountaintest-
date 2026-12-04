@@ -265,6 +265,10 @@ describe('Album (bloc 4)', () => {
     expect(l.map((p) => [p.id, p.attente])).toEqual([['p1', true], ['p2', true]]);
     expect(lire().envois).toEqual(['p2', 'p1']);
     expect(parJour(l, x).map((j) => [j.n, j.jour, j.photos.length])).toEqual([[1, '2026-10-18', 1], [2, '2026-10-19', 1]]);
+    // Course par course (§7.41) : les photos rattachées à une trace de la sortie forment son groupe.
+    const tr = { id: 't1', sortie: 's1', groupe: null, nom: 'Col', ligne: [] as [number, number][], mot: '', par: l[0].par, cree_le: '' };
+    expect(parJour(l.map((p) => (p.id === 'p2' ? { ...p, trace: 't1' } : p)), x, [tr]).map((j) => [j.jour, j.trace?.nom ?? null]))
+      .toEqual([['2026-10-18', null], ['2026-10-19', 'Col']]);
     mettreEtoile('p1', true);
     retirerPhoto('p2');
     expect(vue(lire()).photos.map((p) => [p.id, p.etoile])).toEqual([['p1', true]]);
