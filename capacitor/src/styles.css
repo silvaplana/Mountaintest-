@@ -2457,3 +2457,23 @@ small > .bd-periode { margin: 0 4px 0 0; font-size: 15px; }
 .tri-aide { margin: 0; font-size: 17px; color: var(--muted); }
 .tri-ajouter { align-self: flex-start; min-height: 44px; font-size: 16px; }
 .tri-form-assoc { display: flex; flex-direction: column; gap: 10px; min-height: 60vh; }
+/* 📁 Dossiers de Mes traces (Seb, 4/12, maquettes/dossiers-traces) */
+.trace-menu .dossier-titre { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.trace-menu .dossier-nouveau { display: flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 12px; font-size: 17px; }
+.trace-menu .dossier-fil { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.trace-menu .dossier-fil button { display: flex; align-items: center; gap: 4px; min-height: 48px; padding: 0 10px; font-size: 17px; }
+.trace-menu .dossier-fil b { flex: 1; min-width: 0; font-size: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trace-menu .trail-list li.dossier button { min-height: 60px; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.trace-menu .trail-list li > button:first-child { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.trace-menu .trail-list .dossier-ic { flex: 0 0 auto; display: flex; padding: 0 4px; }
+.trace-menu .trail-list .dossier b { font-weight: 700; }
+.trace-menu .trail-list .dossier span:nth-child(2) { flex: 1; }
+.trace-menu .trail-list .dossier-chev { flex: 0 0 auto; display: flex; margin-left: auto; }
+.dossier-voile { position: fixed; inset: 0; z-index: 60; background: #0006; display: flex; align-items: flex-end; padding: 12px; }
+.dossier-choix { width: 100%; max-height: 80vh; overflow: auto; background: #fff; color: #1d2421; border-radius: 18px; padding: 12px; box-shadow: 0 6px 24px #0005; }
+.dossier-choix h3 { margin: 4px 6px 10px; font-size: 17px; color: var(--muted); font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.dossier-choix button { width: 100%; display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 0 8px; font-size: 18px; border: 0; border-radius: 10px; background: none; text-align: left; }
+.dossier-choix button.sel { background: #7b3fe41a; }
+.dossier-choix button.rouge { color: #c62828; }
+.dossier-choix button.annuler { margin-top: 8px; justify-content: center; border: 1px solid var(--line); }
+.dossier-choix .hint { margin: 6px 8px; }
