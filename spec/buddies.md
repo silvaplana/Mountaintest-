@@ -1755,5 +1755,7 @@ la sortie n'est demandée qu'au moment d'envoyer les photos.
   rattachent et ma trace n'est pas ajoutée. Les traces de copains déjà mises pour la même course (même jour, même nom ou départs à moins
   de 300 m) forment un seul groupe. « Où les mettre ? » propose d'abord la sortie qu'un copain a déjà créée pour ce
   jour ; « Nouvelle sortie » le rappelle.
+- **Une sortie depuis une trace** (Seb, 4/12) : dans « Associer » de la trace, « ＋ Nouvelle sortie » (nom et date
+  pris de la trace, dates allongeables, Seul par défaut) crée la sortie et y met la trace, même sans photos.
 - Les photos à trier : préférence `photosDesTraces` (`trails/photosTrace.ts`), fichiers dans le même stockage que
   l'album (`buddies/album.ts`), sans copie au dépôt.

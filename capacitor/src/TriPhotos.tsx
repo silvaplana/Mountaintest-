@@ -174,7 +174,7 @@ function courses(sortie: string) {
 }
 
 /** Nouvelle sortie : nom et date pris de la trace, dates allongeables (un week-end), Seul par défaut. */
-function NouvelleSortie({ nom, jour, onCreer, onAnnuler }: {
+export function NouvelleSortie({ nom, jour, onCreer, onAnnuler }: {
   nom: string; jour: string; onAnnuler: () => void;
   onCreer: (n: { groupe: string; nom: string; debut: string; fin: string }) => void;
 }) {
