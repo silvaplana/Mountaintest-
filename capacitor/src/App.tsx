@@ -539,12 +539,15 @@ export function App() {
   /** 📖 Topo ouvert depuis le menu d'une trace venue d'un itinéraire trouvé. */
   const [topoTrace, setTopoTrace] = useState<C2cRoute | null>(null);
   const c2cFetch = useRef({ asked: new Set<number>(), stop: true });
+  /** Recherche arrêtée par un appui sur son bouton (Seb, 4/12) : les tracés déjà là restent, on n'en ajoute plus. */
+  const [c2cStopped, setC2cStopped] = useState(false);
+  const stopC2c = () => { c2cFetch.current.stop = true; setC2cLinesBusy(0); setC2cStopped(true); };
   /** Tracé trouvé déjà choisi → sa trace à moi (un 2e appui la rechoisit au lieu d'en ajouter une autre). */
   const c2cMine = useRef(new Map<number, number>());
   useEffect(() => {
     const s = { asked: new Set<number>(), stop: false };
     c2cFetch.current = s;
-    setC2cLines([]); setC2cLinesBusy(0); setC2cMissing(0);
+    setC2cLines([]); setC2cLinesBusy(0); setC2cMissing(0); setC2cStopped(false);
     return () => { s.stop = true; };
   }, [c2c, c2cMap]);
   useEffect(() => {
@@ -565,6 +568,7 @@ export function App() {
     if (!map) return;
     const b = map.getBounds(), c = map.getCenter();
     setTravel(false); setLodging(false); setOpen(false); setSearching(false); setSkiText(false); setSkiOn(false);
+    setC2cStopped(false);
     setC2cRoutes([]); setC2cLines([]); setC2cMap(onMap); setC2cPick(null);
     setC2c({ act, bike, ski, bbox: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()], center: { lon: c.lng, lat: c.lat } });
   };
@@ -757,12 +761,14 @@ export function App() {
     if (!map || !c2c) return;
     map.jumpTo({ center: [p.lon, p.lat], zoom: Math.min(p.zoom, 12) });
     const b = map.getBounds();
+    setC2cStopped(false);
     setC2cPick(null);
     setC2c({ ...c2c, bbox: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()], center: { lon: p.lon, lat: p.lat } });
   };
   const searchHere = () => {
     if (!map || !c2c) return;
     const b = map.getBounds(), c = map.getCenter();
+    setC2cStopped(false);
     setC2cPick(null);
     setC2c({ ...c2c, bbox: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()], center: { lon: c.lng, lat: c.lat } });
   };
@@ -1811,7 +1817,7 @@ export function App() {
             : a === 'rando' ? '🥾 Mode rando : toutes les randos de l’écran (Camptocamp, VisuGPX, Geotrek)' : '⛷ Mode ski de rando : sorties skitour');
         }}
         onTopos={() => openC2c(isBike(activity) ? 'mountain_biking' : 'hiking', isBike(activity) ? activity as Bike : undefined)} />}
-      {c2c && <C2cPanel password={[IA_MOT_DE_PASSE_INTEGRE, iaPassword].filter(Boolean).join('\n')} act={c2c.act} bike={c2c.bike} ski={c2c.ski} bbox={c2c.bbox} center={c2c.center} onRoutes={setC2cRoutes} onLoading={setC2cLoading} onPlace={placeC2c} pick={c2cPick}
+      {c2c && <C2cPanel password={[IA_MOT_DE_PASSE_INTEGRE, iaPassword].filter(Boolean).join('\n')} act={c2c.act} bike={c2c.bike} ski={c2c.ski} bbox={c2c.bbox} center={c2c.center} onRoutes={(r) => { if (!c2cStopped) setC2cRoutes(r); }} onLoading={setC2cLoading} onPlace={placeC2c} pick={c2cPick}
         hidden={c2cMap} onMap={() => setC2cMap(true)} onClose={closeC2c}
         onShowLine={(sh) => {
           closeC2c();
@@ -1819,8 +1825,9 @@ export function App() {
           setToast(`« ${sh.title} » ajoutée à tes traces : profil, 🚗 Y aller, ▶ Commencer, 📶 Hors ligne`);
         }} />}
       {topoTrace && <C2cTopo route={topoTrace} password={[IA_MOT_DE_PASSE_INTEGRE, iaPassword].filter(Boolean).join('\n')} onClose={() => setTopoTrace(null)} />}
-      {c2c && c2cMap && <div className="c2c-bar">
-        <span>{ACTIVITY_ICON[activity]} {c2cLoading || c2cLinesBusy > 0
+      {/* Bandeau et bouton empilés (Seb, 4/12) : le bouton ne passe plus par-dessus Liste, Komoot, ✕. */}
+      {c2c && c2cMap && <div className="c2c-haut"><div className="c2c-bar">
+        <span>{ACTIVITY_ICON[activity]} {!c2cStopped && (c2cLoading || c2cLinesBusy > 0)
           ? (c2cRoutes.length ? `${c2cLines.length} / ${Math.min(c2cRoutes.length, C2C_MAP_LINES)} tracés…` : 'Recherche…')
           : `${c2cRoutes.length} itinéraire${c2cRoutes.length > 1 ? 's' : ''}${c2cMissing ? ` · ${c2cMissing} sans tracé` : ''} · touche un tracé`}
           <div className="c2c-legende">{legende(seuilsKm(activity)).map((x) => <b key={x.texte}><i style={{ background: x.couleur }} />{x.texte}</b>)}</div></span>
@@ -1829,17 +1836,19 @@ export function App() {
         <button onClick={() => { const c = map?.getCenter(); if (c && map) window.open(komootLink(c.lat, c.lng, map.getZoom()), '_system'); }}>
           <IconeLien /> Komoot</button>
         <button className="close" onClick={closeC2c} aria-label="Fermer les itinéraires">✕</button>
-      </div>}
-      {c2c && c2cMap && (() => {
+      </div>
+      {(() => {
         const fresh = !!c2cView && !isCovered(c2c.bbox, c2cView);
-        const busy = c2cLoading || c2cLinesBusy > 0;
+        const busy = !c2cStopped && (c2cLoading || c2cLinesBusy > 0);
         // Compteur qui monte pendant la recherche : tracés dessinés / tracés à dessiner (100 au plus).
         // Façon Google Maps (Seb, 3/12) : le bouton ne revient que si la carte a été déplacée ou zoomée depuis la recherche,
         // et se cache quand une trace est ouverte.
         if (!busy && (!fresh || traceMenu)) return null;
-        return <button className={`search-here${busy ? ' loading' : ''}`} disabled={busy} onClick={searchHere}>
-          {busy ? `↻ Recherche…${c2cRoutes.length ? ` ${c2cLines.length} / ${Math.min(c2cRoutes.length, C2C_MAP_LINES)}` : ''}` : '↻ Rechercher des itinéraires'}</button>;
-      })()}
+        // Pendant la recherche, un appui l'arrête et garde les tracés déjà trouvés (Seb, 4/12, façon Google Maps / Komoot).
+        return <button className={`search-here${busy ? ' loading' : ''}`} onClick={busy ? stopC2c : searchHere}>
+          {busy ? <>■ Arrêter la recherche <span className="points"><i /><i /><i /></span>{c2cRoutes.length ? ` ${c2cLines.length} / ${Math.min(c2cRoutes.length, C2C_MAP_LINES)}` : ''}</>
+            : '↻ Rechercher des itinéraires'}</button>;
+      })()}</div>}
       {/* Dans un mode 🚵 🚴 🚲 🥾, le même bouton directement sur la carte (Seb) : les itinéraires de l'écran, tracés dessus. */}
       {/* Caché quand une trace est ouverte ou suivie (Seb, 3/12 : il restait indéfiniment). */}
       {/* ⛷ En ski de rando (Seb, 4/12) : le même bouton, pour les itinéraires balisés seulement, quand Skitour n'est pas ouvert. */}
