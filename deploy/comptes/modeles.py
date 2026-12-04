@@ -195,6 +195,8 @@ class Sortie(Base):
     debut: Mapped[str] = mapped_column(String(10), nullable=False)
     fin: Mapped[str] = mapped_column(String(10), nullable=False)
     lieu: Mapped[str] = mapped_column(String(120), nullable=False, default="")
+    # Activité (ski, vtt, route, gravel, rando ; vide = pas choisie) : filtre des sorties (Seb, 4/12).
+    activite: Mapped[str] = mapped_column(String(10), nullable=False, default="")
     cree_par: Mapped[uuid.UUID] = mapped_column(ForeignKey("utilisateurs.id"), nullable=False)
     cree_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=maintenant)
     modifie_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=maintenant, index=True)

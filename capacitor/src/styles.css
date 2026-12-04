@@ -2434,3 +2434,23 @@ small > .bd-periode { margin: 0 4px 0 0; font-size: 15px; }
 .dossier-choix button.rouge { color: #c62828; }
 .dossier-choix button.annuler { margin-top: 8px; justify-content: center; border: 1px solid var(--line); }
 .dossier-choix .hint { margin: 6px 8px; }
+/* Filtre des sorties (Buddies.tsx, FiltreSorties ; Seb, 4/12). */
+.bd-sorties-titre { align-items: center; }
+.bd-filtre { position: relative; width: 48px; height: 36px; min-height: 36px; padding: 0; border-radius: 18px; display: grid; place-items: center; color: var(--accent); background: var(--glass); border: 1px solid var(--glass-line); box-shadow: 0 2px 8px #3e536818; }
+.bd-filtre.on { background: var(--accent); color: var(--on-accent); }
+.bd-filtre i { position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; border-radius: 10px; background: #c2502e; color: #fff; font-size: 12px; font-style: normal; font-weight: 700; display: grid; place-items: center; border: 2px solid var(--bg); }
+.bd-filtres { display: flex; flex-direction: column; gap: 10px; padding: 10px 8px; border-radius: 22px; background: var(--glass); border: 1px solid var(--glass-line); box-shadow: 0 8px 24px #3e536820; animation: bd-deplie .22s ease-out; }
+@keyframes bd-deplie { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+.bd-filtres-rang { display: flex; flex-wrap: wrap; gap: 8px; }
+.bd-fpast { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px 0 7px; border-radius: 24px; font-size: 17px; font-weight: 600; color: var(--accent); background: var(--card); border: 1px solid var(--glass-line); box-shadow: 0 2px 8px #3e536818; transition: background .2s, color .2s, box-shadow .2s; }
+.bd-fpast:first-child { padding: 0 18px; }
+.bd-fpast.on { background: var(--accent); color: var(--on-accent); box-shadow: 0 6px 16px #3e536855; }
+.bd-activites { display: flex; flex-wrap: wrap; gap: 5px; }
+.bd-act { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 50px; height: 56px; min-height: 56px; flex: none; padding: 0; border-radius: 18px; background: var(--card); border: 1px solid var(--glass-line); color: var(--accent); box-shadow: 0 2px 8px #3e536818; transition: background .2s, color .2s; }
+.bd-act-ico { font-size: 22px; line-height: 1; }
+.bd-act small { font-size: 12px; font-weight: 700; }
+.bd-act.on { background: var(--accent); color: var(--on-accent); box-shadow: 0 6px 16px #3e536855; }
+.bd-filtre-resume { display: flex; align-items: center; gap: 4px; font-size: 15px; color: var(--muted); margin: -4px 4px 0; }
+.bd-filtre-resume b { color: var(--accent); }
+.bd-filtre-resume button { background: none; border: 0; box-shadow: none; min-height: 32px; padding: 0 8px; font-weight: 700; color: var(--accent); }
+.bd-act-petite { margin-right: 4px; }
