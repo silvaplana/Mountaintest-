@@ -80,3 +80,11 @@ describe('plusieurs traces et hors ligne', () => {
     expect(new Set(c.map((t) => `${t.x}/${t.y}`)).size).toBe(c.length);
   });
 });
+
+describe('📁 dossiers de Mes traces (Seb, 4/12)', () => {
+  it('réunit les dossiers créés et ceux des traces, sans doublon, triés', async () => {
+    const { dossiersDe } = await import('../src/trails/savedTraces');
+    const t = (dossier: string | null) => ({ id: 1, name: 'x', onPaths: false, line: [[0, 0], [1, 1]] as [number, number][], dossier });
+    expect(dossiersDe([t('VTT'), t(null), t('Ski')], ['Ski', 'Été'])).toEqual(['Été', 'Ski', 'VTT']);
+  });
+});
