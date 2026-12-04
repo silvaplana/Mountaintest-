@@ -10,6 +10,7 @@ import { searchPlaces, type Place } from './search';
 import { fetchVgpx, VGPX_ATTRIBUTION } from './topos/visugpx';
 import { LiensCourse } from './LiensCourse';
 import { noterEcran, useEcranRecu } from './buddies/ecranMontre';
+import { montre } from './topos/couleurs';
 
 const km = (m: number) => `${(m / 1000).toFixed(1).replace('.', ',')} km`;
 const LIST_KEY = (act: C2cActivity) => `c2cListe:${act}`;
@@ -97,7 +98,9 @@ export function routeInfo(r: C2cRoute) {
  * Les circuits VisuGPX (par le relais du VPS, qui garde la clé) et les itinéraires Geotrek (parcs, départements)
  * s'ajoutent à la même liste, présentés pareil et marqués de leur source (« VisuGPX », « Geotrek · Écrins »).
  */
-export function C2cPanel({ act, bike, ski, bbox, center, onRoutes, onLoading, onPlace, pick, onShowLine, onMap, hidden, onClose, password }: {
+export function C2cPanel({ act, bike, ski, bbox, center, onRoutes, onLoading, onPlace, pick, onShowLine, onMap, hidden, onClose, password, seuils, caches = [] }: {
+  /** Couleurs de longueur cachées dans la légende de la carte (Seb, 4/12) : cachées aussi dans la liste. */
+  seuils?: [number, number, number]; caches?: number[];
   /** Recherche en cours (toutes sources) : le bouton « Rechercher ici » de la carte clignote. */
   onLoading?: (loading: boolean) => void;
   /** Lieu choisi sous le champ de recherche (comme la loupe 🔍) : la recherche des itinéraires s'y déplace. */
@@ -206,6 +209,7 @@ export function C2cPanel({ act, bike, ski, bbox, center, onRoutes, onLoading, on
   useEffect(() => onLoading?.(loading), [loading]); // eslint-disable-line react-hooks/exhaustive-deps
   // Sur la carte, seulement ceux du mode (🚵 VTT, 🚴 route, 🚲 gravel).
   useEffect(() => onRoutes(rows.map((x) => x.r)), [rows]); // eslint-disable-line react-hooks/exhaustive-deps
+  const liste = useMemo(() => (seuils ? rows.filter((x) => montre(x.r.lengthM, seuils, caches)) : rows), [rows, seuils, caches]);
 
   const open = (r: C2cRoute) => {
     setSheetMsg('');
@@ -297,11 +301,11 @@ export function C2cPanel({ act, bike, ski, bbox, center, onRoutes, onLoading, on
       {geotrekMsg && <p className="hint">{geotrekMsg}</p>}
       {balises == null && <p className="hint">Recherche des itinéraires balisés…</p>}
       {balisesMsg && <p className="hint">{balisesMsg}</p>}
-      {all && !busy && <p className="hint">{rows.length} itinéraire{rows.length > 1 ? 's' : ''}, toutes dates, du plus proche au plus loin du centre de l'écran.</p>}
+      {all && !busy && <p className="hint">{liste.length} itinéraire{liste.length > 1 ? 's' : ''}{liste.length < rows.length ? ` sur ${rows.length}` : ''}, toutes dates, du plus proche au plus loin du centre de l'écran.</p>}
       <p className="hint">Zone cherchée : {searchArea(bbox)}.</p>
       <table className="ski-table">
         <tbody>
-          {rows.map(({ r, d }) => (
+          {liste.map(({ r, d }) => (
             <tr key={r.id} onClick={() => open(r)}>
               <td>{km(d)}</td>
               <td><b>{r.title}</b><br /><small>{r.src === 'osm' && r.niveau && baliseAct === 'rando' && <Drapeau n={r.niveau} />}

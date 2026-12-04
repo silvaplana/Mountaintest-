@@ -1034,6 +1034,10 @@ Pas de message vocal : la messagerie d'AppBase n'en a pas.
   recherche » (pointillé + 3 points qui sautent, plus de clignotement) ; un appui l'arrête et garde les tracés déjà
   dessinés. Toucher la carte n'arrête rien. Le bouton est sous le bandeau (Liste, Komoot, ✕), jamais dessus, et ne
   revient en « ↻ Rechercher des itinéraires » qu'après un déplacement ou un zoom ; la recherche ne repart qu'à l'appui.
+- **Légende des longueurs touchable (Seb, 4/12)** : les 4 couleurs de la légende (vert, bleu, rouge, noir) sont des
+  touches de 48 px ; un appui cache les itinéraires de cette longueur (touche grisée et barrée), un autre les remontre.
+  Cachés sur la carte et dans la Liste ; bandeau « 3 itinéraires sur 6 ». Choix gardé par activité. Longueur inconnue :
+  toujours montré.
 - **☰ du Super User (Seb, 28/11)** : le bouton qui ouvre le bandeau du bas quitte la carte pour le bas de la colonne
   de Buddies, sous la clé 🔑 ; il ferme Buddies et ouvre le bandeau. Toujours visible du Super User seul.
 - **Appui long : écran « Ma position »** (simplifié le 26/11, Seb ne comprenait pas l'écran de choix) : en haut, ma
