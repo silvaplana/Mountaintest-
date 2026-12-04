@@ -50,8 +50,9 @@ class Utilisateur(Base):
     nom: Mapped[str] = mapped_column(String(100), nullable=False, default="")
     telephone: Mapped[str | None] = mapped_column(String(50))
     # « Mes buddies voient mon numéro » (Seb, 2/12) : pour qu'ils m'appellent par le téléphone (bouton Appeler), seulement
-    # les membres de mes groupes, jamais hors de mes groupes ni au support. Non par défaut.
-    telephone_buddies: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # les membres de mes groupes, jamais hors de mes groupes ni au support. Oui par défaut pour un nouveau compte (Seb,
+    # 3/12) ; les comptes d'avant gardent leur réglage (non).
+    telephone_buddies: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     # Facultatif, pour les remboursements (Buddy count) ; sans espaces, clé vérifiée (comme AppBase).
     iban: Mapped[str | None] = mapped_column(String(34))
     # Wero (Seb 26/11) : case « J'ai Wero » ; numéro (ou mail) Wero s'il diffère du portable. Comme l'IBAN, montré
@@ -194,6 +195,8 @@ class Sortie(Base):
     debut: Mapped[str] = mapped_column(String(10), nullable=False)
     fin: Mapped[str] = mapped_column(String(10), nullable=False)
     lieu: Mapped[str] = mapped_column(String(120), nullable=False, default="")
+    # Activité (ski, vtt, route, gravel, rando ; vide = pas choisie) : filtre des sorties (Seb, 4/12).
+    activite: Mapped[str] = mapped_column(String(10), nullable=False, default="")
     cree_par: Mapped[uuid.UUID] = mapped_column(ForeignKey("utilisateurs.id"), nullable=False)
     cree_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=maintenant)
     modifie_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=maintenant, index=True)
@@ -275,8 +278,25 @@ class Photo(Base):
     envoyee: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     # 🎥 Film du survol 3D d'une trace : petite et grande sont l'image de couverture, le film est la taille « video ».
     video: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # 🕓 Lieu estimé : posée d'après son heure sur la trace enregistrée par son auteur (Seb, 3/12).
+    par_heure: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # Course (trace partagée dans la sortie) où la photo a été prise : l'album se range course par course (Seb, 4/12).
+    trace_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
     cree_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=maintenant)
     modifie_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=maintenant, index=True)
+
+
+class LienAlbum(Base):
+    """🔗 Lien public de l'album d'une sortie (Seb, 3/12, §7.38) : qui a le lien voit les photos dans son navigateur,
+    sans compte ; le même lien part dans un message « album » de la messagerie. Arrêté : plus rien ne s'ouvre."""
+
+    __tablename__ = "liens_albums"
+
+    code: Mapped[str] = mapped_column(String(24), primary_key=True)
+    sortie_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("sorties.id", ondelete="CASCADE"), nullable=False, index=True)
+    par: Mapped[uuid.UUID] = mapped_column(ForeignKey("utilisateurs.id"), nullable=False)
+    cree_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=maintenant)
+    arrete_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class Recit(Base):
@@ -699,3 +719,21 @@ def nom_vu_dans_groupes(u: Utilisateur) -> str:
 @event.listens_for(Utilisateur, "before_update")
 def _recopier_nom_affiche(_mapper, _connexion, u: Utilisateur) -> None:
     u.nom_affiche = nom_vu_dans_groupes(u)
+
+
+class NoteItineraire(Base):
+    """⭐ Ma note d'un itinéraire (Seb, 4/12) : « Tu la referais ? », de 1 à 5, une par personne et par itinéraire,
+    modifiable. On note l'itinéraire, pas la sortie (la météo du jour reste dans la sortie). La moyenne compte tout
+    Mountain Buddies ; seuls mes buddies sont nommés. `itineraire` : source et identifiant (« osm:123 », « c2c:456 »,
+    « visugpx:abc », « geotrek:ecrins:5 »). Avec un avis écrit facultatif, lu par tous : mes buddies sous leur nom, les
+    autres sous leur pseudo."""
+
+    __tablename__ = "notes_itineraires"
+    __table_args__ = (CheckConstraint("note between 1 and 5", name="notes_itineraires_note"),)
+
+    itineraire: Mapped[str] = mapped_column(String(100), primary_key=True)
+    utilisateur_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("utilisateurs.id", ondelete="CASCADE"), primary_key=True, index=True)
+    note: Mapped[int] = mapped_column(Integer, nullable=False)
+    # Avis écrit, facultatif (Seb, 4/12 : « il faudrait aussi des avis textuels »).
+    avis: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=maintenant)

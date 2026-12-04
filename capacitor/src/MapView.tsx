@@ -1,4 +1,5 @@
 import * as maplibregl from 'maplibre-gl';
+import { couleursPistes, SANS_LONGUEUR } from './topos/couleurs';
 import type { GeoJSONSource, Map as MlMap } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { useEffect, useRef, useState } from 'react';
@@ -24,11 +25,13 @@ import { GERMANY_SOURCE, viewTouchesGermany } from './allemagne/osmTopo';
 import { noter } from './buddies/journal';
 
 /**
- * Cartes des pays voisins (Suisse, Espagne, Italie) : vue de haut, seul le Plan IGN, uniforme partout ;
- * en se rapprochant, la carte du pays apparaît en fondu, entière au zoom COUNTRY_MAP_FULL.
+ * Cartes des pays voisins : vue de haut, seul le Plan IGN, uniforme partout ; en se rapprochant, la carte du pays
+ * apparaît en fondu, entière au zoom COUNTRY_MAP_FULL. Hors de France, le Plan IGN devient blanc dès que la carte
+ * charge ses tuiles du zoom 8 (vers le zoom 6,5 à l'écran, captures GitHub du 3/12) : la carte du pays doit être
+ * entière avant, sinon tout est blanc (Seb, 3/12, Munich).
  */
-export const COUNTRY_MAP_FROM = 9;
-export const COUNTRY_MAP_FULL = 11;
+export const COUNTRY_MAP_FROM = 5.5;
+export const COUNTRY_MAP_FULL = 6.5;
 const COUNTRY_FADE: ['interpolate', ['linear'], ['zoom'], number, number, number, number] =
   ['interpolate', ['linear'], ['zoom'], COUNTRY_MAP_FROM, 0, COUNTRY_MAP_FULL, 1];
 
@@ -75,7 +78,9 @@ export interface MapViewProps {
   /** 🚵 Type de chemin le long de la trace choisie (mode VTT) : un bout de trait par portion, de sa couleur. */
   wayLines?: { type: WayType; gr: boolean; coords: [number, number][] }[];
   /** 🥾 / 🚵 Itinéraires Camptocamp : un point au départ de chacun, et le tracé des plus proches (façon Komoot). */
-  c2cPoints?: { id: number; lon: number; lat: number }[];
+  c2cPoints?: { id: number; lon: number; lat: number; lengthM?: number | null }[];
+  /** Seuils (km) des couleurs des pistes : vert, bleu, rouge, noir selon la longueur (Seb, 3/12). */
+  c2cSeuils?: [number, number, number];
   c2cLines?: { id: number; line: { lon: number; lat: number }[] }[];
   onC2cClick?: (id: number) => void;
   /** Randos trouvées sur le web par Claude : un point par rando, celle choisie en surbrillance. */
@@ -126,10 +131,6 @@ function rasterSource(layerId: string): maplibregl.RasterSourceSpecification {
   const l = LAYERS[layerId];
   return { type: 'raster', tiles: [`ign://${l.id}/{z}/{x}/{y}`], tileSize: 256, maxzoom: l.maxNativeZoom, attribution: l.attribution };
 }
-
-/** Itinéraires trouvés : une couleur par itinéraire (Seb, 2/12), la même pour son point de départ et son tracé. */
-const C2C_COLORS = ['#e53935', '#1e88e5', '#43a047', '#8e24aa', '#fb8c00', '#00897b', '#d81b60', '#3949ab', '#6d4c41', '#c0ca33'];
-const c2cColor = (id: number) => C2C_COLORS[Math.abs(id) % C2C_COLORS.length];
 
 export function MapView(props: MapViewProps) {
   const el = useRef<HTMLDivElement>(null);
@@ -237,8 +238,8 @@ export function MapView(props: MapViewProps) {
           { id: 'trails-sens', type: 'symbol', source: 'trails', layout: SENS_LAYOUT },
           // Couche invisible plus large : le doigt n'a pas besoin de tomber pile sur le trait.
           { id: 'trails-hit', type: 'line', source: 'trails', paint: { 'line-color': '#000', 'line-width': 28, 'line-opacity': 0 } },
-          { id: 'c2c-lines-casing', type: 'line', source: 'c2cLines', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#fff', 'line-width': 5 } },
-          { id: 'c2c-lines', type: 'line', source: 'c2cLines', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': 3 } },
+          { id: 'c2c-lines-casing', type: 'line', source: 'c2cLines', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#fff', 'line-width': 6.5 } },
+          { id: 'c2c-lines', type: 'line', source: 'c2cLines', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': 3.5 } },
           { id: 'c2c-lines-hit', type: 'line', source: 'c2cLines', paint: { 'line-color': '#000', 'line-width': 18, 'line-opacity': 0 } },
           { id: 'c2c', type: 'circle', source: 'c2c', paint: { 'circle-radius': 6, 'circle-color': ['get', 'color'], 'circle-stroke-width': 2, 'circle-stroke-color': '#fff' } },
           // Trace choisie bien visible (Seb, 25/11) : halo jaune large sous un liseré blanc.
@@ -508,11 +509,14 @@ export function MapView(props: MapViewProps) {
   useEffect(() => {
     if (!ready) return;
     const m = map.current!;
+    // Couleur des pistes selon la longueur, la même pour le point de départ et le tracé.
+    const seuils = props.c2cSeuils ?? [20, 35, 55];
+    const coul = couleursPistes(props.c2cPoints ?? [], seuils);
     (m.getSource('c2c') as GeoJSONSource).setData({ type: 'FeatureCollection', features: (props.c2cPoints ?? []).map((p) => ({
-      type: 'Feature', properties: { id: p.id, color: c2cColor(p.id) }, geometry: { type: 'Point', coordinates: [p.lon, p.lat] } })) });
+      type: 'Feature', properties: { id: p.id, color: coul.get(p.id) }, geometry: { type: 'Point', coordinates: [p.lon, p.lat] } })) });
     (m.getSource('c2cLines') as GeoJSONSource).setData({ type: 'FeatureCollection', features: (props.c2cLines ?? []).map((l) => ({
-      type: 'Feature', properties: { id: l.id, color: c2cColor(l.id) }, geometry: { type: 'LineString', coordinates: l.line.map((p) => [p.lon, p.lat]) } })) });
-  }, [props.c2cPoints, props.c2cLines, ready]);
+      type: 'Feature', properties: { id: l.id, color: coul.get(l.id) ?? SANS_LONGUEUR }, geometry: { type: 'LineString', coordinates: l.line.map((p) => [p.lon, p.lat]) } })) });
+  }, [props.c2cPoints, props.c2cLines, props.c2cSeuils, ready]);
 
   useEffect(() => {
     if (!ready) return;
@@ -567,7 +571,7 @@ export function MapView(props: MapViewProps) {
     if (!ready) return;
     const m = map.current!;
     (m.getSource('ski') as GeoJSONSource).setData({ type: 'FeatureCollection', features: (props.skiOutings ?? []).map((o, i) => ({
-      type: 'Feature', properties: { i, g: !!(o.gpx || o.iti) }, geometry: { type: 'Point', coordinates: [o.lon, o.lat] } })) });
+      type: 'Feature', properties: { i, g: !!(o.gpx || o.iti), c: o.id < 0 }, geometry: { type: 'Point', coordinates: [o.lon, o.lat] } })) });
     const sel = props.skiSel ?? -1;
     (m.getSource('skiLines') as GeoJSONSource).setData({ type: 'FeatureCollection', features: (props.skiOutings ?? []).flatMap((o, i) =>
       // Un seul tracé par sortie, même couleur (Seb) : la trace de l'auteur, sinon l'itinéraire du topo.
@@ -579,7 +583,7 @@ export function MapView(props: MapViewProps) {
       { type: 'Feature' as const, properties: { i: sel, sel: true }, geometry: { type: 'LineString' as const, coordinates: [[so.lon, so.lat], [so.parking.lon, so.parking.lat]] } },
       { type: 'Feature' as const, properties: { i: sel, sel: true }, geometry: { type: 'Point' as const, coordinates: [so.parking.lon, so.parking.lat] } },
     ] : [] });
-    m.setPaintProperty('ski', 'circle-color', ['case', ['==', ['get', 'i'], sel], '#7b3fe4', '#1d6fe0']);
+    m.setPaintProperty('ski', 'circle-color', ['case', ['==', ['get', 'i'], sel], '#7b3fe4', ['get', 'c'], '#0e7c86', '#1d6fe0']);
     m.setPaintProperty('ski', 'circle-radius', ['case', ['==', ['get', 'i'], sel], 11, 8]);
     m.setPaintProperty('ski-gpx', 'circle-stroke-color', ['case', ['==', ['get', 'i'], sel], '#7b3fe4', '#1d6fe0']);
     m.setPaintProperty('ski-gpx', 'circle-radius', ['case', ['==', ['get', 'i'], sel], 17, 14]);
@@ -645,8 +649,9 @@ export function MapView(props: MapViewProps) {
     const m = map.current!;
     const sel = props.topoSel ?? -1;
     (m.getSource('topos') as GeoJSONSource).setData({ type: 'FeatureCollection', features: (props.topos ?? []).flatMap((t, i) =>
-      t.depart?.lat != null && t.depart.lon != null ? [{ type: 'Feature' as const, properties: { i }, geometry: { type: 'Point' as const, coordinates: [t.depart.lon, t.depart.lat] } }] : []) });
-    m.setPaintProperty('topos', 'circle-color', ['case', ['==', ['get', 'i'], sel], '#7b3fe4', '#e07b00']);
+      t.depart?.lat != null && t.depart.lon != null ? [{ type: 'Feature' as const, properties: { i, c: t.id < 0 }, geometry: { type: 'Point' as const, coordinates: [t.depart.lon, t.depart.lat] } }] : []) });
+    // Itinéraires Camptocamp (numéro négatif) en bleu-vert, comme leur pastille dans les listes.
+    m.setPaintProperty('topos', 'circle-color', ['case', ['==', ['get', 'i'], sel], '#7b3fe4', ['get', 'c'], '#0e7c86', '#e07b00']);
     m.setPaintProperty('topos', 'circle-radius', ['case', ['==', ['get', 'i'], sel], 11, 8]);
     topoMarker.current?.remove(); topoMarker.current = null;
     const t = props.topos?.[sel];

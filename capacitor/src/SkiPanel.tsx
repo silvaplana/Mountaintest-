@@ -5,6 +5,7 @@ import { SkiTabs, type SkiMode } from './SkiTabs';
 import { PERIODS, SKI_LEVELS, fetchDetails, skiLabel, skiOk, hasDetails, inView, loadAll, outingDate, outingLine, periodLabel, periodOk, readDetails, withDetails, type Outing } from './ski/skitour';
 import { inSwitzerland } from './suisse/swisstopo';
 import { inSpain } from './espagne/ignEspana';
+import { estC2c, fetchSortiesItalie, ZONES_ITALIE } from './ski/c2cSki';
 
 /** Prévision montagne d'AEMET (avec le risque d'avalanche) : Pyrénées aragonaises à l'ouest, catalanes à l'est. */
 export const aemetMontagne = (lon: number) =>
@@ -66,8 +67,16 @@ export function SkiPanel({ map, password, outings, selected, onOutings, onSelect
     let live = true;
     setBusy(true); setError(''); setOffline(null); setAll([]);
     try { localStorage.setItem('skitourJours', String(days)); } catch { /* ignoré */ }
-    loadAll(days, password)
-      .then((r) => { if (live) { setAll(r.outings); setOffline(r.offline ?? null); } })
+    // Sorties Camptocamp des zones italiennes, ajoutées à celles de skitour (gardées pour le hors ligne).
+    const italie = fetchSortiesItalie(days, ZONES_ITALIE.map(([n]) => n))
+      .then((l) => {
+        const o = l.flatMap((r): Outing[] => (r.lat != null && r.lon != null ? [{ ...r, lat: r.lat, lon: r.lon, auteur: r.auteurs, conditions: '' }] : []));
+        try { localStorage.setItem('c2cSkiCarte', JSON.stringify({ days, o })); } catch { /* plein */ }
+        return o;
+      })
+      .catch((): Outing[] => { try { const v = JSON.parse(localStorage.getItem('c2cSkiCarte') ?? 'null'); return v?.days === days ? v.o : []; } catch { return []; } });
+    Promise.all([loadAll(days, password), italie])
+      .then(([r, it]) => { if (live) { setAll([...r.outings, ...it].sort((x, y) => y.date - x.date)); setOffline(r.offline ?? null); } })
       .catch((e) => { if (live) setError(`Recherche impossible : ${e instanceof TypeError ? 'pas de réseau' : (e as Error).message}`); })
       .finally(() => { if (live) setBusy(false); });
     return () => { live = false; };
@@ -99,7 +108,7 @@ export function SkiPanel({ map, password, outings, selected, onOutings, onSelect
       window.clearTimeout(timer);
       // D'abord la sortie touchée, puis celles qui ont un tracé (trace ou itinéraire, entourées sur la carte).
       const rank = (o: Outing) => (o.id === selId.current ? 0 : o.gpx || o.iti ? 1 : 2);
-      const missing = vis.filter((o) => !hasDetails(o, det.current) && !asked.current.has(o.id))
+      const missing = vis.filter((o) => !estC2c(o.id) && !hasDetails(o, det.current) && !asked.current.has(o.id))
         .sort((a, b) => rank(a) - rank(b)).slice(0, 30).map((o) => o.id);
       if (!missing.length) return;
       timer = window.setTimeout(() => {
@@ -161,18 +170,18 @@ export function SkiPanel({ map, password, outings, selected, onOutings, onSelect
         {sel.conditions && <p className="hint">{sel.conditions}</p>}
         <span className="row">
           <button className="primary" onClick={() => onSheet(sel)}>Fiche de la sortie</button>
-          <button onClick={() => window.open(sel.url, '_system')}>Sur skitour.fr</button>
+          <button onClick={() => window.open(sel.url, '_system')}>{estC2c(sel.id) ? 'Sur Camptocamp' : 'Sur skitour.fr'}</button>
         </span>
       </div>}
       <ul className="routes lodgings">
         {/* Liste : les 150 plus récentes (la carte, elle, montre toutes les sorties de l'écran). */}
         {outings.slice(0, LIST_MAX).map((o, i) => (
           <li key={o.id}><button className={i === selected ? 'sel' : ''} onClick={() => onSelect(i)}>
-            <b>{o.titre}</b><em>{outingDate(o)}</em><span>{outingLine(o)}</span></button></li>
+            <b>{o.titre}{estC2c(o.id) ? <span className="ski-src">Camptocamp</span> : null}</b><em>{outingDate(o)}</em><span>{outingLine(o)}</span></button></li>
         ))}
       </ul>
       {outings.length > LIST_MAX && <p className="hint">Liste : les {LIST_MAX} plus récentes sur {outings.length} de l'écran (toutes sont sur la carte).</p>}
-      <p className="hint">Données skitour.fr (CC BY-NC-ND pour les récits).</p>
+      <p className="hint">Données skitour.fr et, en Italie, camptocamp.org (CC BY-NC-ND pour les récits).</p>
     </div>
   );
 }

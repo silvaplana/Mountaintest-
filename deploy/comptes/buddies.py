@@ -10,6 +10,7 @@ l'oublie, pour que sa file d'attente ne reste jamais bloquée.
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 import unicodedata
@@ -127,7 +128,9 @@ def support(s: Session, u: Utilisateur, op: dict) -> None:
     """Écrire au support (Seb, 26 novembre) : une discussion à deux avec le ou les Super Users, toujours la même ;
     `infos` (version de l'appli, téléphone) devient son nom, que le Super User voit sous le pseudo."""
     sus = set(s.scalars(select(Utilisateur.id).where(Utilisateur.super_user.is_(True))))
-    if not sus - {u.id}:
+    # Le Super User peut s'écrire à lui-même (Seb, 3/12 : il essaie « Un souci / Un avis » comme un testeur) :
+    # sa discussion n'a alors que lui, et elle apparaît dans son Support.
+    if not sus:
         raise Refus("Le support n'est pas encore ouvert")
     g = groupe_support(s, u.id, sus)
     if op.get("infos"):
@@ -528,6 +531,15 @@ def jour(t: Any) -> str:
     return t
 
 
+ACTIVITES = {"ski", "vtt", "route", "gravel", "rando"}
+
+
+def activite(op: dict) -> str:
+    """Activité d'une sortie (Seb, 4/12) : une des activités de l'appli, ou vide."""
+    a = str(op.get("activite") or "")
+    return a if a in ACTIVITES else ""
+
+
 def creer_sortie(s: Session, u: Utilisateur, op: dict) -> None:
     """Sortie : elle naît quand on est sûr de partir (§5.4). Dans un groupe, les membres cochés partent."""
     sid = uuid.UUID(str(op["sortie"]))
@@ -541,7 +553,7 @@ def creer_sortie(s: Session, u: Utilisateur, op: dict) -> None:
     if fin < debut:
         raise Refus("La fin est avant le début")
     so = Sortie(id=sid, groupe_id=g.id, nom=nom, photo=photo_valide(op.get("photo")), debut=debut, fin=fin,
-                lieu=propre(op.get("lieu"), 120), cree_par=u.id)
+                lieu=propre(op.get("lieu"), 120), activite=activite(op), cree_par=u.id)
     s.add(so)
     s.flush()
     qui = {u.id}
@@ -618,6 +630,15 @@ def renommer_sortie(s: Session, u: Utilisateur, op: dict) -> None:
         toucher(s.get(Groupe, so.groupe_id))
 
 
+def activite_sortie(s: Session, u: Utilisateur, op: dict) -> None:
+    """Changer l'activité d'une sortie (appui long › crayon) : tout buddy qui la voit, comme son nom."""
+    so = sortie_de(s, u, op["sortie"])
+    a = activite(op)
+    if so.activite != a:
+        so.activite, so.modifie_le = a, maintenant()
+        toucher(s.get(Groupe, so.groupe_id))
+
+
 def partager_trace(s: Session, u: Utilisateur, op: dict) -> None:
     tid = uuid.UUID(str(op["trace"]))
     if s.get(TracePartagee, tid) is not None:
@@ -628,12 +649,38 @@ def partager_trace(s: Session, u: Utilisateur, op: dict) -> None:
     if not isinstance(ligne, list) or not 2 <= len(ligne) <= MAX_POINTS:
         raise Refus("Trace vide ou trop longue")
     points = [[round(float(p[0]), 5), round(float(p[1]), 5)] for p in ligne]
+    nom = propre(op.get("nom"), 80) or "Trace"
+    deja = s.scalars(select(TracePartagee).where(
+        TracePartagee.par == u.id,
+        (TracePartagee.sortie_id == so.id) if so else (TracePartagee.groupe_id == g.id))).all()
+    if any(meme_trace(nom, points, t.nom, json.loads(t.ligne)) for t in deja):
+        return  # déjà là (Seb, 3/12 : « aiguille lauze » associée deux fois à Ristolas)
     s.add(TracePartagee(id=tid, sortie_id=so.id if so else None, groupe_id=g.id if g else None,
                         nom=propre(op.get("nom"), 80) or "Trace", ligne=json.dumps(points, separators=(",", ":")),
                         mot=propre(op.get("mot"), 300), par=u.id))
     toucher(so or g)
     qui = participants(s, so) if so else set(s.scalars(select(Membre.utilisateur_id).where(Membre.groupe_id == g.id)))
     prevenir(s, u, list(qui), so or g, (so or g).nom, f"a partagé la trace « {propre(op.get('nom'), 80) or 'Trace'} »")
+
+
+def longueur_m(points: list[list[float]]) -> float:
+    """Longueur d'une ligne [[lon, lat], …] en mètres (formule de haversine)."""
+    m = 0.0
+    for (x1, y1), (x2, y2) in zip(points, points[1:]):
+        a = math.sin(math.radians(y2 - y1) / 2) ** 2 + math.cos(math.radians(y1)) * math.cos(math.radians(y2)) * math.sin(math.radians(x2 - x1) / 2) ** 2
+        m += 2 * 6_371_000 * math.asin(math.sqrt(a))
+    return m
+
+
+def meme_trace(nom_a: str, ligne_a: list, nom_b: str, ligne_b: list) -> bool:
+    """Même trace partagée deux fois : même tracé, ou même nom et même longueur (à 1 % près). Même règle sur le
+    téléphone (store.ts, memeTrace) et dans le nettoyage (dedoublonner_traces.py)."""
+    if ligne_a == ligne_b:
+        return True
+    if nom_a.strip().casefold() != nom_b.strip().casefold():
+        return False
+    la, lb = longueur_m(ligne_a), longueur_m(ligne_b)
+    return abs(la - lb) <= 0.01 * max(la, lb, 1)
 
 
 def creer_planning(s: Session, u: Utilisateur, op: dict) -> None:
@@ -700,7 +747,8 @@ def ajouter_photo(s: Session, u: Utilisateur, op: dict) -> None:
     else:
         lon = lat = None
     s.add(Photo(id=pid, sortie_id=so.id, par=u.id, prise_le=heure_photo(op.get("prise_le")), lon=lon, lat=lat,
-                video=bool(op.get("video"))))
+                video=bool(op.get("video")), par_heure=lon is not None and bool(op.get("par_heure")),
+                trace_id=uuid.UUID(str(op["trace"])) if op.get("trace") else None))
     toucher(so)
     ajoutees = s.info.setdefault("photos_ajoutees", {})
     ajoutees[so.id] = ajoutees.get(so.id, 0) + 1
@@ -726,6 +774,7 @@ def placer_photo(s: Session, u: Utilisateur, op: dict) -> None:
     if not (-180 <= lon <= 180 and -90 <= lat <= 90):
         raise Refus("Position impossible")
     p.lon, p.lat = lon, lat
+    p.par_heure = bool(op.get("par_heure"))  # 🕓 d'après son heure ; à la main : lieu choisi
     p.modifie_le = maintenant()
 
 
@@ -1182,7 +1231,7 @@ def retirer_hebergement(s: Session, u: Utilisateur, op: dict) -> None:
     toucher(so)
 
 
-NATURES_MESSAGE = {"texte", "point", "photo", "fichier", "sondage", "planning", "carte", "carte_fin"}
+NATURES_MESSAGE = {"texte", "point", "photo", "fichier", "sondage", "planning", "carte", "carte_fin", "album", "sortie"}
 # Comme AppBase (§7.13) : 25 Mo par fichier ou photo, 100 Mo par vidéo ; un sondage a 2 à 10 réponses.
 MAX_FICHIER, MAX_VIDEO = 25 * 1024 * 1024, 100 * 1024 * 1024
 MAX_REPONSES = 10
@@ -1269,13 +1318,48 @@ def message(s: Session, u: Utilisateur, op: dict) -> None:
         if pl is None or pl.groupe_id != (so.groupe_id if so else g.id):
             raise Refus("Planning inconnu")
         planning, texte = pl.id, pl.nom
+    if nature == "album":  # 🔗 l'album d'une sortie que je vois, par son lien (§7.38) ; le texte est le code du lien
+        import albums_partages
+        # « code » : tout l'album ; « code/photo » : une seule photo de l'album, en carte (Seb, 3/12).
+        texte = texte[:64]
+        code, _, pid = texte.partition("/")
+        albums_partages.verifier_message(s, u, code)
+        if pid and pid not in albums_partages.infos(s, code)["photos"]:
+            raise Refus("Photo inconnue")
+    if nature == "sortie":  # 🗓 une sortie que je vois, en carte (Seb, 3/12) : {s: id, n: nom, d: dates, l: lien pour la rejoindre}
+        try:
+            c = json.loads(texte)
+            vue_sortie = sortie_de(s, u, c["s"])
+        except (ValueError, KeyError, TypeError):
+            raise Refus("Sortie inconnue")
+        texte = json.dumps({"s": str(vue_sortie.id), "n": vue_sortie.nom, "d": str(c.get("d", ""))[:40], "l": str(c.get("l", ""))[:300]}, ensure_ascii=False)
     # Réponse à un message de la même conversation (sinon le rappel est ignoré).
     cible = s.get(MessageBuddy, uuid.UUID(str(op["repond_a"]))) if op.get("repond_a") else None
     repond_a = cible.id if cible and (cible.groupe_id, cible.sortie_id) == (None if so else g.id, so.id if so else None) else None
+    if g and g.nature == "support" and nature == "texte":
+        texte = numeroter_avis(s, g, texte)
     s.add(MessageBuddy(id=mid, groupe_id=g.id if g else None, sortie_id=so.id if so else None, par=u.id, nature=nature,
                        texte=texte, lon=lon, lat=lat, photo_id=photo, bud=bool(op.get("bud")), repond_a=repond_a,
                        fichier_id=fichier, sondage=sondage, transfere=bool(op.get("transfere")), planning_id=planning,
                        **({"fichier_nom": ff.nom, "fichier_mime": ff.mime, "fichier_taille": ff.taille, "fichier_envoye": ff.envoye} if fichier else {})))
+
+
+def numeroter_avis(s: Session, g: Groupe, texte: str) -> str:
+    """« Souci : … » devient « Souci 3 : … », « Avis : … » « Avis 4 : … » (Seb, 3/12) : un numéro par personne, le
+    même compteur pour les soucis et les avis, compté sur sa discussion de support."""
+    m = re.match(r"(Souci|Avis) : ", texte or "")
+    if not m:
+        return texte
+    n = s.scalar(select(func.count()).select_from(MessageBuddy)
+                 .where(MessageBuddy.groupe_id == g.id, or_(MessageBuddy.texte.like("Souci %"), MessageBuddy.texte.like("Avis %"))))
+    return f"{m[1]} {n + 1} : {texte[m.end():]}"
+
+
+def fiche_support(u: Utilisateur) -> str:
+    """Qui écrit au support, pour le Super User (Seb, 3/12) : « Prénom Nom (surnom) »."""
+    nom = " ".join(x for x in (u.prenom, u.nom) if x)
+    surnom = u.pseudo or (u.email or "").split("@")[0]
+    return f"{nom} ({surnom})" if nom and surnom else nom or surnom
 
 
 def resume_message(m: MessageBuddy, f: FichierBuddy | None) -> str:
@@ -1292,6 +1376,10 @@ def resume_message(m: MessageBuddy, f: FichierBuddy | None) -> str:
         return "📅 Planning : " + m.texte
     if m.nature == "carte":
         return "🗺 a montré sa carte"
+    if m.nature == "album":
+        return "📷 Album photo partagé"
+    if m.nature == "sortie":
+        return "🗓 Sortie : " + json.loads(m.texte or "{}").get("n", "")
     if m.nature == "carte_fin":
         return "🗺 a arrêté de montrer sa carte"
     return m.texte[:200]
@@ -1312,7 +1400,8 @@ def a_prevenir(s: Session, u: Utilisateur, mids: list[uuid.UUID]) -> list[tuple[
             g = s.get(Groupe, m.groupe_id)
             qui = set(s.scalars(select(Membre.utilisateur_id).where(Membre.groupe_id == g.id)))
             a_deux = g.nature in ("duo", "support")
-            titre = "Mountain Buddies" if g.nature == "support" and u.super_user else personne(u)["pseudo"] if a_deux else g.nom
+            titre = ("Mountain Buddies" if u.super_user else f"Support · {fiche_support(u)}") if g.nature == "support" \
+                else personne(u)["pseudo"] if a_deux else g.nom
         de = "🐻 Bud" if m.bud else personne(u)["pseudo"]
         texte = resume_message(m, s.get(FichierBuddy, m.fichier_id) if m.fichier_id else None)
         # 🗺 Carte partagée (Seb, 27/11) : une phrase entière, « Seb a partagé sa carte dans <groupe> ».
@@ -1574,7 +1663,7 @@ OPERATIONS = {
     "retirer": retirer, "nommer_admin": nommer_admin, "retirer_admin": retirer_admin, "transmettre": transmettre,
     "annuler_invitation": annuler_invitation, "refuser_invitation": refuser_invitation, "renvoyer_mail": renvoyer_mail, "accepter_demande": accepter_demande,
     "creer_sortie": creer_sortie, "retirer_sortie": retirer_sortie,
-    "supprimer_sortie": supprimer_sortie, "supprimer_groupe": supprimer_groupe, "remettre_sortie": remettre_sortie, "renommer_sortie": renommer_sortie, "partager_trace": partager_trace, "creer_planning": creer_planning, "dispo": dispo,
+    "supprimer_sortie": supprimer_sortie, "supprimer_groupe": supprimer_groupe, "remettre_sortie": remettre_sortie, "renommer_sortie": renommer_sortie, "activite_sortie": activite_sortie, "partager_trace": partager_trace, "creer_planning": creer_planning, "dispo": dispo,
     "ajouter_photo": ajouter_photo, "etoile": etoile, "placer_photo": placer_photo, "retirer_photo": retirer_photo,
     "recit": recit, "fiche": fiche, "carnet": carnet, "depense": depense, "retirer_depense": retirer_depense, "paye": paye, "recu": recu, "buddy_count": buddy_count,
     "epingle": epingle, "position": position, "voiture": voiture, "proposer_hebergement": proposer_hebergement, "coeur": coeur,
@@ -1612,6 +1701,8 @@ def vue_groupe(s: Session, g: Groupe) -> dict[str, Any]:
     return {
         "id": str(g.id), "nom": g.nom, "nature": g.nature, "photo": g.photo, "modifie_le": iso(g.modifie_le),
         "organisation": str(g.organisation_id) if g.organisation_id else None,
+        # Support : qui l'a ouvert, « Prénom Nom (surnom) », pour le Super User (Seb, 3/12).
+        **({"fiche": fiche_support(x)} if g.nature == "support" and (x := s.get(Utilisateur, g.cree_par)) else {}),
         "membres": [{**personne(u), "role": m.role, **telephone_pour_buddies(g, u)} for m, u in membres],
         "invitations": [{"id": str(i.id), "code": i.code, "canal": i.canal, "nom": i.nom, "contact": i.contact, "mail": i.mail,
                          "par": str(i.invite_par), "approbation": i.approbation,
@@ -1876,7 +1967,7 @@ def vue_sortie(s: Session, so: Sortie) -> dict[str, Any]:
                                                      Invitation.expire_le > maintenant()).order_by(Invitation.cree_le)).all()
     return {
         "id": str(so.id), "groupe": str(so.groupe_id), "nom": so.nom, "photo": so.photo, "debut": so.debut, "fin": so.fin,
-        "lieu": so.lieu, "modifie_le": iso(so.modifie_le), "par": str(so.cree_par), "participants": [personne(x) for x in qui],
+        "lieu": so.lieu, "activite": so.activite, "modifie_le": iso(so.modifie_le), "par": str(so.cree_par), "participants": [personne(x) for x in qui],
         "invitations": [{"id": str(i.id), "code": i.code, "canal": i.canal, "nom": i.nom, "contact": i.contact, "mail": i.mail,
                          "par": str(i.invite_par)} for i in invitations],
         "carnet": vue_carnet(s, so),
@@ -1912,7 +2003,8 @@ def vue_planning(s: Session, p: Planning) -> dict[str, Any]:
 
 def vue_photo(s: Session, p: Photo) -> dict[str, Any]:
     return {"id": str(p.id), "sortie": str(p.sortie_id), "par": personne(s.get(Utilisateur, p.par)), "prise_le": p.prise_le,
-            "lon": p.lon, "lat": p.lat, "etoile": p.etoile, "envoyee": p.envoyee, "video": p.video, "modifie_le": iso(p.modifie_le)}
+            "lon": p.lon, "lat": p.lat, "etoile": p.etoile, "envoyee": p.envoyee, "video": p.video, "par_heure": p.par_heure,
+            "trace": str(p.trace_id) if p.trace_id else None, "modifie_le": iso(p.modifie_le)}
 
 
 def vue_count(c: BuddyCount) -> dict[str, Any]:

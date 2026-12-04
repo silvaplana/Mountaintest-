@@ -3,16 +3,19 @@ import { connecte } from '../compte/auth';
 import { useCompte } from '../Account';
 import { Carre, quandSortie, useBuddies, Visage } from './Buddies';
 import { longueur } from './carnet';
-import { aDeux, appliquer, aujourdhui, partagerTrace, vue as vueSorties, type Sortie, type TraceBuddy } from './store';
+import { aDeux, appliquer, aujourdhui, creerSortie, partagerTrace, vue as vueSorties, type Sortie, type TraceBuddy } from './store';
 import { listTraces, readPins, traceLengthM, traceLine, updateTrace, type SavedTrace } from '../trails/savedTraces';
+import { NouvelleSortie } from '../TriPhotos';
 import { derniersOuverts, nomLien, parDernierOuvert, type LienBuddy } from './recents';
 
 /**
  * 👥 Associer une trace à une sortie (maquettes/trace-buddy-time) : en haut la sortie ouverte sur la carte,
  * puis les derniers ouverts ; dessous les groupes (derniers ouverts d'abord), chacun avec ses sorties.
  */
-export function AssocierPanel({ nom, lien, ouverte, onChoisir, onFermer }: {
+export function AssocierPanel({ nom, lien, ouverte, jour, onChoisir, onFermer, onToast }: {
   nom: string; lien: LienBuddy | null;
+  /** Jour de la trace (AAAA-MM-JJ) : date proposée pour « Nouvelle sortie » (Seb, 4/12). */
+  jour?: string; onToast?: (m: string) => void;
   /** Sortie ouvert sur la carte : proposé en premier, déjà choisi. */
   ouverte: Sortie | null;
   /** null : la trace n'est plus associée. */
@@ -24,6 +27,8 @@ export function AssocierPanel({ nom, lien, ouverte, onChoisir, onFermer }: {
   const groupes = parDernierOuvert(appliquer(e).filter((g) => !aDeux(g)), derniersOuverts('groupes'));
   const auj = aujourdhui();
   const [groupeVu, setGroupeVu] = useState<string | null>(null);
+  // ＋ Nouvelle sortie depuis la trace (Seb, 4/12) : nom et date pris de la trace, Seul par défaut.
+  const [nouvelle, setNouvelle] = useState(false);
   const [choix, setChoix] = useState<LienBuddy | null>(ouverte && ouverte.id !== lien?.sortie ? { groupe: ouverte.groupe, sortie: ouverte.id } : null);
   // Proposés : l'ouvert, les derniers ouverts, puis ceux à venir ou en cours (du plus proche au plus lointain).
   const recents = derniersOuverts('sorties').map((id) => sorties.find((x) => x.id === id)).filter((x): x is Sortie => !!x);
@@ -40,7 +45,12 @@ export function AssocierPanel({ nom, lien, ouverte, onChoisir, onFermer }: {
     {choisi ? `Associer à « ${choisi.titre} »` : 'Choisis une sortie'}</button>;
 
   return <div className="bd-voile" onClick={onFermer}><div className="bd-feuille bd-partage" onClick={(ev) => ev.stopPropagation()}>
-    {!connecte(compte) ? <>
+    {nouvelle && connecte(compte) ? <div className="tri-form-assoc">
+      <NouvelleSortie nom={nom} jour={jour ?? auj} onAnnuler={() => setNouvelle(false)} onCreer={(n) => {
+        try { const id = creerSortie({ ...n, photo: null, lieu: '', participants: [] }); associer({ groupe: n.groupe, sortie: id }); }
+        catch (err) { onToast?.((err as Error).message); }
+      }} />
+    </div> : !connecte(compte) ? <>
       <div className="xp-head"><h3>Associer « {nom} »</h3><button onClick={onFermer} aria-label="Fermer">✕</button></div>
       <p className="hint">Connecte-toi (👤) pour associer tes traces à tes sorties.</p>
     </> : g ? <>
@@ -127,10 +137,16 @@ export type NomLien = ReturnType<typeof nomLien>;
 
 /** Ligne « 👥 Associer à une sortie » (menu de la trace et panneau « Modifier »), ou la sortie associé. */
 export function LigneLien({ lien, onClick }: { lien: NomLien | null; onClick: () => void }) {
-  return <button className={`trace-lien${lien ? ' oui' : ''}`} onClick={onClick}>
-    {lien?.sortie ? <Carre x={lien.sortie} taille={44} /> : <span className="trace-lien-ic">👥</span>}
-    <span className="bd-texte"><b>{lien ? lien.titre : 'Associer à une sortie'}</b>
-      <small>{lien ? `${lien.sous} · changer` : 'ses photos iront dans le film'}</small></span>
+  // Trace déjà associée : une simple ligne grise, le grand cadre violet prenait trop de place (Seb, 3/12).
+  if (lien) return <button className="trace-lien-discret" onClick={onClick}>
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+      <rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></svg>
+    <span>{lien.sortie ? 'Sortie ' : ''}<b>{lien.titre}</b>{lien.sous ? ` · ${lien.sous}` : ''}</span>
+    <u>changer</u>
+  </button>;
+  return <button className="trace-lien" onClick={onClick}>
+    <span className="trace-lien-ic">👥</span>
+    <span className="bd-texte"><b>Associer à une sortie</b><small>ses photos iront dans le film</small></span>
     <span className="bd-fleche">›</span>
   </button>;
 }

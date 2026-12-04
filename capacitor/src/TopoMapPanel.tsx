@@ -3,6 +3,8 @@ import { useSheet } from './useSheet';
 import type { Map as MlMap } from 'maplibre-gl';
 import { allSavedTopos, fetchToposNear, savedToposNear, topoLine, type TopoRow } from './ski/skitour';
 import { SkiTabs, type SkiMode } from './SkiTabs';
+import { estC2c, fetchItisAutour, itisDejaLus, tousItisGardes, zoneDe } from './ski/c2cSki';
+import { Ailleurs } from './Ailleurs';
 
 /** En dessous de ce zoom, on ne cherche pas de topos (l'API les donne autour d'un point). */
 export const TOPO_MIN_ZOOM = 9;
@@ -31,7 +33,8 @@ export function TopoMapPanel({ map, password, topos, selected, onTopos, onSelect
       const far = map.getZoom() < TOPO_MIN_ZOOM;
       setTooFar(far);
       const b = map.getBounds();
-      const vis = far ? [] : allSavedTopos().filter((t) => t.depart?.lat != null && t.depart.lon != null
+      // Itinéraires Camptocamp (Italie) à la suite des topos skitour.
+      const vis = far ? [] : [...allSavedTopos(), ...tousItisGardes()].filter((t) => t.depart?.lat != null && t.depart.lon != null
         && t.depart.lon >= b.getWest() && t.depart.lon <= b.getEast() && t.depart.lat >= b.getSouth() && t.depart.lat <= b.getNorth()).slice(0, 300);
       const p = pinned;
       if (p) { const k = vis.findIndex((t) => t.id === p.id); if (k >= 0) vis.splice(k, 1); vis.unshift(p); }      onTopos(vis);
@@ -43,6 +46,10 @@ export function TopoMapPanel({ map, password, topos, selected, onTopos, onSelect
       window.clearTimeout(timer);
       if (map.getZoom() < TOPO_MIN_ZOOM) return;
       const c = map.getCenter();
+      // En Italie, les itinéraires Camptocamp de la case (une demande par case, gardée 7 jours).
+      if (zoneDe(c.lng, c.lat) && !itisDejaLus(c.lat, c.lng)) {
+        fetchItisAutour(c.lat, c.lng).then(() => { if (live) show(); }).catch(() => { /* hors ligne : ceux déjà gardés */ });
+      }
       if (savedToposNear(c.lat, c.lng)) return;
       timer = window.setTimeout(() => {
         setBusy(true); setMsg('');
@@ -74,13 +81,14 @@ export function TopoMapPanel({ map, password, topos, selected, onTopos, onSelect
         <p><b>{sel.nom}</b></p>
         <p className="hint">{[sel.massif, topoLine(sel)].filter(Boolean).join(' · ')}</p>
         <span className="row"><button className="primary" onClick={() => onOpen(sel)}>Fiche du topo</button></span>
+        <Ailleurs nom={sel.nom.split(' : ')[0]} />
       </div>}
       <ul className="routes lodgings">
         {topos.map((t, i) => (
           <li key={t.id}><button className={i === selected ? 'sel' : ''} onClick={() => onSelect(i)}>
-            <b>{t.nom}</b><span>{topoLine(t)}</span></button></li>))}
+            <b>{t.nom}{estC2c(t.id) ? <span className="ski-src">Camptocamp</span> : null}</b><span>{topoLine(t)}</span></button></li>))}
       </ul>
-      <p className="hint">Topos skitour.fr, placés à leur départ.</p>
+      <p className="hint">Topos skitour.fr, placés à leur départ ; en Italie, itinéraires camptocamp.org (CC BY-SA).</p>
     </div>
   );
 }

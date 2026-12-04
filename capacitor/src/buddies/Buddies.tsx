@@ -1,5 +1,5 @@
 import { ouvrirFluxEvenements } from './evenements';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { choisirNiveau, faconIcones, iconesAGauche, niveauIcones, nouvellesIcones, type Niveau } from '../doigt';
 import { Joystick, type Zone } from '../Joystick';
 import type { Map as MlMap } from 'maplibre-gl';
@@ -11,13 +11,17 @@ import { noterOuvert } from './recents';
 import { enBas, useCoulisse } from './coulisse';
 import { TracesAssociees } from './Associer';
 import qrcode from 'qrcode-generator';
-import { connecte, lire as lireCompte, initialesDe, nomAffiche, SCHEMA } from '../compte/auth';
+import { API_URL, connecte, lire as lireCompte, initialesDe, nomAffiche, SCHEMA } from '../compte/auth';
 import { useCompte } from '../Account';
 import { BlockIcon, FlagIcon, Signaler, Signalements } from './Moderation';
 import type { ConversationNotif } from './notifs';
 import { Albums, BoutonDeposer, Image as PhotoImage, PhotosSurCarte, UnAlbum } from './Album';
+import { PartageAlbum } from './PartageAlbum';
+import { ACTIVITY_ICON, loadActivity, type Activity } from '../activity';
 import { BuddyCount, Comptes, NouveauCount, NouveauCountSortie, sortieDuCount, sortiesAvecCount, UneDepense } from './BuddyCount';
 import { EcrireCarnet, UnCarnet } from './Carnet';
+import { choixPhotos } from './carnet';
+import { adresse as adresseAlbum } from './album';
 import { euros } from './count';
 import { HebergementsSurCarte, OuOnDort, prixHebergement, proposer } from './Hebergements';
 import type { Lodging } from '../Lodging';
@@ -34,7 +38,7 @@ import { pendant } from './positions';
 import { ARemplir, MesDispos, NouveauPlanning, Plannings, UnPlanning } from './Planning';
 import {
   aDeux, visageEquipe, accepterDemande, annulerInvitation, renvoyerMail, appliquer, aujourdhui, autreDuDuo, demandesSupport, nomDiscussion, superUser, changerCount, creerCount, maVoiture, mesCounts, creerGroupe, creerSortie, estAdmin, estAdminPrincipal, inviter, joursAvant, lien, lire, marquerVu, nommerAdmin, retirerAdmin, transmettre, nonLus, messagesNonLus,
-  inviterSortie, invitationsRecues, refuserInvitation, contacts, supprimerGroupe, bloquer, debloquer, donnerScan25, estBloque, nouveauCode, ouvrirDuo, partagerTrace, prochaine, quitter, rejoindre, rejointsEnAttente, remettreSortie, renommerGroupe, renommerSortie, retirer, supprimerSortie, suivre, synchroniser, envoyerAttente, envoyerMessage, vue as vueSorties,
+  inviterSortie, invitationsRecues, refuserInvitation, contacts, supprimerGroupe, bloquer, debloquer, donnerScan25, estBloque, nouveauCode, ouvrirDuo, partagerTrace, prochaine, quitter, rejoindre, rejointsEnAttente, remettreSortie, renommerGroupe, renommerSortie, changerActiviteSortie, retirer, supprimerSortie, suivre, synchroniser, envoyerAttente, envoyerMessage, vue as vueSorties,
   type Buddy, type Canal, type Etat, type Groupe, type Invitation, type NouvelleInvitation, type Planning, type Sortie, type TraceBuddy,
 } from './store';
 import { relireAppareil } from './appareil';
@@ -72,6 +76,8 @@ export const Natif = registerPlugin<{
   /** 📞 Sonnerie appli fermée (AppelService.java, Firebase) : le jeton de ce téléphone, l'appel qui a ouvert l'appli. */
   jetonPush(): Promise<{ jeton: string }>;
   arreterSonnerie(): Promise<void>;
+  /** 📞 Appel vocal en cours : le micro reste ouvert écran verrouillé (MicroService.java). */
+  enAppel(o: { on: boolean }): Promise<void>;
   appelEnAttente(): Promise<{ appel?: Sonnerie & { action?: string } }>;
   addListener(e: 'appel', f: (s: Sonnerie & { action?: string }) => void): Promise<{ remove: () => Promise<void> }>;
   addListener(e: 'finAppel', f: (x: { appel: string }) => void): Promise<{ remove: () => Promise<void> }>;
@@ -101,11 +107,19 @@ export function useBuddies(): Etat {
  * Liens d'invitation (fr.assomoutain.rando://rejoindre?c=…) et synchro : au démarrage, au retour du réseau,
  * quand l'appli revient au premier plan. À brancher une fois.
  */
-export function ecouterBuddies(onToast: (m: string) => void, onOuvrir: (planning?: string) => void) {
+export function ecouterBuddies(onToast: (m: string) => void, onOuvrir: (planning?: string) => void, onAlbum?: (sortie: Sortie) => void) {
   const sync = () => { if (connecte()) void synchroniser().then((r) => r.forEach(onToast)).catch(() => undefined); };
   const traiter = (url: string) => {
     // 🔗 Lien d'application (§7.29) : le lien d'invitation lui-même ouvre l'appli.
     if (url.startsWith('https://mountainbuddies.silvaplana.cloud/api/i?')) url = `${SCHEMA}://rejoindre?${url.split('?')[1]}`;
+    // 🔗 « Ouvrir dans Mountain Buddies » de la page d'un album (§7.38) : son album si je suis de la sortie, sinon sa page.
+    if (url.startsWith(`${SCHEMA}://album`)) {
+      const q = new URL(url.replace(/^[a-z.]+:\/\//, 'https://x/')).searchParams;
+      const x = lire().sorties.find((s) => s.id === q.get('s'));
+      if (x && onAlbum) onAlbum(x);
+      else if (q.get('c')) { onToast('Tu n’es pas de cette sortie : l’album s’ouvre dans le navigateur'); window.open(`${API_URL}/a/${q.get('c')}`, '_system'); }
+      return;
+    }
     if (!url.startsWith(`${SCHEMA}://rejoindre`)) return;
     const q = new URL(url.replace(/^[a-z.]+:\/\//, 'https://x/')).searchParams;
     const code = q.get('c') ?? '';
@@ -269,7 +283,9 @@ function retourOuFermer(fermer: () => void) {
   if (retour) retour.click(); else fermer();
 }
 
-function Colonne({ onClose, onToast, onExpenses, onLodging, onTravel, onAccount, onPlanning, onAlbum, onMessages, onAppel, onSuperUser, onBandeau }: {
+function Colonne({ onClose, onToast, onExpenses, onLodging, onTravel, onAccount, onPlanning, onAlbum, onMessages, onAppel, onSuperUser, onBandeau, plein }: {
+  /** Un groupe, une sortie ou un album ouvert : les icônes se rangent à droite (Seb, 3/12). */
+  plein?: boolean;
   onSuperUser?: () => void; onBandeau?: () => void; onClose: () => void; onToast: (m: string) => void; onExpenses: () => void; onLodging: () => void; onTravel: () => void; onAccount: () => void; onPlanning?: () => void; onAlbum?: () => void; onMessages?: () => void;
   onAppel?: () => void;
 }) {
@@ -284,6 +300,14 @@ function Colonne({ onClose, onToast, onExpenses, onLodging, onTravel, onAccount,
   // Dépliée par défaut ; repliée, l'appli s'en souvient pour la prochaine fois (Seb, 26/11).
   const [ouverte, setOuverteEtat] = useState(() => { try { return localStorage.getItem('buddiesIcones') !== '0'; } catch { return true; } });
   const setOuverte = (o: boolean) => { setOuverteEtat(o); try { localStorage.setItem('buddiesIcones', o ? '1' : '0'); } catch { /* ignoré */ } };
+  // Plein écran (Seb, 3/12) : en ouvrant un groupe, une sortie ou un album, les icônes se rangent à droite ; on peut les
+  // redemander (joystick ou flèche) ; en revenant, la colonne retrouve son état d'avant.
+  const avant = useRef<boolean | null>(null);
+  useEffect(() => {
+    if (plein) { avant.current = ouverte; setOuverteEtat(false); }
+    else if (avant.current !== null) { setOuverte(avant.current); avant.current = null; }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [plein]);
   // Joystick (Seb, 30/11, maquette captures/joystick/buddies/) : mêmes gestes que sur la carte, et en bas Messages.
   // Marches : rangée, icônes, icônes + mots ; les mots sont la marche 2 de la carte, communs aux deux colonnes.
   const [facon, setFacon] = useState(faconIcones);
@@ -393,7 +417,8 @@ function EspaceSuperUser({ e, onOuvrir, onRetour, onClose, onToast }: { e: Etat;
       const qui = autreDuDuo(g, e);
       return <button key={g.id} className="bd-ligne" onClick={() => onOuvrir(g.id)}>
         <Visage b={qui ?? { id: g.id, nom: '?', photo: null }} />
-        <span className="bd-texte"><b>{qui?.pseudo ?? '?'}</b>
+        {/* Sans autre membre : c'est le Super User qui s'est écrit (essai de « Un souci / Un avis », Seb 3/12). */}
+        <span className="bd-texte"><b>{g.fiche ?? qui?.pseudo ?? (g.membres.length <= 1 ? 'Toi (essai)' : '?')}</b>
           <small>{dernier ? `${dernier.par === moi ? 'Toi : ' : ''}${dernier.texte || '📎'}` : relireAppareil(g.nom)}</small></span>
         {n > 0 && <span className="bd-nonlu">{n}</span>}
       </button>;
@@ -606,8 +631,15 @@ function Inviter({ nomGroupe, liens, onInvite, onToast, sortie = false, membres 
 
 const MOIS = ['JANV', 'FÉVR', 'MARS', 'AVR', 'MAI', 'JUIN', 'JUIL', 'AOÛT', 'SEPT', 'OCT', 'NOV', 'DÉC'];
 const jourMois = (d: string) => ({ j: String(+d.slice(8, 10)), m: MOIS[+d.slice(5, 7) - 1] ?? '' });
-const dateCourte = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
-export function dates(x: Sortie) { return x.fin === x.debut ? dateCourte(x.debut) : `${dateCourte(x.debut)} – ${dateCourte(x.fin)}`; }
+/** Les dates d'une sortie, courtes et toujours pareilles (Seb, 3/12) : 11/01/2026, 11-13/01/2026, 30/01-02/02/2026,
+ * 30/12/2026-02/01/2027. */
+export function dates(x: { debut: string; fin: string }) {
+  const [a, m, j] = x.debut.split('-'), [a2, m2, j2] = (x.fin || x.debut).split('-');
+  if (x.fin <= x.debut) return `${j}/${m}/${a}`;
+  if (a !== a2) return `${j}/${m}/${a}-${j2}/${m2}/${a2}`;
+  if (m !== m2) return `${j}/${m}-${j2}/${m2}/${a}`;
+  return `${j}-${j2}/${m}/${a}`;
+}
 export function quandSortie(x: Sortie) {
   const n = joursAvant(x);
   if (x.fin < aujourdhui()) return 'Sortie passée';
@@ -641,18 +673,38 @@ export function LigneSortie({ x, onClick }: { x: Sortie; onClick: () => void }) 
   return <button className="bd-sortie-ligne" onClick={onClick}>
     <span className="bd-bande" style={{ background: couleur(x.id) }} />
     <span className="bd-texte"><b>{x.nom}</b>
-      <small>{dateCourte(x.debut)}{x.attente ? ' · 🕓' : ''}<Partants x={x} /></small></span>
+      <small><b className="bd-periode">{dates(x)}</b>{x.attente ? ' · 🕓' : ''}<Partants x={x} /></small></span>
   </button>;
 }
 
+/** Photo de l'affiche : celle choisie à la création, sinon la couverture du carnet, la première photo de l'album
+ * qui n'est pas un film (Seb, 3/12 : « si la première est une vidéo, il faut prendre la seconde »). */
+function useCouverture(x: Sortie): string | null {
+  const e = useBuddies();
+  const p = useMemo(() => {
+    if (x.photo) return null;
+    const l = choixPhotos(vueSorties(e).photos.filter((y) => y.sortie === x.id)).photos;
+    return l.find((y) => !y.video) ?? l[0] ?? null;
+  }, [e, x.id, x.photo]);
+  const [src, setSrc] = useState<string | null>(null);
+  useEffect(() => {
+    if (!p) { setSrc(null); return; }
+    let vivant = true;
+    void adresseAlbum(p.id, 'grande', p.envoyee).then((u) => { if (vivant) setSrc(u); });
+    return () => { vivant = false; };
+  }, [p?.id, p?.envoyee]); // eslint-disable-line react-hooks/exhaustive-deps
+  return x.photo ?? src;
+}
+
 function Affiche({ x, petite = false, onClick }: { x: Sortie; petite?: boolean; onClick: () => void }) {
+  const photo = useCouverture(x);
   // Sortie passée sans photo : une ligne compacte, couleur en bande à gauche, partants sous le titre (Seb, 26/11).
-  if (petite && !x.photo) return <LigneSortie x={x} onClick={onClick} />;
+  if (petite && !photo) return <LigneSortie x={x} onClick={onClick} />;
   return <button className={`bd-affiche${petite ? ' petite' : ''}`} onClick={onClick}
-    style={{ background: x.photo ? `linear-gradient(#0000 40%, #000a), center/cover url("${x.photo}")` : `linear-gradient(#0000 30%, #0008), ${couleur(x.id)}` }}>
+    style={{ background: photo ? `linear-gradient(#0000 40%, #000a), center/cover url("${photo}")` : `linear-gradient(#0000 30%, #0008), ${couleur(x.id)}` }}>
     {!petite && <span className="bd-pastille">{quandSortie(x)}</span>}
     <b>{x.nom}</b>
-    <small>{petite ? dateCourte(x.debut) : `${dates(x)} · ${x.participants.length} partant${x.participants.length > 1 ? 's' : ''}`}{x.attente ? ' · 🕓' : ''}{petite && <Partants x={x} />}</small>
+    <small>{petite ? dates(x) : `${dates(x)} · ${x.participants.length} partant${x.participants.length > 1 ? 's' : ''}`}{x.attente ? ' · 🕓' : ''}{petite && <Partants x={x} />}</small>
   </button>;
 }
 
@@ -676,8 +728,8 @@ function useSuppression() {
 }
 
 /** Feuille « Nom du … » : changer le nom d'une sortie, d'un groupe ou du Me Time. */
-export function FeuilleNom({ titre, nom, onEnregistrer, onFermer, onToast }: {
-  titre: string; nom: string; onEnregistrer: (nom: string) => void; onFermer: () => void; onToast: (m: string) => void;
+export function FeuilleNom({ titre, nom, onEnregistrer, onFermer, onToast, children }: {
+  titre: string; nom: string; onEnregistrer: (nom: string) => void; onFermer: () => void; onToast: (m: string) => void; children?: React.ReactNode;
 }) {
   const [texte, setTexte] = useState(nom);
   const valider = () => {
@@ -687,6 +739,7 @@ export function FeuilleNom({ titre, nom, onEnregistrer, onFermer, onToast }: {
     <h3>{titre}</h3>
     <input className="bd-titre-champ" value={texte} maxLength={80} autoFocus aria-label={titre}
       onChange={(ev) => setTexte(ev.target.value)} onKeyDown={(ev) => { if (ev.key === 'Enter') valider(); }} />
+    {children}
     <button className="primary" onClick={valider}>Enregistrer</button>
     <button onClick={onFermer}>Annuler</button>
   </div></div>;
@@ -705,7 +758,7 @@ export function lienReutilisable(c: { groupe: Groupe } | { sortie: Sortie }): st
 
 /** « Partager » de la barre d'appui long (Seb, 26/11) : une sortie, son résumé et un lien pour la rejoindre ; un groupe,
  * son lien d'invitation. Par la feuille de partage du téléphone (WhatsApp, SMS, mail…), sinon copié. */
-async function partagerChoix(c: { groupe: Groupe } | { sortie: Sortie }, nomGroupe: string, onToast: (m: string) => void) {
+export function texteChoix(c: { groupe: Groupe } | { sortie: Sortie }, nomGroupe: string) {
   let titre: string, texte: string;
   if ('groupe' in c) {
     titre = c.groupe.nom;
@@ -717,7 +770,14 @@ async function partagerChoix(c: { groupe: Groupe } | { sortie: Sortie }, nomGrou
       x.participants.length > 1 ? `${x.participants.length} partants` : '',
       `Rejoins la sortie sur Mountain Buddies : ${lienReutilisable(c)}`].filter(Boolean).join('\n');
   }
-  await Promise.race([envoyerAttente(), new Promise((r) => setTimeout(r, 4000))]); // le lien est connu du serveur avant de partir
+  return { titre, texte };
+}
+async function partagerChoix(c: { groupe: Groupe } | { sortie: Sortie }, nomGroupe: string, onToast: (m: string) => void) {
+  const { titre, texte } = texteChoix(c, nomGroupe);
+  // Le lien doit être connu du serveur avant de partir (4 s au plus) : un mot s'affiche si ça traîne (Seb, 3/12 : « très lent »).
+  const lent = setTimeout(() => onToast('Partage en préparation…'), 400);
+  await Promise.race([envoyerAttente(), new Promise((r) => setTimeout(r, 4000))]);
+  clearTimeout(lent);
   try {
     if (Capacitor.isNativePlatform()) await Natif.partager({ titre, texte });
     else if (navigator.share) await navigator.share({ title: titre, text: texte });
@@ -737,10 +797,14 @@ export function PartagerIcon() {
  * Un appui normal ouvre toujours.
  */
 type Choix = { groupe: Groupe } | { sortie: Sortie };
-function useChoix(e: Etat, groupes: Groupe[], onToast: (m: string) => void, supprimer: (x: Sortie) => void) {
+function useChoix(e: Etat, groupes: Groupe[], onToast: (m: string) => void, supprimer: (x: Sortie) => void, albums = false) {
   const [choix, setChoix] = useState<Choix | null>(null);
   const [nommer, setNommer] = useState(false);
   const [confirmer, setConfirmer] = useState<Groupe | null>(null);
+  // 🔗 Partager : la sortie elle-même dans les listes de sorties ; son album dans la liste des albums (Seb, 3/12, §7.38).
+  const [album, setAlbum] = useState<{ x: Sortie; nomGroupe: string } | null>(null);
+  // La sortie elle-même : la même feuille, dans Mountain Buddies (groupe, buddy) ou un lien ailleurs (Seb, 3/12).
+  const [sortieP, setSortieP] = useState<{ x: Sortie; nomGroupe: string } | null>(null);
   const t = useRef<number | undefined>(undefined);
   const long = useRef(false);
   const arreter = () => clearTimeout(t.current);
@@ -758,12 +822,13 @@ function useChoix(e: Etat, groupes: Groupe[], onToast: (m: string) => void, supp
     <button onClick={() => setChoix(null)} aria-label="Annuler le choix">✕</button>
     <b>{nom}</b><span style={{ flex: 1 }} />
     <button onClick={() => setNommer(true)} aria-label={`Changer le nom de ${nom}`}><PencilIcon size={22} /></button>
-    <button onClick={() => { void partagerChoix(choix, nomGroupe, onToast); setChoix(null); }} aria-label={`Partager ${nom}`}><PartagerIcon /></button>
+    <button onClick={() => { if ('sortie' in choix) (albums ? setAlbum : setSortieP)({ x: choix.sortie, nomGroupe }); else void partagerChoix(choix, nomGroupe, onToast); setChoix(null); }} aria-label={`Partager ${nom}`}><PartagerIcon /></button>
     {'sortie' in choix && peutSupprimer(choix.sortie, e) && <button onClick={() => { supprimer(choix.sortie); setChoix(null); }} aria-label={`Supprimer ${nom}`}><TrashIcon size={22} /></button>}
     {'groupe' in choix && estAdmin(choix.groupe, e) && <button onClick={() => { setConfirmer(choix.groupe); setChoix(null); }} aria-label={`Supprimer ${nom}`}><TrashIcon size={22} /></button>}
     {nommer && <FeuilleNom titre={'groupe' in choix ? 'Nom du groupe' : 'Nom de la sortie'} nom={nom} onToast={onToast}
       onEnregistrer={(n) => ('groupe' in choix ? renommerGroupe(choix.groupe.id, n) : renommerSortie(choix.sortie.id, n))}
-      onFermer={() => { setNommer(false); setChoix(null); }} />}
+      onFermer={() => { setNommer(false); setChoix(null); }}>
+      {'sortie' in choix && <ActiviteChoix x={choix.sortie} />}</FeuilleNom>}
   </div>;
   // Un groupe emporte ses sorties : on demande d'abord (Seb, 26/11).
   const confirmation = confirmer && <div className="bd-voile" onClick={() => setConfirmer(null)}>
@@ -773,7 +838,19 @@ function useChoix(e: Etat, groupes: Groupe[], onToast: (m: string) => void, supp
       <button className="stop" onClick={() => { supprimerGroupe(confirmer.id); onToast(`« ${confirmer.nom} » supprimé`); setConfirmer(null); }}>Supprimer le groupe</button>
       <button onClick={() => setConfirmer(null)}>Annuler</button>
     </div></div>;
-  return { appui, choisi, barre: <>{barre}{confirmation}</> };
+  const partage = album && <PartageAlbum x={album.x} nPhotos={(e.photos ?? []).filter((p) => p.sortie === album.x.id && !p.video).length} onToast={onToast}
+    onFermer={() => setAlbum(null)} onInviter={() => { void partagerChoix({ sortie: album.x }, album.nomGroupe, onToast); setAlbum(null); }} />;
+  const partageSortie = sortieP && <PartageAlbum x={sortieP.x} nPhotos={0} onToast={onToast} onFermer={() => setSortieP(null)}
+    sortie={{ lien: () => lienReutilisable({ sortie: sortieP.x }), ailleurs: () => partagerChoix({ sortie: sortieP.x }, sortieP.nomGroupe, onToast) }} />;
+  return { appui, choisi, barre: <>{barre}{confirmation}{partage}{partageSortie}</> };
+}
+
+/** La liste des albums, avec l'appui long des sorties (Partager l'album, Modifier, Supprimer). */
+function AlbumsChoix(p: Omit<Parameters<typeof Albums>[0], 'appui' | 'choisi' | 'barre'> & { onToast: (m: string) => void }) {
+  const e = useBuddies();
+  const suppression = useSuppression();
+  const ch = useChoix(e, appliquer(e), p.onToast, suppression.supprimer, true);
+  return <>{suppression.bandeau}<Albums {...p} appui={(x) => ch.appui({ sortie: x })} choisi={(x) => ch.choisi({ sortie: x })} barre={ch.barre} /></>;
 }
 
 type Vue = { ecran: 'liste' } | { ecran: 'groupe'; id: string } | { ecran: 'nouveau' } | { ecran: 'sortie'; groupe: string }
@@ -807,6 +884,8 @@ export function Buddies({ onClose, onToast, onAccount, onExpenses, onLodging, on
   const cl = useCoulisse();
   // « Appeler qui ? » : tout le monde (true), ou le groupe / la sortie ouverts quand on appelle par le téléphone.
   const [appelerQui, setAppelerQui] = useState<boolean | { cle: string; ids: string[] }>(false);
+  // La fiche d'un buddy, en touchant sa pastille ou son nom dans la messagerie (Seb, 2/12).
+  const [fiche, setFiche] = useState<Buddy | null>(null);
   // 🗺 Carte montrée ou suivie en s'écrivant : la conversation descend pour laisser voir la carte.
   const ap = useAppel();
   const carteMuette = ap?.muette && (ap.jeMontre || ap.suit) ? ap.carte : null;
@@ -879,7 +958,7 @@ export function Buddies({ onClose, onToast, onAccount, onExpenses, onLodging, on
   const gcg = cg && groupes.find((x) => x.id === cg.groupe);
   const gDe = (x: Sortie) => groupes.find((y) => y.id === x.groupe);
   // 🏨 : « Où on dort ? » de la sortie ouverte, sinon la recherche d'hébergement.
-  const colonne = <Colonne onClose={onClose} onToast={onToast} onTravel={onTravel} onAccount={onAccount} onLodging={() => (sortieIci ? setVue({ ecran: 'dodo', id: sortieIci, groupe: ici }) : onLodging())}
+  const colonne = <Colonne plein={['groupe', 'conv', 'carnet', 'album'].includes(vue.ecran)} onClose={onClose} onToast={onToast} onTravel={onTravel} onAccount={onAccount} onLodging={() => (sortieIci ? setVue({ ecran: 'dodo', id: sortieIci, groupe: ici }) : onLodging())}
     onExpenses={() => setVue(sortieIci ? { ecran: 'count', id: sortieIci, groupe: ici } : { ecran: 'comptes', groupe: ici })}
     onPlanning={() => setVue({ ecran: 'plannings', groupe: ici && ici !== meTime?.id ? ici : undefined })}
     onAlbum={() => setVue({ ecran: 'albums', groupe: ici })}
@@ -913,10 +992,11 @@ export function Buddies({ onClose, onToast, onAccount, onExpenses, onLodging, on
     {colonne}
     {appelerQui && <AppelerQui onClose={() => setAppelerQui(false)} onToast={onToast} parTelephone={faconAppel() === 'telephone'}
       ici={appelerQui === true ? undefined : appelerQui} />}
+    {fiche && <FicheBuddy b={fiche} onToast={onToast} onFermer={() => setFiche(null)} />}
     {vue.ecran === 'position' ? <MaPosition onToast={onToast} onClose={onClose} ici={ciblesIci(e, groupes, sorties, vue.sortie, vue.groupe)}
       onVoir={(r) => onCarte({ traces: [], positions: r.b.id })}
       onRetour={() => setVue(vue.groupe ? { ecran: 'groupe', id: vue.groupe } : { ecran: 'liste' })} />
-      : vue.ecran === 'albums' ? <Albums sorties={sorties.filter((x) => !vue.groupe || x.groupe === vue.groupe)} photos={photos} onClose={onClose}
+      : vue.ecran === 'albums' ? <AlbumsChoix sorties={sorties.filter((x) => !vue.groupe || x.groupe === vue.groupe)} photos={photos} onClose={onClose} onToast={onToast}
       onOuvrir={(x) => setVue({ ecran: 'album', id: x.id, groupe: vue.groupe })}
       onRetour={() => setVue(vue.groupe ? { ecran: 'groupe', id: vue.groupe } : { ecran: 'liste' })} />
       : vue.ecran === 'comptes' ? (() => {
@@ -953,10 +1033,17 @@ export function Buddies({ onClose, onToast, onAccount, onExpenses, onLodging, on
         const gc = groupes.find((x) => x.id === vue.id)!;
         return <div className="bd-corps bd-corps-conv">
           <div className="xp-head"><button onClick={() => setVue(aDeux(gc) ? { ecran: ('retour' in vue && vue.retour) || 'messages' } : { ecran: 'groupe', id: gc.id })} aria-label="Retour">‹</button>
-            {aDeux(gc) && <Visage b={gc.nature === 'support' && !superUser() ? visageEquipe(gc) : autreDuDuo(gc, e) ?? { id: gc.id, nom: '?', photo: null }} taille={40} />}
+            {aDeux(gc) && (() => {
+              const autre = gc.nature !== 'support' ? autreDuDuo(gc, e) : undefined;
+              const v = <Visage b={gc.nature === 'support' && !superUser() ? visageEquipe(gc) : autreDuDuo(gc, e) ?? { id: gc.id, nom: '?', photo: null }} taille={40} />;
+              return autre ? <button className="bd-visage-bouton" aria-label={`Fiche de ${autre.pseudo}`} data-help="Voir sa fiche, l'appeler"
+                onClick={() => setFiche(autre)}>{v}</button> : v;
+            })()}
             <span className="bd-titre"><b>{nomDiscussion(gc, e)}</b>{gc.nature === 'support' ? <small>{superUser() ? relireAppareil(gc.nom) : 'Messages de l\'équipe, et tes questions'}</small> : <SousTitre g={gc} e={e} />}</span>
             <button onClick={onClose} aria-label="Fermer">✕</button></div>
-          <Conversation dest={{ groupe: gc.id }} membres={gc.membres} onToast={onToast}
+          <Conversation dest={{ groupe: gc.id }} membres={gc.membres} onToast={onToast} onBuddy={gc.nature !== 'support' ? setFiche : undefined}
+            onAlbumSortie={(sid) => setVue({ ecran: 'album', id: sid })}
+            onSortie={(sid) => { const so = sorties.find((y) => y.id === sid); if (so) voir(so); }}
             onPlanning={(id, remplir) => setVue({ ecran: remplir ? 'dispos' : 'planning', id, groupe: gc.id, conv: gc.id })}
             onNouveauPlanning={() => setVue({ ecran: 'nvPlanning', groupe: gc.id, poster: { groupe: gc.id } })}
             onPoint={(p) => onCarte({ traces: [], point: p, cache: cache() })} onTrace={(t) => onCarte({ traces: [t], cache: cache() })} />
@@ -1062,6 +1149,9 @@ function Liste({ e, groupes, sorties, plannings, onRemplir, onOuvrir, onSortie, 
   const suppression = useSuppression();
   const nomGroupe = (x: Sortie) => groupes.find((g) => g.id === x.groupe)?.nom ?? '';
   const ch = useChoix(e, groupes, onToast, suppression.supprimer);
+  const [filtre, setFiltre] = useState<Filtre>(lireFiltre);
+  const changerFiltre = (f: Filtre) => { setFiltre(f); try { localStorage.setItem('filtreSorties', JSON.stringify(f)); } catch { /* ignoré */ } };
+  const filtrees = sorties.filter((x) => (!filtre.g.length || filtre.g.includes(x.groupe)) && (!filtre.a.length || filtre.a.includes(x.activite ?? '')));
   return <div className="bd-corps">
     {ch.barre}
     {/* Pas de « à jour à … » (Seb, 26 novembre) : seulement ce qui attend le réseau. */}
@@ -1085,14 +1175,15 @@ function Liste({ e, groupes, sorties, plannings, onRemplir, onOuvrir, onSortie, 
       <span className="bd-texte"><b>{g.nature === 'me_time' ? 'Seul' : g.nom}</b></span>
       <small className="bd-quand">{g.attente ? '🕓' : quand(g.modifie_le)}</small>
     </button>)}
-    {sorties.length > 0 && <h3 className="bd-section">Sorties</h3>}
-    {sorties.map((x) => <div key={x.id} className="bd-ligne-outils"><button className={`bd-ligne${ch.choisi({ sortie: x }) ? ' choisi' : ''}`}
+    {sorties.length > 0 && <FiltreSorties groupes={groupes} sorties={sorties} f={filtre} onF={changerFiltre} />}
+    {sorties.length > 0 && !filtrees.length && <p className="bd-vide">Aucune sortie avec ce filtre</p>}
+    <ParAnnee l={filtrees} rendu={(x) => <div key={x.id} className="bd-ligne-outils"><button className={`bd-ligne${ch.choisi({ sortie: x }) ? ' choisi' : ''}`}
       onClick={() => onSortie(x)} {...ch.appui({ sortie: x })}>
       <Carre x={x} />
-      <span className="bd-texte"><b>{x.nom}</b>
-        <small>{[nomGroupe(x), x.participants.length > 1 ? `${x.participants.length} partants` : '', x.fin < aujourdhui() ? 'sortie passée' : ''].filter(Boolean).join(' · ')}</small></span>
+      <span className="bd-texte"><b>{x.nom}</b><b className="bd-periode">{dates(x)}</b>
+        <small>{x.activite && <span className="bd-act-petite">{ACTIVITY_ICON[x.activite as Activity]}</span>}{[nomGroupe(x), x.participants.length > 1 ? `${x.participants.length} partants` : ''].filter(Boolean).join(' · ')}</small></span>
       {x.attente && <small className="bd-quand">🕓</small>}
-    </button></div>)}
+    </button></div>} />
     {suppression.bandeau}
     <span style={{ flex: 1 }} />
     <div className="bd-plus">
@@ -1102,6 +1193,88 @@ function Liste({ e, groupes, sorties, plannings, onRemplir, onOuvrir, onSortie, 
         <span className="bd-plus-texte"><b>＋ Sortie</b></span></button>
     </div>
   </div>;
+}
+
+/** Activités d'une sortie : les icônes de la carte, avec leur mot dessous (Seb, 4/12 : « c'est marqué VTT, c'est très bien »). */
+const ACTIVITE_MOT: Record<Activity, string> = { ski: 'Ski', vtt: 'VTT', route: 'Route', gravel: 'Gravel', rando: 'Rando' };
+function Activites({ choix, onChoix }: { choix: string[]; onChoix: (a: Activity) => void }) {
+  return <div className="bd-activites">{(Object.keys(ACTIVITE_MOT) as Activity[]).map((a) =>
+    <button key={a} className={`bd-act${choix.includes(a) ? ' on' : ''}`} aria-pressed={choix.includes(a)} onClick={() => onChoix(a)}>
+      <span className="bd-act-ico">{ACTIVITY_ICON[a]}</span><small>{ACTIVITE_MOT[a]}</small></button>)}</div>;
+}
+/** Dans « Modifier » d'une sortie : son activité, changée tout de suite. */
+function ActiviteChoix({ x }: { x: Sortie }) {
+  const [a, setA] = useState(x.activite ?? '');
+  return <Activites choix={a ? [a] : []} onChoix={(n) => { const v = n === a ? '' : n; setA(v); changerActiviteSortie(x.id, v); }} />;
+}
+
+/**
+ * Filtre des sorties (Seb, 4/12, maquette maquettes/sorties-filtres/maquette2.png) : un petit entonnoir à droite de
+ * « Sorties » ; un toucher déplie les groupes et les activités, combinables. Replié avec un filtre : une pastille sur
+ * l'entonnoir et une ligne discrète « La Ciotat · Ski · 4 sur 12 ✕ ». Le filtre est gardé sur le téléphone.
+ */
+type Filtre = { g: string[]; a: string[] };
+function lireFiltre(): Filtre {
+  try { const f = JSON.parse(localStorage.getItem('filtreSorties') ?? '') as Filtre; if (Array.isArray(f.g) && Array.isArray(f.a)) return f; } catch { /* rien */ }
+  return { g: [], a: [] };
+}
+function FiltreSorties({ groupes, sorties, f, onF }: { groupes: Groupe[]; sorties: Sortie[]; f: Filtre; onF: (f: Filtre) => void }) {
+  const [ouvert, setOuvert] = useState(false);
+  const avec = groupes.filter((g) => sorties.some((x) => x.groupe === g.id));
+  const g = f.g.filter((id) => avec.some((x) => x.id === id));
+  const n = g.length + f.a.length;
+  const bascule = (l: string[], v: string) => (l.includes(v) ? l.filter((y) => y !== v) : [...l, v]);
+  const nomG = (x: Groupe) => (x.nature === 'me_time' ? 'Seul' : x.nom);
+  const vus = sorties.filter((x) => (!g.length || g.includes(x.groupe)) && (!f.a.length || f.a.includes(x.activite ?? ''))).length;
+  return <>
+    <div className="bd-section bd-sorties-titre"><span>Sorties</span>
+      <button className={`bd-filtre${ouvert ? ' on' : ''}`} aria-label="Filtrer les sorties" aria-expanded={ouvert} onClick={() => setOuvert(!ouvert)}>
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 5h16l-6 7.5V19l-4 1.5v-8z" /></svg>
+        {n > 0 && !ouvert && <i>{n}</i>}
+      </button></div>
+    {ouvert && <div className="bd-filtres">
+      <div className="bd-filtres-rang">
+        <button className={`bd-fpast${n === 0 ? ' on' : ''}`} onClick={() => onF({ g: [], a: [] })}>Toutes</button>
+        {avec.map((x) => <button key={x.id} className={`bd-fpast${g.includes(x.id) ? ' on' : ''}`} onClick={() => onF({ ...f, g: bascule(g, x.id) })}>
+          {x.nature === 'me_time' ? <Visage b={{ id: x.id, pseudo: nomAffiche(), photo: lireCompte().profil?.photo ?? null }} taille={34} />
+            : <Visage b={{ id: x.id, nom: x.nom, photo: x.photo }} taille={34} />}{nomG(x)}</button>)}
+      </div>
+      <Activites choix={f.a} onChoix={(a) => onF({ ...f, a: bascule(f.a, a) })} />
+    </div>}
+    {n > 0 && !ouvert && <div className="bd-filtre-resume">
+      <b>{[...avec.filter((x) => g.includes(x.id)).map(nomG), ...f.a.map((a) => ACTIVITE_MOT[a as Activity] ?? a)].join(' · ')}</b>
+      <span> · {vus} sur {sorties.length}</span>
+      <button aria-label="Enlever le filtre" onClick={() => onF({ g: [], a: [] })}>✕</button></div>}
+  </>;
+}
+
+/**
+ * Sorties rangées par année, pliables (Seb, 3/12, maquette maquettes/sorties-annees/) : une ligne par année avec le
+ * nombre de sorties ; l'année en cours (et celles d'après) dépliée, les années d'avant pliées. Le choix de chacun est
+ * gardé sur le téléphone. Pas de séparateur quand toutes les sorties sont de la même année.
+ */
+function ParAnnee({ l, rendu }: { l: Sortie[]; rendu: (x: Sortie) => React.ReactNode }) {
+  const [choix, setChoix] = useState<Record<string, boolean>>(() => { try { return JSON.parse(localStorage.getItem('sortiesAnnees') ?? '{}') as Record<string, boolean>; } catch { return {}; } });
+  const annees: string[] = [];
+  for (const x of l) if (!annees.includes(x.debut.slice(0, 4))) annees.push(x.debut.slice(0, 4));
+  if (annees.length < 2) return <>{l.map(rendu)}</>;
+  annees.sort().reverse();
+  const cette = aujourdhui().slice(0, 4);
+  const ouverte = (a: string) => choix[a] ?? a >= cette;
+  const basculer = (a: string) => {
+    const c = { ...choix, [a]: !ouverte(a) };
+    setChoix(c);
+    try { localStorage.setItem('sortiesAnnees', JSON.stringify(c)); } catch { /* ignoré */ }
+  };
+  return <>{annees.map((a) => {
+    const n = l.filter((x) => x.debut.startsWith(a));
+    return <div key={a} className="bd-annee">
+      <button className="bd-annee-titre" aria-expanded={ouverte(a)} onClick={() => basculer(a)}>
+        <span className="bd-annee-fleche">{ouverte(a) ? '▾' : '▸'}</span><b>{a}</b><small>{n.length} sortie{n.length > 1 ? 's' : ''}</small>
+      </button>
+      {ouverte(a) && n.map(rendu)}
+    </div>;
+  })}</>;
 }
 
 function UnGroupe({ g, plannings, onRemplir, sorties, traces, onToast, onOuvrir, onTrace, onNouvelle, onRetour, onClose }: {
@@ -1142,8 +1315,8 @@ function UnGroupe({ g, plannings, onRemplir, sorties, traces, onToast, onOuvrir,
       : <p className="bd-vide">Rien de prévu pour l’instant</p>}
     {/* Sorties passées, chacune sur toute la largeur (Seb, 26/11). */}
     {souvenirs.length > 0 && <><h3 className="bd-section">Sorties passées</h3>
-      <div className="bd-passees">{souvenirs.map((x) => <div key={x.id} className={`bd-affiche-outils${ch.choisi({ sortie: x }) ? ' choisi' : ''}`} {...ch.appui({ sortie: x })}>
-        <Affiche x={x} petite onClick={() => onOuvrir(x)} /></div>)}</div></>}
+      <div className="bd-passees"><ParAnnee l={souvenirs} rendu={(x) => <div key={x.id} className={`bd-affiche-outils${ch.choisi({ sortie: x }) ? ' choisi' : ''}`} {...ch.appui({ sortie: x })}>
+        <Affiche x={x} petite onClick={() => onOuvrir(x)} /></div>} /></div></>}
     {suppression.bandeau}
     {/* Plus de « Traces partagées » ici : les traces se partagent dans le chat pour l’instant (Seb, 26/11). */}
     <span style={{ flex: 1 }} />
@@ -1254,6 +1427,38 @@ function Membres({ g, onToast, onFermer, onParti }: { g: Groupe; onToast: (m: st
   </div></div>;
 }
 
+/**
+ * La fiche d'un buddy (Seb, 2/12) : sa pastille en grand, son nom, ses groupes, et Appeler (par le téléphone ou par
+ * l'appli, selon « Mes appels » du profil ; par l'appli s'il ne montre pas son numéro).
+ */
+function FicheBuddy({ b, onToast, onFermer }: { b: Buddy; onToast: (m: string) => void; onFermer: () => void }) {
+  const e = useBuddies();
+  const moi = b.id === e.moi || b.id === 'moi';
+  const c = contacts(e).find((x) => x.b.id === b.id);
+  const tel = (c?.b.telephone ?? b.telephone) || undefined;
+  const parTel = faconAppel() === 'telephone' && !!tel;
+  const [aSignaler, setASignaler] = useState(false);
+  const appelerLui = () => {
+    onFermer();
+    if (parTel) { appelerAuTelephone(tel!); return; }
+    void ouvrirDuo(b).then((id) => appelerBande({ groupe: id }, b.pseudo, onToast)).catch((err: Error) => onToast(err.message));
+  };
+  if (aSignaler) return <Signaler buddy={b} onFermer={onFermer} onFait={(t) => { onFermer(); onToast(t); }} />;
+  return <div className="bd-voile" onClick={onFermer}><div className="bd-feuille bd-fiche" onClick={(ev) => ev.stopPropagation()}>
+    <Visage b={b} taille={96} />
+    <h3>{b.pseudo}</h3>
+    {c && <p className="hint">{c.bandes.join(', ')}</p>}
+    {!moi && <button className="primary" data-help="Appeler ce buddy" onClick={appelerLui}>{trait(TEL)} Appeler
+      <small>{parTel ? ' par le téléphone' : ' par l’appli'}</small></button>}
+    {!moi && <button onClick={() => setASignaler(true)}><FlagIcon size={20} /> Signaler {b.pseudo}</button>}
+    {!moi && (estBloque(b.id, e)
+      ? <button onClick={() => { debloquer(b.id); onFermer(); onToast(`${b.pseudo} est débloqué`); }}><BlockIcon size={20} /> Débloquer {b.pseudo}</button>
+      : <button className="danger" onClick={() => { bloquer(b); onFermer(); void synchroniser().catch(() => undefined); onToast(`${b.pseudo} est bloqué`); }}>
+        <BlockIcon size={20} /> Bloquer {b.pseudo}</button>)}
+    <button onClick={onFermer}>Fermer</button>
+  </div></div>;
+}
+
 function ChoixPhoto({ photo, onPhoto, onToast, grand = false }: { photo: string | null; onPhoto: (p: string) => void; onToast: (m: string) => void; grand?: boolean }) {
   const fichier = useRef<HTMLInputElement>(null);
   return <>
@@ -1315,12 +1520,13 @@ function NouvelleSortie({ g, onToast, onFini, onRetour, onClose }: {
   const [debut, setDebut] = useState(aujourdhui());
   const [fin, setFin] = useState(aujourdhui());
   const [lieu, setLieu] = useState('');
+  const [activite, setActivite] = useState<string>(loadActivity);
   const [qui, setQui] = useState<Set<string>>(() => new Set(g.membres.map((m) => m.id)));
   const [invites, setInvites] = useState<NouvelleInvitation[]>([]);
   const moiId = lire().moi ?? 'moi';
   const creer = () => {
     try {
-      const id = creerSortie({ groupe: g.id, nom, photo, debut, fin, lieu, participants: [...qui].filter((x) => x !== moiId) }, invites);
+      const id = creerSortie({ groupe: g.id, nom, photo, debut, fin, lieu, activite, participants: [...qui].filter((x) => x !== moiId) }, invites);
       onToast(navigator.onLine ? `« ${nom.trim()} » est créé` : `« ${nom.trim()} » est créé sur ton téléphone ; il partira au retour du réseau`);
       onFini(id);
     } catch (err) { onToast(String((err as Error).message)); }
@@ -1337,6 +1543,8 @@ function NouvelleSortie({ g, onToast, onFini, onRetour, onClose }: {
       <label>du<input type="date" value={debut} onChange={(ev) => { setDebut(ev.target.value); if (fin < ev.target.value) setFin(ev.target.value); }} /></label>
       <label>au<input type="date" value={fin} min={debut} onChange={(ev) => setFin(ev.target.value)} /></label>
     </div>
+    <h3 className="bd-section">Activité</h3>
+    <Activites choix={activite ? [activite] : []} onChoix={(a) => setActivite(a === activite ? '' : a)} />
     <h3 className="bd-section">Avec qui <small>{me ? 'Seul' : `${g.nom} · ${qui.size} sur ${g.membres.length}`}</small></h3>
     {me ? <>
       <Inviter sortie nomGroupe={nom} liens={invites} onToast={onToast} onInvite={(i) => setInvites((l) => [...l, i])} />
@@ -1441,9 +1649,15 @@ export function BandeauSortie({ x, traces, parler, onRetour, onFermer, onAlbum, 
     <div className={`bd-carte-bas${replie && !msg ? ' replie' : ''}${msg ? ' bd-mc-msg' : ''}${sheet.classe}`}>
       <div {...sheet.prise} aria-label="Régler la hauteur du bandeau"><div className="handle" /></div>
       {msg && <>
-        {!replie && <div className="bd-entre"><b className="bd-gros">💬 Messagerie</b><button className="bd-lien" onClick={() => { setMsg(false); setPoint(null); }}>Retour</button></div>}
+        {/* À qui j'écris (Seb, 3/12 : « Messagerie » seul ne disait pas où on est) : la sortie, ses visages et leurs noms. */}
+        {!replie && <div className="bd-entre bd-conv-qui">
+          <span className="bd-conv-visages">{x.participants.slice(0, 4).map((p) => <Visage key={p.id} b={p} taille={30} />)}</span>
+          {/* « Sortie Ristolas », ses dates (24-25/01/2026) et qui en est (Seb, 3/12). */}
+          <span className="bd-texte"><b>Sortie {nom}</b>
+            <small>{dates(x)} · avec {x.participants.filter((p) => p.id !== eb.moi && p.id !== 'moi').map((p) => p.pseudo).join(', ') || 'personne pour l’instant'}</small></span>
+          <button className="bd-lien" onClick={() => { setMsg(false); setPoint(null); }}>Retour</button></div>}
         <Conversation dest={{ sortie: x.id }} membres={x.participants} sortie={x} court={replie} onToast={onToast}
-          onPoint={(p) => { setPoint(p); setReplie(true); }} onTrace={voirTrace} onPhoto={onAlbum} onPlanning={onPlanning} onNouveauPlanning={onNouveauPlanning}
+          onPoint={(p) => { setPoint(p); setReplie(true); }} onTrace={voirTrace} onPhoto={onAlbum} onPlanning={onPlanning} onNouveauPlanning={onNouveauPlanning} onAlbumSortie={(sid, code) => { if (sid === x.id) onAlbum(); else window.open(`${API_URL}/a/${code}`, '_system'); }}
           onHebergement={(h) => (h.lon != null && h.lat != null ? (setPoint({ lon: h.lon, lat: h.lat, nom: h.nom }), setReplie(true)) : onDodo())} />
       </>}
       {!replie && pos && !msg && <>

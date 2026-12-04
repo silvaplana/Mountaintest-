@@ -4,12 +4,15 @@ import PhotoSwipe from 'photoswipe';
 import 'photoswipe/style.css';
 import * as maplibregl from 'maplibre-gl';
 import type { Map as MlMap } from 'maplibre-gl';
-import { adresse, garder, preparer } from './album';
+import { adresse, choisirPhotos, choixNatif, garder, preparer } from './album';
+import { heurePhoto, lireHistorique, ouEtaisJe, type Passage } from '../track/historique';
 import { annulerChoix, budChoisit, COMBIEN, COMBIEN_MAX } from './budPhotos';
-import { aujourdhui, deposerPhotos, mettreEtoile, parJour, peutRetirer, placerPhoto, retirerPhoto, uuid, type PhotoBuddy, type Sortie } from './store';
+import { aujourdhui, deposerPhotos, lire, mettreEtoile, vue, vue as vue_, parJour, peutRetirer, placerPhoto, retirerPhoto, uuid, type PhotoBuddy, type Sortie } from './store';
 import { Capacitor } from '@capacitor/core';
 import { Directory, Filesystem } from '@capacitor/filesystem';
-import { Natif, Visage } from './Buddies';
+import { dates, Natif, Visage } from './Buddies';
+import { BoutonPartageAlbum, PartageAlbum } from './PartageAlbum';
+import { longueur, tracesDuCarnet } from './carnet';
 
 /**
  * Album d'une sortie (spec/buddies.md §5.8, écrans 7 et 11) : chacun dépose ses photos, rangées par jour avec
@@ -20,20 +23,31 @@ const JOURS = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric
 const jourLong = (j: string) => JOURS.format(new Date(`${j}T12:00:00`));
 
 /** Choisir des photos du téléphone, les réduire, les garder et les annoncer (elles partent au retour du réseau). */
-/** ici : position à donner aux photos qui n'en ont pas (photos qu'on vient de prendre) ; muet : sans bandeau. */
+/** ici : position à donner aux photos qui n'en ont pas (photos qu'on vient de prendre) ; muet : sans bandeau.
+ * Sans lieu dans la photo, elle est posée d'après son heure sur la trace enregistrée sur ce téléphone (Seb, 3/12). */
 export async function deposer(x: Sortie, files: FileList | File[], onToast: (m: string) => void, ici?: { lon: number; lat: number } | null, muet = false): Promise<string[]> {
-  const l: { photo: string; prise_le: string; lon: number | null; lat: number | null }[] = [];
+  const l: { photo: string; prise_le: string; lon: number | null; lat: number | null; par_heure?: boolean }[] = [];
+  const h = await lireHistorique();
+  let parLieu = 0, parHeure = 0;
   for (const f of [...files]) {
     if (!f.type.startsWith('image/')) continue;
     try {
       const p = await preparer(f);
       const photo = uuid();
       await garder(photo, 'petite', p.petite); await garder(photo, 'grande', p.grande);
-      l.push({ photo, prise_le: p.prise_le, lon: p.lon ?? ici?.lon ?? null, lat: p.lat ?? ici?.lat ?? null });
+      const q = p.lon == null || p.lat == null ? ouEtaisJe(h, heurePhoto(p.prise_le)) : null;
+      if (p.lon != null && p.lat != null) parLieu++; else if (q) parHeure++;
+      l.push(q ? { photo, prise_le: p.prise_le, lon: q.lon, lat: q.lat, par_heure: true }
+        : { photo, prise_le: p.prise_le, lon: p.lon ?? ici?.lon ?? null, lat: p.lat ?? ici?.lat ?? null });
     } catch { onToast(`Photo illisible : ${f.name}`); }
   }
   deposerPhotos(x.id, l);
-  if (l.length && !muet) onToast(navigator.onLine ? `${l.length} photo${l.length > 1 ? 's' : ''} déposée${l.length > 1 ? 's' : ''}` : `${l.length} photo${l.length > 1 ? 's partiront' : ' partira'} au retour du réseau 🕓`);
+  if (l.length && !muet) {
+    const n = (k: number, mot: string) => `${k} ${mot}${k > 1 ? 's' : ''}`;
+    const reste = l.filter((y) => y.lon == null).length;
+    const ou = [parLieu && `${parLieu} par leur lieu`, parHeure && `${parHeure} par l'heure de ta trace`, reste > 0 && `${reste} à placer`].filter(Boolean).join(', ');
+    onToast(`${n(l.length, 'photo')} déposée${l.length > 1 ? 's' : ''}${parLieu + parHeure ? ` : ${ou}` : ''}${navigator.onLine ? '' : ' 🕓 elles partiront au retour du réseau'}`);
+  }
   return l.map((y) => y.photo);
 }
 
@@ -42,7 +56,12 @@ export function BoutonDeposer({ x, onToast, texte, className = 'primary bd-grand
   const fichier = useRef<HTMLInputElement>(null);
   const [occupe, setOccupe] = useState(false);
   return <>
-    <button className={className} disabled={occupe} onClick={() => fichier.current?.click()}>{occupe ? '🕓 Préparation…' : texte}</button>
+    <button className={className} disabled={occupe} onClick={() => {
+      if (!choixNatif()) { fichier.current?.click(); return; }
+      // 📍 Android : le choix de l'appli, qui garde le lieu des photos (le choix de la page l'efface).
+      setOccupe(true);
+      void choisirPhotos().then((f) => (f.length ? deposer(x, f, onToast) : undefined), () => fichier.current?.click()).finally(() => setOccupe(false));
+    }}>{occupe ? '🕓 Préparation…' : texte}</button>
     <input ref={fichier} type="file" accept="image/*" multiple hidden onChange={(ev) => {
       const f = ev.target.files; if (!f?.length) return;
       setOccupe(true);
@@ -106,8 +125,10 @@ function Vignette({ p, onClick, onLong, pale = false }: { p: PhotoBuddy; onClick
 }
 
 /** Les albums : un par sortie (le plus récent en haut). */
-export function Albums({ sorties, photos, onOuvrir, onRetour, onClose }: {
+export function Albums({ sorties, photos, onOuvrir, onRetour, onClose, appui, choisi, barre }: {
   sorties: Sortie[]; photos: PhotoBuddy[]; onOuvrir: (x: Sortie) => void; onRetour: () => void; onClose: () => void;
+  /** Appui long sur un album : la barre Modifier / Partager / Supprimer, comme sur les sorties (Seb, 3/12). */
+  appui?: (x: Sortie) => object; choisi?: (x: Sortie) => boolean; barre?: React.ReactNode;
 }) {
   const l = [...sorties].filter((x) => x.debut <= aujourdhui()).sort((a, b) => b.debut.localeCompare(a.debut));
   return <div className="bd-corps">
@@ -117,12 +138,13 @@ export function Albums({ sorties, photos, onOuvrir, onRetour, onClose }: {
     </div>
     {l.map((x) => {
       const ph = photos.filter((p) => p.sortie === x.id);
-      return <button key={x.id} className="bd-ligne" onClick={() => onOuvrir(x)}>
+      return <button key={x.id} className={`bd-ligne${choisi?.(x) ? ' choisi' : ''}`} onClick={() => onOuvrir(x)} {...appui?.(x)}>
         {ph[0] ? <span className="bd-album-mini"><Image p={ph[0]} /></span> : <span className="bd-album-mini">📸</span>}
-        <span className="bd-texte"><b>{x.nom}</b><small>{ph.length ? `${ph.length} photo${ph.length > 1 ? 's' : ''}` : 'pas encore de photo'}</small></span>
+        <span className="bd-texte"><b>{x.nom}</b><b className="bd-periode">{dates(x)}</b><small>{ph.length ? `${ph.length} photo${ph.length > 1 ? 's' : ''}` : 'pas encore de photo'}</small></span>
       </button>;
     })}
     {!l.length && <p className="bd-vide">L’album d’une sortie s’ouvre le jour du départ : chacun y dépose ses photos.</p>}
+    {barre}
   </div>;
 }
 
@@ -134,6 +156,9 @@ export function UnAlbum({ x, photos, carnet = false, onCarte, onRetour, onClose,
   const [ouverte, setOuverte] = useState<number | null>(null);
   const [menu, setMenu] = useState<PhotoBuddy | null>(null);
   const l = vue === 'carnet' ? photos.filter((p) => p.etoile) : photos;
+  // Course par course (§7.41) : chaque trace de la sortie avec sa couleur, comme sur la carte du carnet.
+  const traces = vue_(lire()).traces.filter((t) => t.sortie === x.id);
+  const couleurs = new Map(tracesDuCarnet(traces, []).map((c) => [c.t.id, c.couleur]));
   const auteurs = new Set(photos.map((p) => p.par.id)).size;
   const miennes = photos.filter((p) => p.attente).length;
   // 🐻 Bud choisit les photos du carnet : 'travail' pendant qu'il regarde, puis ce qu'il a changé (pour Annuler).
@@ -149,22 +174,33 @@ export function UnAlbum({ x, photos, carnet = false, onCarte, onRetour, onClose,
     budChoisit(photos, n).then((r) => { setBud(r); setVue('toutes'); }, (e: Error) => { setBud(null); onToast(e.message); });
   };
   const apresBud = !!bud && bud !== 'travail' && vue === 'toutes';
+  const [partage, setPartage] = useState(false);
+  // Appui long sur le titre de l'album : Partager (Seb, 3/12).
+  const minuteur = useRef<number | undefined>(undefined);
+  const lacher = () => clearTimeout(minuteur.current);
+  const appuiTitre = { onPointerDown: () => { lacher(); minuteur.current = window.setTimeout(() => { navigator.vibrate?.(20); setPartage(true); }, 550); },
+    onPointerUp: lacher, onPointerLeave: lacher, onPointerCancel: lacher, onContextMenu: (ev: React.MouseEvent) => ev.preventDefault() };
   return <div className="bd-corps">
     <div className="xp-head">
       <button onClick={onRetour} aria-label="Retour">‹</button>
-      <span className="bd-titre"><b>{x.nom}</b><small>📸 {photos.length} photo{photos.length > 1 ? 's' : ''}{auteurs ? ` · ${auteurs} ${auteurs > 1 ? 'buddies' : 'buddy'}` : ''}</small></span>
+      <span className="bd-titre" {...appuiTitre}><b>{x.nom}</b><small><b>{dates(x)}</b> · 📸 {photos.length} photo{photos.length > 1 ? 's' : ''}{auteurs ? ` · ${auteurs} ${auteurs > 1 ? 'buddies' : 'buddy'}` : ''}</small></span>
+      {photos.length > 0 && <BoutonPartageAlbum onClick={() => setPartage(true)} />}
       <button onClick={onClose} aria-label="Fermer">✕</button>
     </div>
+    {partage && <PartageAlbum x={x} nPhotos={photos.filter((p) => !p.video).length} onFermer={() => setPartage(false)} onToast={onToast} />}
     <div className="bd-segment">
       <button className={vue === 'toutes' ? 'oui' : ''} onClick={() => setVue('toutes')}>Toutes</button>
       <button onClick={onCarte}>Sur la carte</button>
       <button className={vue === 'carnet' ? 'oui' : ''} onClick={() => setVue('carnet')}>⭐ Carnet</button>
     </div>
-    {parJour(l, x).map((j) => <div key={j.jour} className="bd-jour-album">
-      <h3 className="bd-section">{j.jour ? <>{j.n >= 1 ? `Jour ${j.n} · ` : ''}{jourLong(j.jour)}<small>{j.photos.length} photo{j.photos.length > 1 ? 's' : ''}</small></>
+    {parJour(l, x, traces).map((j) => <div key={j.cle} className="bd-jour-album">
+      <h3 className="bd-section">{j.trace ? <span className="bd-course"><i style={{ background: couleurs.get(j.trace.id) }} />{jourLong(j.jour)} · {j.trace.nom}<small>{(longueur(j.trace.ligne) / 1000).toFixed(1).replace('.', ',')} km · {j.photos.length} photo{j.photos.length > 1 ? 's' : ''}</small></span>
+        : j.jour ? <>{j.n >= 1 ? `Jour ${j.n} · ` : ''}{jourLong(j.jour)}<small>{j.photos.length} photo{j.photos.length > 1 ? 's' : ''}</small></>
         : <>Film{j.photos.length > 1 ? 's' : ''}<small>{j.photos.length} film{j.photos.length > 1 ? 's' : ''}</small></>}</h3>
       <div className="bd-grille-photos">{j.photos.map((p) => <Vignette key={p.id} p={p} pale={apresBud && !p.etoile && !p.video} onClick={() => setOuverte(l.indexOf(p))} onLong={() => setMenu(p)} />)}</div>
     </div>)}
+    {traces.length > 0 && vue === 'toutes' && joursAVenir(x, l).map((j) => <h3 key={j} className="bd-section bd-course-a-venir">
+      <span className="bd-course"><i />{jourLong(j)} · Pas encore faite<small>la course s’ajoutera le soir</small></span></h3>)}
     {!l.length && <p className="bd-vide">{vue === 'carnet' ? 'Touche ⭐ sur une photo pour la garder pour le carnet.' : 'Pas encore de photo : dépose les tiennes, chacun ajoute les siennes.'}</p>}
     {miennes > 0 && <p className="hint">🕓 {miennes} photo{miennes > 1 ? 's' : ''} à toi {miennes > 1 ? 'partiront' : 'partira'} au retour du réseau.</p>}
     <span style={{ flex: 1 }} />
@@ -188,6 +224,16 @@ export function UnAlbum({ x, photos, carnet = false, onCarte, onRetour, onClose,
       </div>
     </div>}
   </div>;
+}
+
+/** Jours de la sortie, aujourd'hui ou après, sans photo encore : les courses à venir d'un week-end (Seb, 4/12). */
+function joursAVenir(x: Sortie, photos: PhotoBuddy[]): string[] {
+  const out: string[] = [], auj = aujourdhui();
+  for (let t = Date.parse(`${x.debut}T12:00:00Z`); t <= Date.parse(`${x.fin || x.debut}T12:00:00Z`) && out.length < 14; t += 86400e3) {
+    const j = new Date(t).toISOString().slice(0, 10);
+    if (j >= auj && !photos.some((p) => p.prise_le.startsWith(j))) out.push(j);
+  }
+  return out;
 }
 
 /** Largeur et hauteur d'une photo, lues une fois sur sa petite image (le plein écran en a besoin pour la cadrer). */
@@ -219,6 +265,9 @@ export function Visionneuse({ l, i, onI, onFermer, onPlacer }: { l: PhotoBuddy[]
   const p = l[i];
   const moi = peutRetirer(p.par.id, p.sortie);
   const [plein, setPlein] = useState(false);
+  const [partage, setPartage] = useState<Sortie | null>(null);
+  const [mot, setMot] = useState('');
+  useEffect(() => { if (!mot) return; const t = setTimeout(() => setMot(''), 2500); return () => clearTimeout(t); }, [mot]);
   const etat = useRef({ l, i, onI, onFermer });
   etat.current = { l, i, onI, onFermer };
   const ids = l.map((x) => x.id).join();
@@ -281,11 +330,15 @@ export function Visionneuse({ l, i, onI, onFermer, onPlacer }: { l: PhotoBuddy[]
       <button aria-label="Fermer" onClick={onFermer}>✕</button>
     </div>
     <div className="bd-vis-bas">
-      <button aria-label="Partager" className="bd-vis-icone" onClick={() => void partagerPhoto(p)}><ShareIcon /></button>
+      {/* Partager : la photo en carte dans Mountain Buddies, ou son fichier ailleurs (Seb, 3/12). */}
+      <button aria-label="Partager" className="bd-vis-icone" onClick={() => { const so = vue(lire()).sorties.find((y) => y.id === p.sortie); if (so && !p.video) setPartage(so); else void partagerPhoto(p); }}><ShareIcon /></button>
       <button className={p.etoile ? 'oui' : ''} onClick={() => mettreEtoile(p.id, !p.etoile)}>{p.etoile ? '⭐ Dans le carnet' : '☆ Pour le carnet'}</button>
       {onPlacer && !p.video && <button onClick={() => onPlacer(p)}>📍 Déplacer</button>}
       {moi && <button onClick={() => { retirerPhoto(p.id); onFermer(); }}>Retirer</button>}
     </div>
+    {partage && <div className="pa-sur-photo"><PartageAlbum x={partage} nPhotos={1} onFermer={() => setPartage(null)} onToast={setMot}
+      photo={{ id: p.id, ailleurs: () => partagerPhoto(p, setMot) }} /></div>}
+    {mot && <div className="pa-mot">{mot}</div>}
   </div>, document.body);
 }
 
@@ -301,7 +354,9 @@ function PhotoDefile({ p, onClick }: { p: PhotoBuddy; onClick: () => void }) {
     o.observe(el.current);
     return () => o.disconnect();
   }, []);
-  return <button ref={el} className="bd-defile-photo" style={{ aspectRatio: t ? `${t.w} / ${t.h}` : '3 / 4' }} onClick={onClick}>
+  // Deux doigts posés sur la photo : elle s'ouvre en plein écran, où l'on zoome (Seb, 3/12 : « avec les doigts, on peut pas zoomer »).
+  return <button ref={el} className="bd-defile-photo" style={{ aspectRatio: t ? `${t.w} / ${t.h}` : '3 / 4' }} onClick={onClick}
+    onTouchStart={(ev) => { if (ev.touches.length >= 2) { ev.preventDefault(); onClick(); } }}>
     <Image p={p} taille={proche && !p.video ? 'grande' : 'petite'} />
     {p.video && <i className="bd-film">▶</i>}
     <small>{heure(p)}</small>
@@ -337,6 +392,10 @@ export function Defile({ titre, l, i, onFermer }: { titre: string; l: PhotoBuddy
   </div>;
 }
 
+/** Petite horloge au trait sur une photo placée d'après son heure : son lieu est estimé. */
+const HORLOGE = '<span class="bd-photo-heure" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">'
+  + '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>';
+
 /** Sur la carte (écran 7) : chaque photo là où elle a été prise. Un toucher l'ouvre en grand. */
 export function PhotosSurCarte({ map, photos }: { map: MlMap | null; photos: PhotoBuddy[] }) {
   const [ouverte, setOuverte] = useState<number | null>(null);
@@ -347,19 +406,28 @@ export function PhotosSurCarte({ map, photos }: { map: MlMap | null; photos: Pho
   const [grande, setGrande] = useState(false);
   const placees = photos.filter((p) => p.lon != null && p.lat != null);
   const sansPlace = photos.filter((p) => !p.video && (p.lon == null || p.lat == null));
+  // 🕓 Mes photos sans lieu qui tombent sur une trace enregistrée sur ce téléphone : « Placer par l'heure » (Seb, 3/12).
+  const [historique, setHistorique] = useState<Passage[]>([]);
+  useEffect(() => { if (liste) void lireHistorique().then(setHistorique); }, [liste]);
+  const moi = lire().moi ?? 'moi';
+  const parHeure = sansPlace.flatMap((p) => {
+    const q = p.par.id === moi ? ouEtaisJe(historique, heurePhoto(p.prise_le)) : null;
+    return q ? [{ p, q }] : [];
+  });
   useEffect(() => {
     if (!map || !aPlacer || grande) return;
     const poser = (ev: maplibregl.MapMouseEvent) => { placerPhoto(aPlacer.id, ev.lngLat.lng, ev.lngLat.lat); setAPlacer(null); };
     map.once('click', poser);
     return () => { map.off('click', poser); };
   }, [map, aPlacer, grande]);
-  const cle = placees.map((p) => `${p.id}${p.envoyee}`).join();
+  const cle = placees.map((p) => `${p.id}${p.envoyee}${p.lon}${p.par_heure}`).join();
   useEffect(() => {
     if (!map || !placees.length) return;
     const ms = placees.map((p, i) => {
       const el = document.createElement('button');
       el.className = 'bd-photo-carte';
       el.onclick = () => setOuverte(i);
+      if (p.par_heure) { el.innerHTML = HORLOGE; el.title = "Placée d'après l'heure de la photo"; }
       void adresse(p.id, 'petite', p.envoyee).then((u) => { if (u) el.style.backgroundImage = `url("${u}")`; else el.textContent = '🕓'; });
       return new maplibregl.Marker({ element: el }).setLngLat([p.lon!, p.lat!]).addTo(map);
     });
@@ -373,6 +441,8 @@ export function PhotosSurCarte({ map, photos }: { map: MlMap | null; photos: Pho
       <button onClick={() => setAPlacer(null)}>Annuler</button>
     </div> : sansPlace.length > 0 && <div className="bd-placer">
       {liste ? <><div className="bd-placer-photos">{sansPlace.map((p) => <button key={p.id} aria-label="Placer cette photo" onClick={() => { setAPlacer(p); setGrande(true); }}><Image p={p} /></button>)}</div>
+        {parHeure.length > 0 && <button className="primary bd-placer-heure" onClick={() => { parHeure.forEach(({ p, q }) => placerPhoto(p.id, q.lon, q.lat, true)); setListe(false); }}>
+          Placer par l'heure ({parHeure.length})</button>}
         <button onClick={() => setListe(false)}>Fermer</button></>
         : <button className="bd-placer-ouvrir" onClick={() => setListe(true)}>📍 {sansPlace.length} photo{sansPlace.length > 1 ? 's' : ''} à placer</button>}
     </div>}

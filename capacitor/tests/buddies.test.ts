@@ -3,16 +3,17 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { _reinitialiser as reinitCompte, ecrire as ecrireCompte, HorsLigne } from '../src/compte/auth';
 import {
   _ecouterCompte, _reinitialiser, aRemplir, appliquer, deposerPhotos, mettreEtoile, parJour, retirerPhoto, creerGroupe, creerPlanning, creerSortie, datesPlanning, inviter, joursAvant, lire, nouveauCode,
-  enregistrerCarnet, enregistrerDepense, nouveautes, reponsesSupport, retirerDepense, partagerTrace, prochaine, quitter, rejoindre, repondre, sortieDeLigne, synchroniser, vue, type Groupe, type PhotoBuddy, type Planning, type Sortie, type TraceBuddy,
+  enregistrerCarnet, enregistrerDepense, nouveautes, reponsesSupport, retirerDepense, partagerTrace, courseDuJour, prochaine, quitter, rejoindre, repondre, sortieDeLigne, synchroniser, vue, type Groupe, type PhotoBuddy, type Planning, type Sortie, type TraceBuddy,
 } from '../src/buddies/store';
 import { exif } from '../src/buddies/album';
+import { placerPhoto } from '../src/buddies/store';
 import { garerVoiture, maVoiture, voitures } from '../src/buddies/store';
 import { compte, euros, icone, lireEuros } from '../src/buddies/count';
 import { detail, etiquette, opacite, reperes, reperesTous } from '../src/buddies/positions';
 import { enfoncerEpingle, envoyerPosition, finEpingle, mesEpingles, monEpingle, positions, releverEpingle } from '../src/buddies/store';
 import { mettreCoeur, proposerHebergement, retenirHebergement, retirerHebergement } from '../src/buddies/store';
 import { iconeHebergement, prixHebergement } from '../src/buddies/Hebergements';
-import { envoyerMessage, marquerLu, nonLus, retirerMessage, type MessageBuddy } from '../src/buddies/store';
+import { envoyerMessage, marquerLu, messagesNonLus, nonLus, retirerMessage, type MessageBuddy } from '../src/buddies/store';
 import { apercu, fil, heureMessage, longueurTrace } from '../src/buddies/messages';
 import { chiffres, choixPhotos, fiches, joursDe, lireDuree, lireKm, lireMetres, texteCarnet, tracesDuCarnet, type Relief } from '../src/buddies/carnet';
 
@@ -194,6 +195,16 @@ describe('Sorties et traces partagées (bloc 2)', () => {
     expect(vue(lire()).traces).toHaveLength(2);
   });
 
+  it('une trace par course : mes photos se rattachent à la course déjà mise par un copain ce jour-là', async () => {
+    reseau(() => ({ curseur: 'c', moi: 'u-seb', ids: ['me'], groupes: [ME], refus: [], ids_sorties: ['s1'], sorties: [sortie('s1', '2026-12-12')],
+      ids_traces: ['t1'], traces: [{ id: 't1', sortie: 's1', groupe: null, nom: 'Col (Julie)', ligne: [[6, 44], [6.1, 44.1]], mot: '', par: { id: 'u-j', pseudo: 'Julie', photo: null }, cree_le: '2026-12-12T18:00:00+00:00' }] }));
+    await synchroniser();
+    const mienne = { nom: 'Ma trace', ligne: [[6.0005, 44.0005], [6.1, 44.1]] as [number, number][] };
+    expect(courseDuJour(lire(), 's1', '2026-12-12', mienne)?.id).toBe('t1');
+    expect(courseDuJour(lire(), 's1', '2026-12-13', mienne)).toBeUndefined();
+    expect(courseDuJour(lire(), 's1', '2026-12-12', { nom: 'Autre', ligne: [[7, 45]] })).toBeUndefined();
+  });
+
   it('la synchro garde les sorties et traces reçus', async () => {
     reseau(() => ({ curseur: 'c', moi: 'u-seb', ids: ['me'], groupes: [ME], refus: [], ids_sorties: ['s1'], sorties: [sortie('s1', '2026-12-12')],
       ids_traces: ['t1'], traces: [{ id: 't1', sortie: 's1', groupe: null, nom: 'Col', ligne: [[6, 44], [6.1, 44.1]], mot: '', par: { id: 'u-j', pseudo: 'Julie', photo: null }, cree_le: '2026-11-23T10:00:00+00:00' }] }));
@@ -264,6 +275,15 @@ describe('Album (bloc 4)', () => {
     expect(l.map((p) => [p.id, p.attente])).toEqual([['p1', true], ['p2', true]]);
     expect(lire().envois).toEqual(['p2', 'p1']);
     expect(parJour(l, x).map((j) => [j.n, j.jour, j.photos.length])).toEqual([[1, '2026-10-18', 1], [2, '2026-10-19', 1]]);
+    // Course par course (§7.41) : les photos rattachées à une trace de la sortie forment son groupe.
+    const tr = { id: 't1', sortie: 's1', groupe: null, nom: 'Col', ligne: [] as [number, number][], mot: '', par: l[0].par, cree_le: '' };
+    expect(parJour(l.map((p) => (p.id === 'p2' ? { ...p, trace: 't1' } : p)), x, [tr]).map((j) => [j.jour, j.trace?.nom ?? null]))
+      .toEqual([['2026-10-18', null], ['2026-10-19', 'Col']]);
+    // Le copain a fait la même course avec sa propre trace : ses photos vont dans le même groupe.
+    const sienne = { ...tr, id: 't2', nom: 'Col (Julie)', ligne: [[6.7, 44.6]] as [number, number][] };
+    const moi = { ...tr, ligne: [[6.7001, 44.6001]] as [number, number][] };
+    const deux = [...l, { ...l[1], id: 'p3', prise_le: '2026-10-19T09:00:00', trace: 't2' }].map((p) => (p.id === 'p2' ? { ...p, trace: 't1' } : p));
+    expect(parJour(deux, x, [moi, sienne]).map((j) => [j.jour, j.photos.length])).toEqual([['2026-10-18', 1], ['2026-10-19', 2]]);
     mettreEtoile('p1', true);
     retirerPhoto('p2');
     expect(vue(lire()).photos.map((p) => [p.id, p.etoile])).toEqual([['p1', true]]);
@@ -276,6 +296,16 @@ describe('Album (bloc 4)', () => {
     expect(vue(lire()).photos.map((p) => [p.id, p.video, p.attente])).toEqual([['f1', true, true]]);
     expect(lire().attente.some((o) => o.type === 'ajouter_photo' && o.photo === 'f1' && o.video === true)).toBe(true);
     expect(lire().envois).toEqual(['f1']);
+  });
+
+  it('🕓 une photo placée par l’heure est marquée, puis ne l’est plus une fois placée à la main', () => {
+    reseau(() => 'coupure');
+    deposerPhotos('s1', [{ photo: 'h1', prise_le: '2026-10-18T10:00:00', lon: 6.7, lat: 44.6, par_heure: true }]);
+    expect(vue(lire()).photos.map((p) => p.par_heure)).toEqual([true]);
+    placerPhoto('h1', 6.8, 44.7);
+    expect(vue(lire()).photos.map((p) => [p.lon, p.par_heure])).toEqual([[6.8, false]]);
+    placerPhoto('h1', 6.9, 44.8, true);
+    expect(lire().attente.at(-1)).toMatchObject({ type: 'placer_photo', par_heure: true });
   });
 
   it('une photo refusée par le serveur est oubliée de la file d’envoi', async () => {
@@ -530,6 +560,24 @@ describe('Messagerie (bloc 9)', () => {
     expect(nonLus(lire(), 's1', vue(lire()).messages)).toBe(2);
     marquerLu('s1', '2026-11-23T08:07:00Z');
     expect(nonLus(lire(), 's1', vue(lire()).messages)).toBe(1);
+  });
+
+  it('la pastille compte comme la liste : ni partage de carte, ni Bud, ni conversation absente de la liste (Seb, 3/12)', () => {
+    const julie = { id: 'u-julie', pseudo: 'Julie', photo: null };
+    const s1: Sortie = { id: 's1', groupe: 'a', nom: 'Ristolas', photo: null, debut: '2026-11-23', fin: '2026-11-23', lieu: '',
+      modifie_le: '2026-11-23T10:00:00+00:00', participants: [{ id: 'u-seb', pseudo: 'Seb', photo: null }, julie], invitations: [] };
+    const seul: Sortie = { ...s1, id: 's2', participants: [{ id: 'u-seb', pseudo: 'Seb', photo: null }] };
+    const messages = [m('m1', 'u-julie', '2026-11-23T08:00:00Z'), m('m2', 'u-julie', '2026-11-23T08:01:00Z', { nature: 'carte' }),
+      m('m3', 'u-julie', '2026-11-23T08:02:00Z', { nature: 'carte_fin' }), m('m4', 'bud', '2026-11-23T08:03:00Z', { bud: true }),
+      m('m5', 'u-julie', '2026-11-23T08:04:00Z', { supprime: true }), m('m6', 'u-julie', '2026-11-23T08:05:00Z', { sortie: 's2' }),
+      m('m7', 'u-julie', '2026-11-23T08:06:00Z', { sortie: null, groupe: 'me' })];
+    localStorage.setItem('buddies', JSON.stringify({ moi: 'u-seb', serveur: [ME, groupe('a', 'Les copains')], sorties: [s1, seul], traces: [],
+      plannings: [], photos: [], attente: [], messages }));
+    _reinitialiser();
+    expect(nonLus(lire(), 's1', vue(lire()).messages)).toBe(1);
+    expect(messagesNonLus(lire())).toBe(1);
+    marquerLu('s1', '2026-11-23T08:10:00Z');
+    expect(messagesNonLus(lire())).toBe(0);
   });
 
   it('le fil mêle messages, traces et hébergements ; aperçu et heure', () => {

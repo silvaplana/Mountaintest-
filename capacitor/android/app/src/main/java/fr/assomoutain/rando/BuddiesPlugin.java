@@ -168,6 +168,13 @@ public class BuddiesPlugin extends Plugin {
         call.resolve();
     }
 
+    /** 📞 Appel vocal en cours ou fini : le micro reste ouvert écran verrouillé (MicroService). */
+    @PluginMethod
+    public void enAppel(PluginCall call) {
+        if (call.getBoolean("on", false)) MicroService.demarrer(getContext()); else MicroService.arreter(getContext());
+        call.resolve();
+    }
+
     @PluginMethod
     public void jetonPush(PluginCall call) {
         JSObject r = new JSObject();
@@ -289,10 +296,16 @@ public class BuddiesPlugin extends Plugin {
         call.resolve();
     }
 
+    /** La dictée prévient la page ; si la fenêtre qui écoutait vient de se fermer, Capacitor peut lever une
+     * NullPointerException (plantage vu le 3/12 à l'envoi d'un souci dicté) : on l'ignore, personne n'écoute plus. */
+    private void prevenir(String nom, JSObject o) {
+        try { notifyListeners(nom, o); } catch (NullPointerException ignore) { }
+    }
+
     private void suite() {
         if (voulue && silences < SILENCES_MAX) { lancer(); return; }
         voulue = false;
-        notifyListeners("dicteeFin", new JSObject());
+        prevenir("dicteeFin", new JSObject());
     }
 
     private void phrase(Bundle b, boolean fini) {
@@ -300,7 +313,7 @@ public class BuddiesPlugin extends Plugin {
         JSObject o = new JSObject();
         o.put("texte", l != null && !l.isEmpty() ? l.get(0) : "");
         o.put("fini", fini);
-        notifyListeners("dictee", o);
+        prevenir("dictee", o);
         if (fini) silences = o.getString("texte", "").isEmpty() ? silences + 1 : 0;
     }
 
@@ -310,7 +323,7 @@ public class BuddiesPlugin extends Plugin {
         @Override public void onRmsChanged(float db) {
             JSObject o = new JSObject();
             o.put("niveau", db);
-            notifyListeners("dicteeNiveau", o);
+            prevenir("dicteeNiveau", o);
         }
         @Override public void onBufferReceived(byte[] b) { }
         @Override public void onEndOfSpeech() { }
@@ -323,7 +336,7 @@ public class BuddiesPlugin extends Plugin {
             voulue = false;
             JSObject o = new JSObject();
             if (!arrete && e != SpeechRecognizer.ERROR_CLIENT) o.put("erreur", e);
-            notifyListeners("dicteeFin", o);
+            prevenir("dicteeFin", o);
         }
     };
 

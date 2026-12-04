@@ -3,6 +3,7 @@
  * Le son passe par LiveKit (sur le VPS) ; le serveur des comptes donne le jeton d'entrée et fait sonner les autres.
  * Même rôle côté Kotlin (Appel.kt).
  */
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { LogLevel, Room, RoomEvent, setLogExtension, Track, type Participant, type RemoteTrack } from 'livekit-client';
 import { enDiagnostic, envoyerAuServeur, noter, noterDetail, verifierDiagnostic } from './journal';
 import { api } from '../compte/auth';
@@ -93,8 +94,56 @@ export function faconAppel(): FaconAppel {
 export function choisirFaconAppel(f: FaconAppel) { try { localStorage.setItem('appels-par', f); } catch { /* rien */ } }
 /** Ouvre le téléphone du smartphone avec le numéro déjà tapé (Android et iPhone) ; on n'a plus qu'à appuyer. */
 export function appelerAuTelephone(numero: string) {
-  window.location.href = `tel:${numero.replace(/[^\d+]/g, '')}`;
+  const n = numero.replace(/[^\d+]/g, '');
+  // Android (Seb, 3/12) : l'appel part sans le composeur et l'appli revient devant. iPhone et web : le lien tel:.
+  if (Capacitor.getPlatform() === 'android') { void appelerAndroid(n).catch(() => { window.location.href = `tel:${n}`; }); return; }
+  window.location.href = `tel:${n}`;
 }
+/**
+ * Pour rester devant pendant l'appel, Android demande « Afficher par-dessus les autres applis » (Seb, 3/12) : au
+ * premier appel sans elle, on ouvre ce réglage au lieu d'appeler (une seule fois) ; ensuite on appelle de toute façon.
+ */
+async function appelerAndroid(n: string) {
+  const deja = (() => { try { return localStorage.getItem('appel-par-dessus-demande') === '1'; } catch { return true; } })();
+  if (!deja && !(await VraiAppel.peutRevenir()).oui) {
+    // On prévient avant d'ouvrir les réglages (Seb, 3/12) : la fenêtre AvantAppel répond par repondreParDessus().
+    demandeParDessus = n;
+    abonnesParDessus.forEach((f) => f(n));
+    return;
+  }
+  await VraiAppel.appeler({ numero: n });
+}
+/** « Par le téléphone » choisi dans Mes appels (Android) : la permission Téléphone tout de suite, pour que l'appli
+ * revienne devant aussi après un appel reçu ; puis la fenêtre « Afficher par-dessus » si besoin. */
+export async function preparerAppelsTelephone() {
+  if (Capacitor.getPlatform() !== 'android') return;
+  await VraiAppel.autoriserAppels().catch(() => undefined);
+  if (!(await VraiAppel.peutRevenir()).oui) { demandeParDessus = ''; abonnesParDessus.forEach((f) => f('')); }
+}
+let demandeParDessus: string | null = null;
+const abonnesParDessus = new Set<(n: string | null) => void>();
+/** La fenêtre « Pour que l'appli reste devant… » : le numéro en attente, ou null. */
+export function suivreDemandeParDessus(f: (n: string | null) => void) { abonnesParDessus.add(f); f(demandeParDessus); return () => { abonnesParDessus.delete(f); }; }
+/** Ouvrir les réglages (l'appel attendra qu'on revienne et rappelle), ou appeler tout de suite sans. Demandé une fois. */
+export function repondreParDessus(ouvrir: boolean) {
+  const n = demandeParDessus;
+  demandeParDessus = null;
+  abonnesParDessus.forEach((f) => f(null));
+  try { localStorage.setItem('appel-par-dessus-demande', '1'); } catch { /* rien */ }
+  if (ouvrir && !n) { noter('vrai appel', 'réglage « afficher par-dessus » ouvert'); void VraiAppel.autoriserRetour(); return; }
+  if (!n) return;
+  if (ouvrir) { noter('vrai appel', 'réglage « afficher par-dessus » ouvert'); void VraiAppel.autoriserRetour(); }
+  else void VraiAppel.appeler({ numero: n }).catch(() => { window.location.href = `tel:${n}`; });
+}
+const VraiAppel = registerPlugin<{
+  appeler(o: { numero: string }): Promise<void>;
+  peutRevenir(): Promise<{ oui: boolean }>;
+  autoriserRetour(): Promise<void>;
+  autoriserAppels(): Promise<void>;
+  addListener(e: 'essai', f: (x: { texte: string }) => void): Promise<unknown>;
+}>('VraiAppel');
+// Chaque essai pour remettre l'appli devant après un appel par le téléphone, dans le journal (Envoyer le journal).
+if (Capacitor.getPlatform() === 'android') void VraiAppel.addListener('essai', (x) => noter('vrai appel', x.texte)).catch(() => undefined);
 /** Je suis dans une salle (LiveKit) ou sur une carte par le serveur. */
 const branche = () => !!salle || !!parServeur;
 /** Qui je suis dans la salle, ou sur la carte par le serveur. */
@@ -314,7 +363,7 @@ async function entrer(r: Reponse, nom: string, muette?: { carte: string; montre:
 
 /**
  * 📓 Mode diagnostic seulement, toutes les 15 s tant qu'on est dans une salle : par où passe le son (UDP direct, ou TCP / relais quand les ports
- * UDP sont fermés : ça rame), l'aller-retour, et pour la voix reçue les paquets perdus et la gigue.
+ * UDP sont fermés : ça rame), l'aller-retour, pour la voix reçue les paquets perdus, la gigue et la part masquée, et les paquets de voix envoyés.
  */
 function surveiller(room: Room) {
   const pcs = () => {
@@ -336,7 +385,10 @@ function surveiller(room: Room) {
       const voix: string[] = [];
       par.forEach((v) => {
         if (v.type === 'transport' && v.selectedCandidatePairId) paire = par.get(v.selectedCandidatePairId as string);
-        if (v.type === 'inbound-rtp' && v.kind === 'audio') voix.push(`voix reçue perdus=${v.packetsLost} gigue=${Math.round(Number(v.jitter ?? 0) * 1000)}ms`);
+        // masquée : part de la voix reçue inventée par le téléphone faute de paquets à temps (voix hachée ou robotique).
+        if (v.type === 'inbound-rtp' && v.kind === 'audio') voix.push(`voix reçue perdus=${v.packetsLost} gigue=${Math.round(Number(v.jitter ?? 0) * 1000)}ms`
+          + ` masquée=${Math.round(100 * Number(v.concealedSamples ?? 0) / Math.max(1, Number(v.totalSamplesReceived ?? 0)))}%`);
+        if (v.type === 'outbound-rtp' && v.kind === 'audio') voix.push(`voix envoyée paquets=${v.packetsSent}`);
       });
       const l = paire && par.get(paire.localCandidateId as string), d = paire && par.get(paire.remoteCandidateId as string);
       noter('réseau', l ? `${l.candidateType}/${l.protocol}→${d?.candidateType}/${d?.port}` : 'pas de route',
