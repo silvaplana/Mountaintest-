@@ -32,6 +32,10 @@ import com.google.android.gms.location.LocationResult;
 import com.google.android.gms.location.LocationServices;
 import com.google.android.gms.location.Priority;
 import java.lang.ref.WeakReference;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
 
 /**
  * ⑂ Écran rallumé avant les carrefours (copie identique dans les deux prototypes, voir shared/).
@@ -56,6 +60,18 @@ public class TraceWake extends Service {
     /** Fréquence GPS : 2 s écran allumé ou près d'un carrefour, 5 s écran éteint sinon. */
     private static final long FAST_MS = 2_000, SLOW_MS = 5_000;
     private static final double NEAR_JUNCTION_M = 300, NEAR_JUNCTION_S = 30;
+    /** Position trop imprécise (recalage du GPS) : elle ne rallume jamais l'écran (Seb, 4/12). */
+    private static final float BAD_ACCURACY_M = 30;
+    /** Hors trace seulement s'il dure : deux positions de suite, à au moins 8 s d'écart (un saut du GPS ne compte pas). */
+    private static final long OFF_CONFIRM_MS = 8_000;
+
+    /** Rallumages de l'écran et leur raison, lus par l'appli pour son journal (📓 Envoyer le journal). */
+    private static final List<String> events = new ArrayList<>();
+    private static synchronized void note(String s) {
+        events.add(String.format(Locale.FRANCE, "%tT %s", System.currentTimeMillis(), s));
+        if (events.size() > 200) events.remove(0);
+    }
+    public static synchronized List<String> takeEvents() { List<String> r = new ArrayList<>(events); events.clear(); return r; }
 
     private static volatile double[] line = new double[0];      // lon, lat, lon, lat…
     private static volatile double[] junctions = new double[0]; // idem
@@ -74,15 +90,21 @@ public class TraceWake extends Service {
     public static void start(Activity a, double[] lineLonLat, double[] junctionsLonLat, boolean wake, boolean vibrate) {
         wakeScreen = wake;
         vibrateOff = vibrate;
-        line = lineLonLat != null ? lineLonLat : new double[0];
-        junctions = junctionsLonLat != null ? junctionsLonLat : new double[0];
+        double[] l = lineLonLat != null ? lineLonLat : new double[0], j = junctionsLonLat != null ? junctionsLonLat : new double[0];
+        // Même trace relancée (réglage changé, appli revenue) : on garde les carrefours déjà annoncés.
+        boolean same = Arrays.equals(l, line) && Arrays.equals(j, junctions);
+        line = l;
+        junctions = j;
+        if (!same) fresh = true;
+        note("suivi démarré : " + (j.length / 2) + " carrefours" + (same ? " (même trace)" : ""));
         active = true;
         activityRef = new WeakReference<>(a);
         showOverLock(a, true);
         Intent i = new Intent(a, TraceWake.class);
         if (Build.VERSION.SDK_INT >= 26) a.startForegroundService(i); else a.startService(i);
-        if (instance != null) instance.reset();
+        if (instance != null && fresh) instance.reset();
     }
+    private static volatile boolean fresh = true;
 
     public static void stop(Activity a) {
         active = false;
@@ -110,8 +132,12 @@ public class TraceWake extends Service {
     /** Carrefour en cours (-1 : aucun), sa distance la plus courte, et ceux à ne pas réannoncer tout de suite. */
     private int current = -1;
     private double currentMin;
-    private boolean[] done = new boolean[0];
+    // Statique : un arrêt puis une relance du service sur la même trace ne réannonce pas les carrefours passés.
+    private static boolean[] done = new boolean[0];
     private boolean wasOff;
+    /** Heure de la première position hors trace de suite (0 : sur la trace). */
+    private long offSince;
+    private boolean badFix;
     private Location prev;
     private long intervalMs;
     private boolean nearJunction;
@@ -141,7 +167,7 @@ public class TraceWake extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         ServiceCompat.startForeground(this, 7, notification(), Build.VERSION.SDK_INT >= 29 ? ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION : 0);
-        reset();
+        if (fresh) reset();
         intervalMs = 0;
         requestUpdates();
         return START_NOT_STICKY;
@@ -161,8 +187,9 @@ public class TraceWake extends Service {
     }
 
     private void reset() {
+        fresh = false;
         done = new boolean[junctions.length / 2];
-        current = -1; wasOff = false; prev = null;
+        current = -1; wasOff = false; prev = null; offSince = 0;
     }
 
     private static double dist(double lon1, double lat1, double lon2, double lat2) {
@@ -184,15 +211,28 @@ public class TraceWake extends Service {
 
     private void onFix(Location loc) {
         double lon = loc.getLongitude(), lat = loc.getLatitude();
+        // Recalage du GPS (position imprécise, souvent un saut) : on n'en tient pas compte pour rallumer l'écran.
+        if (loc.hasAccuracy() && loc.getAccuracy() > BAD_ACCURACY_M) {
+            if (!badFix) note(String.format(Locale.FRANCE, "positions imprécises ignorées (précision %.0f m)", loc.getAccuracy()));
+            badFix = true;
+            return;
+        }
+        badFix = false;
         double speed = loc.hasSpeed() ? loc.getSpeed()
             : prev != null ? prev.distanceTo(loc) / Math.max(1, (loc.getTime() - prev.getTime()) / 1000.0) : 1.2;
         prev = loc;
         double lead = Math.max(MIN_LEAD_M, Math.min(MAX_LEAD_M, speed * LEAD_S));
 
-        // Hors trace : écran rallumé 20 s et double vibration, une fois par sortie.
-        boolean off = offTrack(line, lon, lat) > OFF_TRACK_M + (loc.hasAccuracy() ? loc.getAccuracy() / 2 : 0);
-        if (off && !wasOff) { if (wakeScreen) wake(20_000); if (vibrateOff) vibrate(new long[]{0, 200, 100, 200}); }
-        wasOff = off;
+        // Hors trace : écran rallumé 20 s et double vibration, une fois par sortie, si ça dure (pas un saut du GPS).
+        double ecart = offTrack(line, lon, lat);
+        boolean loin = ecart > OFF_TRACK_M + (loc.hasAccuracy() ? loc.getAccuracy() / 2 : 0);
+        if (!loin) offSince = 0; else if (offSince == 0) offSince = loc.getTime();
+        boolean off = loin && loc.getTime() - offSince >= OFF_CONFIRM_MS;
+        if (off && !wasOff) {
+            note(String.format(Locale.FRANCE, "hors trace : %.0f m, précision %.0f m%s", ecart, loc.getAccuracy(), wakeScreen ? ", écran rallumé" : ""));
+            if (wakeScreen) wake(20_000); if (vibrateOff) vibrate(new long[]{0, 200, 100, 200});
+        }
+        if (!loin) wasOff = false; else if (off) wasOff = true;
 
         double[] j = junctions;
         if (done.length != j.length / 2) done = new boolean[j.length / 2];
@@ -210,6 +250,7 @@ public class TraceWake extends Service {
             if (d <= lead && !off && wakeScreen) {
                 done[i] = true;
                 boolean wasOn = power.isInteractive();
+                note(String.format(Locale.FRANCE, "carrefour %d à %.0f m (vitesse %.1f m/s, précision %.0f m)%s", i + 1, d, speed, loc.getAccuracy(), wasOn ? ", écran déjà allumé" : ", écran rallumé"));
                 current = i; currentMin = d;
                 wake(MAX_ON_MS);
                 if (!wasOn) vibrate(new long[]{0, 120});
