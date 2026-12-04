@@ -1,6 +1,7 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { Preferences } from '@capacitor/preferences';
 import type { LonLat } from './osmTrails';
+import { noter } from '../buddies/journal';
 
 /**
  * ⑂ Écran rallumé avant les carrefours (plugin natif TraceWakePlugin.java, service TraceWake.java partagé
@@ -11,6 +12,7 @@ import type { LonLat } from './osmTrails';
 interface TraceWakePlugin {
   start(o: { line: number[]; junctions: number[]; wake: boolean; vibrate: boolean }): Promise<void>;
   stop(): Promise<void>;
+  journal(): Promise<{ lignes: string[] }>;
 }
 const Native = registerPlugin<TraceWakePlugin>('TraceWake');
 
@@ -20,6 +22,11 @@ const flat = (pts: LonLat[]) => pts.flatMap((p) => [p.lon, p.lat]);
 /** wake : bouton ⑂ activé (sinon : GPS écran éteint et vibration hors trace seulement). */
 export async function startTraceWake(line: LonLat[], junctions: LonLat[], wake: boolean, vibrate: boolean) {
   if (traceWakeAvailable()) await Native.start({ line: flat(line), junctions: flat(junctions), wake, vibrate });
+}
+/** ⑂ Rallumages de l'écran notés par le service (heure, raison, précision du GPS) recopiés dans le journal (Seb, 4/12). */
+export async function journalTraceWake() {
+  if (!traceWakeAvailable()) return;
+  try { for (const l of (await Native.journal()).lignes) noter('⑂', l); } catch { /* appli ancienne */ }
 }
 export async function stopTraceWake() {
   if (traceWakeAvailable()) await Native.stop();
