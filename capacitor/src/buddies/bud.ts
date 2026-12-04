@@ -171,15 +171,32 @@ export function annuler(faites: ActionBud[]) {
   }
 }
 
-/** Pose la question à Bud (réseau). Lève une erreur lisible (pas de réseau, quota, mot de passe). */
-export async function demander(question: string, ctx: string): Promise<ReponseBud> {
+/**
+ * Pose la question à Bud (réseau). Lève une erreur lisible (pas de réseau, quota, mot de passe).
+ * `onEtape` : ce qu'il fait en ce moment (« je mesure les traces : 5 / 12 »), lu toutes les 2 s (Seb, 4/12).
+ */
+export async function demander(question: string, ctx: string, onEtape?: (etape: string) => void): Promise<ReponseBud> {
   const mdp = IA_MOT_DE_PASSE_INTEGRE || (await Preferences.get({ key: 'iaPassword' })).value || '';
   // Mon jeton du serveur des comptes : Bud y lit les étoiles des itinéraires (sans compte, il fait sans).
   const jeton = await jetonAcces().catch(() => '');
+  const suivi = crypto.randomUUID();
+  const urlEtat = RELAIS_URL.replace(/\/randos$/, '/bud-etat');
+  const minuterie = onEtape && setInterval(() => {
+    fetch(urlEtat, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Mot-De-Passe': mdp }, body: JSON.stringify({ suivi }) })
+      .then((x) => x.json() as Promise<{ etape?: string }>).then((x) => { if (x.etape) onEtape(x.etape); }).catch(() => undefined);
+  }, 2000);
+  try {
+    return await demanderSuivi(question, ctx, mdp, jeton, suivi);
+  } finally {
+    if (minuterie) clearInterval(minuterie);
+  }
+}
+
+async function demanderSuivi(question: string, ctx: string, mdp: string, jeton: string, suivi: string): Promise<ReponseBud> {
   let res: Response;
   try {
     res = await fetch(RELAIS_URL.replace(/\/randos$/, '/bud'), {
-      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Mot-De-Passe': mdp }, body: JSON.stringify({ question, contexte: ctx, sites: sitesPrioritaires(), jeton }),
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Mot-De-Passe': mdp }, body: JSON.stringify({ question, contexte: ctx, sites: sitesPrioritaires(), jeton, suivi }),
     });
   } catch { throw new Error('Pas de réseau : redemande à Bud quand tu en auras'); }
   const r = (await res.json().catch(() => ({}))) as Partial<ReponseBud> & { erreur?: string };
