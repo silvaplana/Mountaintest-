@@ -747,7 +747,8 @@ def ajouter_photo(s: Session, u: Utilisateur, op: dict) -> None:
     else:
         lon = lat = None
     s.add(Photo(id=pid, sortie_id=so.id, par=u.id, prise_le=heure_photo(op.get("prise_le")), lon=lon, lat=lat,
-                video=bool(op.get("video")), par_heure=lon is not None and bool(op.get("par_heure"))))
+                video=bool(op.get("video")), par_heure=lon is not None and bool(op.get("par_heure")),
+                trace_id=uuid.UUID(str(op["trace"])) if op.get("trace") else None))
     toucher(so)
     ajoutees = s.info.setdefault("photos_ajoutees", {})
     ajoutees[so.id] = ajoutees.get(so.id, 0) + 1
@@ -2002,7 +2003,8 @@ def vue_planning(s: Session, p: Planning) -> dict[str, Any]:
 
 def vue_photo(s: Session, p: Photo) -> dict[str, Any]:
     return {"id": str(p.id), "sortie": str(p.sortie_id), "par": personne(s.get(Utilisateur, p.par)), "prise_le": p.prise_le,
-            "lon": p.lon, "lat": p.lat, "etoile": p.etoile, "envoyee": p.envoyee, "video": p.video, "par_heure": p.par_heure, "modifie_le": iso(p.modifie_le)}
+            "lon": p.lon, "lat": p.lat, "etoile": p.etoile, "envoyee": p.envoyee, "video": p.video, "par_heure": p.par_heure,
+            "trace": str(p.trace_id) if p.trace_id else None, "modifie_le": iso(p.modifie_le)}
 
 
 def vue_count(c: BuddyCount) -> dict[str, Any]:

@@ -99,7 +99,7 @@ export function projeter(t: Record<string, Ligne[]>, moi: string, vus: Record<st
     dispos: (dispos.get(p.id) ?? []).map((d) => ({ qui: d.utilisateur_id, debut: d.debut, etat: d.etat, mot: d.mot })) }));
   const photos: PhotoBuddy[] = tri(t.photos.filter((p) => sids.has(p.sortie_id)), 'prise_le').map((p) => ({
     id: p.id, sortie: p.sortie_id, par: personne(p.par), prise_le: p.prise_le, lon: p.lon, lat: p.lat, etoile: !!p.etoile, envoyee: !!p.envoyee,
-    video: !!p.video, modifie_le: iso(p.modifie_le) }));
+    video: !!p.video, ...(p.trace_id ? { trace: p.trace_id } : {}), modifie_le: iso(p.modifie_le) }));
   const lesCounts = t.buddy_counts.filter(ici);
   const counts: BuddyCountEtat[] = lesCounts.map((c) => ({
     id: c.id, groupe: c.groupe_id ?? null, sortie: c.sortie_id ?? null, nom: c.nom, ferme: !!c.ferme, supprime: !!c.supprime_le, par: c.par,

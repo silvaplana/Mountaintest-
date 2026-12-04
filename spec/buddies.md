@@ -1723,3 +1723,46 @@ Maquette validée : `captures/photos-auto/maquette.png`.
   « 📍 Déplacer » (en grand) la replace à la main et enlève l'horloge.
 - **Photos déjà dans l'album** : dans « 📍 n photos à placer », « Placer par l'heure (n) » pose d'un coup mes photos
   qui tombent sur une trace de ce téléphone.
+
+### 7.41 📷 Photos d'une trace, triées le soir (Seb, 4 décembre 2026)
+
+Maquette validée : `captures/tri-photos-soir/maquette.png` (dossier du projet). Une trace n'a pas besoin de sortie ;
+la sortie n'est demandée qu'au moment d'envoyer les photos.
+- **Pendant la rando** (trace commencée ▶) : le bouton appareil photo ouvre l'appareil photo de l'appli
+  (Android, `AppareilActivity`) : on mitraille sans trier, deux doigts pour zoomer, « Terminé » pour revenir.
+  Chaque photo est recopiée dans la galerie (Images/Mountain Buddies), réduite, gardée sur le téléphone et posée sur
+  la trace (lieu mis par l'appareil, sinon l'heure, sinon là où on est). Un compteur sur le bouton. **Rien ne part
+  au serveur**, même avec du réseau. L'appli ne lit pas la galerie (refusé par le Play Store). Hors trace, et sur
+  iPhone : l'appareil photo du téléphone, comme avant.
+- **Réglage du profil** « Photos pendant une trace » : Appareil de l'appli (par défaut) ou Appareil du téléphone.
+  Avec celui du téléphone, les photos restent dans la galerie : après ⏹ le bandeau dit « Les photos de ta trace ? ·
+  Choisir », le tri commence par « Choisir les photos » (choix d'Android qui garde le lieu), et Mes traces montre
+  l'appareil photo sur les traces des deux derniers jours. « ＋ Ajouter des photos du téléphone » reste au tri.
+- **Partager vers Mountain Buddies** depuis la galerie (ou WhatsApp) : la fenêtre propose d'abord « sur ma trace, à
+  trier » : la trace enregistrée au moment des photos (lu dans leur heure ; première trace gardée après, dans les
+  16 h, celle qui passe là où l'on était de préférence) est mise en avant, on n'a qu'à confirmer ; puis mes autres
+  traces des 7 derniers jours, puis les albums. Sur une trace, les photos sans lieu (souvent effacé
+  par le partage) sont posées par leur heure ; le tri s'ouvre.
+- **Le soir** : après ⏹ Terminer (trace sauvegardée), un bandeau « n photos à trier · Trier · Plus tard » ; dans
+  Mes traces, une pastille appareil photo + nombre ouvre le même tri. Trace non gardée : ses photos sont oubliées
+  (elles restent dans la galerie).
+- **Trier** : toutes sont gardées d'office (plus facile d'enlever que d'ajouter) ; un toucher grise une photo (la
+  retouche la remet), un appui long l'ouvre en grand ; ordre de la trace ; la photo touchée s'allume en orange sur
+  la carte. Les enlevées sont effacées de l'appli seulement.
+- **Où les mettre ?** : d'abord les sorties dont les dates couvrent le jour de la trace (un week-end compris), puis
+  « Une autre sortie », « Nouvelle sortie » (nom et date pris de la trace, dates allongeables, Seul par défaut ou un
+  groupe), « Seulement sur mon téléphone » (rien n'est envoyé). Seules les gardées partent, avec la trace, qui
+  devient une **course** de la sortie (Mes traces garde le lien).
+- **Album course par course** : une sortie peut durer un week-end et contenir plusieurs courses. Les photos
+  rattachées à une course (colonne `photos.trace_id`) sont rangées sous elle : pastille de la couleur de la trace,
+  jour, nom, km, nombre de photos ; les autres restent rangées par jour. Les jours à venir de la sortie montrent
+  « Pas encore faite ». Un album se remplit à plusieurs : chaque copain trie le soir et envoie depuis sa propre trace ;
+  chaque photo garde son auteur et sa place, calculée sur SA trace avant l'envoi. **Une trace par course** : si la
+  sortie a déjà une trace pour cette course ce jour-là (souvent celle du copain qui a créé la sortie), mes photos s'y
+  rattachent et ma trace n'est pas ajoutée. Les traces de copains déjà mises pour la même course (même jour, même nom ou départs à moins
+  de 300 m) forment un seul groupe. « Où les mettre ? » propose d'abord la sortie qu'un copain a déjà créée pour ce
+  jour ; « Nouvelle sortie » le rappelle.
+- **Une sortie depuis une trace** (Seb, 4/12) : dans « Associer » de la trace, « ＋ Nouvelle sortie » (nom et date
+  pris de la trace, dates allongeables, Seul par défaut) crée la sortie et y met la trace, même sans photos.
+- Les photos à trier : préférence `photosDesTraces` (`trails/photosTrace.ts`), fichiers dans le même stockage que
+  l'album (`buddies/album.ts`), sans copie au dépôt.

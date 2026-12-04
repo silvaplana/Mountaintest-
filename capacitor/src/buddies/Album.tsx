@@ -7,11 +7,12 @@ import type { Map as MlMap } from 'maplibre-gl';
 import { adresse, choisirPhotos, choixNatif, garder, preparer } from './album';
 import { heurePhoto, lireHistorique, ouEtaisJe, type Passage } from '../track/historique';
 import { annulerChoix, budChoisit, COMBIEN, COMBIEN_MAX } from './budPhotos';
-import { aujourdhui, deposerPhotos, lire, mettreEtoile, vue, parJour, peutRetirer, placerPhoto, retirerPhoto, uuid, type PhotoBuddy, type Sortie } from './store';
+import { aujourdhui, deposerPhotos, lire, mettreEtoile, vue, vue as vue_, parJour, peutRetirer, placerPhoto, retirerPhoto, uuid, type PhotoBuddy, type Sortie } from './store';
 import { Capacitor } from '@capacitor/core';
 import { Directory, Filesystem } from '@capacitor/filesystem';
 import { dates, Natif, Visage } from './Buddies';
 import { BoutonPartageAlbum, PartageAlbum } from './PartageAlbum';
+import { longueur, tracesDuCarnet } from './carnet';
 
 /**
  * Album d'une sortie (spec/buddies.md §5.8, écrans 7 et 11) : chacun dépose ses photos, rangées par jour avec
@@ -155,6 +156,9 @@ export function UnAlbum({ x, photos, carnet = false, onCarte, onRetour, onClose,
   const [ouverte, setOuverte] = useState<number | null>(null);
   const [menu, setMenu] = useState<PhotoBuddy | null>(null);
   const l = vue === 'carnet' ? photos.filter((p) => p.etoile) : photos;
+  // Course par course (§7.41) : chaque trace de la sortie avec sa couleur, comme sur la carte du carnet.
+  const traces = vue_(lire()).traces.filter((t) => t.sortie === x.id);
+  const couleurs = new Map(tracesDuCarnet(traces, []).map((c) => [c.t.id, c.couleur]));
   const auteurs = new Set(photos.map((p) => p.par.id)).size;
   const miennes = photos.filter((p) => p.attente).length;
   // 🐻 Bud choisit les photos du carnet : 'travail' pendant qu'il regarde, puis ce qu'il a changé (pour Annuler).
@@ -189,11 +193,14 @@ export function UnAlbum({ x, photos, carnet = false, onCarte, onRetour, onClose,
       <button onClick={onCarte}>Sur la carte</button>
       <button className={vue === 'carnet' ? 'oui' : ''} onClick={() => setVue('carnet')}>⭐ Carnet</button>
     </div>
-    {parJour(l, x).map((j) => <div key={j.jour} className="bd-jour-album">
-      <h3 className="bd-section">{j.jour ? <>{j.n >= 1 ? `Jour ${j.n} · ` : ''}{jourLong(j.jour)}<small>{j.photos.length} photo{j.photos.length > 1 ? 's' : ''}</small></>
+    {parJour(l, x, traces).map((j) => <div key={j.cle} className="bd-jour-album">
+      <h3 className="bd-section">{j.trace ? <span className="bd-course"><i style={{ background: couleurs.get(j.trace.id) }} />{jourLong(j.jour)} · {j.trace.nom}<small>{(longueur(j.trace.ligne) / 1000).toFixed(1).replace('.', ',')} km · {j.photos.length} photo{j.photos.length > 1 ? 's' : ''}</small></span>
+        : j.jour ? <>{j.n >= 1 ? `Jour ${j.n} · ` : ''}{jourLong(j.jour)}<small>{j.photos.length} photo{j.photos.length > 1 ? 's' : ''}</small></>
         : <>Film{j.photos.length > 1 ? 's' : ''}<small>{j.photos.length} film{j.photos.length > 1 ? 's' : ''}</small></>}</h3>
       <div className="bd-grille-photos">{j.photos.map((p) => <Vignette key={p.id} p={p} pale={apresBud && !p.etoile && !p.video} onClick={() => setOuverte(l.indexOf(p))} onLong={() => setMenu(p)} />)}</div>
     </div>)}
+    {traces.length > 0 && vue === 'toutes' && joursAVenir(x, l).map((j) => <h3 key={j} className="bd-section bd-course-a-venir">
+      <span className="bd-course"><i />{jourLong(j)} · Pas encore faite<small>la course s’ajoutera le soir</small></span></h3>)}
     {!l.length && <p className="bd-vide">{vue === 'carnet' ? 'Touche ⭐ sur une photo pour la garder pour le carnet.' : 'Pas encore de photo : dépose les tiennes, chacun ajoute les siennes.'}</p>}
     {miennes > 0 && <p className="hint">🕓 {miennes} photo{miennes > 1 ? 's' : ''} à toi {miennes > 1 ? 'partiront' : 'partira'} au retour du réseau.</p>}
     <span style={{ flex: 1 }} />
@@ -217,6 +224,16 @@ export function UnAlbum({ x, photos, carnet = false, onCarte, onRetour, onClose,
       </div>
     </div>}
   </div>;
+}
+
+/** Jours de la sortie, aujourd'hui ou après, sans photo encore : les courses à venir d'un week-end (Seb, 4/12). */
+function joursAVenir(x: Sortie, photos: PhotoBuddy[]): string[] {
+  const out: string[] = [], auj = aujourdhui();
+  for (let t = Date.parse(`${x.debut}T12:00:00Z`); t <= Date.parse(`${x.fin || x.debut}T12:00:00Z`) && out.length < 14; t += 86400e3) {
+    const j = new Date(t).toISOString().slice(0, 10);
+    if (j >= auj && !photos.some((p) => p.prise_le.startsWith(j))) out.push(j);
+  }
+  return out;
 }
 
 /** Largeur et hauteur d'une photo, lues une fois sur sa petite image (le plein écran en a besoin pour la cadrer). */

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { _reinitialiser as reinitCompte, ecrire as ecrireCompte, HorsLigne } from '../src/compte/auth';
 import {
   _ecouterCompte, _reinitialiser, aRemplir, appliquer, deposerPhotos, mettreEtoile, parJour, retirerPhoto, creerGroupe, creerPlanning, creerSortie, datesPlanning, inviter, joursAvant, lire, nouveauCode,
-  enregistrerCarnet, enregistrerDepense, nouveautes, reponsesSupport, retirerDepense, partagerTrace, prochaine, quitter, rejoindre, repondre, sortieDeLigne, synchroniser, vue, type Groupe, type PhotoBuddy, type Planning, type Sortie, type TraceBuddy,
+  enregistrerCarnet, enregistrerDepense, nouveautes, reponsesSupport, retirerDepense, partagerTrace, courseDuJour, prochaine, quitter, rejoindre, repondre, sortieDeLigne, synchroniser, vue, type Groupe, type PhotoBuddy, type Planning, type Sortie, type TraceBuddy,
 } from '../src/buddies/store';
 import { exif } from '../src/buddies/album';
 import { placerPhoto } from '../src/buddies/store';
@@ -195,6 +195,16 @@ describe('Sorties et traces partagées (bloc 2)', () => {
     expect(vue(lire()).traces).toHaveLength(2);
   });
 
+  it('une trace par course : mes photos se rattachent à la course déjà mise par un copain ce jour-là', async () => {
+    reseau(() => ({ curseur: 'c', moi: 'u-seb', ids: ['me'], groupes: [ME], refus: [], ids_sorties: ['s1'], sorties: [sortie('s1', '2026-12-12')],
+      ids_traces: ['t1'], traces: [{ id: 't1', sortie: 's1', groupe: null, nom: 'Col (Julie)', ligne: [[6, 44], [6.1, 44.1]], mot: '', par: { id: 'u-j', pseudo: 'Julie', photo: null }, cree_le: '2026-12-12T18:00:00+00:00' }] }));
+    await synchroniser();
+    const mienne = { nom: 'Ma trace', ligne: [[6.0005, 44.0005], [6.1, 44.1]] as [number, number][] };
+    expect(courseDuJour(lire(), 's1', '2026-12-12', mienne)?.id).toBe('t1');
+    expect(courseDuJour(lire(), 's1', '2026-12-13', mienne)).toBeUndefined();
+    expect(courseDuJour(lire(), 's1', '2026-12-12', { nom: 'Autre', ligne: [[7, 45]] })).toBeUndefined();
+  });
+
   it('la synchro garde les sorties et traces reçus', async () => {
     reseau(() => ({ curseur: 'c', moi: 'u-seb', ids: ['me'], groupes: [ME], refus: [], ids_sorties: ['s1'], sorties: [sortie('s1', '2026-12-12')],
       ids_traces: ['t1'], traces: [{ id: 't1', sortie: 's1', groupe: null, nom: 'Col', ligne: [[6, 44], [6.1, 44.1]], mot: '', par: { id: 'u-j', pseudo: 'Julie', photo: null }, cree_le: '2026-11-23T10:00:00+00:00' }] }));
@@ -265,6 +275,15 @@ describe('Album (bloc 4)', () => {
     expect(l.map((p) => [p.id, p.attente])).toEqual([['p1', true], ['p2', true]]);
     expect(lire().envois).toEqual(['p2', 'p1']);
     expect(parJour(l, x).map((j) => [j.n, j.jour, j.photos.length])).toEqual([[1, '2026-10-18', 1], [2, '2026-10-19', 1]]);
+    // Course par course (§7.41) : les photos rattachées à une trace de la sortie forment son groupe.
+    const tr = { id: 't1', sortie: 's1', groupe: null, nom: 'Col', ligne: [] as [number, number][], mot: '', par: l[0].par, cree_le: '' };
+    expect(parJour(l.map((p) => (p.id === 'p2' ? { ...p, trace: 't1' } : p)), x, [tr]).map((j) => [j.jour, j.trace?.nom ?? null]))
+      .toEqual([['2026-10-18', null], ['2026-10-19', 'Col']]);
+    // Le copain a fait la même course avec sa propre trace : ses photos vont dans le même groupe.
+    const sienne = { ...tr, id: 't2', nom: 'Col (Julie)', ligne: [[6.7, 44.6]] as [number, number][] };
+    const moi = { ...tr, ligne: [[6.7001, 44.6001]] as [number, number][] };
+    const deux = [...l, { ...l[1], id: 'p3', prise_le: '2026-10-19T09:00:00', trace: 't2' }].map((p) => (p.id === 'p2' ? { ...p, trace: 't1' } : p));
+    expect(parJour(deux, x, [moi, sienne]).map((j) => [j.jour, j.photos.length])).toEqual([['2026-10-18', 1], ['2026-10-19', 2]]);
     mettreEtoile('p1', true);
     retirerPhoto('p2');
     expect(vue(lire()).photos.map((p) => [p.id, p.etoile])).toEqual([['p1', true]]);
