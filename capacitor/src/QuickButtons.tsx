@@ -17,6 +17,7 @@ const PocketMode = registerPlugin<{
 }>('PocketMode');
 /** Plugin natif (android/.../PhotoCapture.java, identique côté Kotlin) : ouvre l'application Appareil photo. */
 import { Photo } from './buddies/photoPrise';
+import { CameraIcon } from './TriPhotos';
 import { IconeSuisCarte } from './buddies/IconeSuisCarte';
 import { PositionIcon } from './buddies/Positions';
 /** Plugin natif (shared/Weather.java) : ouvre l'appli Météo-France, ou sa page Météo montagne. */
@@ -73,6 +74,9 @@ export interface QuickProps {
   offVibrate: boolean; onOffVibrate: (on: boolean) => void;
   /** Trace commencée : pastille sur Traces (maquette B), verte ▶ en cours, orange ⏸ en pause. */
   traceState: 'none' | 'run' | 'pause';
+  /** Pendant une trace (§7.41) : la photo est gardée sur le téléphone, posée sur la trace ; compteur sur le bouton. */
+  onPhoto?: () => void;
+  photosEnCours?: number;
   /** Hors de France : nom de la carte du pays au centre (« Carte suisse »…), sinon null. */
   pays: string | null;
 }
@@ -212,7 +216,7 @@ const LocateIcon = () => (
 const ACTIVITIES = Object.keys(ACTIVITY_ICON) as Activity[];
 const LAYER_SHORT: Record<BaseMode, string> = { auto: 'Auto', scan25: 'SCAN 25', planign: 'Plan IGN' };
 
-export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte, carteOn, positionOn, onPosition, onPositionLong, onBaseLayer, fonds, baseLayer, onPickBaseLayer, slopes, onSlopes, shade, onShade, tilted, onTilt3d, onFlat, forests, onForests, drones, onDrones, offline, onOffline, onBuddies, nouveautes, avis, onAvis, onSkiText, activity, onActivity, onTopos, weather, onWeather, junctionWake, onJunctionWake, offVibrate, onOffVibrate, traceState, pays }: QuickProps) {
+export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte, carteOn, positionOn, onPosition, onPositionLong, onBaseLayer, fonds, baseLayer, onPickBaseLayer, slopes, onSlopes, shade, onShade, tilted, onTilt3d, onFlat, forests, onForests, drones, onDrones, offline, onOffline, onBuddies, nouveautes, avis, onAvis, onSkiText, activity, onActivity, onTopos, weather, onWeather, junctionWake, onJunctionWake, offVibrate, onOffVibrate, traceState, pays, onPhoto, photosEnCours = 0 }: QuickProps) {
   // Trois marches (Seb, 30/11) : rangé, icônes seules, icônes + mots ; flèche ou joystick, voir doigt.ts. Choix gardé.
   const [niveau, setNiveau] = useState<Niveau>(niveauIcones);
   const [facon, setFacon] = useState(faconIcones);
@@ -464,8 +468,9 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
       {/* 🔍 de nouveau visible sous ◎, même en colonne réduite (Seb, 25/11). */}
       <button aria-label="Rechercher un lieu" data-help="Chercher un lieu" {...lp('search')} onClick={onSearch}>🔍</button>
       {/* 📷 au-dessus de Partager (Seb, 3/12). */}
-      <button disabled={!native} aria-label="Prendre une photo" data-help="Prendre des photos sans quitter l'application" {...lp('photo')}
-        onClick={() => { Photo.open().catch((e) => onToast(String((e as Error).message ?? e))); }}>📷</button>
+      <button disabled={!native} className="photo-bouton" aria-label="Prendre une photo" data-help="Prendre des photos sans quitter l'application" {...lp('photo')}
+        onClick={() => { if (onPhoto) onPhoto(); else Photo.open().catch((e) => onToast(String((e as Error).message ?? e))); }}>
+        <CameraIcon />{photosEnCours > 0 && <span className="photo-compte">{photosEnCours}</span>}</button>
       {/* Partager (Seb, 3/12, icône C) : une seule icône, allumée tant que la position ou la carte est partagée ; un toucher
           fait sortir Position et Carte à sa gauche. */}
       {(onPosition || onCarte) && <div className="pair" ref={partageRef}>

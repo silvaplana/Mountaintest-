@@ -432,6 +432,19 @@ def test_album_photo_placee_par_l_heure(client, photos):
     assert [p["par_heure"] for p in r["photos"] if p["id"] == sans["photo"]] == [True]
 
 
+def test_album_photo_de_course(client, photos):
+    """Photos triées le soir : rattachées à la course (trace partagée dans la sortie) où elles ont été prises (Seb, 4/12)."""
+    gid, julie = bande_avec_julie(client)
+    so = nouvelle_sortie(gid, participants=[julie])
+    tr = str(uuid.uuid4())
+    trace = {"id": "t1", "type": "partager_trace", "trace": tr, "sortie": so["sortie"], "nom": "Col du Lautaret",
+             "ligne": [[6.4, 45.03], [6.41, 45.04]], "mot": ""}
+    ph = {**nouvelle_photo(so["sortie"]), "trace": tr}
+    sans = nouvelle_photo(so["sortie"])
+    r = sync(client, ops=[so, trace, ph, sans])
+    assert sorted(str(p["trace"]) for p in r["photos"]) == sorted([tr, "None"])
+
+
 MP4 = b"\x00\x00\x00\x18ftypmp42" + b"v" * 100
 
 
