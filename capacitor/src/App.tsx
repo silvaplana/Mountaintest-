@@ -2008,7 +2008,7 @@ export function App() {
         onCalques={(c) => { setShowSlopes(c.pente); setShowShade(c.ombres); setShowDrones(c.drones); setShowWeather(c.meteo); }}
         profil={selected} onProfil={(t) => void selectTrail(t)} />
       <EcranSonnerie onToast={setToast} />
-      <PhotosRecues ici={position ? { lon: position.lon, lat: position.lat } : null} onToast={setToast} onAlbum={(x) => { setCarteSortie(null); setBuddiesDepart({ ecran: 'album', sortie: x.id, groupe: x.groupe }); setBuddies(true); }}
+      <PhotosRecues onTrace={(t) => { setTriTrace(t); setBandeauTri(null); }} ici={position ? { lon: position.lon, lat: position.lat } : null} onToast={setToast} onAlbum={(x) => { setCarteSortie(null); setBuddiesDepart({ ecran: 'album', sortie: x.id, groupe: x.groupe }); setBuddies(true); }}
         onAvis={avisTesteurs ? (n, f) => { setAvisPhotos(f); setAvisOuvert(n); } : undefined} />
       <Restauration cache={account || accueilOuvert} />
       {toast && <div className="toast">{toast}</div>}
