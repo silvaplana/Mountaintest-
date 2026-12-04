@@ -23,6 +23,7 @@ import { useAppel } from './Appel';
 import { IconeSuisCarte } from './IconeSuisCarte';
 import { epingleSurCarte, rangerEtiquettes } from '../PinLayer';
 import { BulleAlbum, BulleSortie } from './PartageAlbum';
+import { lireItineraire, montrerItineraire, routeDeCle, texteItineraire } from '../topos/itineraireBud';
 
 /**
  * Messagerie (spec/buddies.md §5.6, écrans 6 et 24) : une conversation par groupe et par sortie.
@@ -138,6 +139,7 @@ export function Conversation({ dest, membres, sortie, court, onToast, ...a }: Ac
       if (faites.length && id) noterActionsBud(id, faites);
       if (refus.length) onToast(`Bud n’a pas pu : ${refus.join(' ; ')}`);
       if (r.point) envoyerMessage(dest, { nature: 'point', texte: r.point.nom, lon: r.point.lon, lat: r.point.lat, bud: true });
+      for (const i of r.itineraires.slice(0, 8)) envoyerMessage(dest, { nature: 'point', texte: texteItineraire(i), lon: i.lon, lat: i.lat, bud: true });
       if (sortie) for (const h of r.hebergements) proposerHebergement([sortie.id], { ...h, nature: h.type });
       void synchroniser().catch(() => undefined);
     } catch (err) { onToast((err as Error).message); }
@@ -388,7 +390,14 @@ function UneBulle({ b, c, onPoint, onTrace, onHebergement, onPhoto, onPlanning, 
   if (!mien && !m.bud && !voir && estBloque(m.par)) return <div id={`m-${m.id}`} className="bd-bulle md-masque">
     <i>Message d'une personne bloquée</i> · <button className="bd-lien" onClick={() => setVoir(true)}>Afficher</button></div>;
   let corps: React.ReactNode;
-  if (m.bud && m.nature === 'point') {
+  const iti = m.bud && m.nature === 'point' ? lireItineraire(m.texte) : null;
+  if (iti && m.lon != null && m.lat != null) {
+    // 🥾 Un itinéraire choisi par Bud : son départ sur la carte, et sa trace posée dessus (Seb, 4/12).
+    const { lon, lat } = m;
+    corps = <button className={`bd-bulle-carte${classe}`} {...appui} onClick={() => { onPoint({ lon, lat, nom: iti.nom }); montrerItineraire(routeDeCle(iti.cle, iti.nom, lon, lat)); }}>
+      <span className="bd-icone"><IconeItineraire /></span><span className="bd-texte"><b>{iti.nom}</b><small>{iti.detail}</small><small>🐻 Bud · voir la trace</small></span>
+    </button>;
+  } else if (m.bud && m.nature === 'point') {
     // 🐻 Bud montre un endroit : il s'ouvre sur la carte.
     corps = <button className={`bd-bulle-carte${classe}`} {...appui} onClick={() => m.lon != null && m.lat != null && onPoint({ lon: m.lon, lat: m.lat, nom: m.texte || 'Bud montre ici' })}>
       <span className="bd-icone">📍</span><span className="bd-texte"><b>{m.texte || 'Bud montre ici'}</b><small>🐻 Bud · voir sur la carte</small></span>
@@ -716,4 +725,10 @@ function TromboneIcon() {
 }
 function EnvoyerIcon() {
   return <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 20l17-8L4 4l2 8-2 8z" /></svg>;
+}
+
+/** Icône d'un itinéraire (trait seul) : un chemin qui serpente entre un départ et une arrivée. */
+function IconeItineraire() {
+  return <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <circle cx="5" cy="19" r="2" /><circle cx="19" cy="5" r="2" /><path d="M7 19h7a3 3 0 0 0 0-6H10a3 3 0 0 1 0-6h7" /></svg>;
 }

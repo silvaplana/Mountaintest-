@@ -325,6 +325,24 @@ OUTIL_BUD = {
                 "anyOf": [{"type": "object", "properties": {"nom": {"type": "string"}, "lat": {"type": "number"}, "lon": {"type": "number"}},
                            "required": ["nom", "lat", "lon"], "additionalProperties": False}, {"type": "null"}],
             },
+            "itineraires": {
+                "type": "array",
+                "description": "Itinéraires que tu choisis parmi ceux de chercher_itineraires (vide sinon) : l'appli les montre, on touche pour voir la trace",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "cle": {"type": "string", "description": "la clé donnée par chercher_itineraires, telle quelle"},
+                        "nom": {"type": "string"},
+                        "km": {"type": "number"},
+                        "d_plus": {"type": ["number", "null"]},
+                        "lat": {"type": "number", "description": "départ"},
+                        "lon": {"type": "number", "description": "départ"},
+                        "pourquoi": {"type": "string", "description": "quelques mots : sentier à 80 %, 4,5 étoiles, boucle…"},
+                    },
+                    "required": ["cle", "nom", "km", "d_plus", "lat", "lon", "pourquoi"],
+                    "additionalProperties": False,
+                },
+            },
             "actions": {
                 "type": "array",
                 "description": "Ce que le buddy t'a explicitement demandé de faire dans l'appli (vide sinon). L'appli le fait en son nom.",
@@ -348,7 +366,7 @@ OUTIL_BUD = {
                 },
             },
         },
-        "required": ["texte", "hebergements", "point", "actions"],
+        "required": ["texte", "hebergements", "point", "itineraires", "actions"],
         "additionalProperties": False,
     },
 }
@@ -386,6 +404,12 @@ Règles :
   cherche d'abord sur eux (« site:refuges.info … »), puis ailleurs si besoin.
 - Pour un sommet, une course ou une sortie de ski de rando (topo, conditions récentes), cherche d'abord dans skitour
   (outil chercher_skitour, par le nom du sommet ou de la course), puis sur le web si besoin. Donne le lien skitour.
+- Pour proposer des itinéraires (rando, VTT, vélo, ski de rando) autour d'un lieu, appelle chercher_itineraires avec le lieu,
+  ses coordonnées et l'activité (et la longueur ou les étoiles voulues s'il les donne : « au moins 4 étoiles » → etoiles_min 4).
+  Tu reçois pour chacun la longueur et le D+ mesurés sur la trace, la part de sentier, chemin, route…, et ses étoiles.
+  Choisis ensuite ceux qui répondent le mieux à la demande (dénivelé, longueur, peu de route goudronnée, bien notés…) et
+  mets-les dans « itineraires » (3 à 5 en général) avec la clé reçue, telle quelle, et le départ. Dans le texte, dis en une
+  phrase pourquoi ; l'appli les montre et on touche pour voir la trace. N'invente jamais un itinéraire.
 - Pour un endroit précis (sommet, parking, col…), mets-le dans « point » : l'appli le montre sur la carte.
 - Si l'appli ne te donne pas l'information (par exemple l'altitude ou la pente d'une trace), dis-le simplement.
 Termine en appelant l'outil repondre."""
@@ -1356,6 +1380,351 @@ def _geotrek_decouverte():
     """Au démarrage : chercher les API de tous les portails (montrées par GET /ia/)."""
     with ThreadPoolExecutor(max_workers=6) as ex:
         list(ex.map(lambda p: geotrek_api(p), GEOTREK_PORTAILS))
+
+
+# ---------- 🐻 Bud cherche des itinéraires (Seb, 4/12) ----------
+# Parmi nos sources (Camptocamp, VisuGPX, Geotrek, balisés OSM) : les candidats autour d'un lieu, puis pour les plus
+# proches (12 au plus) la trace, le D+ calculé sur l'altimétrie IGN (OSM n'a pas d'altitude), les types de chemin
+# (base des chemins du VPS : sentier, chemin, route…) et les étoiles de Mountain Buddies. Bud choisit ensuite.
+ITI_MAX = 12
+ITI_RAYON_DEG = 0.23  # ~25 km, comme VisuGPX et Geotrek
+C2C_API = "https://api.camptocamp.org"
+C2C_ACT = {"rando": "hiking", "vtt": "mountain_biking", "ski": "skitouring"}
+URL_ALTI = "https://data.geopf.fr/altimetrie/1.0/calcul/alti/rest/elevation.json"
+COMPTES_URL = os.environ.get("COMPTES_URL", "https://mountainbuddies.silvaplana.cloud/api")
+# Même classement que l'appli (capacitor/src/trails/wayTypes.ts).
+_ROUTES = re.compile(r"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service|road)(_link)?$")
+_GOUDRON = re.compile(r"^(asphalt|paved|concrete(:.*)?|paving_stones|sett|chipseal|metal)$")
+_DUR = re.compile(r"^(demanding_mountain_hiking|alpine_hiking|demanding_alpine_hiking|difficult_alpine_hiking)$")
+TYPES_NOMS = {"route": "route goudronnée", "velo": "piste cyclable", "empierree": "route empierrée", "chemin": "chemin",
+              "sentier": "sentier", "technique": "sentier difficile", "inconnu": "hors chemin connu"}
+
+OUTIL_ITINERAIRES = {
+    "name": "chercher_itineraires",
+    "description": "Cherche des itinéraires (Camptocamp, VisuGPX, Geotrek, balisés OpenStreetMap) autour d'un lieu. Pour les 12 plus "
+                   "proches qui passent les filtres : longueur et D+ calculés sur la trace (altitudes IGN), part de chaque type de "
+                   "chemin, étoiles données dans Mountain Buddies. Prend 30 à 60 secondes.",
+    "input_schema": {"type": "object", "properties": {
+        "lieu": {"type": "string", "description": "nom du lieu (village, vallée, massif)"},
+        "lat": {"type": "number"}, "lon": {"type": "number"},
+        "activite": {"type": "string", "enum": ["rando", "vtt", "velo", "ski"]},
+        "km_min": {"type": ["number", "null"]}, "km_max": {"type": ["number", "null"]},
+        "etoiles_min": {"type": ["number", "null"], "description": "garder seulement ceux notés au moins autant (1 à 5)"},
+    }, "required": ["lieu", "lat", "lon", "activite"], "additionalProperties": False},
+}
+
+
+def type_chemin(t: dict) -> str:
+    """Type d'un chemin OSM d'après ses étiquettes (même règle que wayType de l'appli)."""
+    hw, surface = t.get("highway") or "", t.get("surface") or ""
+    if hw == "cycleway" or (hw == "path" and t.get("bicycle") == "designated" and _GOUDRON.match(surface)):
+        return "velo"
+    if _ROUTES.match(hw):
+        return "empierree" if surface and not _GOUDRON.match(surface) else "route"
+    if hw == "track":
+        if _GOUDRON.match(surface):
+            return "route"
+        if re.match(r"^grade[12]$", t.get("tracktype") or "") or surface in ("gravel", "fine_gravel", "compacted"):
+            return "empierree"
+        return "chemin"
+    if hw == "bridleway":
+        return "chemin"
+    if hw in ("path", "footway", "pedestrian", "steps"):
+        try:
+            mtb = int(str(t.get("mtb:scale") or "")[:1])
+        except ValueError:
+            mtb = 0
+        if hw == "steps" or mtb >= 2 or _DUR.match(t.get("sac_scale") or "") or surface in ("rock", "scree", "bare_rock") \
+                or (t.get("trail_visibility") or "") in ("bad", "horrible", "no"):
+            return "technique"
+        return "route" if _GOUDRON.match(surface) else "sentier"
+    return "inconnu"
+
+
+def _m(a, b) -> float:
+    """Distance à plat en mètres entre deux points [lon, lat]."""
+    kx = 111_320 * math.cos(math.radians((a[1] + b[1]) / 2))
+    return math.hypot((b[0] - a[0]) * kx, (b[1] - a[1]) * 111_320)
+
+
+def echantillons(ligne: list, maxi: int) -> list:
+    """Points pris le long de la trace tous les `pas` mètres (au moins 10 m, maxi points au plus), interpolés entre les
+    sommets (une trace simplifiée a peu de sommets dans les lignes droites) ; premier et dernier compris."""
+    if len(ligne) < 2:
+        return list(ligne)
+    total = sum(_m(ligne[i - 1], ligne[i]) for i in range(1, len(ligne)))
+    pas = max(10.0, total / maxi)
+    out, acc, prochain = [list(ligne[0])], 0.0, pas
+    for i in range(1, len(ligne)):
+        a, b = ligne[i - 1], ligne[i]
+        seg = _m(a, b)
+        while seg and prochain <= acc + seg:
+            f = (prochain - acc) / seg
+            out.append([a[0] + f * (b[0] - a[0]), a[1] + f * (b[1] - a[1])])
+            prochain += pas
+        acc += seg
+    if out[-1] != list(ligne[-1]):
+        out.append(list(ligne[-1]))
+    return out
+
+
+def denivele(zs: list, seuil: float = 5.0) -> tuple:
+    """D+ et D− avec hystérésis de 5 m (même règle que l'appli)."""
+    gain = perte = 0.0
+    ref = None
+    for z in zs:
+        if z is None:
+            continue
+        if ref is None:
+            ref = z
+        elif z - ref >= seuil:
+            gain, ref = gain + z - ref, z
+        elif ref - z >= seuil:
+            perte, ref = perte + ref - z, z
+    return gain, perte
+
+
+def altitudes_ign(pts: list) -> list:
+    """Altitudes (m) des points [lon, lat] par l'altimétrie IGN (RGE ALTI, gratuite, sans clé) ; None sans donnée."""
+    out = []
+    for k in range(0, len(pts), 100):
+        part = pts[k:k + 100]
+        q = urllib.parse.urlencode({"lon": "|".join(f"{p[0]:.6f}" for p in part), "lat": "|".join(f"{p[1]:.6f}" for p in part),
+                                    "resource": "ign_rge_alti_wld", "delimiter": "|", "indent": "false", "measures": "false", "zonly": "true"})
+        req = urllib.request.Request(f"{URL_ALTI}?{q}", headers={"User-Agent": "MountainBuddies/1.0 (relais du VPS)"})
+        with urllib.request.urlopen(req, timeout=20) as r:
+            j = json.loads(r.read())
+        zs = [e if isinstance(e, (int, float)) else (e or {}).get("z") for e in (j.get("elevations") or [])]
+        out += [z if isinstance(z, (int, float)) and z > -1000 else None for z in zs] + [None] * (len(part) - len(zs))
+    return out
+
+
+def types_le_long(ligne: list) -> dict | None:
+    """Part (%) de chaque type de chemin le long de la trace : un point tous les ~25 m, rattaché au chemin OSM le plus
+    proche (à moins de 15 m) qui va dans le même sens. None hors des régions de la base des chemins."""
+    if not os.path.exists(CHEMINS_BASE) or len(ligne) < 2:
+        return None
+    db = sqlite3.connect(f"file:{CHEMINS_BASE}?mode=ro", uri=True)
+    try:
+        regions = [r for r in db.execute("SELECT s, w, n, e FROM regions")]
+        if not all(any(s_ <= p[1] <= n and w <= p[0] <= e for s_, w, n, e in regions) for p in (ligne[0], ligne[-1], ligne[len(ligne) // 2])):
+            return None
+        pts = echantillons(ligne, 800)
+        voies: dict = {}
+        compte: dict = {}
+        d = 0.0003  # ~30 m
+        for k, p in enumerate(pts):
+            ids = [i for (i,) in db.execute("SELECT id FROM idx WHERE maxlat >= ? AND minlat <= ? AND maxlon >= ? AND minlon <= ?",
+                                             (p[1] - d, p[1] + d, p[0] - d, p[0] + d))]
+            for i in ids:
+                if i not in voies:
+                    tags, xy = db.execute("SELECT tags, xy FROM ways WHERE id = ?", (i,)).fetchone()
+                    c = _xy(xy)
+                    voies[i] = (type_chemin(json.loads(tags)), [(c[j] / 1e7, c[j + 1] / 1e7) for j in range(0, len(c), 2)])
+            # Direction de la trace ici.
+            a, b = pts[max(0, k - 1)], pts[min(len(pts) - 1, k + 1)]
+            kx = 111_320 * math.cos(math.radians(p[1]))
+            dx, dy = (b[0] - a[0]) * kx, (b[1] - a[1]) * 111_320
+            dl = math.hypot(dx, dy) or 1
+            meilleur, score = "inconnu", float("inf")
+            for i in ids:
+                t, g = voies[i]
+                for j in range(1, len(g)):
+                    ax, ay = (g[j - 1][0] - p[0]) * kx, (g[j - 1][1] - p[1]) * 111_320
+                    sx, sy = (g[j][0] - g[j - 1][0]) * kx, (g[j][1] - g[j - 1][1]) * 111_320
+                    l2 = sx * sx + sy * sy
+                    u = max(0.0, min(1.0, -(ax * sx + ay * sy) / l2)) if l2 else 0.0
+                    off = math.hypot(ax + u * sx, ay + u * sy)
+                    if off > 15:
+                        continue
+                    cos = abs(sx * dx + sy * dy) / (math.sqrt(l2) * dl) if l2 else 1.0
+                    sc = off + 20 * (1 - cos)
+                    if sc < score:
+                        meilleur, score = t, sc
+            compte[meilleur] = compte.get(meilleur, 0) + 1
+    finally:
+        db.close()
+    n = sum(compte.values()) or 1
+    return {TYPES_NOMS[t]: round(100 * c / n) for t, c in sorted(compte.items(), key=lambda x: -x[1]) if round(100 * c / n) > 0}
+
+
+def _merc(lon: float, lat: float) -> tuple:
+    R = 6378137
+    return R * math.radians(lon), R * math.log(math.tan(math.pi / 4 + math.radians(lat) / 2))
+
+
+def _de_merc(x: float, y: float) -> list:
+    R = 6378137
+    return [round(math.degrees(x / R), 6), round(math.degrees(2 * math.atan(math.exp(y / R)) - math.pi / 2), 6)]
+
+
+def _c2c_get(chemin: str):
+    req = urllib.request.Request(f"{C2C_API}/{chemin}", headers={"User-Agent": "MountainBuddies/1.0 (relais du VPS)", "Accept": "application/json"})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        return json.loads(r.read())
+
+
+def c2c_liste(cadre: list, act: str) -> list:
+    """Itinéraires Camptocamp dont le départ est dans le cadre [ouest, sud, est, nord] (300 au plus)."""
+    x1, y1 = _merc(cadre[0], cadre[1])
+    x2, y2 = _merc(cadre[2], cadre[3])
+    out = []
+    for offset in range(0, 300, 100):
+        j = _c2c_get(f"routes?bbox={round(x1)},{round(y1)},{round(x2)},{round(y2)}&act={act}&pl=fr&limit=100&offset={offset}")
+        for d in j.get("documents") or []:
+            try:
+                p = _de_merc(*json.loads((d.get("geometry") or {}).get("geom") or "null")["coordinates"][:2])
+            except (TypeError, KeyError, ValueError):
+                continue
+            loc = next((l for l in d.get("locales") or [] if l.get("lang") == "fr"), (d.get("locales") or [{}])[0])
+            titre = " : ".join(t for t in (loc.get("title_prefix"), loc.get("title")) if t) or f"Itinéraire {d['document_id']}"
+            cot = d.get("hiking_rating") or d.get("ski_rating") or " / ".join(t for t in (d.get("mtb_up_rating"), d.get("mtb_down_rating")) if t)
+            out.append({"cle": f"c2c:{d['document_id']}", "nom": titre[:200], "source": "Camptocamp", "lon": p[0], "lat": p[1],
+                        "m": d.get("route_length"), "d_plus_annonce": d.get("height_diff_up"), "cotation": cot or ""})
+        if len(j.get("documents") or []) < 100 or offset + 100 >= (j.get("total") or 0):
+            break
+    return out
+
+
+def c2c_trace(i: str) -> list:
+    """Tracé d'un itinéraire Camptocamp [[lon, lat], …], gardé sur le serveur."""
+    fichier = f"cache-c2c-trace-{int(i)}.json"
+    with verrou:
+        c = _lire(fichier, None)
+    if c is not None:
+        return c
+    g = json.loads(((_c2c_get(f"routes/{int(i)}?l=fr").get("geometry") or {}).get("geom_detail")) or "null") or {}
+    lignes = g.get("coordinates") or []
+    if g.get("type") != "MultiLineString":
+        lignes = [lignes]
+    pts = [_de_merc(x, y) for l in lignes for x, y, *_ in l]
+    with verrou:
+        _ecrire(fichier, pts)
+    return pts
+
+
+def _candidats(lat: float, lon: float, act: str) -> tuple:
+    """Tous les itinéraires de l'activité autour du point, toutes sources ; et les sources en panne."""
+    dlo = ITI_RAYON_DEG / max(0.2, math.cos(math.radians(lat)))
+    cadre = [lon - dlo, lat - ITI_RAYON_DEG, lon + dlo, lat + ITI_RAYON_DEG]
+    travaux = {}
+    if act in C2C_ACT:
+        travaux["Camptocamp"] = lambda: c2c_liste(cadre, C2C_ACT[act])
+    if VISUGPX_CLE and act in ("rando", "vtt", "velo"):
+        travaux["VisuGPX"] = lambda: [{"cle": f"visugpx:{x['id']}", "nom": x["titre"], "source": "VisuGPX", "lon": x["lon"], "lat": x["lat"],
+                                       "m": x["distance_m"], "d_plus_annonce": x["denivele_m"], "nature": x["activite"], "_r": x}
+                                      for x in visugpx_liste(lat, lon, "rp" if act == "rando" else "vtt,vr,vg")]
+    if act in ("rando", "vtt", "velo"):
+        travaux["Geotrek"] = lambda: [{"cle": f"geotrek:{x['id']}", "nom": x["titre"], "source": x["source"], "lon": x["lon"], "lat": x["lat"],
+                                       "m": x["distance_m"], "d_plus_annonce": x["denivele_m"], "nature": x["pratique"], "_r": x}
+                                      for x in geotrek_liste(lat, lon, "rando" if act == "rando" else "velo")["circuits"]
+                                      if act == "rando" or x["nature"] == ("vtt" if act == "vtt" else "route")]
+    travaux["Balisés OSM"] = lambda: [{"cle": f"osm:{x['id']}", "nom": " · ".join(t for t in (x["ref"], x["nom"]) if t) or "Itinéraire balisé",
+                                       "source": "Balisé OSM", "lon": x["lon"], "lat": x["lat"], "m": x["distance_m"], "d_plus_annonce": None,
+                                       "niveau": {1: "GR / grand itinéraire", 2: "GR de Pays / régional", 3: "petit itinéraire local"}[x["niveau"]],
+                                       "boucle": x["boucle"], "_r": x}
+                                      for x in balises_liste(cadre, "velo" if act == "vtt" else act, [lon, lat])
+                                      if act not in ("vtt", "velo") or x["act"] == act]
+    out, pannes = [], []
+    with ThreadPoolExecutor(max_workers=4) as ex:
+        for nom, f in [(n, ex.submit(t)) for n, t in travaux.items()]:
+            try:
+                out += f.result()
+            except Exception as e:  # noqa: BLE001 (une source en panne n'empêche pas les autres)
+                pannes.append(f"{nom} : {e}")
+    return out, pannes
+
+
+def _trace_iti(x: dict) -> list:
+    src, _, vid = x["cle"].partition(":")
+    if src == "c2c":
+        return c2c_trace(vid)
+    if src == "visugpx":
+        return visugpx_trace(vid)
+    if src == "geotrek":
+        return geotrek_trace(vid)
+    m = balises_trace(int(vid))["morceaux"]
+    return m[0] if m else []
+
+
+def notes_mountainbuddies(cles: list, jeton: str) -> dict:
+    """Étoiles des itinéraires (serveur des comptes, avec le jeton de celui qui parle à Bud) ; vide si pas de jeton."""
+    if not jeton or not cles:
+        return {}
+    req = urllib.request.Request(f"{COMPTES_URL}/notes", data=json.dumps({"cles": cles[:300]}).encode(), method="POST",
+                                 headers={"Authorization": f"Bearer {jeton}", "Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=15) as r:
+        return json.loads(r.read())
+
+
+def _mesurer(x: dict) -> dict:
+    """Trace, longueur, D+ (IGN) et types de chemin d'un candidat."""
+    ligne = _trace_iti(x)
+    if len(ligne) < 2:
+        raise RuntimeError("pas de tracé")
+    x["m"] = sum(_m(ligne[i - 1], ligne[i]) for i in range(1, len(ligne)))
+    x["boucle"] = x.get("boucle") or _m(ligne[0], ligne[-1]) < 300
+    pts = echantillons(ligne, 200)
+    try:
+        zs = altitudes_ign(pts)
+        if sum(z is not None for z in zs) >= len(zs) * 0.8:
+            x["d_plus"], x["d_moins"] = (round(v) for v in denivele(zs))
+            x["alt_max"] = round(max(z for z in zs if z is not None))
+    except Exception:  # noqa: BLE001 (IGN injoignable : on garde le D+ annoncé)
+        pass
+    try:
+        x["types_de_chemin"] = types_le_long(ligne)
+    except Exception:  # noqa: BLE001
+        x["types_de_chemin"] = None
+    x["depart"] = [round(ligne[0][1], 5), round(ligne[0][0], 5)]
+    return x
+
+
+def chercher_itineraires(e: dict, jeton: str = "") -> dict:
+    """L'outil de Bud : candidats autour du lieu, filtrés (longueur annoncée, étoiles), les 12 plus proches mesurés."""
+    lat, lon, act = float(e["lat"]), float(e["lon"]), str(e.get("activite"))
+    if act not in ("rando", "vtt", "velo", "ski") or not (-90 <= lat <= 90 and -180 <= lon <= 180):
+        raise ValueError("lieu ou activité invalide")
+    km_min, km_max, etoiles = (e.get(k) for k in ("km_min", "km_max", "etoiles_min"))
+    tous, pannes = _candidats(lat, lon, act)
+    kx = math.cos(math.radians(lat))
+    for x in tous:
+        x["_d"] = math.hypot((x["lon"] - lon) * kx, x["lat"] - lat) * 111.32
+    tous.sort(key=lambda x: x["_d"])
+    # Longueur annoncée (si connue), avec 20 % de marge : la mesure sur la trace tranche ensuite.
+    garde = [x for x in tous if not x.get("m") or ((km_min is None or x["m"] >= km_min * 800) and (km_max is None or x["m"] <= km_max * 1200))]
+    notes = {}
+    try:
+        notes = notes_mountainbuddies([x["cle"] for x in garde[:300]], jeton)
+    except Exception as ex:  # noqa: BLE001
+        pannes.append(f"étoiles : {ex}")
+    if etoiles:
+        garde = [x for x in garde if (notes.get(x["cle"]) or {}).get("moyenne", 0) >= float(etoiles)]
+    # Les plus proches, puis mesurés en parallèle (VisuGPX, Camptocamp, Geotrek : traces gardées sur le serveur).
+    choisis = garde[:ITI_MAX]
+    mesures = []
+    with ThreadPoolExecutor(max_workers=6) as ex:
+        for x, f in [(x, ex.submit(_mesurer, x)) for x in choisis]:
+            try:
+                mesures.append(f.result())
+            except Exception as err:  # noqa: BLE001
+                pannes.append(f"{x['nom']} : {err}")
+    out = []
+    for x in mesures:
+        km = round(x["m"] / 1000, 1)
+        if (km_min is not None and km < km_min * 0.9) or (km_max is not None and km > km_max * 1.1):
+            continue
+        n = notes.get(x["cle"])
+        out.append({k: v for k, v in {
+            "cle": x["cle"], "nom": x["nom"], "source": x["source"], "km": km, "d_plus": x.get("d_plus"), "d_moins": x.get("d_moins"),
+            "d_plus_annonce": x.get("d_plus_annonce"), "alt_max": x.get("alt_max"), "boucle": x.get("boucle"),
+            "types_de_chemin_pct": x.get("types_de_chemin"), "niveau": x.get("niveau"), "cotation": x.get("cotation"),
+            "nature": x.get("nature"), "depart_lat_lon": x["depart"], "a_km_du_lieu": round(x["_d"], 1),
+            "etoiles": {"moyenne": n["moyenne"], "nombre": n["nombre"], "buddies": n.get("buddies") or []} if n else None,
+        }.items() if v not in (None, "")})
+    return {"lieu": e.get("lieu", ""), "candidats_trouves": len(tous), "apres_filtres": len(garde), "mesures": out,
+            **({"sources_en_panne": pannes[:8]} if pannes else {}),
+            "note": "D+ calculé sur les altitudes IGN ; types de chemin d'après OpenStreetMap (absents hors PACA et Rhône-Alpes)."}
 
 
 # ---------- Demandes à l'API skitour : comptées (quota de 1000 par jour), affichées dans 📊 de l'appli ----------
@@ -3214,6 +3583,8 @@ class Relais(BaseHTTPRequestHandler):
             contexte = str(d.get("contexte", ""))[:40_000]
             # Sites cochés dans la recherche d'hébergement : Bud les regarde en priorité.
             sites = [x for x in (str(y).strip().lower() for y in (d.get("sites") or [])[:10]) if re.fullmatch(r"[a-z0-9-]+(\.[a-z0-9-]+)+", x)]
+            # Jeton du serveur des comptes de celui qui parle : seulement pour lire les étoiles des itinéraires.
+            jeton = str(d.get("jeton") or "")[:4000]
             if len(question) < 2:
                 raise ValueError
         except (ValueError, KeyError, TypeError):
@@ -3226,7 +3597,8 @@ class Relais(BaseHTTPRequestHandler):
             _ecrire("quota.json", {jour: quota.get(jour, 0) + 1})
         try:
             r, cout, jetons = appeler(CONSIGNE_BUD, f"Aujourd'hui : {jour}\n\n{contexte}\n\n" + (f"Sites à regarder en priorité pour un hébergement : {', '.join(sites)}\n\n" if sites else "") + f"Question : {question}", OUTIL_BUD, 4,
-                                      locaux={"chercher_skitour": (OUTIL_SKITOUR, lambda e: skitour_chercher(str(e.get("nom", ""))[:80], 5))})
+                                      locaux={"chercher_skitour": (OUTIL_SKITOUR, lambda e: skitour_chercher(str(e.get("nom", ""))[:80], 5)),
+                                              "chercher_itineraires": (OUTIL_ITINERAIRES, lambda e: chercher_itineraires(e, jeton))})
         except anthropic.APIError as e:
             return self._json(502, {"erreur": message_simple(e)})
         except Exception as e:  # noqa: BLE001

@@ -105,3 +105,12 @@ dans « Stockage téléphone ». Données © contributeurs OpenStreetMap (ODbL).
 Elle télécharge l'extrait France de Geofabrik, n'en garde que les itinéraires (`route=hiking|foot|mtb|bicycle`, ski de rando
 `piste:type=skitour`) et leurs voies, les range dans `ia-data/osm/balises.sqlite`, puis recommence chaque lundi à 5 h
 (journal : `ia-data/osm/journal-balises.txt`). Autres pays : variable `BALISES_REGIONS`. Données © contributeurs OpenStreetMap (ODbL).
+
+## Bud propose des itinéraires (outil `chercher_itineraires`)
+
+Dans `POST /bud`, Bud peut appeler l'outil `chercher_itineraires` (lieu, coordonnées, activité, longueur, étoiles minimum) :
+les itinéraires de Camptocamp, VisuGPX, Geotrek et des balisés OSM à ~25 km, filtrés, puis pour les 12 plus proches la trace
+(gardée sur le disque), la longueur et le D+ mesurés (altimétrie IGN `data.geopf.fr`, gratuite et sans clé), la part de
+chaque type de chemin (base des chemins ci-dessus ; rien hors de ses régions) et les étoiles. Les étoiles viennent du
+serveur des comptes (`POST /notes`), avec le jeton de celui qui parle à Bud envoyé par l'appli (`"jeton"` dans `/bud`) ;
+adresse : variable `COMPTES_URL` (par défaut `https://mountainbuddies.silvaplana.cloud/api`). Aucune clé de plus.
