@@ -74,3 +74,10 @@ Dans 📂 Charger des traces, chaque ligne de « Mes traces » a un crayon au tr
 Il ouvre le nom dans un champ avec ✕ (garder l'ancien) et ✓. Le nouveau nom va dans la trace enregistrée, sur la carte
 si elle y est affichée, et dans le fichier GPX : l'ancien fichier est enlevé et un nouveau est écrit. Un nom long est
 coupé avec « … », et les boutons restent dans l'écran.
+
+## Dossiers de Mes traces (Seb, 4/12, maquettes/dossiers-traces)
+Un seul niveau de dossiers. Dans 📂 Mes traces : les dossiers en haut (nombre de traces), puis les traces hors dossier ;
+bouton « Dossier » pour en créer un. Toucher un dossier l'ouvre, « ‹ Mes traces » revient. Appui long sur une trace :
+« Ranger dans… » (dossiers, Nouveau dossier…, Hors dossier). Appui long sur un dossier : Renommer, Supprimer (aucune trace
+effacée, elles reviennent hors dossier). Le dossier est un champ de la trace (`dossier`), donc sauvegardé avec elle sur le
+serveur (mes_traces) ; un dossier vide reste seulement sur le téléphone.
