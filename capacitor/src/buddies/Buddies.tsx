@@ -29,7 +29,7 @@ import { BandePositions, MaPosition, nombreVisibles, basculerVoiture, ciblesIci,
 import { Utilisateurs } from './Utilisateurs';
 import { SuperActus } from './SuperActus';
 import { SuperMessage } from './SuperMessage';
-import { Conversation, Conversations, NouvelleDiscussion, PointSurCarte, SousTitre, usePseudo, type PointCarte } from './Messages';
+import { Conversation, Conversations, CONV_BUD, NouvelleDiscussion, PointSurCarte, SousTitre, usePseudo, type PointCarte } from './Messages';
 import { apercu, fil } from './messages';
 import { appelEnCours, appeler, appelerAuTelephone, faconAppel, proposerMaCarte, siCarteAbsente, transportCarte, type Dest, type Sonnerie } from './appel';
 import { useAppel } from './Appel';
@@ -858,7 +858,7 @@ type Vue = { ecran: 'liste' } | { ecran: 'groupe'; id: string } | { ecran: 'nouv
   | { ecran: 'nvPlanning'; groupe?: string; poster?: { groupe?: string; sortie?: string } } | { ecran: 'albums'; groupe?: string } | { ecran: 'album'; id: string; groupe?: string; carnet?: boolean }
   | { ecran: 'carnet'; id: string; groupe?: string } | { ecran: 'ecrire'; id: string; groupe?: string }
   | { ecran: 'comptes'; groupe?: string } | { ecran: 'count'; id: string; groupe?: string } | { ecran: 'depense'; id: string; depense?: string; groupe?: string }
-  | { ecran: 'dodo'; id: string; groupe?: string } | { ecran: 'messages'; groupe?: string } | { ecran: 'conv'; id: string; retour?: 'superUser' } | { ecran: 'nouvelleConv' } | { ecran: 'superUser' }
+  | { ecran: 'dodo'; id: string; groupe?: string } | { ecran: 'messages'; groupe?: string } | { ecran: 'conv'; id: string; retour?: 'superUser' } | { ecran: 'nouvelleConv' } | { ecran: 'superUser' } | { ecran: 'bud' }
   | { ecran: 'position'; groupe?: string; sortie?: string } | { ecran: 'nvCount'; groupe: string } | { ecran: 'nvCountSortie'; groupe: string };
 /** Ouvrir Buddies ailleurs que sur la liste : un groupe (‹ depuis la carte), l'album ou le carnet d'une sortie. */
 export type DepartBuddies = string | { ecran: 'album' | 'carnet' | 'count' | 'dodo'; sortie: string; groupe: string } | { ecran: 'conv'; id: string }
@@ -986,7 +986,7 @@ export function Buddies({ onClose, onToast, onAccount, onExpenses, onLodging, on
   const pl = 'id' in vue && (vue.ecran === 'planning' || vue.ecran === 'dispos') ? plannings.find((x) => x.id === vue.id) : undefined;
   const remplir = (x: Planning) => setVue({ ecran: 'dispos', id: x.id, groupe: x.groupe });
   // Toute la messagerie coulisse : la liste des messages comme une conversation (Seb, 27/11).
-  const coulisse = enConv || vue.ecran === 'messages' || vue.ecran === 'nouvelleConv';
+  const coulisse = enConv || vue.ecran === 'messages' || vue.ecran === 'nouvelleConv' || vue.ecran === 'bud';
   return <div className={`buddies${coulisse ? ` bd-avec-poignee${cl.classe}` : ''}`} style={coulisse ? cl.style : undefined}>
     {coulisse && <div {...cl.prise} />}
     {colonne}
@@ -1025,8 +1025,18 @@ export function Buddies({ onClose, onToast, onAccount, onExpenses, onLodging, on
         onOuvrir={(id) => setVue({ ecran: 'conv', id, retour: 'superUser' })} />
       : vue.ecran === 'messages' ? <Conversations groupes={groupes} sorties={sorties} onClose={onClose}
         onGroupe={(x) => setVue({ ecran: 'conv', id: x.id })} onSortie={(x) => ouvrir(x, true)} onContact={parlerA}
-        onNouvelle={() => setVue({ ecran: 'nouvelleConv' })}
+        onNouvelle={() => setVue({ ecran: 'nouvelleConv' })} onBud={() => setVue({ ecran: 'bud' })}
         onRetour={() => setVue(vue.groupe ? { ecran: 'groupe', id: vue.groupe } : { ecran: 'liste' })} />
+      : vue.ecran === 'bud' ? <div className="bd-corps bd-corps-conv">
+        {/* 🐻 Ma conversation perso avec Bud (Seb, 4/12) : dans mon Groupe perso, que le serveur crée au premier message. */}
+        <div className="xp-head"><button onClick={() => setVue({ ecran: 'messages' })} aria-label="Retour">‹</button>
+          <span className="bd-visage-bud" aria-hidden="true">🐻</span>
+          <span className="bd-titre"><b>Bud</b><small>Rien que toi et lui</small></span>
+          <button onClick={onClose} aria-label="Fermer">✕</button></div>
+        <Conversation dest={{ groupe: meTime?.id ?? CONV_BUD }} membres={meTime?.membres ?? []} onToast={onToast} perso
+          onSortie={(sid) => { const so = sorties.find((y) => y.id === sid); if (so) voir(so); }}
+          onPoint={(p) => onCarte({ traces: [], point: p, cache: cache() })} onTrace={(t) => onCarte({ traces: [t], cache: cache() })} />
+      </div>
       : vue.ecran === 'nouvelleConv' ? <NouvelleDiscussion onContact={parlerA} onNouveauGroupe={() => setVue({ ecran: 'nouveau' })} onClose={onClose}
         onRetour={() => setVue({ ecran: 'messages' })} />
       : enConv && 'id' in vue && groupes.some((x) => x.id === vue.id) ? (() => {

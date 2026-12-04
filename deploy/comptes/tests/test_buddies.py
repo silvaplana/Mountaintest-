@@ -702,6 +702,21 @@ def test_messages_dans_un_groupe_et_un_buddy_time(client, photos):
     assert m["supprime"] and m["texte"] == ""
 
 
+def test_conversation_perso_avec_bud(client):
+    """Ma conversation perso avec Bud (Seb, 4/12) : « seul » va dans mon Groupe perso, créé au premier message ;
+    personne d'autre ne la voit."""
+    q = nouveau_message(groupe="seul", texte="Bud, une rando vers Ceillac ?")
+    rep = nouveau_message(groupe="seul", texte="J'en ai trois", bud=True)
+    r = sync(client, ops=[q, rep])
+    assert r["refus"] == []
+    perso = next(g for g in r["groupes"] if g["nature"] == "me_time")
+    assert [m["groupe"] for m in r["messages"]] == [perso["id"], perso["id"]] and r["messages"][1]["bud"]
+    # Le suivant va dans le même groupe, même envoyé avec son vrai numéro.
+    r = sync(client, ops=[nouveau_message(groupe=perso["id"], texte="Merci")])
+    assert r["refus"] == [] and len(r["messages"]) == 3
+    assert sync(client, sub="julie")["ids_messages"] == []
+
+
 def test_message_refuse(client, photos):
     gid, julie = bande_avec_julie(client)
     so = nouvelle_sortie(gid, participants=[julie])
