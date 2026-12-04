@@ -2456,3 +2456,4 @@ small > .bd-periode { margin: 0 4px 0 0; font-size: 15px; }
 .photo-bouton { position: relative; color: var(--accent); }
 .tri-aide { margin: 0; font-size: 17px; color: var(--muted); }
 .tri-ajouter { align-self: flex-start; min-height: 44px; font-size: 16px; }
+.tri-form-assoc { display: flex; flex-direction: column; gap: 10px; min-height: 60vh; }

@@ -92,7 +92,7 @@ import { TraceEdit } from './TraceEdit';
 import { PinLayer } from './PinLayer';
 import { BandeauATrier, PointsPhotos, TriPhotos } from './TriPhotos';
 import { photosDeLaTrace } from './trails/photosPrises';
-import { aTrier, deLaTrace, faconPhoto, lirePhotos, oublierTrace, PHOTOS_TRACE_CHANGED, rattacher, type PhotoTrace } from './trails/photosTrace';
+import { aTrier, deLaTrace, faconPhoto, jourDeLaTrace, lirePhotos, oublierTrace, PHOTOS_TRACE_CHANGED, rattacher, type PhotoTrace } from './trails/photosTrace';
 import { SelectBox, type Prise } from './SelectBox';
 import { cutSpurs, trimStrayEnds, type Pin } from './trails/edit';
 import { removeTraceFile, shareTrace, writeTraceFile } from './trails/traceShare';
@@ -1969,7 +1969,8 @@ export function App() {
         onPlanning={(id, remplir) => { setBuddiesDepart({ ecran: remplir ? 'dispos' : 'planning', id, groupe: carteSortie.sortie.groupe }); setCarteSortie(null); setBuddies(true); }}
         onNouveauPlanning={() => { setBuddiesDepart({ ecran: 'nvPlanning', groupe: carteSortie.sortie.groupe, poster: { sortie: carteSortie.sortie.id } }); setCarteSortie(null); setBuddies(true); }}
         onToast={setToast} map={map} />}
-      {associer && traceMenu && selected && isMine(selected.id) && <AssocierPanel nom={selected.name} lien={selected.lien ?? null}
+      {associer && traceMenu && selected && isMine(selected.id) && <AssocierPanel nom={selected.name} lien={selected.lien ?? null} onToast={setToast}
+        jour={selected.savedId != null ? jourDeLaTrace(deLaTrace(photosTraces, selected.savedId), selected.savedId) : undefined}
         ouverte={carteSortie?.sortie ?? null} onFermer={() => setAssocier(false)}
         onChoisir={(l) => {
           changeMine(selected.id, { lien: l });
