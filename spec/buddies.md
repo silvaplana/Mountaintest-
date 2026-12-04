@@ -1027,6 +1027,17 @@ Pas de message vocal : la messagerie d'AppBase n'en a pas.
   Fond de carte, Forêts, Zones drones ; sur un écran bas la colonne descend juste assez pour rester visible.
   Traces quitte la colonne (il y reste pendant une trace commencée) ; Météo est toujours visible sous l'activité.
   Remplace « ⚙ au-dessus de Poche » ci-dessus.
+- **Ombres en haut (Seb, 4/12)** : le panneau des ombres (▶, curseur, date, ✕) passe en haut de l'écran, en face du
+  joystick, en plus petit (boutons de 40 px), même forme arrondie ; l'heure pend sous le curseur. L'échelle et
+  « Rechercher des itinéraires » descendent sous lui. La barre de la météo reste en bas.
+- **Arrêter la recherche d'itinéraires (Seb, 4/12)** : pendant la recherche, le bouton devient « ■ Arrêter la
+  recherche » (pointillé + 3 points qui sautent, plus de clignotement) ; un appui l'arrête et garde les tracés déjà
+  dessinés. Toucher la carte n'arrête rien. Le bouton est sous le bandeau (Liste, Komoot, ✕), jamais dessus, et ne
+  revient en « ↻ Rechercher des itinéraires » qu'après un déplacement ou un zoom ; la recherche ne repart qu'à l'appui.
+- **Légende des longueurs touchable (Seb, 4/12)** : les 4 couleurs de la légende (vert, bleu, rouge, noir) sont des
+  touches de 48 px ; un appui cache les itinéraires de cette longueur (touche grisée et barrée), un autre les remontre.
+  Cachés sur la carte et dans la Liste ; bandeau « 3 itinéraires sur 6 ». Choix gardé par activité. Longueur inconnue :
+  toujours montré.
 - **☰ du Super User (Seb, 28/11)** : le bouton qui ouvre le bandeau du bas quitte la carte pour le bas de la colonne
   de Buddies, sous la clé 🔑 ; il ferme Buddies et ouvre le bandeau. Toujours visible du Super User seul.
 - **Appui long : écran « Ma position »** (simplifié le 26/11, Seb ne comprenait pas l'écran de choix) : en haut, ma
@@ -1668,6 +1679,13 @@ messagerie Mountain Buddies, à un pseudo, à une personne du groupe, ou à un g
   les « Sorties passées » d'un groupe, une ligne par année (la plus récente en haut) avec le nombre de sorties ; un
   toucher plie ou déplie. Au départ l'année en cours et les suivantes sont dépliées, les autres pliées ; le choix est
   gardé sur le téléphone. Pas de séparateur quand toutes les sorties sont de la même année.
+- **Filtre des sorties** (Seb, 4/12, maquette `maquettes/sorties-filtres/maquette2.png`) : un petit entonnoir à droite
+  de « Sorties » ; un toucher déplie « Toutes », une pastille par groupe et les activités (icônes de la carte avec leur
+  mot dessous : Ski, VTT, Route, Gravel, Rando), combinables. Replié avec un filtre : une pastille orange (nombre de
+  filtres) et une ligne « La Ciotat ski club · Ski · 2 sur 4 ✕ ». Gardé sur le téléphone.
+- **Activité d'une sortie** : choisie dans « Nouvelle sortie » (proposée selon le mode de la carte, un toucher de plus
+  l'enlève), changée dans le crayon de l'appui long ; petite icône devant le nom du groupe. Champ `activite` de la
+  sortie, opération `activite_sortie`.
 
 ### 7.39 💥 Rapports de plantage (Seb, 3 décembre 2026)
 
@@ -1705,3 +1723,46 @@ Maquette validée : `captures/photos-auto/maquette.png`.
   « 📍 Déplacer » (en grand) la replace à la main et enlève l'horloge.
 - **Photos déjà dans l'album** : dans « 📍 n photos à placer », « Placer par l'heure (n) » pose d'un coup mes photos
   qui tombent sur une trace de ce téléphone.
+
+### 7.41 📷 Photos d'une trace, triées le soir (Seb, 4 décembre 2026)
+
+Maquette validée : `captures/tri-photos-soir/maquette.png` (dossier du projet). Une trace n'a pas besoin de sortie ;
+la sortie n'est demandée qu'au moment d'envoyer les photos.
+- **Pendant la rando** (trace commencée ▶) : le bouton appareil photo ouvre l'appareil photo de l'appli
+  (Android, `AppareilActivity`) : on mitraille sans trier, deux doigts pour zoomer, « Terminé » pour revenir.
+  Chaque photo est recopiée dans la galerie (Images/Mountain Buddies), réduite, gardée sur le téléphone et posée sur
+  la trace (lieu mis par l'appareil, sinon l'heure, sinon là où on est). Un compteur sur le bouton. **Rien ne part
+  au serveur**, même avec du réseau. L'appli ne lit pas la galerie (refusé par le Play Store). Hors trace, et sur
+  iPhone : l'appareil photo du téléphone, comme avant.
+- **Réglage du profil** « Photos pendant une trace » : Appareil de l'appli (par défaut) ou Appareil du téléphone.
+  Avec celui du téléphone, les photos restent dans la galerie : après ⏹ le bandeau dit « Les photos de ta trace ? ·
+  Choisir », le tri commence par « Choisir les photos » (choix d'Android qui garde le lieu), et Mes traces montre
+  l'appareil photo sur les traces des deux derniers jours. « ＋ Ajouter des photos du téléphone » reste au tri.
+- **Partager vers Mountain Buddies** depuis la galerie (ou WhatsApp) : la fenêtre propose d'abord « sur ma trace, à
+  trier » : la trace enregistrée au moment des photos (lu dans leur heure ; première trace gardée après, dans les
+  16 h, celle qui passe là où l'on était de préférence) est mise en avant, on n'a qu'à confirmer ; puis mes autres
+  traces des 7 derniers jours, puis les albums. Sur une trace, les photos sans lieu (souvent effacé
+  par le partage) sont posées par leur heure ; le tri s'ouvre.
+- **Le soir** : après ⏹ Terminer (trace sauvegardée), un bandeau « n photos à trier · Trier · Plus tard » ; dans
+  Mes traces, une pastille appareil photo + nombre ouvre le même tri. Trace non gardée : ses photos sont oubliées
+  (elles restent dans la galerie).
+- **Trier** : toutes sont gardées d'office (plus facile d'enlever que d'ajouter) ; un toucher grise une photo (la
+  retouche la remet), un appui long l'ouvre en grand ; ordre de la trace ; la photo touchée s'allume en orange sur
+  la carte. Les enlevées sont effacées de l'appli seulement.
+- **Où les mettre ?** : d'abord les sorties dont les dates couvrent le jour de la trace (un week-end compris), puis
+  « Une autre sortie », « Nouvelle sortie » (nom et date pris de la trace, dates allongeables, Seul par défaut ou un
+  groupe), « Seulement sur mon téléphone » (rien n'est envoyé). Seules les gardées partent, avec la trace, qui
+  devient une **course** de la sortie (Mes traces garde le lien).
+- **Album course par course** : une sortie peut durer un week-end et contenir plusieurs courses. Les photos
+  rattachées à une course (colonne `photos.trace_id`) sont rangées sous elle : pastille de la couleur de la trace,
+  jour, nom, km, nombre de photos ; les autres restent rangées par jour. Les jours à venir de la sortie montrent
+  « Pas encore faite ». Un album se remplit à plusieurs : chaque copain trie le soir et envoie depuis sa propre trace ;
+  chaque photo garde son auteur et sa place, calculée sur SA trace avant l'envoi. **Une trace par course** : si la
+  sortie a déjà une trace pour cette course ce jour-là (souvent celle du copain qui a créé la sortie), mes photos s'y
+  rattachent et ma trace n'est pas ajoutée. Les traces de copains déjà mises pour la même course (même jour, même nom ou départs à moins
+  de 300 m) forment un seul groupe. « Où les mettre ? » propose d'abord la sortie qu'un copain a déjà créée pour ce
+  jour ; « Nouvelle sortie » le rappelle.
+- **Une sortie depuis une trace** (Seb, 4/12) : dans « Associer » de la trace, « ＋ Nouvelle sortie » (nom et date
+  pris de la trace, dates allongeables, Seul par défaut) crée la sortie et y met la trace, même sans photos.
+- Les photos à trier : préférence `photosDesTraces` (`trails/photosTrace.ts`), fichiers dans le même stockage que
+  l'album (`buddies/album.ts`), sans copie au dépôt.

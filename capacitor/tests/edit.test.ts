@@ -158,3 +158,19 @@ describe('recaler sur sentiers : le doigt dépasse le bout du chemin', () => {
     expect(trimStrayEnds(boucle, boucle)).toHaveLength(boucle.length);
   });
 });
+
+describe('recaler sur sentiers : petits bouts en trop aux carrefours (Seb, 4/12)', () => {
+  const A = { lon: 5.6, lat: 43.2 }, C = { lon: 5.602, lat: 43.2 }, B = { lon: 5.604, lat: 43.2 };
+  const avecBout = (m: number) => {
+    const tip = { lon: 5.602, lat: 43.2 + m / 111_320 };
+    return [...densify([A, C], 5), ...densify([C, tip], 5).slice(1), ...densify([tip, C], 5).slice(1), ...densify([C, B], 5).slice(1)];
+  };
+  it.each([6, 10, 15, 25])('enlève un aller-retour de %i m dans une rue voisine, même si le doigt passe tout près', (m) => {
+    const r = cutSpurs(avecBout(m), [A, { lon: 5.602, lat: 43.2 + 4 / 111_320 }, B]);
+    expect(Math.max(...r.map((p) => (p.lat - 43.2) * 111_320))).toBeLessThan(1);
+  });
+  it('garde un lacet serré dont les deux branches sont à 10 m', () => {
+    const l = [A, C, { lon: 5.602, lat: 43.2003 }, { lon: 5.60212, lat: 43.2003 }, { lon: 5.60212, lat: 43.2 }, B];
+    expect(cutSpurs(densify(l, 5), l).length).toBe(densify(l, 5).length);
+  });
+});

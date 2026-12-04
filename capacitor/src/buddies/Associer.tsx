@@ -3,16 +3,19 @@ import { connecte } from '../compte/auth';
 import { useCompte } from '../Account';
 import { Carre, quandSortie, useBuddies, Visage } from './Buddies';
 import { longueur } from './carnet';
-import { aDeux, appliquer, aujourdhui, partagerTrace, vue as vueSorties, type Sortie, type TraceBuddy } from './store';
+import { aDeux, appliquer, aujourdhui, creerSortie, partagerTrace, vue as vueSorties, type Sortie, type TraceBuddy } from './store';
 import { listTraces, readPins, traceLengthM, traceLine, updateTrace, type SavedTrace } from '../trails/savedTraces';
+import { NouvelleSortie } from '../TriPhotos';
 import { derniersOuverts, nomLien, parDernierOuvert, type LienBuddy } from './recents';
 
 /**
  * 👥 Associer une trace à une sortie (maquettes/trace-buddy-time) : en haut la sortie ouverte sur la carte,
  * puis les derniers ouverts ; dessous les groupes (derniers ouverts d'abord), chacun avec ses sorties.
  */
-export function AssocierPanel({ nom, lien, ouverte, onChoisir, onFermer }: {
+export function AssocierPanel({ nom, lien, ouverte, jour, onChoisir, onFermer, onToast }: {
   nom: string; lien: LienBuddy | null;
+  /** Jour de la trace (AAAA-MM-JJ) : date proposée pour « Nouvelle sortie » (Seb, 4/12). */
+  jour?: string; onToast?: (m: string) => void;
   /** Sortie ouvert sur la carte : proposé en premier, déjà choisi. */
   ouverte: Sortie | null;
   /** null : la trace n'est plus associée. */
@@ -24,6 +27,8 @@ export function AssocierPanel({ nom, lien, ouverte, onChoisir, onFermer }: {
   const groupes = parDernierOuvert(appliquer(e).filter((g) => !aDeux(g)), derniersOuverts('groupes'));
   const auj = aujourdhui();
   const [groupeVu, setGroupeVu] = useState<string | null>(null);
+  // ＋ Nouvelle sortie depuis la trace (Seb, 4/12) : nom et date pris de la trace, Seul par défaut.
+  const [nouvelle, setNouvelle] = useState(false);
   const [choix, setChoix] = useState<LienBuddy | null>(ouverte && ouverte.id !== lien?.sortie ? { groupe: ouverte.groupe, sortie: ouverte.id } : null);
   // Proposés : l'ouvert, les derniers ouverts, puis ceux à venir ou en cours (du plus proche au plus lointain).
   const recents = derniersOuverts('sorties').map((id) => sorties.find((x) => x.id === id)).filter((x): x is Sortie => !!x);
@@ -40,7 +45,12 @@ export function AssocierPanel({ nom, lien, ouverte, onChoisir, onFermer }: {
     {choisi ? `Associer à « ${choisi.titre} »` : 'Choisis une sortie'}</button>;
 
   return <div className="bd-voile" onClick={onFermer}><div className="bd-feuille bd-partage" onClick={(ev) => ev.stopPropagation()}>
-    {!connecte(compte) ? <>
+    {nouvelle && connecte(compte) ? <div className="tri-form-assoc">
+      <NouvelleSortie nom={nom} jour={jour ?? auj} onAnnuler={() => setNouvelle(false)} onCreer={(n) => {
+        try { const id = creerSortie({ ...n, photo: null, lieu: '', participants: [] }); associer({ groupe: n.groupe, sortie: id }); }
+        catch (err) { onToast?.((err as Error).message); }
+      }} />
+    </div> : !connecte(compte) ? <>
       <div className="xp-head"><h3>Associer « {nom} »</h3><button onClick={onFermer} aria-label="Fermer">✕</button></div>
       <p className="hint">Connecte-toi (👤) pour associer tes traces à tes sorties.</p>
     </> : g ? <>
