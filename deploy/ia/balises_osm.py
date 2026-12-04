@@ -172,6 +172,13 @@ def main():
     db.close()
     os.replace(tmp, BASE)
     print(f"Base des itinéraires balisés prête : {os.path.getsize(BASE) / 1e6:.0f} Mo.", flush=True)
+    # Combien d'itinéraires par activité et par niveau (Seb, 4/12 : « tu m'en as rajouté combien ? »).
+    db = sqlite3.connect(BASE)
+    noms = {1: "GR / grands itinéraires", 2: "GR de Pays / régionaux", 3: "PR / locaux"}
+    for act, niveau, n, m in db.execute("SELECT i.act, i.niveau, COUNT(*), SUM(l.m) FROM iti i JOIN longueurs l ON l.id = i.id "
+                                        "GROUP BY i.act, i.niveau ORDER BY i.act, i.niveau"):
+        print(f"  {act:6} {noms[niveau]:24} {n:7} itinéraires, {m / 1000:9.0f} km", flush=True)
+    db.close()
 
 
 if __name__ == "__main__":
