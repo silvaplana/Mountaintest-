@@ -1011,6 +1011,167 @@ def chemins_osm(boites: list, cadre: list, gr: bool) -> bytes:
         return data
 
 
+# 🥾 🚵 🚴 ⛷ Itinéraires balisés OSM de l'écran (Seb, 4/12) : lus dans la base de balises_osm.py (toute la France,
+# refaite chaque lundi). Liste : ceux dont une voie passe dans l'écran ; tracé : les voies mises bout à bout.
+BALISES_BASE = os.path.join(DOSSIER, "osm", "balises.sqlite")
+BALISES_ACT = {"rando": ("rando",), "velo": ("vtt", "velo"), "ski": ("ski",)}
+BALISES_MAX = 300
+
+
+def _balises_db():
+    if not os.path.exists(BALISES_BASE):
+        raise FileNotFoundError("itinéraires balisés pas encore installés sur le serveur")
+    return sqlite3.connect(f"file:{BALISES_BASE}?mode=ro", uri=True)
+
+
+def _xy(blob) -> array.array:
+    a = array.array("i")
+    a.frombytes(blob)
+    return a
+
+
+def balises_liste(cadre: list, act: str, centre: list) -> list:
+    """Itinéraires de l'activité dont une voie passe dans le cadre [ouest, sud, est, nord], du plus proche au plus loin
+    du centre [lon, lat] ; chacun placé sur son point le plus proche du centre (un GR qui traverse l'écran y a son repère)."""
+    o, s_, e, n = cadre
+    clon, clat = centre
+    kx = math.cos(math.radians(clat))
+    db = _balises_db()
+    try:
+        voies = [i for (i,) in db.execute("SELECT id FROM voies_idx WHERE maxlat >= ? AND minlat <= ? AND maxlon >= ? AND minlon <= ? LIMIT 200000",
+                                          (s_, n, o, e))]
+        par_iti: dict = {}
+        for k in range(0, len(voies), 900):
+            part = voies[k:k + 900]
+            for i, v in db.execute(f"SELECT iti, voie FROM membres WHERE voie IN ({','.join('?' * len(part))})", part):
+                par_iti.setdefault(i, set()).add(v)
+        if not par_iti:
+            return []
+        lignes = []
+        ids = list(par_iti)
+        for k in range(0, len(ids), 900):
+            part = ids[k:k + 900]
+            lignes += db.execute(f"SELECT i.id, i.act, i.niveau, i.tags, l.m FROM iti i JOIN longueurs l ON l.id = i.id "
+                                 f"WHERE i.id IN ({','.join('?' * len(part))})", part).fetchall()
+        sortie = []
+        for i, a, niveau, tags, m in lignes:
+            if a not in BALISES_ACT.get(act, ()):
+                continue
+            best = None
+            for v in sorted(par_iti[i])[:30]:
+                row = db.execute("SELECT xy FROM voies WHERE id = ?", (v,)).fetchone()
+                if not row:
+                    continue
+                xy = _xy(row[0])
+                for j in range(0, len(xy), 2):
+                    lo, la = xy[j] / 1e7, xy[j + 1] / 1e7
+                    if not (o <= lo <= e and s_ <= la <= n):
+                        continue
+                    d = ((lo - clon) * kx) ** 2 + (la - clat) ** 2
+                    if best is None or d < best[0]:
+                        best = (d, lo, la)
+            if best is None:
+                continue
+            t = json.loads(tags)
+            sortie.append({"id": i, "act": a, "niveau": niveau, "nom": t.get("name") or "", "ref": t.get("ref") or "",
+                           "reseau": t.get("network") or "", "symbole": t.get("osmc:symbol") or "", "couleur": t.get("colour") or "",
+                           "description": t.get("description") or "", "site": t.get("website") or "",
+                           "boucle": t.get("roundtrip") == "yes", "distance_m": round(m), "lon": round(best[1], 6),
+                           "lat": round(best[2], 6), "_d": best[0]})
+        sortie.sort(key=lambda x: x["_d"])
+        for x in sortie:
+            del x["_d"]
+        return sortie[:BALISES_MAX]
+    finally:
+        db.close()
+
+
+def _simplifier(pts: list, tol_m: float = 5.0) -> list:
+    """Douglas-Peucker (à plat, en mètres) : garde la forme à 5 m près, en bien moins de points."""
+    if len(pts) < 3:
+        return pts
+    kx = 111_320 * math.cos(math.radians(pts[0][1]))
+    ky = 111_320
+    garder = [False] * len(pts)
+    garder[0] = garder[-1] = True
+    pile = [(0, len(pts) - 1)]
+    while pile:
+        a, b = pile.pop()
+        ax, ay = pts[a][0] * kx, pts[a][1] * ky
+        bx, by = pts[b][0] * kx, pts[b][1] * ky
+        dx, dy = bx - ax, by - ay
+        ll = dx * dx + dy * dy
+        pire, ip = -1.0, -1
+        for j in range(a + 1, b):
+            px, py = pts[j][0] * kx - ax, pts[j][1] * ky - ay
+            if ll == 0:
+                d = math.hypot(px, py)
+            else:
+                t = max(0.0, min(1.0, (px * dx + py * dy) / ll))
+                d = math.hypot(px - t * dx, py - t * dy)
+            if d > pire:
+                pire, ip = d, j
+        if pire > tol_m:
+            garder[ip] = True
+            pile += [(a, ip), (ip, b)]
+    return [p for p, g in zip(pts, garder) if g]
+
+
+def chainer(voies: list) -> list:
+    """Met bout à bout les voies d'un itinéraire (dans l'ordre de la relation quand c'est possible, en les retournant
+    au besoin) : une liste de morceaux continus, le plus long d'abord. Points en entiers (degrés × 1e7)."""
+    restantes = [list(v) for v in voies if len(v) >= 2]
+    par_bout: dict = {}
+    for k, v in enumerate(restantes):
+        par_bout.setdefault(v[0], []).append(k)
+        par_bout.setdefault(v[-1], []).append(k)
+    pris = [False] * len(restantes)
+
+    def suivante(p):
+        for k in par_bout.get(p, ()):
+            if not pris[k]:
+                return k
+        return None
+
+    morceaux = []
+    for k0 in range(len(restantes)):
+        if pris[k0]:
+            continue
+        pris[k0] = True
+        ch = list(restantes[k0])
+        while (k := suivante(ch[-1])) is not None:  # vers l'avant
+            pris[k] = True
+            v = restantes[k]
+            ch += (v if v[0] == ch[-1] else v[::-1])[1:]
+        while (k := suivante(ch[0])) is not None:  # vers l'arrière
+            pris[k] = True
+            v = restantes[k]
+            ch = (v if v[-1] == ch[0] else v[::-1])[:-1] + ch
+        morceaux.append(ch)
+    longueur = lambda ch: sum(math.hypot((ch[j][0] - ch[j - 1][0]) * math.cos(math.radians(ch[j][1] / 1e7)), ch[j][1] - ch[j - 1][1])  # noqa: E731
+                              for j in range(1, len(ch)))
+    return sorted(morceaux, key=longueur, reverse=True)
+
+
+def balises_trace(i: int) -> dict:
+    """Tracé d'un itinéraire balisé : morceaux continus [[lon, lat], …], le plus long (le tracé principal) d'abord."""
+    db = _balises_db()
+    try:
+        vus, voies = set(), []
+        for (v,) in db.execute("SELECT voie FROM membres WHERE iti = ? ORDER BY pos", (i,)):
+            if v in vus:
+                continue
+            vus.add(v)
+            row = db.execute("SELECT xy FROM voies WHERE id = ?", (v,)).fetchone()
+            if row:
+                xy = _xy(row[0])
+                voies.append([(xy[j], xy[j + 1]) for j in range(0, len(xy), 2)])
+    finally:
+        db.close()
+    morceaux = [_simplifier([(x / 1e7, y / 1e7) for x, y in ch]) for ch in chainer(voies)]
+    return {"morceaux": [[[round(lo, 6), round(la, 6)] for lo, la in ch] for ch in morceaux]}
+
+
 def _geotrek_essai(api: str) -> bool:
     try:
         j = _geotrek_json(f"{api}/trek/?page_size=1&fields=id", timeout=10)
@@ -2668,9 +2829,28 @@ class Relais(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
+    def _balises(self, liste: bool):
+        """🥾 🚵 🚴 ⛷ Itinéraires balisés OSM : liste de l'écran, ou tracé d'un itinéraire."""
+        try:
+            d = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length", 0)), 2_000)) or b"{}")
+            if liste:
+                cadre, centre, act = [float(v) for v in d["cadre"]], [float(v) for v in d["centre"]], str(d["activite"])
+                o, s_, e, n = cadre
+                if not (len(cadre) == 4 and len(centre) == 2 and act in BALISES_ACT and -180 <= o < e <= 180 and -90 <= s_ < n <= 90
+                        and e - o <= 1.5 and n - s_ <= 1.5):
+                    raise ValueError
+            else:
+                i = int(d["id"])
+        except (ValueError, KeyError, TypeError):
+            return self._json(400, {"erreur": "demande invalide"})
+        try:
+            return self._json(200, {"itineraires": balises_liste(cadre, act, centre)} if liste else balises_trace(i))
+        except Exception as ex:  # noqa: BLE001
+            return self._json(503, {"erreur": f"itinéraires balisés indisponibles : {ex}"})
+
     def do_POST(self):
         chemin = self.path.rstrip("/")
-        if not chemin.endswith(("/randos", "/bud", "/voiture", "/voyage", "/invitation", "/hebergement", "/facture", "/photos-choix", "/skitour", "/skitour-liste", "/skitour-sortie", "/skitour-massifs", "/skitour-photo", "/skitour-tout", "/skitour-details", "/skitour-topo", "/skitour-topos", "/visugpx-liste", "/visugpx-trace", "/geotrek-liste", "/geotrek-trace", "/refuges", "/skitour-chercher", "/bera", "/bera-pdf", "/bera-zone", "/bera-image", "/stations-meteo", "/eaws", "/chemins", "/chemins-info")):
+        if not chemin.endswith(("/randos", "/bud", "/voiture", "/voyage", "/invitation", "/hebergement", "/facture", "/photos-choix", "/skitour", "/skitour-liste", "/skitour-sortie", "/skitour-massifs", "/skitour-photo", "/skitour-tout", "/skitour-details", "/skitour-topo", "/skitour-topos", "/visugpx-liste", "/visugpx-trace", "/geotrek-liste", "/geotrek-trace", "/refuges", "/skitour-chercher", "/bera", "/bera-pdf", "/bera-zone", "/bera-image", "/stations-meteo", "/eaws", "/chemins", "/chemins-info", "/balises-liste", "/balises-trace")):
             return self._json(404, {"erreur": "inconnu"})
         if not MOT_DE_PASSE or not hmac.compare_digest(self.headers.get("X-Mot-De-Passe", ""), MOT_DE_PASSE):
             return self._json(401, {"erreur": "Mot de passe IA incorrect"})
@@ -2684,6 +2864,8 @@ class Relais(BaseHTTPRequestHandler):
             return self._chemins()
         if chemin.endswith("/chemins-info"):
             return self._json(200, chemins_info())
+        if chemin.endswith(("/balises-liste", "/balises-trace")):
+            return self._balises(chemin.endswith("/balises-liste"))
         if chemin.endswith("/eaws"):
             try:
                 d = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length", 0)), 2_000)))

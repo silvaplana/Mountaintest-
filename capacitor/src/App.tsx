@@ -103,10 +103,11 @@ import { loadShown, saveShown } from './trails/shownTraces';
 import { junctionAlongs, junctionsFor, lineKey, nextJunctionM, prefetchWays, wayRunsFor } from './trails/junctions';
 import { wayRunLines, type WayRun } from './trails/wayTypes';
 import { ACTIVITY_ICON, isBike, loadActivity, saveActivity, type Activity } from './activity';
-import { C2cPanel, isCovered, C2cTopo } from './C2cPanel';
+import { C2cPanel, isCovered, C2cTopo, IconeLien } from './C2cPanel';
 import { legende, seuilsKm } from './topos/couleurs';
 import { byDistance, C2C_MAP_LINES, fetchLines, type Bike, type C2cActivity, type C2cRoute } from './topos/c2c';
 import { fetchOtherSheet, srcLabel } from './topos/sources';
+import { komootLink } from './topos/balises';
 import { offTrackVibrateEnabled, setOffTrackVibrateEnabled, setTraceWakeEnabled, startTraceWake, stopTraceWake, traceWakeAvailable, traceWakeEnabled } from './trails/traceWake';
 import { NavBar } from './NavBar';
 import { PhotosRecues } from './buddies/PhotosRecues';
@@ -519,7 +520,7 @@ export function App() {
   // Coche « Type de chemin » du menu de la trace (Seb) : cochée d'office en 🚵 et 🥾, absente en ⛷.
   const [wayTypesOn, setWayTypesOn] = useState(() => loadActivity() !== 'ski');
   // 🥾 / 🚵 Itinéraires Camptocamp de l'écran : liste ou carte (tracés des plus proches, façon Komoot), fiche touchée.
-  const [c2c, setC2c] = useState<{ act: C2cActivity; bike?: Bike; bbox: [number, number, number, number]; center: LonLat } | null>(null);
+  const [c2c, setC2c] = useState<{ act: C2cActivity; bike?: Bike; ski?: boolean; bbox: [number, number, number, number]; center: LonLat } | null>(null);
   const [c2cRoutes, setC2cRoutes] = useState<C2cRoute[]>([]);
   const [c2cLines, setC2cLines] = useState<{ id: number; line: LonLat[] }[]>([]);
   const [c2cMap, setC2cMap] = useState(false);
@@ -558,26 +559,20 @@ export function App() {
       (r) => fetchOtherSheet(r, [IA_MOT_DE_PASSE_INTEGRE, iaPassword].filter(Boolean).join('\n')), () => setC2cMissing((n) => n + 1))
       .finally(() => { if (!s.stop) setC2cLinesBusy((n) => n - 1); });
   }, [c2c, c2cMap, c2cRoutes]);
-  // Sur la carte, aussi les itinéraires balisés d'OpenStreetMap (randos, ou circuits VTT en 🚵) : toucher l'un ouvre son profil.
-  useEffect(() => {
-    if (!c2c || !c2cMap || zoneTooBig(c2c.bbox)) return;
-    const ctrl = new AbortController();
-    void fetchTrails(c2c.bbox, ctrl.signal, c2c.act === 'mountain_biking')
-      .then((found) => setTrails((prev) => [...prev.filter((x) => isMine(x.id)), ...found])).catch(() => {});
-    return () => ctrl.abort();
-  }, [c2c, c2cMap]);
-  const openC2c = (act: C2cActivity, bike?: Bike, onMap = false) => {
+  // Les itinéraires balisés d'OpenStreetMap arrivent maintenant par le serveur, comme une source de la liste (« Balisés »,
+  // Seb 4/12) : plus de demande Overpass en double ici.
+  const openC2c = (act: C2cActivity, bike?: Bike, onMap = false, ski = false) => {
     if (!map) return;
     const b = map.getBounds(), c = map.getCenter();
     setTravel(false); setLodging(false); setOpen(false); setSearching(false); setSkiText(false); setSkiOn(false);
     setC2cRoutes([]); setC2cLines([]); setC2cMap(onMap); setC2cPick(null);
-    setC2c({ act, bike, bbox: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()], center: { lon: c.lng, lat: c.lat } });
+    setC2c({ act, bike, ski, bbox: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()], center: { lon: c.lng, lat: c.lat } });
   };
   const closeC2c = () => { if (c2c) setC2cDone(c2c.bbox); setC2c(null); setC2cRoutes([]); setC2cLines([]); setC2cMap(false); setC2cPick(null); };
   // 🗺 Montrer ma carte montre aussi l'écran d'activité ouvert (Seb, 2/12) : je note le mien (ecranMontre.ts)…
   useEffect(() => {
     noterEcran({ e: c2c ? 'itineraires' : skiText ? 'sorties' : skiOn ? 'carte' : topoText ? 'topos' : topoMapOn ? 'carteTopos' : null,
-      iti: c2c ? { act: c2c.act, bike: c2c.bike, bbox: c2c.bbox, center: c2c.center, carte: c2cMap } : null });
+      iti: c2c ? { act: c2c.act, bike: c2c.bike, ski: c2c.ski, bbox: c2c.bbox, center: c2c.center, carte: c2cMap } : null });
   }, [c2c, c2cMap, skiText, skiOn, topoText, topoMapOn]);
   // … et, quand je suis la carte d'un buddy, son écran s'ouvre chez moi (une fois par changement : je peux le fermer).
   const ecranRecu = useEcranRecu();
@@ -591,7 +586,7 @@ export function App() {
       if (r.e === 'itineraires' && r.iti) {
         fermerSki();
         setC2cRoutes([]); setC2cLines([]); setC2cPick(null);
-        setC2c({ act: r.iti.act, bike: r.iti.bike, bbox: r.iti.bbox, center: r.iti.center });
+        setC2c({ act: r.iti.act, bike: r.iti.bike, ski: r.iti.ski, bbox: r.iti.bbox, center: r.iti.center });
       } else {
         closeC2c();
         if (r.e && r.e !== 'itineraires') skiMode(r.e);
@@ -1816,7 +1811,7 @@ export function App() {
             : a === 'rando' ? '🥾 Mode rando : toutes les randos de l’écran (Camptocamp, VisuGPX, Geotrek)' : '⛷ Mode ski de rando : sorties skitour');
         }}
         onTopos={() => openC2c(isBike(activity) ? 'mountain_biking' : 'hiking', isBike(activity) ? activity as Bike : undefined)} />}
-      {c2c && <C2cPanel password={[IA_MOT_DE_PASSE_INTEGRE, iaPassword].filter(Boolean).join('\n')} act={c2c.act} bike={c2c.bike} bbox={c2c.bbox} center={c2c.center} onRoutes={setC2cRoutes} onLoading={setC2cLoading} onPlace={placeC2c} pick={c2cPick}
+      {c2c && <C2cPanel password={[IA_MOT_DE_PASSE_INTEGRE, iaPassword].filter(Boolean).join('\n')} act={c2c.act} bike={c2c.bike} ski={c2c.ski} bbox={c2c.bbox} center={c2c.center} onRoutes={setC2cRoutes} onLoading={setC2cLoading} onPlace={placeC2c} pick={c2cPick}
         hidden={c2cMap} onMap={() => setC2cMap(true)} onClose={closeC2c}
         onShowLine={(sh) => {
           closeC2c();
@@ -1830,6 +1825,9 @@ export function App() {
           : `${c2cRoutes.length} itinéraire${c2cRoutes.length > 1 ? 's' : ''}${c2cMissing ? ` · ${c2cMissing} sans tracé` : ''} · touche un tracé`}
           <div className="c2c-legende">{legende(seuilsKm(activity)).map((x) => <b key={x.texte}><i style={{ background: x.couleur }} />{x.texte}</b>)}</div></span>
         <button onClick={() => setC2cMap(false)}>☰ Liste</button>
+        {/* Komoot à l'endroit de la carte (Seb, 4/12) : on ne reprend pas ses données, on y envoie. */}
+        <button onClick={() => { const c = map?.getCenter(); if (c && map) window.open(komootLink(c.lat, c.lng, map.getZoom()), '_system'); }}>
+          <IconeLien /> Komoot</button>
         <button className="close" onClick={closeC2c} aria-label="Fermer les itinéraires">✕</button>
       </div>}
       {c2c && c2cMap && (() => {
@@ -1844,10 +1842,11 @@ export function App() {
       })()}
       {/* Dans un mode 🚵 🚴 🚲 🥾, le même bouton directement sur la carte (Seb) : les itinéraires de l'écran, tracés dessus. */}
       {/* Caché quand une trace est ouverte ou suivie (Seb, 3/12 : il restait indéfiniment). */}
-      {!c2c && activity !== 'ski' && !open && !travel && !lodging && !searching && !framing && map && !traceMenu && navId == null && !freeRec
+      {/* ⛷ En ski de rando (Seb, 4/12) : le même bouton, pour les itinéraires balisés seulement, quand Skitour n'est pas ouvert. */}
+      {!c2c && (activity !== 'ski' || (!skiOn && !skiText && !skiSheet && !topoText && !topoMapOn && !conditions)) && !open && !travel && !lodging && !searching && !framing && map && !traceMenu && navId == null && !freeRec
         && (!c2cDone || (!!c2cView && !isCovered(c2cDone, c2cView)))
         && <button className="search-here alone"
-          onClick={() => openC2c(isBike(activity) ? 'mountain_biking' : 'hiking', isBike(activity) ? activity as Bike : undefined, true)}>
+          onClick={() => openC2c(isBike(activity) ? 'mountain_biking' : 'hiking', isBike(activity) ? activity as Bike : undefined, true, activity === 'ski')}>
           ↻ Rechercher des itinéraires</button>}
       {skiOn && map && !framing && <SkiPanel map={map} password={[IA_MOT_DE_PASSE_INTEGRE, iaPassword].filter(Boolean).join('\n')}
         outings={skiOutings} selected={skiSel} onOutings={setSkiOutings} onSelect={setSkiSel} hidden={!!skiSheet}

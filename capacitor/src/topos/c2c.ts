@@ -20,7 +20,9 @@ export interface C2cRoute {
   /** Durée annoncée, en jours (« 1 » = une journée). */
   durations: string[];
   /** Circuit VisuGPX (visugpx.ts) ou itinéraire Geotrek (geotrek.ts) : son identifiant et sa description ; sinon Camptocamp. */
-  src?: 'visugpx' | 'geotrek'; vid?: string; vdesc?: string;
+  src?: 'visugpx' | 'geotrek' | 'osm'; vid?: string; vdesc?: string;
+  /** Itinéraire balisé OpenStreetMap (balises.ts) : 1 = GR ou grand itinéraire, 2 = GR de Pays ou régional, 3 = local. */
+  niveau?: 1 | 2 | 3;
   /** Geotrek : source affichée (« Geotrek · Écrins ») et page du portail. */
   srcName?: string; link?: string;
   /** 🚵 Nature du circuit VisuGPX ou Geotrek : VTT, vélo de route ou gravel (filtre de la liste). */
