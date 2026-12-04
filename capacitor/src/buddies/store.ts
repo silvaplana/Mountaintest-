@@ -51,6 +51,8 @@ export const carnetVide = (): CarnetBuddy => ({ difficulte: '', meteo: '', condi
 /** Sortie (spec §5.4). Dates du calendrier AAAA-MM-JJ. */
 export type Sortie = {
   id: string; groupe: string; nom: string; photo: string | null; debut: string; fin: string; lieu: string; modifie_le: string;
+  /** Ski, vtt, route, gravel, rando ; vide ou absent = pas choisie (filtre des sorties, Seb 4/12). */
+  activite?: string;
   /** Qui l'a créé (le serveur l'envoie ; absent sur une sortie pas encore synchronisé : c'est moi). */
   par?: string;
   participants: Buddy[]; invitations: Invitation[]; carnet?: CarnetBuddy; attente?: boolean;
@@ -75,6 +77,8 @@ export type PhotoBuddy = {
   video?: boolean;
   /** 🕓 Posée d'après son heure sur la trace de son auteur (track/historique.ts) : un lieu estimé. */
   par_heure?: boolean;
+  /** Course (trace partagée dans la sortie) où elle a été prise : l'album se range course par course (§7.41). */
+  trace?: string | null;
 };
 /**
  * Buddy count (spec §5.10, §7.20) : une dépense ; montant en centimes, pour = identifiants des buddies.
@@ -321,7 +325,7 @@ export function vue(e: Etat): {
       const g = groupes.find((x) => x.id === op.groupe) ?? { id: String(op.groupe), membres: [] as Buddy[] };
       const qui = new Set([...(op.participants as string[] ?? []), e.moi ?? 'moi']);
       sorties.push({ id: String(op.sortie), groupe: g.id, nom: String(op.nom), photo: (op.photo as string) ?? null, debut: String(op.debut),
-        fin: String(op.fin), lieu: String(op.lieu ?? ''), modifie_le: quand(op), attente: true,
+        fin: String(op.fin), lieu: String(op.lieu ?? ''), activite: String(op.activite ?? ''), modifie_le: quand(op), attente: true,
         participants: [moiBuddy(e), ...g.membres.filter((m) => qui.has(m.id) && m.id !== (e.moi ?? 'moi'))], invitations: [] });
     } else if (op.type === 'inviter' && op.sortie) {
       const x = sorties.find((y) => y.id === op.sortie);
@@ -344,7 +348,7 @@ export function vue(e: Etat): {
     } else if (op.type === 'ajouter_photo' && !photos.some((x) => x.id === op.photo)) {
       photos.push({ id: String(op.photo), sortie: String(op.sortie), par: moiBuddy(e), prise_le: String(op.prise_le),
         lon: (op.lon as number) ?? null, lat: (op.lat as number) ?? null, etoile: false, envoyee: false, modifie_le: quand(op), attente: true,
-        ...(op.video ? { video: true } : {}), ...(op.par_heure ? { par_heure: true } : {}) });
+        ...(op.video ? { video: true } : {}), ...(op.par_heure ? { par_heure: true } : {}), ...(op.trace ? { trace: String(op.trace) } : {}) });
       const x = sorties.find((y) => y.id === op.sortie);
       if (x) x.modifie_le = quand(op);
     } else if (op.type === 'etoile') {
@@ -390,6 +394,9 @@ export function vue(e: Etat): {
     } else if (op.type === 'renommer_sortie') {
       const k = sorties.findIndex((y) => y.id === op.sortie);
       if (k >= 0) sorties[k] = { ...sorties[k], nom: String(op.nom), attente: true };
+    } else if (op.type === 'activite_sortie') {
+      const k = sorties.findIndex((y) => y.id === op.sortie);
+      if (k >= 0) sorties[k] = { ...sorties[k], activite: String(op.activite ?? ''), attente: true };
     } else if (op.type === 'remettre_sortie' && op.copie && !sorties.some((x) => x.id === op.sortie)) {
       sorties.push(op.copie as Sortie);
     } else if (op.type === 'supprimer_groupe') {
@@ -514,14 +521,47 @@ export const sortieDeLigne = (sorties: Sortie[], p: Planning, debut: string) => 
 // ------------------------------------------------------------------ album (§5.8)
 
 /** Photos rangées par jour de la sortie : « Jour 1 », « Jour 2 »… (avant ou après : jour 0 ou au-delà).
- * Les films passent devant, dans un groupe à part (jour '' ; Seb, 25/11 : le film du parcours en premier). */
-export function parJour(photos: PhotoBuddy[], x: Sortie) {
-  const jours = new Map<string, PhotoBuddy[]>();
+ * Les films passent devant, dans un groupe à part (jour '' ; Seb, 25/11 : le film du parcours en premier).
+ * Course par course (Seb, 4/12, §7.41) : les photos rattachées à une course (trace de la sortie) forment son groupe,
+ * dans son jour ; les autres restent rangées par jour. */
+export function parJour(photos: PhotoBuddy[], x: Sortie, traces: TraceBuddy[] = []) {
+  const groupes = new Map<string, { jour: string; trace?: TraceBuddy; photos: PhotoBuddy[] }>();
   const films = photos.filter((p) => p.video).sort((a, b) => b.prise_le.localeCompare(a.prise_le));
-  for (const p of photos) { if (p.video) continue; const j = p.prise_le.slice(0, 10); jours.set(j, [...(jours.get(j) ?? []), p]); }
-  const l = [...jours.entries()].sort(([a], [b]) => a.localeCompare(b))
-    .map(([jour, l]) => ({ jour, n: Math.round((Date.parse(jour) - Date.parse(x.debut)) / 86400e3) + 1, photos: l }));
-  return films.length ? [{ jour: '', n: 0, photos: films }, ...l] : l;
+  for (const p of [...photos].sort((a, b) => a.prise_le.localeCompare(b.prise_le))) {
+    if (p.video) continue;
+    const trace = p.trace ? traces.find((t) => t.id === p.trace) : undefined;
+    // Plusieurs copains font la même course, chacun avec sa trace : un seul groupe (même jour, même départ ou même nom).
+    const meme = trace && [...groupes.entries()].find(([, g]) => g.trace && g.jour === p.prise_le.slice(0, 10) && memeCourse(g.trace, trace))?.[0];
+    const k = meme ?? (trace ? `t:${trace.id}` : p.prise_le.slice(0, 10));
+    const g = groupes.get(k) ?? { jour: p.prise_le.slice(0, 10), trace, photos: [] };
+    g.photos.push(p);
+    groupes.set(k, g);
+  }
+  const l = [...groupes.entries()]
+    .sort(([ka, a], [kb, b]) => a.jour.localeCompare(b.jour) || a.photos[0].prise_le.localeCompare(b.photos[0].prise_le) || ka.localeCompare(kb))
+    .map(([cle, g]) => ({ cle, ...g, n: Math.round((Date.parse(g.jour) - Date.parse(x.debut)) / 86400e3) + 1 }));
+  return films.length ? [{ cle: 'films', jour: '', n: 0, trace: undefined, photos: films }, ...l] : l;
+}
+
+/** Deux traces de la même course : même nom, ou départs à moins de 300 m (le jour se vérifie à part). */
+export function memeCourse(a: Pick<TraceBuddy, 'id' | 'nom' | 'ligne'>, b: Pick<TraceBuddy, 'id' | 'nom' | 'ligne'>) {
+  if (a.id === b.id || a.nom.trim().toLowerCase() === b.nom.trim().toLowerCase()) return true;
+  const [x, y] = [a.ligne[0], b.ligne[0]];
+  return !!x && !!y && distanceM({ lon: x[0], lat: x[1] }, { lon: y[0], lat: y[1] }) < 300;
+}
+
+/**
+ * La course déjà dans la sortie pour ce jour (trace d'un copain, souvent celui qui a créé la sortie) : mes photos s'y
+ * rattachent, ma trace n'est pas ajoutée (Seb, 4/12 : une trace par course). Le jour d'une trace : celui de ses
+ * photos, sinon celui de son partage.
+ */
+export function courseDuJour(e: Etat, sortie: string, jour: string, mienne: { nom: string; ligne: [number, number][] }): TraceBuddy | undefined {
+  const v = vue(e);
+  return v.traces.filter((t) => t.sortie === sortie).find((t) => {
+    const jours = v.photos.filter((p) => p.trace === t.id).map((p) => p.prise_le.slice(0, 10));
+    const ceJour = jours.length ? jours.includes(jour) : t.cree_le.slice(0, 10) === jour;
+    return ceJour && memeCourse(t, { id: '', ...mienne });
+  });
 }
 
 // ------------------------------------------------------------------ carnet (§5.8)
@@ -671,7 +711,7 @@ export const inviter = (groupe: string, i: NouvelleInvitation) => ajouter({ type
 /** Inviter à une sortie (son lien partagé par l'appui long, Seb 26/11) : on en devient partant. */
 export const inviterSortie = (sortie: string, i: NouvelleInvitation) => ajouter({ type: 'inviter', sortie, invitation: uuid(), ...i });
 
-export type NouvelleSortie = { groupe: string; nom: string; photo: string | null; debut: string; fin: string; lieu: string; participants: string[] };
+export type NouvelleSortie = { groupe: string; nom: string; photo: string | null; debut: string; fin: string; lieu: string; participants: string[]; activite?: string };
 /** Nouvelle sortie ; dans Me Time, les copains invités à l'unité (`invitations`). */
 export function creerSortie(n: NouvelleSortie, invitations: NouvelleInvitation[] = []): string {
   const nom = n.nom.replace(/\s+/g, ' ').trim().slice(0, 80);
@@ -693,15 +733,20 @@ export function memeTrace(a: { nom: string; ligne: [number, number][] }, b: { no
 }
 /** Partager une trace dans des sorties et des groupes (un envoi par destination), sauf là où je l'ai déjà mise
  * (Seb, 3/12 : « aiguille lauze » deux fois dans Ristolas). */
-export function partagerTrace(nom: string, ligne: [number, number][], mot: string, dest: { sorties: string[]; groupes: string[] }) {
+/** Rend l'identifiant de la trace dans chaque sortie (celle déjà partagée, ou la nouvelle). */
+export function partagerTrace(nom: string, ligne: [number, number][], mot: string, dest: { sorties: string[]; groupes: string[] }): Record<string, string> {
   const pts = ligne.map(([x, y]) => [+x.toFixed(5), +y.toFixed(5)] as [number, number]);
   const e = lire();
   const moi = e.moi ?? 'moi';
   const miennes = vue(e).traces.filter((t) => (t.par.id === moi || t.par.id === 'moi') && memeTrace(t, { nom, ligne: pts }));
   const sorties = dest.sorties.filter((sortie) => !miennes.some((t) => t.sortie === sortie));
   const groupes = dest.groupes.filter((groupe) => !miennes.some((t) => !t.sortie && t.groupe === groupe));
-  ajouter(...sorties.map((sortie) => ({ type: 'partager_trace', trace: uuid(), sortie, nom, ligne: pts, mot })),
+  const ids: Record<string, string> = {};
+  for (const t of miennes) if (t.sortie && dest.sorties.includes(t.sortie)) ids[t.sortie] = t.id;
+  for (const sortie of sorties) ids[sortie] = uuid();
+  ajouter(...sorties.map((sortie) => ({ type: 'partager_trace', trace: ids[sortie], sortie, nom, ligne: pts, mot })),
     ...groupes.map((groupe) => ({ type: 'partager_trace', trace: uuid(), groupe, nom, ligne: pts, mot })));
+  return ids;
 }
 /** Publier un planning de saison pour une bande. */
 export function creerPlanning(n: { groupe: string; nom: string; dates: [string, string][]; limite: string }): string {
@@ -716,7 +761,7 @@ export function creerPlanning(n: { groupe: string; nom: string; dates: [string, 
 export const repondre = (planning: string, debut: string, etat: Etat3 | '', mot = '') =>
   ajouter({ type: 'dispo', planning, debut, etat, mot: mot.trim().slice(0, 200) });
 /** Déposer des photos déjà réduites et gardées sur le téléphone (album.ts) : elles partent au retour du réseau. */
-export function deposerPhotos(sortie: string, l: { photo: string; prise_le: string; lon: number | null; lat: number | null; video?: boolean; par_heure?: boolean }[]) {
+export function deposerPhotos(sortie: string, l: { photo: string; prise_le: string; lon: number | null; lat: number | null; video?: boolean; par_heure?: boolean; trace?: string }[]) {
   if (!l.length) return;
   ecrire({ ...lire(), envois: [...(lire().envois ?? []), ...l.map((x) => x.photo)] });
   ajouter(...l.map((x) => ({ type: 'ajouter_photo', sortie, ...x })));
@@ -861,6 +906,8 @@ export function envoyerMessage(dest: { groupe?: string; sortie?: string }, m: { 
 }
 /** Annuler une sortie qu'on vient de créer (le serveur refuse si elle a déjà servi). */
 export const retirerSortie = (sortie: string) => ajouter({ type: 'retirer_sortie', sortie });
+/** Changer l'activité d'une sortie (vide = aucune). */
+export const changerActiviteSortie = (sortie: string, activite: string) => ajouter({ type: 'activite_sortie', sortie, activite });
 /** ✏ Changer le nom d'une sortie (tout buddy qui la voit). */
 export function renommerSortie(sortie: string, nom: string) {
   const n = nom.replace(/\s+/g, ' ').trim().slice(0, 80);

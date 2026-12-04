@@ -432,6 +432,19 @@ def test_album_photo_placee_par_l_heure(client, photos):
     assert [p["par_heure"] for p in r["photos"] if p["id"] == sans["photo"]] == [True]
 
 
+def test_album_photo_de_course(client, photos):
+    """Photos triées le soir : rattachées à la course (trace partagée dans la sortie) où elles ont été prises (Seb, 4/12)."""
+    gid, julie = bande_avec_julie(client)
+    so = nouvelle_sortie(gid, participants=[julie])
+    tr = str(uuid.uuid4())
+    trace = {"id": "t1", "type": "partager_trace", "trace": tr, "sortie": so["sortie"], "nom": "Col du Lautaret",
+             "ligne": [[6.4, 45.03], [6.41, 45.04]], "mot": ""}
+    ph = {**nouvelle_photo(so["sortie"]), "trace": tr}
+    sans = nouvelle_photo(so["sortie"])
+    r = sync(client, ops=[so, trace, ph, sans])
+    assert sorted(str(p["trace"]) for p in r["photos"]) == sorted([tr, "None"])
+
+
 MP4 = b"\x00\x00\x00\x18ftypmp42" + b"v" * 100
 
 
@@ -1437,3 +1450,17 @@ def test_numeros_coches_une_seule_fois_pour_les_comptes_d_avant(client):
     client.put("/moi", headers=entete(sub="seb"), json={"telephone_buddies": False})
     serveur.cocher_numeros_une_fois()
     assert client.get("/moi", headers=entete(sub="seb")).json()["telephone_buddies"] is False
+
+
+def test_activite_d_une_sortie(client):
+    """Filtre des sorties (Seb, 4/12) : l'activité se choisit à la création et se change ensuite ; inconnue = vide."""
+    gid, julie = bande_avec_julie(client)
+    so = {**nouvelle_sortie(gid, participants=[julie]), "activite": "ski"}
+    sync(client, ops=[so])
+    vue = lambda: next(x for x in sync(client)["sorties"] if x["id"] == so["sortie"])["activite"]
+    assert vue() == "ski"
+    assert sync(client, sub="julie", ops=[{"id": "a", "type": "activite_sortie", "sortie": so["sortie"], "activite": "vtt"}])["refus"] == []
+    assert vue() == "vtt"
+    sync(client, sub="julie", ops=[{"id": "b", "type": "activite_sortie", "sortie": so["sortie"], "activite": "parapente"}])
+    assert vue() == ""
+    assert sync(client, sub="luc", ops=[{"id": "l", "type": "activite_sortie", "sortie": so["sortie"], "activite": "ski"}])["refus"]

@@ -2,12 +2,14 @@ import { Capacitor } from '@capacitor/core';
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
 import { envoyerAuServeur, journal, noter } from './journal';
 import { Natif } from './Buddies';
+import { journalTraceWake } from '../trails/traceWake';
 
 /**
  * 📓 « Envoyer le journal » (Seb, 27/11) : au serveur, où Claude le lit ; sans réseau, un fichier texte partagé avec le
  * menu du téléphone, à joindre dans la conversation.
  */
 export async function envoyerJournal(onToast: (m: string) => void) {
+  await journalTraceWake();
   noter('journal envoyé', navigator.userAgent);
   // Au serveur d'abord : Claude le lit de là. Sans réseau, en fichier par le menu du téléphone.
   try { await envoyerAuServeur('bouton', true); onToast('Journal envoyé'); return; } catch { /* sans réseau : en fichier */ }

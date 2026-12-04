@@ -101,6 +101,13 @@
 
         </activity>
 
+        <!-- 📷 Appareil photo de l'appli pendant une trace (AppareilActivity, §7.41). -->
+        <activity
+            android:name=".AppareilActivity"
+            android:theme="@style/AppTheme.NoActionBar"
+            android:screenOrientation="unspecified"
+            android:exported="false" />
+
         <!-- ⑂ Suivi de la trace : GPS écran éteint, écran rallumé avant les carrefours (TraceWake.java). -->
         <service
             android:name=".TraceWake"
@@ -171,4 +178,7 @@
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <!-- 📍 Garder le lieu des photos déposées dans un album (Seb, 3/12, ChoixPhotosPlugin). -->
     <uses-permission android:name="android.permission.ACCESS_MEDIA_LOCATION" />
+    <!-- 📷 Appareil photo de l'appli pendant une trace (§7.41) ; facultatif pour l'installation. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
 </manifest>

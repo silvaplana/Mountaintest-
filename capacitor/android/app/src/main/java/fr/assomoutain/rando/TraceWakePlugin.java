@@ -33,6 +33,16 @@ public class TraceWakePlugin extends Plugin {
         }
     }
 
+    /** Rallumages de l'écran notés depuis la dernière lecture (pour le journal de l'appli). */
+    @PluginMethod
+    public void journal(PluginCall call) {
+        com.getcapacitor.JSObject r = new com.getcapacitor.JSObject();
+        JSArray l = new JSArray();
+        for (String s : TraceWake.takeEvents()) l.put(s);
+        r.put("lignes", l);
+        call.resolve(r);
+    }
+
     @PluginMethod
     public void stop(PluginCall call) {
         getActivity().runOnUiThread(() -> {
