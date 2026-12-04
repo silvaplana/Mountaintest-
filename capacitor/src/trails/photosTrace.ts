@@ -119,3 +119,22 @@ export function faconPhoto(): FaconPhoto {
   try { return localStorage.getItem('appareilTrace') === 'telephone' ? 'telephone' : 'appli'; } catch { return 'appli'; }
 }
 export function choisirFaconPhoto(f: FaconPhoto) { try { localStorage.setItem('appareilTrace', f); } catch { /* ignoré */ } }
+
+/**
+ * Photos partagées vers l'appli (Seb, 4/12) : la trace enregistrée au moment où elles ont été prises. Une trace est
+ * gardée à sa fin (son id est cette heure) : on prend la première gardée après la photo, dans les 16 h ; si l'on sait
+ * où l'on était à cette heure (historique du GPS), on préfère une trace qui passe à moins de 300 m de ce point.
+ */
+export function traceAuMoment(traces: { id: number; line: [number, number][] }[], heures: number[],
+  ouEtais?: (t: number) => { lon: number; lat: number } | null): number | null {
+  const ok = heures.filter(Number.isFinite).sort((a, b) => a - b);
+  if (!ok.length) return null;
+  const t = ok[Math.floor(ok.length / 2)];
+  const l = traces.filter((x) => x.id >= t && x.id - t < 16 * 3600e3).sort((a, b) => a.id - b.id);
+  const p = ouEtais?.(t);
+  if (p) {
+    const pres = l.find((x) => x.line.length && nearestIndex(x.line.map(([lon, lat]) => ({ lon, lat })), p).d < 300);
+    if (pres) return pres.id;
+  }
+  return l[0]?.id ?? null;
+}
