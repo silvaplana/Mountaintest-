@@ -42,6 +42,9 @@ export function maPosition(): Promise<{ lon: number; lat: number; precision: num
   });
 }
 
+/** Destination de ma conversation perso avec Bud tant que mon Groupe perso n'existe pas : le serveur le crée (Seb, 4/12). */
+export const CONV_BUD = 'seul';
+
 export type Actions = {
   onPoint: (p: PointCarte) => void;
   /** Toucher le nom d'un buddy au-dessus de son message : sa fiche (Seb, 2/12). */
@@ -73,8 +76,10 @@ const ENTREE_ENVOIE = typeof window !== 'undefined' && window.matchMedia?.('(poi
  * Une conversation : le fil, puis une seule bulle [🙂 Message 📎 🎤 / ➤] (Seb 27/11 : toute la ligne pour écrire, 📎 s'efface quand on écrit) (📎 : 📷 photo ou vidéo, 📍 position, 📄 fichier, 📊 sondage). `court` : seulement les derniers mots (écran 24).
  * Appui long sur un message (§5.6, comme AppBase) : Répondre, Copier, Modifier (15 min), Supprimer, et les réactions.
  */
-export function Conversation({ dest, membres, sortie, court, onToast, ...a }: Actions & {
+export function Conversation({ dest, membres, sortie, court, onToast, perso, ...a }: Actions & {
   dest: Dest; membres: Buddy[]; sortie?: Sortie; court?: boolean; onToast: (m: string) => void;
+  /** 🐻 Ma conversation perso avec Bud (Seb, 4/12) : il répond à chaque message, sans « Bud, … ». */
+  perso?: boolean;
 }) {
   const e = useBuddies();
   const v = vue(e);
@@ -131,7 +136,7 @@ export function Conversation({ dest, membres, sortie, court, onToast, ...a }: Ac
     setBudPense(true);
     try {
       const donnees = { nom: appliquer(e).find((g) => g.id === dest.groupe)?.nom ?? '', sortie, membres, moi, traces: v.traces,
-        hebergements: v.hebergements, depenses: v.depenses, plannings: v.plannings, messages: v.messages, sorties: v.sorties };
+        hebergements: v.hebergements, depenses: v.depenses, plannings: v.plannings, messages: v.messages, sorties: v.sorties, perso };
       const r = await demander(question, contexte(dest, donnees));
       // Ce que je lui ai demandé de faire (dépense, sortie, ma dispo) : fait en mon nom, « Annuler » sous sa bulle.
       const { faites, refus } = agir(r.actions, dest, { ...donnees, groupe: appliquer(e).find((g) => g.id === (sortie?.groupe ?? dest.groupe)) });
@@ -153,7 +158,7 @@ export function Conversation({ dest, membres, sortie, court, onToast, ...a }: Ac
       setEdition(null);
     } else {
       envoyerMessage(dest, { texte, repond_a: reponse?.id });
-      if (pourBud(texte)) void bud(texte);
+      if (perso || pourBud(texte)) void bud(texte);
       setReponse(null);
     }
     setTexte('');
@@ -271,7 +276,7 @@ export function Conversation({ dest, membres, sortie, court, onToast, ...a }: Ac
     <div className="bd-saisie">
       {dictee.ecoute ? <Onde niveau={dictee.niveau} partiel={dictee.partiel} avant={texte} /> : <>
         <button aria-label="Insérer une émoji" className={emojis ? 'actif' : ''} onClick={() => { setEmojis(!emojis); setMenu(false); }}><SourireIcon /></button>
-        <textarea ref={saisie} rows={1} value={texte} placeholder="Message, ou « Bud, … »" enterKeyHint={ENTREE_ENVOIE ? 'send' : 'enter'} maxLength={2000}
+        <textarea ref={saisie} rows={1} value={texte} placeholder={perso ? 'Demande à Bud…' : 'Message, ou « Bud, … »'} enterKeyHint={ENTREE_ENVOIE ? 'send' : 'enter'} maxLength={2000}
           onChange={(ev) => { setTexte(ev.target.value); signalerEcrit(k); ev.target.style.height = 'auto'; ev.target.style.height = `${Math.min(ev.target.scrollHeight, 140)}px`; }}
           onFocus={() => { setEmojis(false); setMenu(false); }}
           onKeyDown={(ev) => { if (ENTREE_ENVOIE && ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); envoyer(); } }} />
@@ -631,9 +636,11 @@ export function usePseudo(q: string): Buddy[] {
  * 💬 Toutes mes conversations, comme la liste d'AppBase : la plus récente en haut (heure, « hier », date), non lus,
  * recherche (Discussions puis Contacts : toucher un buddy ouvre la discussion à deux), gros + pour une nouvelle discussion.
  */
-export function Conversations({ groupes, sorties, onGroupe, onSortie, onContact, onNouvelle, onRetour, onClose }: {
+export function Conversations({ groupes, sorties, onGroupe, onSortie, onContact, onNouvelle, onRetour, onClose, onBud }: {
   groupes: Groupe[]; sorties: Sortie[]; onGroupe: (g: Groupe) => void; onSortie: (x: Sortie) => void; onContact: (b: Buddy) => void;
   onNouvelle: () => void; onRetour: () => void; onClose: () => void;
+  /** 🐻 Ma conversation perso avec Bud, toujours en haut (Seb, 4/12). */
+  onBud: () => void;
 }) {
   const e = useBuddies();
   const v = vue(e);
@@ -657,6 +664,8 @@ export function Conversations({ groupes, sorties, onGroupe, onSortie, onContact,
     .sort((a, b) => Number(b.n > 0) - Number(a.n > 0) || Date.parse(b.dernier?.quand ?? b.cree) - Date.parse(a.dernier?.quand ?? a.cree));
   const q = cherche.trim().toLowerCase();
   const trouvees = q ? l.filter((c) => c.nom.toLowerCase().includes(q)) : l;
+  const perso = groupes.find((g) => g.nature === 'me_time')?.id ?? CONV_BUD;
+  const dernierBud = fil({ groupe: perso }, v.messages, [], []).at(-1);
   const deja = new Set(l.filter((c) => c.duo).map((c) => c.nom));
   const connus = usePseudo(q);
   const autres = q ? contacts(e).filter((c) => c.b.pseudo.toLowerCase().includes(q) && !deja.has(c.b.pseudo)) : [];
@@ -667,6 +676,12 @@ export function Conversations({ groupes, sorties, onGroupe, onSortie, onContact,
     <input className="bd-cherche" type="search" value={cherche} onChange={(ev) => setCherche(ev.target.value)} placeholder="🔍 Rechercher" />
     {!l.length && <p className="bd-vide">Crée un groupe ou une sortie avec des copains : vous pourrez vous écrire ici.</p>}
     {q && trouvees.length > 0 && <h3 className="bd-section">Discussions</h3>}
+    {(!q || 'bud'.startsWith(q)) && <button className="bd-ligne" onClick={onBud}>
+      <span className="bd-visage-bud" aria-hidden="true">🐻</span>
+      <span className="bd-texte"><b>Bud</b>
+        <small>{dernierBud ? apercu(dernierBud, () => 'Toi', moi) : 'Ta conversation perso : rando, gîte, météo…'}</small></span>
+      {dernierBud && <small className="bd-heure">{heureMessage(dernierBud.quand)}</small>}
+    </button>}
     {trouvees.map((c) => <button key={c.id} className="bd-ligne" onClick={c.ouvrir}>
       <Visage b={c.visage} taille={48} />
       <span className="bd-texte"><b>{c.nom}</b>

@@ -29,6 +29,8 @@ export type Donnees = {
   traces: TraceBuddy[]; hebergements: Hebergement[]; depenses: Depense[]; plannings: Planning[]; messages: MessageBuddy[];
   /** Les sorties que je vois (Bud les nomme, et peut en supprimer un à ma demande). */
   sorties?: Sortie[];
+  /** 🐻 Ma conversation perso avec Bud (Seb, 4/12) : personne d'autre ne la lit. */
+  perso?: boolean;
 };
 
 /** Ce que Bud sait de la conversation : la sortie ou la bande, en texte court (le relais le borne à 40 000 caractères). */
@@ -36,7 +38,11 @@ export function contexte(d: Dest, x: Donnees): string {
   const nom = (id: string) => (id === x.moi ? `${x.membres.find((b) => b.id === id)?.pseudo ?? 'moi'} (celui qui te parle)` : x.membres.find((b) => b.id === id)?.pseudo ?? '?');
   const l: string[] = [];
   const so = x.sortie;
-  if (so) {
+  if (x.perso) {
+    l.push(`Conversation perso de ${nom(x.moi)} avec toi : personne d'autre ne la lit. Tout ce qu'il écrit ici t'est adressé.`);
+    const avenir = (x.sorties ?? []).filter((y) => y.fin >= new Date().toISOString().slice(0, 10)).slice(0, 10);
+    if (avenir.length) l.push(`Ses sorties à venir : ${avenir.map((y) => `« ${y.nom} » du ${y.debut} au ${y.fin}${y.lieu ? ` (${y.lieu})` : ''}`).join(' ; ')}.`);
+  } else if (so) {
     l.push(`Sortie « ${so.nom} » du ${so.debut} au ${so.fin}${so.lieu ? `, lieu : ${so.lieu}` : ''}.`);
     l.push(`Qui vient : ${so.participants.map((p) => p.pseudo).join(', ')}.`);
     const inv = so.invitations.filter((i) => i.canal !== 'qr').map((i) => i.nom).filter(Boolean);

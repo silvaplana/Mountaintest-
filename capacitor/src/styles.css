@@ -2520,3 +2520,7 @@ small > .bd-periode { margin: 0 4px 0 0; font-size: 15px; }
 .bd-filtre-resume b { color: var(--accent); }
 .bd-filtre-resume button { background: none; border: 0; box-shadow: none; min-height: 32px; padding: 0 8px; font-weight: 700; color: var(--accent); }
 .bd-act-petite { margin-right: 4px; }
+/* 🐻 Bud dans la liste des conversations et en tête de sa conversation perso (Seb, 4/12). */
+.bd-visage-bud { flex: 0 0 48px; width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font-size: 28px; background: #1f2421; }
+.xp-head .bd-visage-bud { flex-basis: 40px; width: 40px; height: 40px; font-size: 22px; }

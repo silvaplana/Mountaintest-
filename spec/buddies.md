@@ -410,6 +410,9 @@ panneau du §3.4 **(Seb)**.
   Bud choisit ensuite (3 à 5) ; chacun arrive dans la conversation comme un endroit montré par Bud (« 🥾 nom, km, D+,
   pourquoi ») : le toucher montre le départ et pose la trace sur la carte (ajoutée à mes traces, avec son profil et sa
   fiche ⭐). 30 à 60 s de recherche.
+- **Conversation perso avec Bud** (Seb, 4/12) : « Bud » toujours en haut de 💬 Messages. Rien que moi et lui : il répond à
+  chaque message, sans « Bud, … ». Elle vit dans mon Groupe perso (celui des sorties « Seul ») ; le premier message
+  l'envoie vers `groupe: "seul"` et le serveur crée ce groupe s'il n'existe pas encore.
 
 ## 6. Données (première esquisse)
 
