@@ -538,11 +538,25 @@ export function parJour(photos: PhotoBuddy[], x: Sortie, traces: TraceBuddy[] = 
   return films.length ? [{ cle: 'films', jour: '', n: 0, trace: undefined, photos: films }, ...l] : l;
 }
 
-/** Deux traces de la même course : même nom, ou départs à moins de 300 m. */
-function memeCourse(a: TraceBuddy, b: TraceBuddy) {
+/** Deux traces de la même course : même nom, ou départs à moins de 300 m (le jour se vérifie à part). */
+export function memeCourse(a: Pick<TraceBuddy, 'id' | 'nom' | 'ligne'>, b: Pick<TraceBuddy, 'id' | 'nom' | 'ligne'>) {
   if (a.id === b.id || a.nom.trim().toLowerCase() === b.nom.trim().toLowerCase()) return true;
   const [x, y] = [a.ligne[0], b.ligne[0]];
   return !!x && !!y && distanceM({ lon: x[0], lat: x[1] }, { lon: y[0], lat: y[1] }) < 300;
+}
+
+/**
+ * La course déjà dans la sortie pour ce jour (trace d'un copain, souvent celui qui a créé la sortie) : mes photos s'y
+ * rattachent, ma trace n'est pas ajoutée (Seb, 4/12 : une trace par course). Le jour d'une trace : celui de ses
+ * photos, sinon celui de son partage.
+ */
+export function courseDuJour(e: Etat, sortie: string, jour: string, mienne: { nom: string; ligne: [number, number][] }): TraceBuddy | undefined {
+  const v = vue(e);
+  return v.traces.filter((t) => t.sortie === sortie).find((t) => {
+    const jours = v.photos.filter((p) => p.trace === t.id).map((p) => p.prise_le.slice(0, 10));
+    const ceJour = jours.length ? jours.includes(jour) : t.cree_le.slice(0, 10) === jour;
+    return ceJour && memeCourse(t, { id: '', ...mienne });
+  });
 }
 
 // ------------------------------------------------------------------ carnet (§5.8)
