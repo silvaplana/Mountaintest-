@@ -1,7 +1,8 @@
 import * as maplibregl from 'maplibre-gl';
 import type { Map as MlMap } from 'maplibre-gl';
-import { useEffect, useState } from 'react';
-import { adresse } from './buddies/album';
+import { useEffect, useRef, useState } from 'react';
+import { adresse, choixNatif } from './buddies/album';
+import { ajouterFichiers, choisirPourLaTrace } from './trails/photosPrises';
 import { appliquer, creerSortie, deposerPhotos, lire, partagerTrace, vue, type Sortie } from './buddies/store';
 import { dates } from './buddies/Buddies';
 import {
@@ -73,6 +74,14 @@ export function TriPhotos({ trace, map, onFermer, onToast }: {
     return () => window.removeEventListener(PHOTOS_TRACE_CHANGED, lireTout);
   }, [trace.id, trace.line]);
   const gardees = photos.filter((p) => !p.enlevee);
+  // Appareil du téléphone (réglage du profil) : on choisit ici les photos du jour (Android : le choix qui garde le lieu).
+  const fichier = useRef<HTMLInputElement>(null);
+  const [occupe, setOccupe] = useState(false);
+  const ajouter = () => {
+    if (!choixNatif()) { fichier.current?.click(); return; }
+    setOccupe(true);
+    void choisirPourLaTrace(trace.id).catch((err: Error) => onToast(err.message)).finally(() => setOccupe(false));
+  };
   const jour = jourDeLaTrace(photos, trace.id);
   const e = lire();
   const sorties = vue(e).sorties;
@@ -102,7 +111,16 @@ export function TriPhotos({ trace, map, onFermer, onToast }: {
   return <div className="tri-photos" role="dialog" aria-label="Trier les photos">
     {map && <PointsPhotos map={map} photos={photos} choisie={choisie} />}
     {ecran.e === 'tri' && <>
-      <div className="tri-tete"><b>{gardees.length} gardée{gardees.length > 1 ? 's' : ''} sur {photos.length}</b><small>Toucher = enlever</small></div>
+      {photos.length > 0 ? <div className="tri-tete"><b>{gardees.length} gardée{gardees.length > 1 ? 's' : ''} sur {photos.length}</b><small>Toucher = enlever</small></div>
+        : <div className="tri-tete"><b>Photos de la trace</b></div>}
+      {!photos.length && <p className="tri-aide">Choisis dans ton téléphone les photos prises pendant « {trace.name} ». Elles se posent seules sur la trace.</p>}
+      <button className={photos.length ? 'bd-lien tri-ajouter' : 'primary bd-grand'} disabled={occupe} onClick={ajouter}>
+        {occupe ? 'Préparation…' : photos.length ? '＋ Ajouter des photos du téléphone' : 'Choisir les photos'}</button>
+      <input ref={fichier} type="file" accept="image/*" multiple hidden onChange={(ev) => {
+        const f = ev.target.files; if (!f?.length) return;
+        setOccupe(true);
+        void ajouterFichiers([...f], trace.id).finally(() => { setOccupe(false); ev.target.value = ''; });
+      }} />
       <div className="tri-grille">
         {photos.map((p) => <Vignette key={p.id} p={p} choisie={p.id === choisie} onClick={() => { setChoisie(p.id); void basculer(p.id); }} onLong={() => { setChoisie(p.id); setGrand(p); }} />)}
       </div>
@@ -179,12 +197,12 @@ function NouvelleSortie({ nom, jour, onCreer, onAnnuler }: {
   </>;
 }
 
-/** Bandeau du soir, après « Terminer » : « 23 photos à trier » (Trier / Plus tard). */
+/** Bandeau du soir, après « Terminer » : « 23 photos à trier » (Trier / Plus tard) ; avec l'appareil du téléphone, « Choisir ». */
 export function BandeauATrier({ n, nom, onTrier, onPlusTard }: { n: number; nom: string; onTrier: () => void; onPlusTard: () => void }) {
   return <div className="tri-bandeau" role="status">
     <CameraIcon size={30} />
-    <span><b>{n} photo{n > 1 ? 's' : ''} à trier</b><small>{nom}</small></span>
-    <button className="primary" onClick={onTrier}>Trier</button>
+    <span><b>{n ? `${n} photo${n > 1 ? 's' : ''} à trier` : 'Les photos de ta trace ?'}</b><small>{nom}</small></span>
+    <button className="primary" onClick={onTrier}>{n ? 'Trier' : 'Choisir'}</button>
     <button className="bd-lien" onClick={onPlusTard} aria-label="Plus tard">Plus tard</button>
   </div>;
 }

@@ -2454,3 +2454,5 @@ small > .bd-periode { margin: 0 4px 0 0; font-size: 15px; }
 .photo-compte { position: absolute; top: -4px; right: -6px; background: var(--accent); color: var(--on-accent, #fff); font-size: 12px; font-weight: 700; border-radius: 10px; padding: 1px 6px; pointer-events: none; }
 .photos-a-trier { position: relative; color: var(--accent); }
 .photo-bouton { position: relative; color: var(--accent); }
+.tri-aide { margin: 0; font-size: 17px; color: var(--muted); }
+.tri-ajouter { align-self: flex-start; min-height: 44px; font-size: 16px; }

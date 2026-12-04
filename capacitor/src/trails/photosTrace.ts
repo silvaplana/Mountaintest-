@@ -43,9 +43,9 @@ async function ecrire(l: PhotoTrace[]) {
   if (typeof window !== 'undefined') window.dispatchEvent(new Event(PHOTOS_TRACE_CHANGED));
 }
 
-/** Photos prises pendant la trace en cours (leurs fichiers sont déjà gardés par album.garder). */
-export async function ajouterPhotos(l: Omit<PhotoTrace, 'trace'>[]) {
-  if (l.length) await ecrire([...(await lirePhotos()), ...l.map((p) => ({ ...p, trace: null }))]);
+/** Photos de la trace en cours (null), ou d'une trace gardée (choisies au tri) ; fichiers déjà gardés par album.garder. */
+export async function ajouterPhotos(l: Omit<PhotoTrace, 'trace'>[], trace: number | null = null) {
+  if (l.length) await ecrire([...(await lirePhotos()), ...l.map((p) => ({ ...p, trace }))]);
 }
 
 /** ⏹ La trace est sauvegardée : ses photos s'y rattachent. Sans trace gardée (Annuler), elles sont oubliées. */
@@ -111,3 +111,11 @@ export function sortiesDuJour(sorties: Sortie[], jour: string): Sortie[] {
   const duree = (x: Sortie) => Date.parse(x.fin || x.debut) - Date.parse(x.debut);
   return sorties.filter((x) => x.debut <= jour && jour <= (x.fin || x.debut)).sort((a, b) => duree(a) - duree(b));
 }
+
+/** Appareil photo pendant une trace (réglage du profil, Seb 4/12) : celui de l'appli, ou celui du téléphone (alors on
+ * choisit les photos du jour au moment du tri). */
+export type FaconPhoto = 'appli' | 'telephone';
+export function faconPhoto(): FaconPhoto {
+  try { return localStorage.getItem('appareilTrace') === 'telephone' ? 'telephone' : 'appli'; } catch { return 'appli'; }
+}
+export function choisirFaconPhoto(f: FaconPhoto) { try { localStorage.setItem('appareilTrace', f); } catch { /* ignoré */ } }

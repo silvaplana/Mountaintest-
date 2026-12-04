@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { choisirFaconPhoto, faconPhoto, type FaconPhoto } from './trails/photosTrace';
 import { LigneMaVoiture } from './compte/MaVoiture';
 import { choisirFacon, choisirIcones, choisirMain, choisirNouvellesIcones, faconIcones, iconesAGauche, main, nouvellesIcones, type Facon, type Main } from './doigt';
 import { aideAOuverture, choisirAideAOuverture } from './Accueil';
@@ -113,6 +114,7 @@ function ChoixMain() {
   const [volumes, setVolumes] = useState(volumesActifs);
   const [facon, setFacon] = useState(faconIcones);
   const [appels, setAppels] = useState<FaconAppel>(faconAppel);
+  const [appareil, setAppareil] = useState<FaconPhoto>(faconPhoto);
   return (
     <div className="acc-main">
       <p className="acc-main-titre">Main pour tracer</p>
@@ -142,6 +144,14 @@ function ChoixMain() {
       </div>
       <p className="hint">{appels === 'appli' ? 'Appeler passe par Mountain Buddies, à plusieurs si tu veux.'
         : 'Appeler ouvre le téléphone avec le numéro de ton buddy. Pour un groupe, tu choisis qui appeler. Sans numéro, l’appel passe par l’appli.'}</p>
+      {/* Appareil photo pendant une trace (Seb, 4/12, §7.41). */}
+      <p className="acc-main-titre">Photos pendant une trace</p>
+      <div className="acc-main-choix">
+        {([['appli', 'Appareil de l’appli'], ['telephone', 'Appareil du téléphone']] as [FaconPhoto, string][]).map(([v, t]) => (
+          <button key={v} className={appareil === v ? 'on' : ''} onClick={() => { choisirFaconPhoto(v); setAppareil(v); }}>{t}</button>))}
+      </div>
+      <p className="hint">{appareil === 'appli' ? 'Les photos se posent sur la trace au fur et à mesure. Le soir, tu tries.'
+        : 'Les photos restent dans la galerie. Le soir, tu choisis celles du jour, puis tu tries.'}</p>
       <label className="acc-case acc-interrupteur"><input type="checkbox" checked={n} onChange={(ev) => { choisirNouvellesIcones(ev.target.checked); setN(ev.target.checked); }} />Nouvelles icônes Buddies</label>
       <label className="acc-case acc-interrupteur"><input type="checkbox" checked={aide} onChange={(ev) => { choisirAideAOuverture(ev.target.checked); setAide(ev.target.checked); }} />Aide à l'ouverture</label>
       {/* Phase de test (Seb, 3/12) : les deux boutons de volume ensemble, ou trois doigts posés, ouvrent « Un souci » avec la capture de l'écran. */}

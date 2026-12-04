@@ -114,10 +114,12 @@ export function TraceMenu({ trail, onFilm, onEdit, lien, onAssocier, pique, onPi
 }
 
 /** 📂 Charger des traces : 📥 un fichier du téléphone, ou une de Mes traces (toucher pour l'afficher, 🗑 pour l'effacer). */
-export function TraceList({ traces, onPick, onDelete, onShare, onRename, onClose, onFile, onFolder, aTrier, onTrier }: {
+export function TraceList({ traces, onPick, onDelete, onShare, onRename, onClose, onFile, onFolder, aTrier, onTrier, recentes }: {
   traces: SavedTrace[];
   /** Photos à trier par trace (§7.41) : pastille appareil photo + nombre, qui ouvre le tri. */
-  aTrier?: Map<number | null, number>; onTrier?: (t: SavedTrace) => void; onPick: (t: SavedTrace) => void; onDelete: (t: SavedTrace) => void; onClose: () => void;
+  aTrier?: Map<number | null, number>; onTrier?: (t: SavedTrace) => void;
+  /** Appareil du téléphone : l'appareil photo aussi sur les traces des deux derniers jours, pour y choisir les photos. */
+  recentes?: boolean; onPick: (t: SavedTrace) => void; onDelete: (t: SavedTrace) => void; onClose: () => void;
   /** ✏ Renommer la trace (Seb, 25/11). */
   onRename: (t: SavedTrace, name: string) => void;
   /** 📤 Partager le fichier GPX (mail, WhatsApp…). */
@@ -170,8 +172,8 @@ export function TraceList({ traces, onPick, onDelete, onShare, onRename, onClose
               <i style={{ background: '#7b3fe4' }} />
               <span><b>{t.name}</b><small>{formatKm(traceLengthM(t))}{t.onPaths ? ' · recalée sur les chemins' : ''}</small></span>
             </button>
-            {!!aTrier?.get(t.id) && onTrier && <button className="del photos-a-trier" onClick={() => onTrier(t)} aria-label={`Trier les photos de ${t.name}`}>
-              <AppareilPhoto size={24} /><span className="photo-compte">{aTrier.get(t.id)}</span></button>}
+            {(!!aTrier?.get(t.id) || (recentes && Date.now() - t.id < 48 * 3600e3)) && onTrier && <button className="del photos-a-trier" onClick={() => onTrier(t)} aria-label={`Trier les photos de ${t.name}`}>
+              <AppareilPhoto size={24} />{!!aTrier?.get(t.id) && <span className="photo-compte">{aTrier.get(t.id)}</span>}</button>}
             <button className="del crayon" onClick={() => setNommer({ id: t.id, nom: t.name })} aria-label={`Renommer ${t.name}`}><PencilIcon size={24} /></button>
             <button className="del" onClick={() => onShare(t)} aria-label={`Partager ${t.name}`}><ShareTraceIcon /></button>
             <button className="del" onClick={() => onDelete(t)} aria-label={`Effacer ${t.name}`}><TrashIcon /></button>
