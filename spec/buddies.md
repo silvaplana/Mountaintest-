@@ -1716,3 +1716,30 @@ Maquette validée : `captures/photos-auto/maquette.png`.
   « 📍 Déplacer » (en grand) la replace à la main et enlève l'horloge.
 - **Photos déjà dans l'album** : dans « 📍 n photos à placer », « Placer par l'heure (n) » pose d'un coup mes photos
   qui tombent sur une trace de ce téléphone.
+
+### 7.41 📷 Photos d'une trace, triées le soir (Seb, 4 décembre 2026)
+
+Maquette validée : `captures/tri-photos-soir/maquette.png` (dossier du projet). Une trace n'a pas besoin de sortie ;
+la sortie n'est demandée qu'au moment d'envoyer les photos.
+- **Pendant la rando** (trace commencée ▶) : le bouton appareil photo ouvre l'appareil photo de l'appli
+  (Android, `AppareilActivity`) : on mitraille sans trier, deux doigts pour zoomer, « Terminé » pour revenir.
+  Chaque photo est recopiée dans la galerie (Images/Mountain Buddies), réduite, gardée sur le téléphone et posée sur
+  la trace (lieu mis par l'appareil, sinon l'heure, sinon là où on est). Un compteur sur le bouton. **Rien ne part
+  au serveur**, même avec du réseau. L'appli ne lit pas la galerie (refusé par le Play Store). Hors trace, et sur
+  iPhone : l'appareil photo du téléphone, comme avant.
+- **Le soir** : après ⏹ Terminer (trace sauvegardée), un bandeau « n photos à trier · Trier · Plus tard » ; dans
+  Mes traces, une pastille appareil photo + nombre ouvre le même tri. Trace non gardée : ses photos sont oubliées
+  (elles restent dans la galerie).
+- **Trier** : toutes sont gardées d'office (plus facile d'enlever que d'ajouter) ; un toucher grise une photo (la
+  retouche la remet), un appui long l'ouvre en grand ; ordre de la trace ; la photo touchée s'allume en orange sur
+  la carte. Les enlevées sont effacées de l'appli seulement.
+- **Où les mettre ?** : d'abord les sorties dont les dates couvrent le jour de la trace (un week-end compris), puis
+  « Une autre sortie », « Nouvelle sortie » (nom et date pris de la trace, dates allongeables, Seul par défaut ou un
+  groupe), « Seulement sur mon téléphone » (rien n'est envoyé). Seules les gardées partent, avec la trace, qui
+  devient une **course** de la sortie (Mes traces garde le lien).
+- **Album course par course** : une sortie peut durer un week-end et contenir plusieurs courses. Les photos
+  rattachées à une course (colonne `photos.trace_id`) sont rangées sous elle : pastille de la couleur de la trace,
+  jour, nom, km, nombre de photos ; les autres restent rangées par jour. Les jours à venir de la sortie montrent
+  « Pas encore faite ».
+- Les photos à trier : préférence `photosDesTraces` (`trails/photosTrace.ts`), fichiers dans le même stockage que
+  l'album (`buddies/album.ts`), sans copie au dépôt.
