@@ -415,6 +415,26 @@ Règles :
 Termine en appelant l'outil repondre."""
 
 
+# 🐻 Étapes de Bud (Seb, 4/12 : « qu'il me dise sa progression ») : l'appli donne un numéro de suivi dans /bud et lit
+# l'étape en cours par /bud-etat toutes les 2 secondes pendant qu'il réfléchit. Gardées 10 minutes, en mémoire.
+_ETAPES: dict = {}
+
+
+def etape(suivi: str, texte: str) -> None:
+    if not suivi:
+        return
+    with verrou:
+        maintenant = time.time()
+        for k in [k for k, (t, _) in _ETAPES.items() if maintenant - t > 600]:
+            del _ETAPES[k]
+        _ETAPES[suivi] = (maintenant, texte[:160])
+
+
+def lire_etape(suivi: str) -> str:
+    with verrou:
+        return (_ETAPES.get(suivi) or (0, ""))[1]
+
+
 def message_simple(e: Exception) -> str:
     """Erreur de l'API Claude → phrase simple pour l'écran ; le détail va dans « docker logs »."""
     print(f"Erreur Claude : {e!r}", file=sys.stderr, flush=True)
@@ -1680,12 +1700,14 @@ def _mesurer(x: dict) -> dict:
     return x
 
 
-def chercher_itineraires(e: dict, jeton: str = "") -> dict:
+def chercher_itineraires(e: dict, jeton: str = "", progres=lambda t: None) -> dict:
     """L'outil de Bud : candidats autour du lieu, filtrés (longueur annoncée, étoiles), les 12 plus proches mesurés."""
     lat, lon, act = float(e["lat"]), float(e["lon"]), str(e.get("activite"))
     if act not in ("rando", "vtt", "velo", "ski") or not (-90 <= lat <= 90 and -180 <= lon <= 180):
         raise ValueError("lieu ou activité invalide")
     km_min, km_max, etoiles = (e.get(k) for k in ("km_min", "km_max", "etoiles_min"))
+    lieu = str(e.get("lieu") or "")[:60]
+    progres(f"je cherche les itinéraires autour de {lieu or 'ce lieu'} (Camptocamp, VisuGPX, Geotrek, balisés)")
     tous, pannes = _candidats(lat, lon, act)
     kx = math.cos(math.radians(lat))
     for x in tous:
@@ -1702,13 +1724,16 @@ def chercher_itineraires(e: dict, jeton: str = "") -> dict:
         garde = [x for x in garde if (notes.get(x["cle"]) or {}).get("moyenne", 0) >= float(etoiles)]
     # Les plus proches, puis mesurés en parallèle (VisuGPX, Camptocamp, Geotrek : traces gardées sur le serveur).
     choisis = garde[:ITI_MAX]
-    mesures = []
+    progres(f"{len(tous)} itinéraires trouvés, {len(garde)} gardés : je mesure les {len(choisis)} plus proches")
+    mesures, faits = [], 0
     with ThreadPoolExecutor(max_workers=6) as ex:
         for x, f in [(x, ex.submit(_mesurer, x)) for x in choisis]:
             try:
                 mesures.append(f.result())
             except Exception as err:  # noqa: BLE001
                 pannes.append(f"{x['nom']} : {err}")
+            faits += 1
+            progres(f"je mesure les traces (dénivelé, types de chemin) : {faits} / {len(choisis)}")
     out = []
     for x in mesures:
         km = round(x["m"] / 1000, 1)
@@ -2549,9 +2574,11 @@ def _texte(v) -> str:
     return t.replace("\xa0", " ").strip()
 
 
-def appeler(consigne: str, demande: str, outil: dict, recherches: int = 4, domaines: list | None = None, locaux: dict | None = None):
+def appeler(consigne: str, demande: str, outil: dict, recherches: int = 4, domaines: list | None = None, locaux: dict | None = None,
+            progres=None):
     """Un échange avec Claude (recherche web permise) jusqu'à l'appel de l'outil final. Renvoie (entrée de l'outil, coût, jetons).
-    locaux : outils lus ici (nom → (définition, fonction(entrée) → résultat)), par exemple chercher dans skitour pour Bud."""
+    locaux : outils lus ici (nom → (définition, fonction(entrée) → résultat)), par exemple chercher dans skitour pour Bud.
+    progres : fonction(texte) appelée à chaque étape (Bud la montre dans l'appli)."""
     locaux = locaux or {}
     messages = [{"role": "user", "content": demande}]
     cout, jetons = 0.0, {"entree": 0, "sortie": 0, "recherches_web": 0}
@@ -2581,6 +2608,8 @@ def appeler(consigne: str, demande: str, outil: dict, recherches: int = 4, domai
             raise RuntimeError("Claude a refusé la demande")
         messages.append({"role": "assistant", "content": r.content})
         demandes = [b for b in r.content if b.type == "tool_use" and b.name in locaux]
+        if progres and any(b.type == "server_tool_use" for b in r.content):
+            progres("j'ai regardé sur le web")
         if demandes:
             res = []
             for b in demandes:
@@ -2590,6 +2619,8 @@ def appeler(consigne: str, demande: str, outil: dict, recherches: int = 4, domai
                     sortie = f"erreur : {ex}"
                 res.append({"type": "tool_result", "tool_use_id": b.id, "content": sortie})
             messages.append({"role": "user", "content": res})
+            if progres:
+                progres("je réfléchis à ce que j'ai trouvé")
         elif r.stop_reason != "pause_turn":
             messages.append({"role": "user", "content": f"Appelle maintenant l'outil {outil['name']}."})
     raise RuntimeError("pas de réponse exploitable")
@@ -3219,7 +3250,7 @@ class Relais(BaseHTTPRequestHandler):
 
     def do_POST(self):
         chemin = self.path.rstrip("/")
-        if not chemin.endswith(("/randos", "/bud", "/voiture", "/voyage", "/invitation", "/hebergement", "/facture", "/photos-choix", "/skitour", "/skitour-liste", "/skitour-sortie", "/skitour-massifs", "/skitour-photo", "/skitour-tout", "/skitour-details", "/skitour-topo", "/skitour-topos", "/visugpx-liste", "/visugpx-trace", "/geotrek-liste", "/geotrek-trace", "/refuges", "/skitour-chercher", "/bera", "/bera-pdf", "/bera-zone", "/bera-image", "/stations-meteo", "/eaws", "/chemins", "/chemins-info", "/balises-liste", "/balises-trace")):
+        if not chemin.endswith(("/randos", "/bud", "/voiture", "/voyage", "/invitation", "/hebergement", "/facture", "/photos-choix", "/skitour", "/skitour-liste", "/skitour-sortie", "/skitour-massifs", "/skitour-photo", "/skitour-tout", "/skitour-details", "/skitour-topo", "/skitour-topos", "/visugpx-liste", "/visugpx-trace", "/geotrek-liste", "/geotrek-trace", "/refuges", "/skitour-chercher", "/bera", "/bera-pdf", "/bera-zone", "/bera-image", "/stations-meteo", "/eaws", "/chemins", "/chemins-info", "/balises-liste", "/balises-trace", "/bud-etat")):
             return self._json(404, {"erreur": "inconnu"})
         if not MOT_DE_PASSE or not hmac.compare_digest(self.headers.get("X-Mot-De-Passe", ""), MOT_DE_PASSE):
             return self._json(401, {"erreur": "Mot de passe IA incorrect"})
@@ -3235,6 +3266,12 @@ class Relais(BaseHTTPRequestHandler):
             return self._json(200, chemins_info())
         if chemin.endswith(("/balises-liste", "/balises-trace")):
             return self._balises(chemin.endswith("/balises-liste"))
+        if chemin.endswith("/bud-etat"):
+            try:
+                d = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length", 0)), 500)) or b"{}")
+                return self._json(200, {"etape": lire_etape(str(d.get("suivi") or "")[:40])})
+            except (ValueError, TypeError):
+                return self._json(400, {"erreur": "demande invalide"})
         if chemin.endswith("/eaws"):
             try:
                 d = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length", 0)), 2_000)))
@@ -3585,6 +3622,7 @@ class Relais(BaseHTTPRequestHandler):
             sites = [x for x in (str(y).strip().lower() for y in (d.get("sites") or [])[:10]) if re.fullmatch(r"[a-z0-9-]+(\.[a-z0-9-]+)+", x)]
             # Jeton du serveur des comptes de celui qui parle : seulement pour lire les étoiles des itinéraires.
             jeton = str(d.get("jeton") or "")[:4000]
+            suivi = str(d.get("suivi") or "")[:40]
             if len(question) < 2:
                 raise ValueError
         except (ValueError, KeyError, TypeError):
@@ -3595,10 +3633,13 @@ class Relais(BaseHTTPRequestHandler):
             if quota.get(jour, 0) >= MAX_PAR_JOUR:
                 return self._json(429, {"erreur": f"Bud a assez parlé pour aujourd'hui ({MAX_PAR_JOUR} demandes)"})
             _ecrire("quota.json", {jour: quota.get(jour, 0) + 1})
+        etape(suivi, "je lis ta question")
         try:
             r, cout, jetons = appeler(CONSIGNE_BUD, f"Aujourd'hui : {jour}\n\n{contexte}\n\n" + (f"Sites à regarder en priorité pour un hébergement : {', '.join(sites)}\n\n" if sites else "") + f"Question : {question}", OUTIL_BUD, 4,
-                                      locaux={"chercher_skitour": (OUTIL_SKITOUR, lambda e: skitour_chercher(str(e.get("nom", ""))[:80], 5)),
-                                              "chercher_itineraires": (OUTIL_ITINERAIRES, lambda e: chercher_itineraires(e, jeton))})
+                                      locaux={"chercher_skitour": (OUTIL_SKITOUR, lambda e: (etape(suivi, f"je cherche « {str(e.get('nom', ''))[:60]} » dans skitour"),
+                                                                                             skitour_chercher(str(e.get("nom", ""))[:80], 5))[1]),
+                                              "chercher_itineraires": (OUTIL_ITINERAIRES, lambda e: chercher_itineraires(e, jeton, lambda t: etape(suivi, t)))},
+                                      progres=lambda t: etape(suivi, t))
         except anthropic.APIError as e:
             return self._json(502, {"erreur": message_simple(e)})
         except Exception as e:  # noqa: BLE001
