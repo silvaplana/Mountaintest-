@@ -8,6 +8,7 @@
 import { distanceM } from '../gps/adaptive';
 import { km } from './carnet';
 import type { Hebergement, MessageBuddy, TraceBuddy } from './store';
+import { lireItineraire } from '../topos/itineraireBud';
 
 export type Dest = { groupe?: string; sortie?: string };
 export const cle = (d: Dest) => d.sortie ?? d.groupe ?? '';
@@ -37,7 +38,7 @@ export function apercu(b: Bulle | undefined, nom: (id: string) => string, moi: s
   if (b.genre === 'hebergement') return `🏨 ${qui(b.h.par)} : ${b.h.nom}`;
   const m = b.m;
   if (m.supprime) return `${qui(m.par)} : 🚫 Ce message a été supprimé`;
-  if (m.bud) return `🐻 Bud : ${m.nature === 'point' ? `📍 ${m.texte}` : m.texte}`;
+  if (m.bud) return `🐻 Bud : ${m.nature === 'point' ? `📍 ${lireItineraire(m.texte)?.nom ?? m.texte}` : m.texte}`;
   return `${qui(m.par)} : ${m.nature === 'point' ? '📍 je suis ici' : m.nature === 'photo' ? '📷 une photo' : m.nature === 'album' ? '📷 un album photo' : m.nature === 'sortie' ? '🗓 une sortie' : m.fichier || m.sondage ? resume(m) : m.texte}`;
 }
 

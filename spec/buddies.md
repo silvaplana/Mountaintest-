@@ -402,6 +402,14 @@ panneau du §3.4 **(Seb)**.
 - Besoin de réseau. Passe par le relais existant (`deploy/ia/`) ; son coût s'ajoute à
   l'écran 📊 Usage.
 - Vient après la messagerie dans l'ordre de construction.
+- **Bud propose des itinéraires** (Seb, 4/12) : « Bud, une rando de 15 km vers Ceillac, plutôt sur sentier, au moins
+  4 étoiles ». Outil `chercher_itineraires` du relais : les itinéraires de nos sources (Camptocamp, VisuGPX, Geotrek,
+  balisés OSM) à ~25 km du lieu, filtrés sur la longueur annoncée et les étoiles (moyenne de tout Mountain Buddies, lue
+  avec le jeton de celui qui parle) ; pour les 12 plus proches, la trace est téléchargée, puis longueur et D+ mesurés
+  (altitudes IGN : OSM n'en a pas), part de sentier, chemin, route… (base des chemins du VPS, PACA et Rhône-Alpes).
+  Bud choisit ensuite (3 à 5) ; chacun arrive dans la conversation comme un endroit montré par Bud (« 🥾 nom, km, D+,
+  pourquoi ») : le toucher montre le départ et pose la trace sur la carte (ajoutée à mes traces, avec son profil et sa
+  fiche ⭐). 30 à 60 s de recherche.
 
 ## 6. Données (première esquisse)
 

@@ -8,6 +8,8 @@ import { IA_MOT_DE_PASSE_INTEGRE, RELAIS_URL } from '../trails/webHikes';
 import { compte, euros } from './count';
 import { longueurTrace, type Dest } from './messages';
 import { sitesPrioritaires } from '../Lodging';
+import { jetonAcces } from '../compte/auth';
+import { lireItineraire, type ItineraireBud } from '../topos/itineraireBud';
 import {
   aujourdhui, creerSortie, enregistrerDepense, remettreSortie, renommerSortie, repondre, retirerDepense, retirerSortie, supprimerSortie,
   type ActionBud, type Buddy, type Depense, type Hebergement, type MessageBuddy, type Planning, type Sortie, type TraceBuddy,
@@ -78,7 +80,7 @@ export function contexte(d: Dest, x: Donnees): string {
   const ms = x.messages.filter(ici).slice(-30);
   if (ms.length) {
     l.push('Derniers messages :');
-    for (const m of ms) l.push(`- ${m.bud ? 'Bud' : nom(m.par)} : ${m.nature === 'point' ? `📍 point ${m.lat}, ${m.lon}` : m.nature === 'photo' ? '📷 une photo' : m.texte}`);
+    for (const m of ms) l.push(`- ${m.bud ? 'Bud' : nom(m.par)} : ${m.nature === 'point' ? (lireItineraire(m.texte) ? `🥾 itinéraire proposé : ${m.texte.replace(/\n/g, ' · ')}` : `📍 point ${m.lat}, ${m.lon}`) : m.nature === 'photo' ? '📷 une photo' : m.texte}`);
   }
   return l.join('\n');
 }
@@ -87,6 +89,8 @@ export type ReponseBud = {
   texte: string;
   hebergements: { nom: string; type: string; prix_nuit: number | null; adresse: string; url: string; resume: string; lat: number | null; lon: number | null }[];
   point: { nom: string; lat: number; lon: number } | null;
+  /** 🥾 Itinéraires qu'il a choisis (outil chercher_itineraires du relais, Seb 4/12). */
+  itineraires: ItineraireBud[];
   actions: ActionDemandee[];
 };
 /** Ce que Bud propose de faire (§7.12) : une dépense, une sortie (la créer ou la supprimer), ma dispo à un planning. */
@@ -170,13 +174,15 @@ export function annuler(faites: ActionBud[]) {
 /** Pose la question à Bud (réseau). Lève une erreur lisible (pas de réseau, quota, mot de passe). */
 export async function demander(question: string, ctx: string): Promise<ReponseBud> {
   const mdp = IA_MOT_DE_PASSE_INTEGRE || (await Preferences.get({ key: 'iaPassword' })).value || '';
+  // Mon jeton du serveur des comptes : Bud y lit les étoiles des itinéraires (sans compte, il fait sans).
+  const jeton = await jetonAcces().catch(() => '');
   let res: Response;
   try {
     res = await fetch(RELAIS_URL.replace(/\/randos$/, '/bud'), {
-      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Mot-De-Passe': mdp }, body: JSON.stringify({ question, contexte: ctx, sites: sitesPrioritaires() }),
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Mot-De-Passe': mdp }, body: JSON.stringify({ question, contexte: ctx, sites: sitesPrioritaires(), jeton }),
     });
   } catch { throw new Error('Pas de réseau : redemande à Bud quand tu en auras'); }
   const r = (await res.json().catch(() => ({}))) as Partial<ReponseBud> & { erreur?: string };
   if (!res.ok) throw new Error(res.status === 401 ? 'Bud ne te reconnaît pas (mot de passe des recherches)' : r.erreur ?? 'Bud ne répond pas');
-  return { texte: r.texte ?? '', hebergements: r.hebergements ?? [], point: r.point ?? null, actions: r.actions ?? [] };
+  return { texte: r.texte ?? '', hebergements: r.hebergements ?? [], point: r.point ?? null, itineraires: r.itineraires ?? [], actions: r.actions ?? [] };
 }
