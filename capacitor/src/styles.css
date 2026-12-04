@@ -277,6 +277,16 @@ button.micro { border: 0; border-radius: 50%; background: var(--micro-bg); color
 }
 .barres-bas.a-cote { right: 68px; }
 .icones-gauche .barres-bas.a-cote { left: 68px; right: 10px; }
+/* Ombres en haut, en face du joystick (Seb, 4/12) : même panneau arrondi, en plus petit ; l'heure pend sous le curseur. */
+.barre-haut { position: absolute; left: 10px; right: 100px; top: calc(env(safe-area-inset-top) + 14px); z-index: 3; pointer-events: none; }
+.icones-gauche .barre-haut { left: 100px; right: 10px; }
+.barre-haut .shade-bar { padding: 5px; gap: 4px; }
+.barre-haut .rond-barre { width: 40px; height: 40px; min-height: 40px; }
+.barre-haut .rond-barre svg { width: 20px; height: 20px; }
+.barre-haut .shade-curseur, .barre-haut .shade-curseur input[type=range] { height: 40px; min-height: 40px; }
+.barre-haut .shade-curseur input[type=range]::-webkit-slider-thumb { width: 26px; height: 26px; margin-top: -8px; }
+.barre-haut .shade-heure { bottom: auto; top: 37px; font-size: 14px; }
+.barre-haut .shade-jour { min-height: 40px; padding: 0 9px; font-size: 16px; }
 .shade-bar {
   pointer-events: auto; display: flex; flex-direction: column; gap: 6px;
   background: var(--bg); border-radius: 30px; padding: 6px; box-shadow: 0 1px 8px #0004; font-size: 15px;
@@ -1428,6 +1438,11 @@ html:not(.apprentissage) .quick button.velo-col .mot { position: absolute; }
   min-height: 48px; padding: 0 18px; border-radius: 24px; border: 2px solid transparent; font-size: 17px; font-weight: 600;
   background: #ffffffcc; color: #111; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); box-shadow: 0 2px 8px #0003; }
 .search-here.alone { top: calc(env(safe-area-inset-top) + 56px); }
+/* Ombres ouvertes en haut (Seb, 4/12) : l'échelle et le bouton descendent sous leur panneau. */
+.app:has(.barre-haut .shade-bar:not([hidden])) .scale-bar { top: calc(env(safe-area-inset-top) + 86px) !important; }
+.app:has(.barre-haut .shade-bar:not([hidden]) .hint) .scale-bar { top: calc(env(safe-area-inset-top) + 112px) !important; }
+.app:has(.barre-haut .shade-bar:not([hidden])) .search-here.alone { top: calc(env(safe-area-inset-top) + 140px); }
+.app:has(.barre-haut .shade-bar:not([hidden])) .search-here:not(.alone) { top: calc(env(safe-area-inset-top) + 160px); }
 .search-here:disabled { opacity: .45; }
 .search-here.loading { opacity: 1; border: 2px dashed var(--accent); animation: search-blink 1s ease-in-out infinite; }
 @keyframes search-blink { 50% { opacity: .5; } }

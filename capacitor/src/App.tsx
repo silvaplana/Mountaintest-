@@ -1969,11 +1969,14 @@ export function App() {
           </div>
         </div>
       )}
-      {/* Ombres et météo : barres en bas, posées au-dessus des panneaux du bas, jamais dessous (Seb, 1/12). */}
-      {(showShade || showWeather) && map && <BarresBas>
-        {showWeather && <WeatherLayer key={meteoCle} map={map} hidden={framing || drawing} onToast={setToast} onClose={() => setShowWeather(false)} />}
-        {showShade && <ShadeFilm map={map} hidden={framing || drawing} onClose={() => setShowShade(false)} />}
+      {/* Météo : barre en bas, posée au-dessus des panneaux du bas, jamais dessous (Seb, 1/12). */}
+      {showWeather && map && <BarresBas>
+        <WeatherLayer key={meteoCle} map={map} hidden={framing || drawing} onToast={setToast} onClose={() => setShowWeather(false)} />
       </BarresBas>}
+      {/* Ombres : panneau en haut, en face du joystick, plus petit (Seb, 4/12, maquette A). */}
+      {showShade && map && <div className="barre-haut">
+        <ShadeFilm map={map} hidden={framing || drawing} onClose={() => setShowShade(false)} />
+      </div>}
 
       {framing && map && <FrameOverlay map={map} label={undefined}
         onDone={(b) => {
