@@ -1732,7 +1732,9 @@ la sortie n'est demandée qu'au moment d'envoyer les photos.
   Choisir », le tri commence par « Choisir les photos » (choix d'Android qui garde le lieu), et Mes traces montre
   l'appareil photo sur les traces des deux derniers jours. « ＋ Ajouter des photos du téléphone » reste au tri.
 - **Partager vers Mountain Buddies** depuis la galerie (ou WhatsApp) : la fenêtre propose d'abord « sur ma trace, à
-  trier » (mes 3 traces des 7 derniers jours), puis les albums. Sur une trace, les photos sans lieu (souvent effacé
+  trier » : la trace enregistrée au moment des photos (lu dans leur heure ; première trace gardée après, dans les
+  16 h, celle qui passe là où l'on était de préférence) est mise en avant, on n'a qu'à confirmer ; puis mes autres
+  traces des 7 derniers jours, puis les albums. Sur une trace, les photos sans lieu (souvent effacé
   par le partage) sont posées par leur heure ; le tri s'ouvre.
 - **Le soir** : après ⏹ Terminer (trace sauvegardée), un bandeau « n photos à trier · Trier · Plus tard » ; dans
   Mes traces, une pastille appareil photo + nombre ouvre le même tri. Trace non gardée : ses photos sont oubliées
