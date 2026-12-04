@@ -108,10 +108,11 @@ import { wayRunLines, type WayRun } from './trails/wayTypes';
 import { ACTIVITY_ICON, isBike, loadActivity, saveActivity, type Activity } from './activity';
 import { C2cPanel, isCovered, C2cTopo, IconeLien } from './C2cPanel';
 import { legende, loadCaches, montre, saveCaches, seuilsKm } from './topos/couleurs';
-import { byDistance, C2C_MAP_LINES, fetchLines, type Bike, type C2cActivity, type C2cRoute } from './topos/c2c';
+import { byDistance, C2C_MAP_LINES, fetchLines, fetchSheet, type Bike, type C2cActivity, type C2cRoute } from './topos/c2c';
+import { EVENEMENT_ITINERAIRE } from './topos/itineraireBud';
 import { fetchOtherSheet, srcLabel } from './topos/sources';
 import { komootLink } from './topos/balises';
-import { FenetreNote } from './topos/NotesItineraire';
+import { cleItineraire, FenetreNote } from './topos/NotesItineraire';
 import { offTrackVibrateEnabled, setOffTrackVibrateEnabled, setTraceWakeEnabled, startTraceWake, stopTraceWake, traceWakeAvailable, traceWakeEnabled } from './trails/traceWake';
 import { NavBar } from './NavBar';
 import { PhotosRecues } from './buddies/PhotosRecues';
@@ -1390,6 +1391,23 @@ export function App() {
       map.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { padding: { top: 70, left: 70, right: 70, bottom: 70 + (x.cache ?? 0) }, maxZoom: 15, duration: 600 });
     }
   }
+
+  // 🥾 Un itinéraire choisi par Bud, touché dans la conversation : sa trace posée sur la carte (Seb, 4/12).
+  const poserItineraire = useRef<(r: C2cRoute) => void>(() => undefined);
+  poserItineraire.current = (r) => {
+    const deja = trails.find((t) => t.topo && cleItineraire(t.topo) === cleItineraire(r));
+    if (deja) { void selectTrail(deja); return; }
+    (r.src ? fetchOtherSheet(r, [IA_MOT_DE_PASSE_INTEGRE, iaPassword].filter(Boolean).join('\n')) : fetchSheet(r.id)).then((sh) => {
+      if (sh.line.length < 2) throw new Error('pas de tracé');
+      showMine(sh.line, { onPaths: false, name: sh.title, kind: srcLabel(sh), topo: sh });
+      setToast(`« ${sh.title} » ajoutée à tes traces : profil, 🚗 Y aller, ▶ Commencer`);
+    }).catch((e) => setToast(`Trace indisponible : ${(e as Error).message}`));
+  };
+  useEffect(() => {
+    const l = (e: Event) => poserItineraire.current((e as CustomEvent<C2cRoute>).detail);
+    window.addEventListener(EVENEMENT_ITINERAIRE, l);
+    return () => window.removeEventListener(EVENEMENT_ITINERAIRE, l);
+  }, []);
 
   // 👥 Une trace associée à la sortie ouverte (depuis son bandeau, ou par un buddy) : elle s'ajoute à sa carte.
   useEffect(() => {
