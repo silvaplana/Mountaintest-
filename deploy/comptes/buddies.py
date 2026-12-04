@@ -1277,7 +1277,8 @@ def message(s: Session, u: Utilisateur, op: dict) -> None:
     if s.get(MessageBuddy, mid) is not None:
         return  # renvoyé : déjà là
     so = sortie_de(s, u, op["sortie"]) if op.get("sortie") else None
-    g = None if so else groupe_de(s, u, op["groupe"])
+    # « seul » : ma conversation perso avec Bud (Seb, 4/12), dans mon Groupe perso, créé s'il n'existe pas encore.
+    g = None if so else groupe_perso(s, u) if op.get("groupe") == "seul" else groupe_de(s, u, op["groupe"])
     nature = str(op.get("nature") or "texte")
     if nature not in NATURES_MESSAGE:
         raise ValueError("nature")
