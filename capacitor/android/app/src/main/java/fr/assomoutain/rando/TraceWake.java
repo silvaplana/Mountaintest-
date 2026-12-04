@@ -43,8 +43,8 @@ import java.util.Locale;
  * Pendant « ▶ Suivre la trace », ce service de premier plan garde le GPS actif écran éteint et :
  * - écran allumé : une position toutes les 2 s ; écran éteint : toutes les 5 s, et de nouveau toutes les 2 s
  *   à l'approche d'un carrefour (moins de 300 m, ou 30 s à la vitesse du moment) pour le prévenir à temps ;
- * - rallume l'écran à l'approche de chaque carrefour de la trace (50 m à pied, jusqu'à 200 m à vélo :
- *   environ 20 s avant d'y être), le garde allumé jusqu'à ce qu'on l'ait passé, puis laisse Android
+ * - rallume l'écran à l'approche de chaque carrefour de la trace (25 m à pied, jusqu'à 150 m à vélo :
+ *   environ 10 s avant d'y être, distance comptée le long de la trace comme le bandeau), le garde allumé jusqu'à ce qu'on l'ait passé, puis laisse Android
  *   l'éteindre à sa mise en veille habituelle ;
  * - rallume l'écran et vibre quand on quitte la trace (plus de 50 m).
  * L'appli s'affiche par-dessus l'écran de verrouillage pendant le suivi (comme une appli de navigation).
@@ -53,8 +53,8 @@ import java.util.Locale;
 public class TraceWake extends Service {
     private static final String CHANNEL = "trace-muet"; // sans chiffre sur l'icône (Seb, 26/11) ; l'ancien « trace » est effacé
     private static final double OFF_TRACK_M = 50;
-    /** Distance d'alerte : environ 20 s avant le carrefour, entre 50 m et 200 m. */
-    private static final double LEAD_S = 20, MIN_LEAD_M = 50, MAX_LEAD_M = 200;
+    /** Distance d'alerte : environ 10 s avant le carrefour, entre 25 m (à pied) et 150 m ; l'écran reste éteint plus longtemps (Seb, 4/12). */
+    private static final double LEAD_S = 10, MIN_LEAD_M = 25, MAX_LEAD_M = 150;
     /** Écran gardé allumé au plus 90 s pour un carrefour (si on s'arrête juste avant). */
     private static final long MAX_ON_MS = 90_000;
     /** Fréquence GPS : 2 s écran allumé ou près d'un carrefour, 5 s écran éteint sinon. */
@@ -75,6 +75,8 @@ public class TraceWake extends Service {
 
     private static volatile double[] line = new double[0];      // lon, lat, lon, lat…
     private static volatile double[] junctions = new double[0]; // idem
+    /** Position de chaque carrefour le long de la trace (m depuis le départ), comme le bandeau « ⑂ carrefour dans … m ». */
+    private static volatile double[] alongs = new double[0];
     private static volatile boolean active;
     /** Bouton ⑂ : rallumer l'écran (sinon le service garde seulement le GPS et la vibration hors trace). */
     private static volatile boolean wakeScreen = true;
@@ -95,6 +97,9 @@ public class TraceWake extends Service {
         boolean same = Arrays.equals(l, line) && Arrays.equals(j, junctions);
         line = l;
         junctions = j;
+        double[] al = new double[j.length / 2];
+        for (int k = 0; k < al.length; k++) al[k] = locate(l, j[2 * k], j[2 * k + 1])[1];
+        alongs = al;
         if (!same) fresh = true;
         note("suivi démarré : " + (j.length / 2) + " carrefours" + (same ? " (même trace)" : ""));
         active = true;
@@ -129,9 +134,8 @@ public class TraceWake extends Service {
     private PowerManager.WakeLock screenLock;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable release = this::releaseScreen;
-    /** Carrefour en cours (-1 : aucun), sa distance la plus courte, et ceux à ne pas réannoncer tout de suite. */
+    /** Carrefour en cours (-1 : aucun), et ceux à ne pas réannoncer tout de suite. */
     private int current = -1;
-    private double currentMin;
     // Statique : un arrêt puis une relance du service sur la même trace ne réannonce pas les carrefours passés.
     private static boolean[] done = new boolean[0];
     private boolean wasOff;
@@ -197,6 +201,23 @@ public class TraceWake extends Service {
         return Math.hypot((lon2 - lon1) * k, lat2 - lat1) * 111_320;
     }
 
+    /**
+     * Position sur la trace : { distance à la trace, distance depuis le départ le long de la trace } (m), même calcul que
+     * locateOnLine côté appli (navigation.ts), donc le même chiffre que le bandeau « ⑂ carrefour dans … m » (Seb, 4/12).
+     */
+    private static double[] locate(double[] l, double lon, double lat) {
+        if (l.length < 4) return new double[]{0, 0};
+        double k = Math.cos(Math.toRadians(lat)) * 111_320, m = 111_320, best = Double.MAX_VALUE, along = 0, acc = 0;
+        for (int i = 2; i + 1 < l.length; i += 2) {
+            double ax = (l[i - 2] - lon) * k, ay = (l[i - 1] - lat) * m, dx = (l[i] - lon) * k - ax, dy = (l[i + 1] - lat) * m - ay;
+            double l2 = dx * dx + dy * dy, t = l2 > 0 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / l2)) : 0;
+            double off = Math.hypot(ax + t * dx, ay + t * dy), seg = dist(l[i - 2], l[i - 1], l[i], l[i + 1]);
+            if (off < best) { best = off; along = acc + t * seg; }
+            acc += seg;
+        }
+        return new double[]{best, along};
+    }
+
     /** Distance de la position à la trace (plan local). */
     private static double offTrack(double[] l, double lon, double lat) {
         if (l.length < 4) return 0;
@@ -234,28 +255,33 @@ public class TraceWake extends Service {
         }
         if (!loin) wasOff = false; else if (off) wasOff = true;
 
-        double[] j = junctions;
-        if (done.length != j.length / 2) done = new boolean[j.length / 2];
-        // Carrefour en cours : passé dès qu'on s'en éloigne (25 m de plus que le plus près atteint).
-        if (current >= 0 && current < done.length) {
-            double d = dist(lon, lat, j[2 * current], j[2 * current + 1]);
-            currentMin = Math.min(currentMin, d);
-            if (d > currentMin + 25 && d > 25) { current = -1; handler.removeCallbacks(release); handler.postDelayed(release, 4_000); }
+        // Carrefours comptés LE LONG DE LA TRACE, comme le bandeau (Seb, 4/12 : avant, la distance à vol d'oiseau
+        // rallumait l'écran pour un carrefour voisin de la trace mais pas encore sur mon chemin).
+        double[] al = alongs;
+        if (done.length != al.length) done = new boolean[al.length];
+        double along = locate(line, lon, lat)[1];
+        // Carrefour en cours : passé 25 m après lui (le bandeau ne l'affiche plus), écran relâché 4 s plus tard.
+        if (current >= 0 && current < al.length && along > al[current] + 25) {
+            note(String.format(Locale.FRANCE, "carrefour %d passé", current + 1));
+            current = -1; handler.removeCallbacks(release); handler.postDelayed(release, 4_000);
         }
-        double nearest = Double.MAX_VALUE;
-        for (int i = 0; i < done.length; i++) {
-            double d = dist(lon, lat, j[2 * i], j[2 * i + 1]);
-            nearest = Math.min(nearest, d);
-            if (done[i]) { if (d > lead + 100) done[i] = false; continue; } // réarmé une fois bien loin
-            if (d <= lead && !off && wakeScreen) {
-                done[i] = true;
-                boolean wasOn = power.isInteractive();
-                note(String.format(Locale.FRANCE, "carrefour %d à %.0f m (vitesse %.1f m/s, précision %.0f m)%s", i + 1, d, speed, loc.getAccuracy(), wasOn ? ", écran déjà allumé" : ", écran rallumé"));
-                current = i; currentMin = d;
-                wake(MAX_ON_MS);
-                if (!wasOn) vibrate(new long[]{0, 120});
-            }
+        int next = -1;
+        double ahead = Double.MAX_VALUE;
+        for (int i = 0; i < al.length; i++) {
+            double d = al[i] - along;
+            if (done[i] && Math.abs(d) > lead + 100) done[i] = false; // réarmé une fois bien loin (boucle, demi-tour)
+            if (d > -10 && d < ahead) { ahead = d; next = i; }
         }
+        ahead = Math.max(0, ahead);
+        if (next >= 0 && !done[next] && ahead <= lead && !off && wakeScreen) {
+            done[next] = true;
+            boolean wasOn = power.isInteractive();
+            note(String.format(Locale.FRANCE, "carrefour %d dans %.0f m (vitesse %.1f m/s, précision %.0f m)%s", next + 1, ahead, speed, loc.getAccuracy(), wasOn ? ", écran déjà allumé" : ", écran rallumé"));
+            current = next;
+            wake(MAX_ON_MS);
+            if (!wasOn) vibrate(new long[]{0, 120});
+        }
+        double nearest = next >= 0 ? ahead : Double.MAX_VALUE;
         // Écran éteint : GPS plus lent, sauf à l'approche d'un carrefour.
         nearJunction = nearest < Math.max(NEAR_JUNCTION_M, speed * NEAR_JUNCTION_S);
         requestUpdates();
