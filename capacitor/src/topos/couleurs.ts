@@ -43,3 +43,18 @@ export function couleursPistes(routes: { id: number; lengthM?: number | null }[]
 /** Légende : « < 20 », « 20-35 », « 35-55 », « > 55 km ». */
 export const legende = (s: [number, number, number]) =>
   [`< ${s[0]}`, `${s[0]}-${s[1]}`, `${s[1]}-${s[2]}`, `> ${s[2]} km`].map((t, i) => ({ couleur: PISTES[i], texte: t }));
+
+/** Couleurs de la légende cachées d'un appui (Seb, 4/12), par activité, gardées pour la prochaine recherche. */
+const CACHES_KEY = 'kmCaches';
+export function loadCaches(a: Activity): number[] {
+  try { return (JSON.parse(localStorage.getItem(CACHES_KEY) ?? '{}') as Record<string, number[]>)[a] ?? []; } catch { return []; }
+}
+export function saveCaches(a: Activity, f: number[]) {
+  try {
+    const all = JSON.parse(localStorage.getItem(CACHES_KEY) ?? '{}') as Record<string, number[]>;
+    localStorage.setItem(CACHES_KEY, JSON.stringify({ ...all, [a]: f }));
+  } catch { /* plein */ }
+}
+/** Itinéraire montré : sa couleur n'est pas cachée (longueur inconnue : toujours montré). */
+export const montre = (lengthM: number | null | undefined, s: [number, number, number], caches: number[]) =>
+  !caches.includes(famille(lengthM, s));
