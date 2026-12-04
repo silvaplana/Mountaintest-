@@ -3,7 +3,7 @@ name: Construire les APK et le site web
 on:
   push:
     branches: [main]
-  # PR : on vérifie que tout se construit (tests, APK), sans rien publier (release et site : main seulement).
+  # PR : tests, build web et captures, sans APK ni publication (APK, release et site : main seulement).
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -54,6 +54,8 @@ jobs:
     # le cloud de Claude non. Rouge si un pays reste sans carte. Images dans l'artefact « captures ».
     name: Captures de la carte
     needs: web
+    # PR seulement (c'est là qu'on regarde les écrans) : sur main, le VPS a mieux à faire.
+    if: github.event_name == 'pull_request'
     runs-on: [self-hosted, vps]
     defaults: { run: { working-directory: capacitor } }
     steps:
@@ -110,6 +112,8 @@ jobs:
   apk-capacitor:
     name: APK Capacitor (React)
     needs: cle
+    # Main seulement : sur une PR, tests et build web suffisent (l'APK prenait ~6 min sur le VPS à chaque poussée).
+    if: github.event_name != 'pull_request'
     runs-on: [self-hosted, vps]
     env:
       SIGNING_PASSWORD: '${{ secrets.SIGNING_PASSWORD }}'

@@ -35,6 +35,9 @@ const ME = groupe('me', 'Me Time', '2026-11-01T10:00:00+00:00', 'me_time');
 
 beforeEach(() => {
   localStorage.clear(); reinitCompte(); _reinitialiser(); appels = []; vi.unstubAllGlobals();
+  // Jamais le vrai réseau dans ces tests : un appel oublié échoue tout de suite, comme sans réseau. Sur le VPS,
+  // un vrai appel vers https://auth.test mettait du temps à échouer et retombait au milieu du test suivant.
+  vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch'); }));
   // Connecté, jeton encore valide : pas d'appel à Logto.
   ecrireCompte({ refresh: 'R', access: 'A', accessExp: Date.now() + 3600e3, config: { logto: 'https://auth.test', ressource: 'r', appId: 'a' },
     profil: { id: 'u-seb', email: 'seb@exemple.fr', pseudo: 'Seb', photo: null } });
