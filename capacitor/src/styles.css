@@ -2383,3 +2383,21 @@ small > .bd-periode { margin: 0 4px 0 0; font-size: 15px; }
 .bd-annee-titre b { font-size: 20px; flex: 1; }
 .bd-annee-titre small { font-size: 17px; color: var(--muted); }
 .bd-annee-fleche { width: 20px; color: var(--muted); font-size: 18px; }
+
+/* ⭐ Étoiles et avis des itinéraires (Seb, 4/12). */
+.etoile path { fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linejoin: round; }
+.etoile.pleine path { fill: #e8a400; stroke: #b37e00; }
+.note-liste { display: inline-flex; align-items: center; gap: 3px; font-size: 14px; }
+.note-liste small { color: var(--muted); }
+.choix-etoiles { display: flex; gap: 2px; margin: 6px 0; }
+.choix-etoiles button { border: 0; background: none; padding: 2px; min-height: 48px; min-width: 44px; box-shadow: none; }
+.notes-fiche .bloc-note { background: var(--card); border-radius: 12px; padding: 10px 12px; margin: 10px 0; display: flex; flex-direction: column; gap: 6px; }
+.notes-fiche textarea, .fenetre-note textarea { font: inherit; font-size: 16px; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: var(--bg); color: var(--fg); resize: vertical; }
+.notes-fiche .avis { border-top: 1px solid var(--line); padding-top: 6px; }
+.notes-fiche .avis p { margin: 2px 0 0; font-size: 15px; }
+.avis-qui { font-size: 13px; color: var(--muted); }
+.voile-note { position: fixed; inset: 0; z-index: 50; background: #0006; display: flex; align-items: center; justify-content: center; padding: 16px; }
+.fenetre-note { background: var(--card); color: var(--fg); border-radius: 18px; padding: 18px; width: 100%; max-width: 360px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; box-shadow: 0 4px 20px #0005; }
+.fenetre-note h3 { margin: 0; font-size: 19px; }
+.fenetre-note p { margin: 0; color: var(--muted); }
+.fenetre-note textarea { width: 100%; box-sizing: border-box; }

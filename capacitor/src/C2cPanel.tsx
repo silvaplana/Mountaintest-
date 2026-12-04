@@ -3,6 +3,7 @@ import { type Bike, byDistance, C2C_ATTRIBUTION, fetchRoutes, fetchSheet, format
   type C2cActivity, type C2cRoute, type C2cSheet } from './topos/c2c';
 import { balisage, fetchBalises, komootLink, loadHiddenNiveaux, niveauNom, OSM_ATTRIBUTION, toggleNiveau, type Niveau } from './topos/balises';
 import { fetchGeotrek, GEOTREK_ATTRIBUTION } from './topos/geotrek';
+import { cleItineraire, NoteListe, NotesFiche, useNotes } from './topos/NotesItineraire';
 import { fetchOtherSheet, loadHiddenSources, savedOtherSheet, SOURCES, srcAttribution, srcKey, srcLabel, srcLink,
   toggleSource } from './topos/sources';
 import type { LonLat } from './trails/osmTrails';
@@ -206,6 +207,8 @@ export function C2cPanel({ act, bike, ski, bbox, center, onRoutes, onLoading, on
   useEffect(() => onLoading?.(loading), [loading]); // eslint-disable-line react-hooks/exhaustive-deps
   // Sur la carte, seulement ceux du mode (🚵 VTT, 🚴 route, 🚲 gravel).
   useEffect(() => onRoutes(rows.map((x) => x.r)), [rows]); // eslint-disable-line react-hooks/exhaustive-deps
+  // ⭐ Étoiles des itinéraires de la liste (Seb, 4/12).
+  const notes = useNotes(useMemo(() => rows.map((x) => x.r), [rows]));
 
   const open = (r: C2cRoute) => {
     setSheetMsg('');
@@ -253,6 +256,7 @@ export function C2cPanel({ act, bike, ski, bbox, center, onRoutes, onLoading, on
           <button onClick={() => window.open(komootLink(sheet.lat, sheet.lon, 13), '_system')}><IconeLien /> Voir sur Komoot</button>
         </div>
         {full && !full.line.length && <p className="hint">Pas de tracé pour cet itinéraire.</p>}
+        <NotesFiche route={sheet} />
         <LiensCourse lat={sheet.lat} lon={sheet.lon} altitude={sheet.elevMaxM} />
         <p className="hint">{srcAttribution(sheet)}</p>
       </div>
@@ -305,7 +309,8 @@ export function C2cPanel({ act, bike, ski, bbox, center, onRoutes, onLoading, on
             <tr key={r.id} onClick={() => open(r)}>
               <td>{km(d)}</td>
               <td><b>{r.title}</b><br /><small>{r.src === 'osm' && r.niveau && baliseAct === 'rando' && <Drapeau n={r.niveau} />}
-                {[srcLabel(r), routeInfo(r)].filter(Boolean).join(' · ')}</small></td>
+                {[srcLabel(r), routeInfo(r)].filter(Boolean).join(' · ')}</small>
+                {notes[cleItineraire(r)] && <><br /><NoteListe n={notes[cleItineraire(r)]} /></>}</td>
             </tr>
           ))}
         </tbody>
@@ -348,6 +353,7 @@ export function C2cTopo({ route, password, onClose }: { route: C2cRoute; passwor
       {sheet.summary && <p className="ski-text"><b>{sheet.summary}</b></p>}
       {desc && <><h3>Description</h3><p className="ski-text">{desc}</p></>}
       {srcLink(sheet).url && <div className="row"><button onClick={() => window.open(srcLink(sheet).url, '_system')}>{srcLink(sheet).label}</button></div>}
+      <NotesFiche route={sheet} />
       <LiensCourse lat={sheet.lat} lon={sheet.lon} altitude={sheet.elevMaxM} />
       <p className="hint">{srcAttribution(sheet)}</p>
     </div>
