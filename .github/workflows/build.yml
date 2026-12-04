@@ -125,6 +125,7 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       # Le SDK Android n'est pas fourni sur le VPS (il l'était sur les machines GitHub).
       - uses: android-actions/setup-android@v3
+        with: { packages: platform-tools }
       - working-directory: capacitor
         run: |
           python3 ../shared/changelog.py ${{ github.run_number }} public/changelog.json
