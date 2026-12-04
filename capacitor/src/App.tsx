@@ -104,7 +104,7 @@ import { junctionAlongs, junctionsFor, lineKey, nextJunctionM, prefetchWays, way
 import { wayRunLines, type WayRun } from './trails/wayTypes';
 import { ACTIVITY_ICON, isBike, loadActivity, saveActivity, type Activity } from './activity';
 import { C2cPanel, isCovered, C2cTopo, IconeLien } from './C2cPanel';
-import { legende, seuilsKm } from './topos/couleurs';
+import { legende, loadCaches, montre, saveCaches, seuilsKm } from './topos/couleurs';
 import { byDistance, C2C_MAP_LINES, fetchLines, type Bike, type C2cActivity, type C2cRoute } from './topos/c2c';
 import { fetchOtherSheet, srcLabel } from './topos/sources';
 import { komootLink } from './topos/balises';
@@ -541,6 +541,11 @@ export function App() {
   const c2cFetch = useRef({ asked: new Set<number>(), stop: true });
   /** Recherche arrêtée par un appui sur son bouton (Seb, 4/12) : les tracés déjà là restent, on n'en ajoute plus. */
   const [c2cStopped, setC2cStopped] = useState(false);
+  /** Couleurs de la légende cachées d'un appui (Seb, 4/12) : leurs tracés quittent la carte et la liste. */
+  const [kmCaches, setKmCaches] = useState<number[]>(() => loadCaches(loadActivity()));
+  useEffect(() => setKmCaches(loadCaches(activity)), [activity]);
+  const basculeKm = (f: number) => setKmCaches((c) => { const n = c.includes(f) ? c.filter((x) => x !== f) : [...c, f]; saveCaches(activity, n); return n; });
+  const c2cVus = useMemo(() => c2cRoutes.filter((r) => montre(r.lengthM, seuilsKm(activity), kmCaches)), [c2cRoutes, activity, kmCaches]);
   const stopC2c = () => { c2cFetch.current.stop = true; setC2cLinesBusy(0); setC2cStopped(true); };
   /** Tracé trouvé déjà choisi → sa trace à moi (un 2e appui la rechoisit au lieu d'en ajouter une autre). */
   const c2cMine = useRef(new Map<number, number>());
@@ -1683,7 +1688,7 @@ export function App() {
           void selectTrail(trails.find((t) => t.id === id) ?? invitees.find((t) => t.id === id) ?? null);
         }}
         slopeTags={slopeTags} wayLines={wayLines}
-        c2cPoints={c2c ? c2cRoutes : []} c2cLines={c2c && c2cMap ? c2cLines : []} c2cSeuils={seuilsKm(activity)}
+        c2cPoints={c2c ? c2cVus : []} c2cLines={c2c && c2cMap ? c2cLines.filter((l) => c2cVus.some((r) => r.id === l.id)) : []} c2cSeuils={seuilsKm(activity)}
         onC2cClick={(id) => {
           // Toucher un tracé trouvé le choisit comme une de mes traces (Seb, 2/12) : son menu s'ouvre (profil, 🚗 Y aller,
           // ▶ Commencer, 📶 Hors ligne), les autres tracés trouvés restent. Sans tracé, sa fiche s'ouvre comme avant.
@@ -1817,7 +1822,7 @@ export function App() {
             : a === 'rando' ? '🥾 Mode rando : toutes les randos de l’écran (Camptocamp, VisuGPX, Geotrek)' : '⛷ Mode ski de rando : sorties skitour');
         }}
         onTopos={() => openC2c(isBike(activity) ? 'mountain_biking' : 'hiking', isBike(activity) ? activity as Bike : undefined)} />}
-      {c2c && <C2cPanel password={[IA_MOT_DE_PASSE_INTEGRE, iaPassword].filter(Boolean).join('\n')} act={c2c.act} bike={c2c.bike} ski={c2c.ski} bbox={c2c.bbox} center={c2c.center} onRoutes={(r) => { if (!c2cStopped) setC2cRoutes(r); }} onLoading={setC2cLoading} onPlace={placeC2c} pick={c2cPick}
+      {c2c && <C2cPanel password={[IA_MOT_DE_PASSE_INTEGRE, iaPassword].filter(Boolean).join('\n')} act={c2c.act} bike={c2c.bike} ski={c2c.ski} seuils={seuilsKm(activity)} caches={kmCaches} bbox={c2c.bbox} center={c2c.center} onRoutes={(r) => { if (!c2cStopped) setC2cRoutes(r); }} onLoading={setC2cLoading} onPlace={placeC2c} pick={c2cPick}
         hidden={c2cMap} onMap={() => setC2cMap(true)} onClose={closeC2c}
         onShowLine={(sh) => {
           closeC2c();
@@ -1829,8 +1834,10 @@ export function App() {
       {c2c && c2cMap && <div className="c2c-haut"><div className="c2c-bar">
         <span>{ACTIVITY_ICON[activity]} {!c2cStopped && (c2cLoading || c2cLinesBusy > 0)
           ? (c2cRoutes.length ? `${c2cLines.length} / ${Math.min(c2cRoutes.length, C2C_MAP_LINES)} tracés…` : 'Recherche…')
-          : `${c2cRoutes.length} itinéraire${c2cRoutes.length > 1 ? 's' : ''}${c2cMissing ? ` · ${c2cMissing} sans tracé` : ''} · touche un tracé`}
-          <div className="c2c-legende">{legende(seuilsKm(activity)).map((x) => <b key={x.texte}><i style={{ background: x.couleur }} />{x.texte}</b>)}</div></span>
+          : `${c2cVus.length} itinéraire${c2cVus.length > 1 ? 's' : ''}${c2cVus.length < c2cRoutes.length ? ` sur ${c2cRoutes.length}` : ''}${c2cMissing ? ` · ${c2cMissing} sans tracé` : ''} · touche un tracé`}
+          {/* Légende touchable (Seb, 4/12) : un appui cache ou remontre les tracés de cette longueur. */}
+          <div className="c2c-legende">{legende(seuilsKm(activity)).map((x, f) => <button key={x.texte} className={kmCaches.includes(f) ? 'off' : ''}
+            aria-pressed={!kmCaches.includes(f)} onClick={() => basculeKm(f)}><i style={{ background: x.couleur }} />{x.texte}</button>)}</div></span>
         <button onClick={() => setC2cMap(false)}>☰ Liste</button>
         {/* Komoot à l'endroit de la carte (Seb, 4/12) : on ne reprend pas ses données, on y envoie. */}
         <button onClick={() => { const c = map?.getCenter(); if (c && map) window.open(komootLink(c.lat, c.lng, map.getZoom()), '_system'); }}>
