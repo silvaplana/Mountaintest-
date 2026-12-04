@@ -18,18 +18,20 @@ concurrency:
 jobs:
   serveur:
     name: Serveur des comptes (tests Python)
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, vps]
     defaults: { run: { working-directory: deploy/comptes } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
+      # Sur le VPS, un sous-processus lancé sans LD_LIBRARY_PATH (test_roles) doit trouver libpython.
+      - run: echo "$pythonLocation/lib" > /etc/ld.so.conf.d/setup-python.conf && ldconfig
       - run: pip install -q -r requirements.txt pytest httpx
       - run: python -m pytest -q tests
 
   web:
     name: Site web (proto React)
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, vps]
     defaults: { run: { working-directory: capacitor } }
     steps:
       - uses: actions/checkout@v4
@@ -41,15 +43,18 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npx vite build --base=./
-      - uses: actions/upload-artifact@v4
-        with: { name: web, path: capacitor/dist }
+      # Fichiers passés d'un job à l'autre par /partage (dossier du VPS commun aux runners) et non par les
+      # artefacts GitHub : dépôt privé = 500 Mo d'artefacts seulement. Ménage des passages de plus de 12 h.
+      - run: |
+          find /partage -mindepth 1 -maxdepth 1 -mmin +720 -exec rm -rf {} + || true
+          rm -rf /partage/$GITHUB_RUN_ID/web && mkdir -p /partage/$GITHUB_RUN_ID && cp -r dist /partage/$GITHUB_RUN_ID/web
 
   captures:
     # Captures réelles de la carte (France, Suisse, Espagne, Italie) au format téléphone : GitHub a Internet,
     # le cloud de Claude non. Rouge si un pays reste sans carte. Images dans l'artefact « captures ».
     name: Captures de la carte
     needs: web
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, vps]
     defaults: { run: { working-directory: capacitor } }
     steps:
       - uses: actions/checkout@v4
@@ -57,16 +62,12 @@ jobs:
         with: { node-version: 22, cache: npm, cache-dependency-path: capacitor/package-lock.json }
       - run: npm ci
       - run: npm install --no-save playwright@1.48.2 && npx playwright install --with-deps chromium
-      - uses: actions/download-artifact@v4
-        with: { name: web, path: capacitor/dist }
+      - run: rm -rf dist && cp -r /partage/$GITHUB_RUN_ID/web dist
       - name: Prendre les captures
         run: |
           npx vite preview --port 4173 --strictPort &
           npx wait-on -t 30000 http://localhost:4173/ 2>/dev/null || sleep 5
           node e2e/captures.cjs http://localhost:4173/ captures
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: captures, path: capacitor/captures, retention-days: 30 }
       - name: Ranger les captures dans la branche « captures » (lisible par Claude, qui n'a pas accès aux artefacts)
         if: always()
         working-directory: capacitor/captures
@@ -80,7 +81,7 @@ jobs:
     # Créée au premier passage avec le mot de passe du secret SIGNING_PASSWORD, puis rangée dans
     # signing/prototypes.p12 (fichier chiffré par ce mot de passe). Sans secret : signature debug.
     name: Clé de signature
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, vps]
     outputs:
       ok: ${{ steps.cle.outputs.ok }}
     steps:
@@ -105,28 +106,26 @@ jobs:
             git push origin HEAD:main
           fi
           echo "ok=1" >> "$GITHUB_OUTPUT"
-      - if: steps.cle.outputs.ok == '1'
-        uses: actions/upload-artifact@v4
-        with: { name: cle, path: signing/prototypes.p12, retention-days: 1 }
 
   apk-capacitor:
     name: APK Capacitor (React)
     needs: cle
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, vps]
     env:
       SIGNING_PASSWORD: '${{ secrets.SIGNING_PASSWORD }}'
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
-      - if: needs.cle.outputs.ok
-        uses: actions/download-artifact@v4
-        with: { name: cle, path: signing }
+      # La clé est dans le dépôt (signing/prototypes.p12, chiffrée par le secret).
       - if: needs.cle.outputs.ok
         run: echo "SIGNING_STORE=$GITHUB_WORKSPACE/signing/prototypes.p12" >> "$GITHUB_ENV"
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm, cache-dependency-path: capacitor/package-lock.json }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
+      # Le SDK Android n'est pas fourni sur le VPS (il l'était sur les machines GitHub).
+      - uses: android-actions/setup-android@v3
+        with: { packages: platform-tools }
       - working-directory: capacitor
         run: |
           python3 ../shared/changelog.py ${{ github.run_number }} public/changelog.json
@@ -141,8 +140,7 @@ jobs:
       - name: Renommer l'APK
         run: |
           cp capacitor/android/app/build/outputs/apk/apk/release/*.apk mountain-buddies-capacitor.apk
-      - uses: actions/upload-artifact@v4
-        with: { name: apk-capacitor, path: mountain-buddies-capacitor.apk }
+      - run: mkdir -p /partage/$GITHUB_RUN_ID && cp mountain-buddies-capacitor.apk /partage/$GITHUB_RUN_ID/
       # Version du Play Store (spec/play-store.md) : Plan IGN seul, pas de mise à jour maison, autre identifiant.
       # Fichier .aab à déposer à la main dans la Play Console (signé avec la même clé, servant de clé d'envoi).
       - working-directory: capacitor
@@ -154,19 +152,15 @@ jobs:
         run: |
           ./gradlew --no-daemon bundlePlayRelease -PversionCode=${{ github.run_number }}
           cp app/build/outputs/bundle/playRelease/*.aab ../../mountain-buddies-play.aab
-      - uses: actions/upload-artifact@v4
-        with: { name: aab-play, path: mountain-buddies-play.aab }
+      - run: cp mountain-buddies-play.aab /partage/$GITHUB_RUN_ID/
 
   release:
     name: Mettre les APK en téléchargement
     needs: [apk-capacitor]
     if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, vps]
     steps:
-      - uses: actions/download-artifact@v4
-        with: { pattern: apk-*, merge-multiple: true }
-      - uses: actions/download-artifact@v4
-        with: { name: aab-play }
+      - run: cp /partage/$GITHUB_RUN_ID/mountain-buddies-capacitor.apk /partage/$GITHUB_RUN_ID/mountain-buddies-play.aab .
       - name: Publier la release « latest »
         env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}' }
         run: |
@@ -184,14 +178,13 @@ jobs:
     name: Préparer le site pour le VPS
     needs: [serveur, web, apk-capacitor]
     if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, vps]
     steps:
       - uses: actions/checkout@v4
         with: { sparse-checkout: deploy }
-      - uses: actions/download-artifact@v4
-        with: { name: web, path: site }
-      - uses: actions/download-artifact@v4
-        with: { pattern: apk-*, merge-multiple: true, path: site/apk }
+      - run: |
+          rm -rf site && cp -r /partage/$GITHUB_RUN_ID/web site
+          mkdir -p site/apk && cp /partage/$GITHUB_RUN_ID/mountain-buddies-capacitor.apk site/apk/
       - name: Page de téléchargement des APK
         run: |
           rm -f site/*.map site/assets/*.map
@@ -215,3 +208,5 @@ jobs:
           git -c user.name=github-actions -c user.email=actions@github.com add -A
           git -c user.name=github-actions -c user.email=actions@github.com commit -qm "Site ${{ github.sha }}"
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" site
+          # Le VPS (maj.sh) prend le site ici, sans accès à GitHub (deploy/runner/installer-runner.sh).
+          git push -qf /depot/site.git site

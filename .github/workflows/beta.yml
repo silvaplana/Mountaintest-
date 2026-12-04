@@ -22,12 +22,14 @@ env:
 jobs:
   serveur:
     name: Serveur des comptes (tests Python)
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, vps]
     defaults: { run: { working-directory: deploy/comptes } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
+      # Sur le VPS, un sous-processus lancé sans LD_LIBRARY_PATH (test_roles) doit trouver libpython.
+      - run: echo "$pythonLocation/lib" > /etc/ld.so.conf.d/setup-python.conf && ldconfig
       - run: pip install -q -r requirements.txt pytest httpx
       - run: python -m pytest -q tests
       - name: Les réglages PowerSync sont bien ceux que décrit powersync.py
@@ -37,7 +39,7 @@ jobs:
 
   web:
     name: Appli web bêta
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, vps]
     defaults: { run: { working-directory: capacitor } }
     steps:
       - uses: actions/checkout@v4
@@ -50,12 +52,14 @@ jobs:
       - run: npm test
         env: { VITE_POWERSYNC: '', VITE_API_URL: '' }
       - run: npx vite build --base=./
-      - uses: actions/upload-artifact@v4
-        with: { name: web-beta, path: capacitor/dist }
+      # Fichiers passés d'un job à l'autre par /partage (dossier du VPS commun aux runners), pas par les artefacts GitHub.
+      - run: |
+          find /partage -mindepth 1 -maxdepth 1 -mmin +720 -exec rm -rf {} + || true
+          rm -rf /partage/$GITHUB_RUN_ID/web-beta && mkdir -p /partage/$GITHUB_RUN_ID && cp -r dist /partage/$GITHUB_RUN_ID/web-beta
 
   apk:
     name: APK bêta
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, vps]
     env:
       SIGNING_PASSWORD: '${{ secrets.SIGNING_PASSWORD }}'
     steps:
@@ -68,6 +72,9 @@ jobs:
         with: { node-version: 22, cache: npm, cache-dependency-path: capacitor/package-lock.json }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
+      # Le SDK Android n'est pas fourni sur le VPS (il l'était sur les machines GitHub).
+      - uses: android-actions/setup-android@v3
+        with: { packages: platform-tools }
       - working-directory: capacitor
         run: |
           python3 ../shared/changelog.py ${{ github.run_number }} public/changelog.json
@@ -78,19 +85,17 @@ jobs:
       - working-directory: capacitor/android
         run: ./gradlew --no-daemon assembleBetaRelease -PversionCode=${{ github.run_number }}
       - run: cp capacitor/android/app/build/outputs/apk/beta/release/*.apk mountain-buddies-beta.apk
-      - uses: actions/upload-artifact@v4
-        with: { name: apk-beta, path: mountain-buddies-beta.apk }
+      - run: mkdir -p /partage/$GITHUB_RUN_ID && cp mountain-buddies-beta.apk /partage/$GITHUB_RUN_ID/
 
   site:
     name: Préparer les fichiers du serveur bêta
     needs: [serveur, web, apk]
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, vps]
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with: { name: web-beta, path: site/app }
-      - uses: actions/download-artifact@v4
-        with: { name: apk-beta, path: site/apk }
+      - run: |
+          rm -rf site /tmp/site-beta && mkdir -p site/apk && cp -r /partage/$GITHUB_RUN_ID/web-beta site/app
+          cp /partage/$GITHUB_RUN_ID/mountain-buddies-beta.apk site/apk/
       - run: |
           rm -f site/app/*.map site/app/assets/*.map
           mkdir -p site/comptes site/powersync
@@ -110,3 +115,5 @@ jobs:
           git -c user.name=github-actions -c user.email=actions@github.com add -A
           git -c user.name=github-actions -c user.email=actions@github.com commit -qm "Bêta ${{ github.sha }}"
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" site-beta
+          # Le VPS (maj-beta.sh) prend les fichiers ici, sans accès à GitHub (deploy/runner/installer-runner.sh).
+          git push -qf /depot/site.git site-beta
