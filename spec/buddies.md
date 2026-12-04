@@ -1749,6 +1749,9 @@ la sortie n'est demandée qu'au moment d'envoyer les photos.
 - **Album course par course** : une sortie peut durer un week-end et contenir plusieurs courses. Les photos
   rattachées à une course (colonne `photos.trace_id`) sont rangées sous elle : pastille de la couleur de la trace,
   jour, nom, km, nombre de photos ; les autres restent rangées par jour. Les jours à venir de la sortie montrent
-  « Pas encore faite ».
+  « Pas encore faite ». Un album se remplit à plusieurs : chaque copain trie le soir et envoie depuis sa propre trace ;
+  chaque photo garde son auteur. Les traces de copains pour la même course (même jour, même nom ou départs à moins
+  de 300 m) forment un seul groupe. « Où les mettre ? » propose d'abord la sortie qu'un copain a déjà créée pour ce
+  jour ; « Nouvelle sortie » le rappelle.
 - Les photos à trier : préférence `photosDesTraces` (`trails/photosTrace.ts`), fichiers dans le même stockage que
   l'album (`buddies/album.ts`), sans copie au dépôt.

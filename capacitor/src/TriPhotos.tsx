@@ -137,7 +137,7 @@ export function TriPhotos({ trace, map, onFermer, onToast }: {
         <button className="bd-ligne tri-option" onClick={() => setEcran({ e: 'autre' })}><i className="tri-rond"><Icone d={LISTE} /></i>
           <span className="bd-texte">Une autre sortie</span></button>
         <button className="bd-ligne tri-option" onClick={() => setEcran({ e: 'nouvelle' })}><i className="tri-rond"><Icone d={PLUS} /></i>
-          <span className="bd-texte">Nouvelle sortie<small>nom et date pris de la trace</small></span></button>
+          <span className="bd-texte">Nouvelle sortie<small>{duJour.length ? 'il y a déjà une sortie ce jour-là, au-dessus' : 'nom et date pris de la trace'}</small></span></button>
         <button className="bd-ligne tri-option" onClick={() => void ici()}><i className="tri-rond"><Icone d={TELEPHONE} /></i>
           <span className="bd-texte">Seulement sur mon téléphone<small>rien n’est envoyé</small></span></button>
       </div>
