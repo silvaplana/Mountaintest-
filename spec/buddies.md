@@ -1679,6 +1679,13 @@ messagerie Mountain Buddies, à un pseudo, à une personne du groupe, ou à un g
   les « Sorties passées » d'un groupe, une ligne par année (la plus récente en haut) avec le nombre de sorties ; un
   toucher plie ou déplie. Au départ l'année en cours et les suivantes sont dépliées, les autres pliées ; le choix est
   gardé sur le téléphone. Pas de séparateur quand toutes les sorties sont de la même année.
+- **Filtre des sorties** (Seb, 4/12, maquette `maquettes/sorties-filtres/maquette2.png`) : un petit entonnoir à droite
+  de « Sorties » ; un toucher déplie « Toutes », une pastille par groupe et les activités (icônes de la carte avec leur
+  mot dessous : Ski, VTT, Route, Gravel, Rando), combinables. Replié avec un filtre : une pastille orange (nombre de
+  filtres) et une ligne « La Ciotat ski club · Ski · 2 sur 4 ✕ ». Gardé sur le téléphone.
+- **Activité d'une sortie** : choisie dans « Nouvelle sortie » (proposée selon le mode de la carte, un toucher de plus
+  l'enlève), changée dans le crayon de l'appui long ; petite icône devant le nom du groupe. Champ `activite` de la
+  sortie, opération `activite_sortie`.
 
 ### 7.39 💥 Rapports de plantage (Seb, 3 décembre 2026)
 

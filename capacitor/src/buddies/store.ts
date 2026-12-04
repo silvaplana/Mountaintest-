@@ -53,6 +53,8 @@ export const carnetVide = (): CarnetBuddy => ({ difficulte: '', meteo: '', condi
 /** Sortie (spec §5.4). Dates du calendrier AAAA-MM-JJ. */
 export type Sortie = {
   id: string; groupe: string; nom: string; photo: string | null; debut: string; fin: string; lieu: string; modifie_le: string;
+  /** Ski, vtt, route, gravel, rando ; vide ou absent = pas choisie (filtre des sorties, Seb 4/12). */
+  activite?: string;
   /** Qui l'a créé (le serveur l'envoie ; absent sur une sortie pas encore synchronisé : c'est moi). */
   par?: string;
   participants: Buddy[]; invitations: Invitation[]; carnet?: CarnetBuddy; attente?: boolean;
@@ -332,7 +334,7 @@ export function vue(e: Etat): {
       const g = groupes.find((x) => x.id === op.groupe) ?? { id: String(op.groupe), membres: [] as Buddy[] };
       const qui = new Set([...(op.participants as string[] ?? []), e.moi ?? 'moi']);
       sorties.push({ id: String(op.sortie), groupe: g.id, nom: String(op.nom), photo: (op.photo as string) ?? null, debut: String(op.debut),
-        fin: String(op.fin), lieu: String(op.lieu ?? ''), modifie_le: quand(op), attente: true,
+        fin: String(op.fin), lieu: String(op.lieu ?? ''), activite: String(op.activite ?? ''), modifie_le: quand(op), attente: true,
         participants: [moiBuddy(e), ...g.membres.filter((m) => qui.has(m.id) && m.id !== (e.moi ?? 'moi'))], invitations: [] });
     } else if (op.type === 'inviter' && op.sortie) {
       const x = sorties.find((y) => y.id === op.sortie);
@@ -401,6 +403,9 @@ export function vue(e: Etat): {
     } else if (op.type === 'renommer_sortie') {
       const k = sorties.findIndex((y) => y.id === op.sortie);
       if (k >= 0) sorties[k] = { ...sorties[k], nom: String(op.nom), attente: true };
+    } else if (op.type === 'activite_sortie') {
+      const k = sorties.findIndex((y) => y.id === op.sortie);
+      if (k >= 0) sorties[k] = { ...sorties[k], activite: String(op.activite ?? ''), attente: true };
     } else if (op.type === 'remettre_sortie' && op.copie && !sorties.some((x) => x.id === op.sortie)) {
       sorties.push(op.copie as Sortie);
     } else if (op.type === 'supprimer_groupe') {
@@ -682,7 +687,7 @@ export const inviter = (groupe: string, i: NouvelleInvitation) => ajouter({ type
 /** Inviter à une sortie (son lien partagé par l'appui long, Seb 26/11) : on en devient partant. */
 export const inviterSortie = (sortie: string, i: NouvelleInvitation) => ajouter({ type: 'inviter', sortie, invitation: uuid(), ...i });
 
-export type NouvelleSortie = { groupe: string; nom: string; photo: string | null; debut: string; fin: string; lieu: string; participants: string[] };
+export type NouvelleSortie = { groupe: string; nom: string; photo: string | null; debut: string; fin: string; lieu: string; participants: string[]; activite?: string };
 /** Nouvelle sortie ; dans Me Time, les copains invités à l'unité (`invitations`). */
 export function creerSortie(n: NouvelleSortie, invitations: NouvelleInvitation[] = []): string {
   const nom = n.nom.replace(/\s+/g, ' ').trim().slice(0, 80);
@@ -872,6 +877,8 @@ export function envoyerMessage(dest: { groupe?: string; sortie?: string }, m: { 
 }
 /** Annuler une sortie qu'on vient de créer (le serveur refuse si elle a déjà servi). */
 export const retirerSortie = (sortie: string) => ajouter({ type: 'retirer_sortie', sortie });
+/** Changer l'activité d'une sortie (vide = aucune). */
+export const changerActiviteSortie = (sortie: string, activite: string) => ajouter({ type: 'activite_sortie', sortie, activite });
 /** ✏ Changer le nom d'une sortie (tout buddy qui la voit). */
 export function renommerSortie(sortie: string, nom: string) {
   const n = nom.replace(/\s+/g, ' ').trim().slice(0, 80);

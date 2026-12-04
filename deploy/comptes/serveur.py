@@ -118,6 +118,7 @@ async def cycle(_app: FastAPI):
 
 # Colonnes ajoutées après la création des tables sur le VPS (create_all n'ajoute pas de colonne).
 COLONNES_AJOUTEES = [
+    ("sorties", "activite", "VARCHAR(10) NOT NULL DEFAULT ''"),
     ("groupes", "nature", "VARCHAR(10) NOT NULL DEFAULT 'bande'"),
     ("groupes", "photo", "TEXT"),
     ("invitations", "canal", "VARCHAR(10) NOT NULL DEFAULT 'lien'"),
