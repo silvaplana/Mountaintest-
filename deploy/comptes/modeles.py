@@ -667,3 +667,21 @@ class Reglage(Base):
 
     cle: Mapped[str] = mapped_column(String(40), primary_key=True)
     valeur: Mapped[str] = mapped_column(String(200), nullable=False)
+
+
+class NoteItineraire(Base):
+    """⭐ Ma note d'un itinéraire (Seb, 4/12) : « Tu la referais ? », de 1 à 5, une par personne et par itinéraire,
+    modifiable. On note l'itinéraire, pas la sortie (la météo du jour reste dans la sortie). La moyenne compte tout
+    Mountain Buddies ; seuls mes buddies sont nommés. `itineraire` : source et identifiant (« osm:123 », « c2c:456 »,
+    « visugpx:abc », « geotrek:ecrins:5 »). Avec un avis écrit facultatif, lu par tous : mes buddies sous leur nom, les
+    autres sous leur pseudo."""
+
+    __tablename__ = "notes_itineraires"
+    __table_args__ = (CheckConstraint("note between 1 and 5", name="notes_itineraires_note"),)
+
+    itineraire: Mapped[str] = mapped_column(String(100), primary_key=True)
+    utilisateur_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("utilisateurs.id", ondelete="CASCADE"), primary_key=True, index=True)
+    note: Mapped[int] = mapped_column(Integer, nullable=False)
+    # Avis écrit, facultatif (Seb, 4/12 : « il faudrait aussi des avis textuels »).
+    avis: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=maintenant)
