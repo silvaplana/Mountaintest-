@@ -185,3 +185,17 @@ describe('météo : moments de la journée', () => {
     expect(dayLabel(1, now)).toBe('Jeudi 5 novembre');
   });
 });
+
+describe('trace commencée : enregistrement toujours précis (Seb, 4/12)', () => {
+  const base = { mode: 'rando' as const, lastKept: null, latest: null, appVisible: false, battery: 0.1, now: 1_000_000, stopPoint: null };
+  it('ne passe pas en éco batterie faible ni en « immobile »', () => {
+    const vieux = { lat: 43, lon: 5, alt: null, accuracy: 5, speed: null, time: 0 };
+    const d = decideSettings({ ...base, onTrace: true, lastKept: vieux, latest: vieux });
+    expect(d.settings.intervalMs).toBe(5000);
+    expect(d.settings.priority).toBe('high');
+    expect(d.stopPoint).toBeNull();
+  });
+  it('hors trace, la batterie faible passe toujours en éco', () => {
+    expect(decideSettings(base).settings.priority).toBe('balanced');
+  });
+});

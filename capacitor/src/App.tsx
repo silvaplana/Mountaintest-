@@ -816,12 +816,15 @@ export function App() {
   const adapt = useCallback(async (isVisible: boolean) => {
     if (!source.current) return;
     const r = recorder.current;
-    const d = decideSettings({ mode, lastKept: r.last, latest: r.latest, appVisible: isVisible, battery: battery.current, now: Date.now(), stopPoint: stopPoint.current });
+    const d = decideSettings({ mode, lastKept: r.last, latest: r.latest, appVisible: isVisible, battery: battery.current, onTrace: recByTrace.current, now: Date.now(), stopPoint: stopPoint.current });
     stopPoint.current = d.stopPoint;
     setReasons(d.reasons);
     if (sameSettings(applied.current, d.settings)) return;
     applied.current = d.settings;
     bench('gps-settings', { ...d.settings, reasons: d.reasons });
+    // 📓 Pour comprendre un parcours qui coupe les virages (Seb, 4/12) : chaque changement de réglage du GPS.
+    noter('GPS réglé', `${d.settings.intervalMs / 1000} s`, `${d.settings.minDistanceM} m`, d.settings.priority, d.reasons.join(', '),
+      battery.current != null ? `batterie ${Math.round(battery.current * 100)} %` : '', `rejetées ${metrics.gpsRejected}/${metrics.gpsFixes}`);
     await source.current.update(d.settings);
   }, [mode]);
 
@@ -955,7 +958,7 @@ export function App() {
     setRecorded([]);
     const src = sourceKind === 'gps' ? defaultSource() : new ReplaySource('./la-ciotat-rando.gpx', sourceKind === 'sim10' ? 10 : 60);
     stopPoint.current = null;
-    const d = decideSettings({ mode, lastKept: null, latest: null, appVisible: true, battery: battery.current, now: Date.now(), stopPoint: null });
+    const d = decideSettings({ mode, lastKept: null, latest: null, appVisible: true, battery: battery.current, onTrace: recByTrace.current, now: Date.now(), stopPoint: null });
     try {
       await src.start(d.settings, onFixes);
       source.current = src;
@@ -976,7 +979,7 @@ export function App() {
   async function resumeRecording() {
     if (source.current || !recording) return;
     const src = defaultSource();
-    const d = decideSettings({ mode, lastKept: null, latest: null, appVisible: true, battery: battery.current, now: Date.now(), stopPoint: null });
+    const d = decideSettings({ mode, lastKept: null, latest: null, appVisible: true, battery: battery.current, onTrace: recByTrace.current, now: Date.now(), stopPoint: null });
     try { await src.start(d.settings, onFixes); source.current = src; applied.current = d.settings; }
     catch (e) { setToast(String((e as Error).message ?? e)); }
   }

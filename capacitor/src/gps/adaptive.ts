@@ -12,6 +12,11 @@ export interface AdaptiveInput {
   now: number;
   /** Point où l'on s'est arrêté, renvoyé par la décision précédente (null si en mouvement). */
   stopPoint: GpsFix | null;
+  /**
+   * Trace commencée (▶) : le service ⑂ garde déjà le GPS précis toutes les 2 à 5 s, donc réduire l'enregistrement
+   * n'économise rien et donne un parcours qui coupe les virages (Seb, 4/12) : ni mode éco, ni règle « immobile ».
+   */
+  onTrace?: boolean;
 }
 
 export interface AdaptiveDecision { settings: GpsSettings; reasons: string[]; stopPoint: GpsFix | null }
@@ -32,7 +37,7 @@ const LOW_BATTERY = 0.2;
 export function decideSettings(input: AdaptiveInput): AdaptiveDecision {
   const reasons: string[] = [];
   let mode = input.mode;
-  if (input.battery !== null && input.battery < LOW_BATTERY && mode !== 'eco') {
+  if (!input.onTrace && input.battery !== null && input.battery < LOW_BATTERY && mode !== 'eco') {
     mode = 'eco';
     reasons.push('batterie faible');
   }
@@ -40,7 +45,8 @@ export function decideSettings(input: AdaptiveInput): AdaptiveDecision {
 
   let stopPoint = input.stopPoint;
   const latest = input.latest;
-  if (stopPoint && latest && distanceM(stopPoint, latest) > Math.max(50, latest.accuracy)) stopPoint = null;
+  if (input.onTrace) stopPoint = null;
+  else if (stopPoint && latest && distanceM(stopPoint, latest) > Math.max(50, latest.accuracy)) stopPoint = null;
   else if (!stopPoint && isStationary(input.lastKept, input.now)) stopPoint = input.lastKept;
 
   if (stopPoint) {
