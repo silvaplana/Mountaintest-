@@ -35,3 +35,10 @@ export function AvisIcon({ size = 24 }: { size?: number }) {
     strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
     <path d="M4 5.5h16v10H10l-4.5 3.8V15.5H4z" /><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" strokeWidth="2.6" /></svg>;
 }
+
+/** Photo au trait (cadre, soleil, montagne) : « Ajouter une photo » dans Un souci / Un avis (Seb, 2/12). */
+export function PhotoIcon({ size = 24 }: { size?: number }) {
+  return <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" fill="none" stroke="currentColor"
+    strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <rect x="3.5" y="5" width="17" height="14" rx="2" /><circle cx="15.5" cy="9.5" r="1.6" /><path d="M4 17l5-5.5 4 4 2.5-2.5L20 17.5" /></svg>;
+}

@@ -278,6 +278,46 @@ def test_trace_refusee(client):
     assert sync(client, sub="luc", ops=[op])["refus"]
 
 
+def test_trace_pas_en_double(client):
+    """Seb, 3/12 : « aiguille lauze » associée deux fois à la même sortie apparaissait deux fois."""
+    gid, julie = bande_avec_julie(client)
+    so = nouvelle_sortie(gid, participants=[julie])
+    ligne = [[6.7, 44.65], [6.71, 44.66], [6.72, 44.67]]
+    t = lambda **k: {"id": str(uuid.uuid4()), "type": "partager_trace", "trace": str(uuid.uuid4()), "sortie": so["sortie"],  # noqa: E731
+                     "nom": "aiguille lauze", "ligne": ligne, **k}
+    r = sync(client, ops=[so, t(), t(), t(nom="Autre nom"), t(ligne=[*ligne, [6.720001, 44.670001]]),
+                          t(nom="Le Roux", ligne=[[6.7, 44.65], [6.8, 44.7]]), t(groupe=gid, sortie=None)])
+    assert r["refus"] == [] and len(r["ids_traces"]) == 3  # la trace, « Le Roux », et la même dans le groupe
+    # Julie peut partager la même trace : ce n'est pas la sienne.
+    assert len(sync(client, sub="julie", ops=[t()])["ids_traces"]) == 4
+
+
+def test_dedoublonner_traces(client, capsys):
+    import dedoublonner_traces
+    import serveur
+    from modeles import TracePartagee, Utilisateur
+    from sqlalchemy import select
+    gid, julie = bande_avec_julie(client)
+    so = nouvelle_sortie(gid, participants=[julie])
+    sync(client, ops=[so])
+    ligne = '[[6.7,44.65],[6.71,44.66]]'
+    with serveur.Sessions() as s:
+        seb = s.scalar(select(Utilisateur).where(Utilisateur.logto_id == "seb"))
+        sid = uuid.UUID(so["sortie"])
+        for i, (nom, l) in enumerate([("aiguille lauze", ligne), ("Le Roux", '[[6.7,44.65],[6.8,44.7]]'),
+                                      ("aiguille lauze", ligne), ("Aiguille Lauze ", '[[6.7,44.65],[6.71,44.66001]]')]):
+            s.add(TracePartagee(id=uuid.uuid4(), sortie_id=sid, nom=nom, ligne=l, par=seb.id,
+                                cree_le=serveur.buddies.maintenant() + serveur.buddies.timedelta(seconds=i)))
+        s.commit()
+    assert dedoublonner_traces.main([]) == 0
+    assert "2 trace(s) en double" in capsys.readouterr().out
+    assert len(sync(client)["ids_traces"]) == 4  # rien d'enlevé sans --supprimer
+    dedoublonner_traces.main(["--supprimer"])
+    r = sync(client)
+    assert sorted(x["nom"] for x in r["traces"]) == ["Le Roux", "aiguille lauze"]
+    assert dedoublonner_traces.main([]) == 0 and "0 trace(s)" in capsys.readouterr().out.splitlines()[-1]
+
+
 # ------------------------------------------------------------------ bloc 3 : planning de saison
 
 def nouveau_planning(gid, dates=(("2026-12-05", "2026-12-06"), ("2026-12-12", "2026-12-13"))):
@@ -376,6 +416,33 @@ def test_album_deposer_voir_etoile_retirer(client, photos):
     # Seb la retire : fichiers effacés, plus dans l'album.
     r = sync(client, ops=[{"id": "y", "type": "retirer_photo", "photo": ph["photo"]}])
     assert r["ids_photos"] == [] and list(photos.iterdir()) == []
+
+
+def test_album_photo_placee_par_l_heure(client, photos):
+    """🕓 Photo posée d'après son heure sur la trace de son auteur : marquée ; replacée à la main, elle ne l'est plus."""
+    gid, julie = bande_avec_julie(client)
+    so = nouvelle_sortie(gid, participants=[julie])
+    ph = {**nouvelle_photo(so["sortie"]), "par_heure": True}
+    sans = {**nouvelle_photo(so["sortie"], lon=None, lat=None), "par_heure": True}  # sans lieu : rien d'estimé
+    r = sync(client, ops=[so, ph, sans])
+    assert sorted(p["par_heure"] for p in r["photos"]) == [False, True]
+    r = sync(client, ops=[{"id": "p1", "type": "placer_photo", "photo": ph["photo"], "lon": 6.36, "lat": 45.04}])
+    assert [p["par_heure"] for p in r["photos"] if p["id"] == ph["photo"]] == [False]
+    r = sync(client, ops=[{"id": "p2", "type": "placer_photo", "photo": sans["photo"], "lon": 6.4, "lat": 45, "par_heure": True}])
+    assert [p["par_heure"] for p in r["photos"] if p["id"] == sans["photo"]] == [True]
+
+
+def test_album_photo_de_course(client, photos):
+    """Photos triées le soir : rattachées à la course (trace partagée dans la sortie) où elles ont été prises (Seb, 4/12)."""
+    gid, julie = bande_avec_julie(client)
+    so = nouvelle_sortie(gid, participants=[julie])
+    tr = str(uuid.uuid4())
+    trace = {"id": "t1", "type": "partager_trace", "trace": tr, "sortie": so["sortie"], "nom": "Col du Lautaret",
+             "ligne": [[6.4, 45.03], [6.41, 45.04]], "mot": ""}
+    ph = {**nouvelle_photo(so["sortie"]), "trace": tr}
+    sans = nouvelle_photo(so["sortie"])
+    r = sync(client, ops=[so, trace, ph, sans])
+    assert sorted(str(p["trace"]) for p in r["photos"]) == sorted([tr, "None"])
 
 
 MP4 = b"\x00\x00\x00\x18ftypmp42" + b"v" * 100
@@ -1260,7 +1327,9 @@ def test_numero_vu_par_les_buddies_seulement_si_choisi(client):
     coche « Mes buddies voient mon numéro » ; jamais hors de mes groupes."""
     op = nouveau_groupe()
     sync(client, ops=[op, invitation(op["groupe"])])
-    assert client.put("/moi", headers=entete(sub="seb"), json={"telephone": "06 12 34 56 78"}).json()["telephone_buddies"] is False
+    # Oui par défaut pour un nouveau compte (Seb, 3/12) : décoché ici pour vérifier qu'il ne part pas.
+    assert client.put("/moi", headers=entete(sub="seb"), json={"telephone": "06 12 34 56 78"}).json()["telephone_buddies"] is True
+    client.put("/moi", headers=entete(sub="seb"), json={"telephone_buddies": False})
     sync(client, sub="julie", ops=[{"id": "j", "type": "rejoindre", "code": "CodeSecret0123456789"}])
     seb = lambda: par_nom(sync(client, sub="julie"), "Ski du dimanche")["membres"][0]  # noqa: E731
     assert "telephone" not in seb()
@@ -1366,3 +1435,32 @@ def test_debut_du_pseudo_sans_majuscules_ni_accents(client):
     sync(client, sub="luc", ops=[{"id": "b", "type": "bloquer", "buddy": seb}])
     assert cherche("le gros") == ["Ben (le gros)"]  # luc, qui m'a bloqué, a disparu
     assert luc["id"]
+
+
+def test_numeros_coches_une_seule_fois_pour_les_comptes_d_avant(client):
+    """Seb, 3/12 : la case est cochée une fois pour les comptes d'avant ; qui décoche ensuite reste décoché."""
+    import serveur
+    from modeles import Reglage
+    client.put("/moi", headers=entete(sub="seb"), json={"telephone": "06 12 34 56 78", "telephone_buddies": False})
+    with serveur.Sessions() as s:
+        s.query(Reglage).filter_by(cle="numeros_coches").delete()
+        s.commit()
+    serveur.cocher_numeros_une_fois()
+    assert client.get("/moi", headers=entete(sub="seb")).json()["telephone_buddies"] is True
+    client.put("/moi", headers=entete(sub="seb"), json={"telephone_buddies": False})
+    serveur.cocher_numeros_une_fois()
+    assert client.get("/moi", headers=entete(sub="seb")).json()["telephone_buddies"] is False
+
+
+def test_activite_d_une_sortie(client):
+    """Filtre des sorties (Seb, 4/12) : l'activité se choisit à la création et se change ensuite ; inconnue = vide."""
+    gid, julie = bande_avec_julie(client)
+    so = {**nouvelle_sortie(gid, participants=[julie]), "activite": "ski"}
+    sync(client, ops=[so])
+    vue = lambda: next(x for x in sync(client)["sorties"] if x["id"] == so["sortie"])["activite"]
+    assert vue() == "ski"
+    assert sync(client, sub="julie", ops=[{"id": "a", "type": "activite_sortie", "sortie": so["sortie"], "activite": "vtt"}])["refus"] == []
+    assert vue() == "vtt"
+    sync(client, sub="julie", ops=[{"id": "b", "type": "activite_sortie", "sortie": so["sortie"], "activite": "parapente"}])
+    assert vue() == ""
+    assert sync(client, sub="luc", ops=[{"id": "l", "type": "activite_sortie", "sortie": so["sortie"], "activite": "ski"}])["refus"]

@@ -87,6 +87,9 @@ encore les anciens noms (§7.12).
   buddies, 📖 carnet.
 - Une icône ouvre un panneau par-dessus la carte ; le panneau se tire vers le haut ou se
   baisse. L'icône active est verte.
+- **Plein écran (Seb, 3/12)** : ouvrir un groupe, une sortie (son carnet), un album ou une discussion range les icônes
+  à droite ; seul le joystick (ou ✕ et la flèche) reste. On peut les redemander ; en revenant (la croix), la colonne
+  retrouve son état d'avant.
 
 **Icônes en trois marches, flèche ou joystick (Seb, 30 novembre)** : les icônes de la carte ont trois marches : tout
 rangé, icônes seules, icônes + mot (le mot à côté de l'icône, dans une pastille de la même hauteur : la colonne ne
@@ -213,6 +216,9 @@ voir sur la carte » pour ses hébergements. Bud reçoit le centre de la carte. 
 Calques (trois strates, Seb 26/11 ; avant ⛰) déplie la ligne des calques : pente, 3D, 🌗, 🌲, drone, 🗺. Chaque calque
 s'allume à part et on peut les mélanger ; seul 🗺 change de fond. Icônes au trait, « 3D » et « pente » écrits dedans
 (maquettes maquettes/icones-calques/ du dossier du projet).
+Hors de France (Seb, 3/12), selon le centre de la carte : 🗺 ne fait que dire le fond du pays (« Carte suisse »,
+« Carte bavaroise », « Carte autrichienne », « Carte italienne », « Carte espagnole », « Carte allemande ») ; pente, 3D,
+🌗, 🌲 et drone sont grisés et un appui dit « … : en France seulement pour l'instant ». En France rien ne change.
 Calque « Hors ligne » (quadrillage + trace, Seb 26/11, avant 🗺) : la vraie carte, sans voile (Seb 30/11), les zones
 téléchargées remplies d'un vert franc (un carré du zoom 14 gardé = tout son territoire, 0 ou 1), et
 toutes les traces de Mes traces sont dessinées dans le même vert. Rien n'y est touchable.
@@ -591,8 +597,8 @@ Un bloc = une PR, dans les deux applis (Capacitor et Kotlin), chacun utilisable 
 - **Nom d'un film** (Seb, 26/11) : « Filmer » lance le film tout de suite ; pendant qu'il se fabrique (temps masqué),
   le panneau propose « Nom du film (si tu veux) » (sans nom : celui de la trace) ; dans 📁 les derniers films, un
   crayon change le nom d'un film.
-- **Heure et lieu** : lus dans la photo (EXIF). Sans heure, celle du fichier ; sans lieu (le choix de
-  photos d'Android retire parfois la position), la photo n'est pas sur la carte. Vidéos : plus tard.
+- **Heure et lieu** : lus dans la photo (EXIF). Sans heure, celle du fichier ; sans lieu, posée d'après son
+  heure sur la trace enregistrée (§7.40), sinon « à placer ». Vidéos : plus tard.
 - **Serveur** : table `photos` (Sortie, auteur, heure, lieu, ⭐, arrivée) et opérations
   `ajouter_photo`, `etoile`, `retirer_photo` dans la synchro ; les fichiers passent à part,
   `PUT`/`GET /buddies/photos/<id>/<petite|grande>` (auteur seul pour envoyer, participants pour lire),
@@ -838,14 +844,17 @@ Un bloc = une PR, dans les deux applis (Capacitor et Kotlin), chacun utilisable 
 - **Trait en direct** (Seb, 27 novembre : « ça s'écroule quand on trace ») : chez celui qui suit, le trait a son
   propre petit calque (seule sa ligne est redessinée) ; les traces reçues ne sont redessinées que si elles changent.
   Chez celui qui dessine, seul le nouveau point est converti à chaque mouvement.
+- **🎙 Micro écran verrouillé** (Seb, 3 décembre : la voix passe mal) : pendant un appel vocal, Android garde le micro
+  ouvert grâce à un service « micro » au premier plan (`MicroService.java`, notification discrète « Appel en cours ») ;
+  sans lui, le micro se coupe dès que l'écran se verrouille. Pas pour une carte suivie sans voix.
 - **📓 Journal** (Seb, 27 novembre : « qu'il ne soit pas trop lourd, qu'il s'active seulement si on le demande ») :
   - par défaut, léger : seulement les événements marquants (début et fin de salle, partage et suivi de carte,
     blocages, reconnexions, échecs), en mémoire (1 000 lignes), rien sur le téléphone, rien envoyé tout seul ;
   - **mode diagnostic**, allumé par le Super User dans Utilisateurs › « Journaux pour Claude » pour TOUS les
     téléphones, s'éteint seul après une heure (`POST /journaux/mode`, lu par chaque téléphone à l'entrée d'une salle
     puis chaque minute par `GET /journaux/mode`) : en plus chaque message de carte envoyé ou reçu (nature, taille,
-    délai), toutes les 15 s la route réseau (UDP direct ou TCP / relais), l'aller-retour, les paquets de voix perdus
-    et la gigue ; 4 000 lignes gardées sur le téléphone ; envoyé au serveur toutes les 2 minutes et à la fin de la salle ;
+    délai), toutes les 15 s la route réseau (UDP direct ou TCP / relais), l'aller-retour, les paquets de voix perdus,
+    la gigue, la part de voix masquée (inventée faute de paquets : voix hachée) et les paquets de voix envoyés ; 4 000 lignes gardées sur le téléphone ; envoyé au serveur toutes les 2 minutes et à la fin de la salle ;
   - « Envoyer le journal », sous « Partager ma carte avec qui ? », l'envoie en entier à tout moment (sans réseau : en
     fichier texte).
   Serveur : `POST /journaux` (fichiers dans /data/journaux, 7 jours, 200 au plus) ; Claude les lit par `GET /journaux`
@@ -990,6 +999,45 @@ Pas de message vocal : la messagerie d'AppBase n'en a pas.
   appui demande « Partager ma position avec qui ? » (la même feuille que « Partager ma carte avec qui ? » : groupes,
   sorties, buddies un par un, derniers choisis en tête) ; allumé, un appui l'éteint partout. Appui long : l'écran
   « Ma position » ci-dessous.
+- **Un seul bouton Partager (Seb, 3/12)** : Position et « Montrer ma carte » quittent la colonne. À leur place, une
+  icône Partager au trait (un point plein qui envoie vers deux autres, ondes à droite), allumée tant que la position
+  ou la carte est partagée. Un toucher la déplie : Position et Carte sortent à sa gauche, sur la même ligne (comme
+  Avion et Calques) ; toucher ailleurs replie. Avec les mots : « Partages », « Position », « Carte ».
+- **Colonne allégée (Seb, 3/12)** : en icônes seules, Avion, Tracer et Météo ne se voient plus (il reste Ici, 🔍,
+  Partager, 📷, Calques et l'activité). Colonne totalement dépliée (avec les mots) : Tracer puis Avion à gauche de
+  Calques, Météo à gauche de l'activité ; si la ligne ne tient pas, la suite passe en dessous. Tracer reste visible
+  pendant une trace commencée, Météo tant qu'elle est allumée. Appui long sur l'activité : les activités sortent à
+  gauche (Météo leur laisse la place) et passent à la ligne en dessous si elles débordent.
+- **Batterie (Seb, 3/12)** : Avion devient Batterie (pile au trait), toujours visible sous 📷 : toutes les économies de
+  batterie. Un toucher fait sortir à sa gauche le mode avion ✈, le mode poche et les réglages du suivi ⚙ ; allumée si le
+  mode avion ou le mode poche est en marche. Seul Tracer reste à gauche de Calques, colonne dépliée. 📷 passe
+  au-dessus de Partager (ordre : Ici, 🔍, 📷, Partager, Batterie, Calques, activité).
+- **Tracer et Météo en dessous (Seb, 3/12)** : pour ne pas élargir la colonne, Tracer passe sous Calques et Météo
+  sous l'activité (colonne totalement dépliée, apparition en fondu). Seb a écarté Météo dans le choix d'activité : on
+  la regarde souvent.
+- **Avion et Poche avec leurs mots (Seb, 3/12)** : colonne dépliée, « Avion » et « Poche » s'écrivent à côté de leurs
+  icônes ; ⚙ reste sans mot et monte au-dessus de Poche. Un toucher sur ⚙ ouvre ses réglages en colonne vers le
+  haut (il y en aura beaucoup).
+- **Mots de la colonne (Seb, 3/12)** : « Partages » (au lieu de « Partager »), « Traces » (au lieu de « Tracer ») et
+  « Retours » (au lieu de « Un souci, un avis ») : une colonne de noms, comme Calques, Batterie et Météo.
+- **Sous-menus qui montent (Seb, 3-4/12)** : un toucher sur Partages, Batterie ou Calques met le premier sous-menu à
+  côté du bouton, les suivants montent en colonne au-dessus (l'écran est vide en haut à gauche) ; avec les mots, noms
+  complets sur une ou deux lignes. Batterie : Avion, Poche, Réglages du suivi (⚙) puis ses réglages au-dessus (Écran
+  aux carrefours, Vibration hors trace, Double tap). Calques : Traces en premier, puis Pentes, Vue 3D, Ombres, Hors ligne,
+  Fond de carte, Forêts, Zones drones ; sur un écran bas la colonne descend juste assez pour rester visible.
+  Traces quitte la colonne (il y reste pendant une trace commencée) ; Météo est toujours visible sous l'activité.
+  Remplace « ⚙ au-dessus de Poche » ci-dessus.
+- **Ombres en haut (Seb, 4/12)** : le panneau des ombres (▶, curseur, date, ✕) passe en haut de l'écran, en face du
+  joystick, en plus petit (boutons de 40 px), même forme arrondie ; l'heure pend sous le curseur. L'échelle et
+  « Rechercher des itinéraires » descendent sous lui. La barre de la météo reste en bas.
+- **Arrêter la recherche d'itinéraires (Seb, 4/12)** : pendant la recherche, le bouton devient « ■ Arrêter la
+  recherche » (pointillé + 3 points qui sautent, plus de clignotement) ; un appui l'arrête et garde les tracés déjà
+  dessinés. Toucher la carte n'arrête rien. Le bouton est sous le bandeau (Liste, Komoot, ✕), jamais dessus, et ne
+  revient en « ↻ Rechercher des itinéraires » qu'après un déplacement ou un zoom ; la recherche ne repart qu'à l'appui.
+- **Légende des longueurs touchable (Seb, 4/12)** : les 4 couleurs de la légende (vert, bleu, rouge, noir) sont des
+  touches de 48 px ; un appui cache les itinéraires de cette longueur (touche grisée et barrée), un autre les remontre.
+  Cachés sur la carte et dans la Liste ; bandeau « 3 itinéraires sur 6 ». Choix gardé par activité. Longueur inconnue :
+  toujours montré.
 - **☰ du Super User (Seb, 28/11)** : le bouton qui ouvre le bandeau du bas quitte la carte pour le bas de la colonne
   de Buddies, sous la clé 🔑 ; il ferme Buddies et ouvre le bandeau. Toujours visible du Super User seul.
 - **Appui long : écran « Ma position »** (simplifié le 26/11, Seb ne comprenait pas l'écran de choix) : en haut, ma
@@ -1035,6 +1083,11 @@ Pas de message vocal : la messagerie d'AppBase n'en a pas.
   et apparaît sur sa carte chez tous ; le lien est gardé avec la trace (`lien` : Groupe + Sortie, dans
   `tracesAffichees` et `tracesEnregistrees`) ; le film 🎥 prend les photos de l'album de cette sortie même s'il n'est
   pas ouvert. Une trace ouverte depuis une sortie arrive déjà associée.
+- **Pas de double (Seb, 3/12)** : une trace que j'ai déjà mise dans cette sortie (ou ce groupe) n'y repart pas, que ce
+  soit par « Associer », « ＋ Associer une de mes traces » ou le partage. « Même trace » = même tracé, ou même nom et
+  même longueur à 1 % près ; le téléphone ne l'envoie pas et le serveur l'ignore (`meme_trace`). Un buddy peut
+  toujours y mettre la même trace de son côté. Les doubles d'avant s'enlèvent sur le VPS avec
+  `docker exec mb-api python dedoublonner_traces.py` (montre), puis `… --supprimer` (garde la plus ancienne).
 - **Petit plan « La trace » du carnet** : la trace est posée sur un fond Plan IGN (Seb, 25/11), tuiles gardées sur le
   téléphone d'abord (hors ligne), sinon le réseau ; sans rien, le fond beige reste.
 - **Derniers ouverts** : gardés sur le téléphone (`localStorage` « buddiesOuverts ») quand on ouvre un groupe,
@@ -1508,6 +1561,24 @@ Pour les 12 testeurs du Play Store : un accès au support très discret, la cart
 - **Super User › Actus › Phase de test** : une case « Montrer « Un souci » et « Un avis » à tout le monde » ;
   décochée, les boutons disparaissent. Serveur : `GET /reglages` rend `avis_testeurs` (vrai par défaut),
   `PUT /super/reglages {avis_testeurs}`.
+- **Photos** (Seb, 2/12) : « Ajouter une photo » dans les deux fenêtres (galerie du téléphone, 4 au plus, ✕ pour
+  en enlever). Elles partent après le texte, comme des photos jointes de la messagerie (réduites à 1600 px).
+- **Partager depuis la galerie** (Android) : « Partager » une photo vers Mountain Buddies ouvre déjà « dans quel
+  album ? » ; en dessous, « Ou pour l'équipe : Un souci · Un avis » ouvre la fenêtre avec la photo jointe. iPhone :
+  il faudrait une extension de partage (cible Xcode à part), pas faite ; « Ajouter une photo » y marche.
+- **Signaler en un geste** (Seb, 3/12) : un seul bouton « Un souci, un avis » (souci ou avis se choisit dans la
+  fenêtre) ; ou volume + et volume − pressés ensemble (Android, `MainActivity`) ; ou trois doigts posés 0,8 s sur
+  l'écran. Chaque fois, la capture de l'écran est jointe (Android, carte comprise : `CaptureEcranPlugin`, PixelCopy)
+  et une vibration dit « compris ». Rien ne part sans Envoyer. La secousse d'abord essayée était « super fatigante » :
+  retirée. Case « Volume + et − ensemble, ou trois doigts posés » dans le profil (allumée par défaut) ; seulement tant
+  que le Super User montre le bouton.
+- **Dans la fenêtre** (maquette validée par Seb, 3/12) : choix « Un souci | Un avis » en haut, texte écrit ou dicté
+  (gros micro à côté ; pendant l'écoute il devient une flèche rouge « J'ai fini »), puis Envoyer. Pas de titre ni
+  d'Annuler : une ✕ en haut à droite. C'est un panneau du bas qu'on descend pour voir l'écran ; « Capturer l'écran »
+  cache le panneau, prend une nouvelle capture et le rouvre (Seb, 3/12).
+- **Numéros et nom** (Seb, 3/12) : le serveur numérote « Souci 1 », « Avis 2 », « Souci 3 »… un compteur par personne,
+  le même pour les soucis et les avis. Chez le Super User, la discussion et sa notification s'appellent
+  « Support · Prénom Nom (surnom) ». Chaque personne a sa discussion de support, seule avec le Super User.
 
 ### 7.35 Pseudo unique et obligatoire, vrai nom dans les groupes (Seb, 1er décembre 2026)
 
@@ -1540,10 +1611,20 @@ Android et iPhone : le téléphone s'ouvre, le numéro déjà tapé).
   à plusieurs ne peut pas passer par le téléphone), puis ses buddies, appelés par le téléphone. Un buddy sans
   numéro est appelé par l'appli (« pas de numéro · par l'appli »).
 - **Mon numéro** : le champ Téléphone de Mes infos (le même, pas un deuxième). Case « Mes buddies voient mon numéro,
-  pour m'appeler », non cochée par défaut. Cochée, le numéro part seulement vers les membres de mes groupes (jamais
+  pour m'appeler », cochée par défaut pour un nouveau compte (Seb, 3/12 ; les comptes d'avant ont été cochés une fois, au démarrage du serveur, à sa demande). Sous
+  le champ : « Mets ton numéro : tes buddies pourront t'appeler par le téléphone. Il n'est jamais visible en dehors de
+  tes groupes. » Cochée, le numéro part seulement vers les membres de mes groupes (jamais
   hors de mes groupes, ni par le support).
 - **Fiche d'un buddy** (toucher son visage dans le groupe) : « Appeler <nom> » s'il montre son numéro.
 - « Montrer ma carte » hors appel passe par le serveur : on peut montrer sa carte pendant un appel par le téléphone.
+- **Fiche d'un buddy depuis la messagerie** (Seb, 2/12 au soir) : toucher la pastille en haut d'une discussion à deux,
+  ou le nom au-dessus d'un message dans un groupe, ouvre sa fiche : pastille en grand, nom, groupes, « Appeler » (par
+  le téléphone ou par l'appli selon Mes appels et son numéro), Signaler, Bloquer, Fermer.
+- **Appel discret sur Android** (Seb, 3/12) : l'appel part sans passer par le composeur (permission « passer des
+  appels », demandée au premier appel), puis l'appli revient devant après 1,5 s, et pendant 10 s elle revient dès que l'écran Téléphone la recouvre (Seb, 3/12 : « pendant l'appel mon appli devant »). Il faut « Afficher par-dessus les autres applis » (choix de Seb) : au premier appel sans elle, l'appli ouvre ce réglage au lieu d'appeler, une seule fois. Essais notés dans le journal (« vrai appel ») ; avant d'ouvrir ce réglage, une fenêtre prévient (« Garder l'appli devant pendant les appels » : Ouvrir les réglages / Appeler sans, ou Plus tard depuis le profil). Appels reçus : si l'appli était devant quand ça sonne, elle revient devant une fois décroché (permission Téléphone, demandée au premier appel ou en choisissant « Par le téléphone » ; tous les appels reçus, on ne sait pas qui appelle) ; le son de l'appel continue, la
+  pastille verte du téléphone ramène à l'écran d'appel (haut-parleur, raccrocher). Permission refusée : le composeur
+  comme avant. iPhone : impossible pour une appli web, le lien `tel:` demande confirmation puis montre l'écran d'appel ;
+  on revient à l'appli à la main, l'appel continue.
 
 ### 7.37 Inviter un buddy qui a déjà Mountain Buddies (Seb, 2 décembre 2026)
 
@@ -1569,3 +1650,119 @@ messagerie doit trouver un inscrit (« le gros s ») qui n'est dans aucun de ses
   `refuser_invitation`, `invitations_recues` dans la synchro, `GET /buddies/pseudos?p=…` (et `/buddies/pseudo`,
   le pseudo exact) ; l'op `duo` accepte
   quelqu'un hors de mes groupes si `pseudo` est son pseudo exact.
+
+### 7.38 🔗 Partager l'album d'une sortie, et ses dates partout (Seb, 3 décembre 2026)
+
+Seb : « Priorité numéro 1, il faut pouvoir partager un album de sortie […] un lien vers Mountain Buddies […] et dans la
+messagerie Mountain Buddies, à un pseudo, à une personne du groupe, ou à un groupe. » Maquette validée
+(`maquettes/partage-album/`), lien ouvert à tous ceux qui l'ont.
+
+- **Où** : bouton Partager en haut de l'album (dès qu'il a des photos), « Partager » du carnet (avec « Envoyer le récit en texte », le partage d'avant) et appui long sur un album de la liste des albums ou sur la bannière du carnet. L'appui long sur une sortie, lui, partage la sortie, pas l'album (Seb, 3/12 au soir) : même feuille (« Partager la sortie »), qui envoie son résumé et son lien pour la rejoindre dans Mountain Buddies (groupe, buddy) ou ailleurs.
+  Une feuille : recherche de pseudo, « Groupes » (tout le groupe), « Une personne » (mes buddies, puis les pseudos
+  trouvés), plusieurs cases à la fois, un bouton principal « Envoyer à n ». En dessous : « Envoyer un lien ailleurs
+  (WhatsApp, mail…) », « Inviter à rejoindre la sortie » (le partage d'avant, depuis l'appui long) et
+  « Arrêter les liens de cet album ».
+- **Lien** : `…/api/a/<code>`, un code par personne et par sortie (table `liens_albums`), créé au premier partage. La
+  page web montre les photos déjà envoyées (pas les vidéos), ⭐ d'abord, sans compte, en lecture seule, avec un aperçu
+  (og:image) dans WhatsApp. « Ouvrir dans Mountain Buddies » ouvre l'album dans l'appli si on est de la sortie, sinon
+  la page. Tout buddy de la sortie peut arrêter les liens : la page répond alors « Ce lien […] ne marche plus ».
+- **Messagerie** : un message de nature « album » qui porte le code (ou `code/photo` pour une seule photo), ou de
+  nature « sortie ». Cartes sobres (Seb, 3/12 soir, maquette `maquettes/cartes-messagerie/`) : une petite vignette, un
+  mot en tête (PHOTO, ALBUM, SORTIE), le nom et les dates. Toucher : les photos en grand (à la bonne photo) ou la sortie
+  dans l'appli pour qui en est, la page web pour les autres (`#p=` ouvre la photo).
+- **Une photo** : « Partager » de la photo en plein écran ouvre la feuille « Partager la photo ».
+- **Dates** (Seb, même jour, maquette `maquettes/dates-sorties/`) : partout où une sortie est nommée (albums, listes,
+  affiches du groupe), début et fin avec l'année, en court : `11/01/2026`, `11-13/01/2026`, `30/01-02/02/2026`,
+  `30/12/2026-02/01/2027`.
+- Limite connue : la page ouvre l'appli par le schéma de l'APK GitHub ; la version Play Store n'est pas encore prise.
+- **Sorties rangées par année** (Seb, 3/12 soir, maquette `maquettes/sorties-annees/`) : dans la liste « Sorties » et
+  les « Sorties passées » d'un groupe, une ligne par année (la plus récente en haut) avec le nombre de sorties ; un
+  toucher plie ou déplie. Au départ l'année en cours et les suivantes sont dépliées, les autres pliées ; le choix est
+  gardé sur le téléphone. Pas de séparateur quand toutes les sorties sont de la même année.
+- **Filtre des sorties** (Seb, 4/12, maquette `maquettes/sorties-filtres/maquette2.png`) : un petit entonnoir à droite
+  de « Sorties » ; un toucher déplie « Toutes », une pastille par groupe et les activités (icônes de la carte avec leur
+  mot dessous : Ski, VTT, Route, Gravel, Rando), combinables. Replié avec un filtre : une pastille orange (nombre de
+  filtres) et une ligne « La Ciotat ski club · Ski · 2 sur 4 ✕ ». Gardé sur le téléphone.
+- **Activité d'une sortie** : choisie dans « Nouvelle sortie » (proposée selon le mode de la carte, un toucher de plus
+  l'enlève), changée dans le crayon de l'appui long ; petite icône devant le nom du groupe. Champ `activite` de la
+  sortie, opération `activite_sortie`.
+
+### 7.39 💥 Rapports de plantage (Seb, 3 décembre 2026)
+
+Seb : « un copain m'a dit que son application a crashé […] faire un fichier de crash et l'envoyer à la prochaine
+ouverture, quand on le peut, au serveur pour analyse, et que le Super User soit prévenu ». Sans service extérieur.
+
+- Téléphone : le rapport s'écrit dans `files/crashs/` au moment du plantage. Android : l'attrapeur Java
+  (`Crashs.java`) et, au lancement (Android 11 et plus), la raison de la dernière sortie donnée par Android
+  (plantage natif, appli bloquée, tuée faute de mémoire à l'écran). Écran : `crashs.ts`, erreurs non attrapées
+  et écran tombé (React), avec les 100 dernières lignes du journal léger ; 3 par session au plus. 20 rapports en
+  attente au plus.
+- À l'ouverture suivante, connecté et avec du réseau : `POST /crashs`, puis le rapport est effacé du téléphone.
+  Rien à l'écran pour la personne.
+- Serveur : `/data/crashs`, 30 jours, 500 au plus ; ligne « 💥 a vu l'appli planter » dans le journal du Super
+  User ; notification « 💥 L'appli a planté » aux Super Users, une par personne et par heure au plus.
+- Super User › Utilisateurs › Plantages : les 20 derniers, un appui montre le rapport. Claude les lit avec le
+  jeton des journaux : `GET /api/crashs?n=10`, en-tête `X-Journal-Jeton`.
+
+### 7.40 📍 Photos placées seules sur la carte (Seb, 3 décembre 2026)
+
+Seb : « les photos de l'album, si elles sont en fonction de leur heure ou de leur position, elles sont placées ».
+Maquette validée : `captures/photos-auto/maquette.png`.
+
+- **Le lieu de la photo** : sur Android, « 📷 Ajouter » / « Déposer mes photos » ouvrent le choix de fichiers d'Android
+  par l'appli (ChoixPhotosPlugin.java) et non plus celui de la page, qui efface le lieu. La première fois, Android
+  demande la permission « position des médias » (ACCESS_MEDIA_LOCATION) ; la photo d'origine est lue
+  (setRequireOriginal). Toujours pas de lecture de la galerie (refusée par le Play Store). Refusée : les photos
+  arrivent sans lieu, comme avant. Ailleurs (web, iPhone) : le choix de la page.
+- **Sinon, l'heure** : les traces enregistrées sur le téléphone sont gardées avec l'heure de chaque point
+  (`track/historique.ts` : un point toutes les 15 s, 120 jours, fichier `tracks/historique.json`). Une photo sans lieu
+  est posée sur le point de son heure, à mi-chemin entre deux points proches, à 10 min près ; sinon « à placer ».
+  Seulement la trace de ce téléphone : les traces partagées n'ont pas les heures.
+- **Après le dépôt**, le bandeau dit combien sont placées par leur lieu, par l'heure, et combien restent à placer.
+- **Sur la carte**, une photo posée par l'heure porte une petite horloge (lieu estimé ; colonne `photos.par_heure`).
+  « 📍 Déplacer » (en grand) la replace à la main et enlève l'horloge.
+- **Photos déjà dans l'album** : dans « 📍 n photos à placer », « Placer par l'heure (n) » pose d'un coup mes photos
+  qui tombent sur une trace de ce téléphone.
+
+### 7.41 📷 Photos d'une trace, triées le soir (Seb, 4 décembre 2026)
+
+Maquette validée : `captures/tri-photos-soir/maquette.png` (dossier du projet). Une trace n'a pas besoin de sortie ;
+la sortie n'est demandée qu'au moment d'envoyer les photos.
+- **Pendant la rando** (trace commencée ▶) : le bouton appareil photo ouvre l'appareil photo de l'appli
+  (Android, `AppareilActivity`) : on mitraille sans trier, deux doigts pour zoomer, « Terminé » pour revenir.
+  Chaque photo est recopiée dans la galerie (Images/Mountain Buddies), réduite, gardée sur le téléphone et posée sur
+  la trace (lieu mis par l'appareil, sinon l'heure, sinon là où on est). Un compteur sur le bouton. **Rien ne part
+  au serveur**, même avec du réseau. L'appli ne lit pas la galerie (refusé par le Play Store). Hors trace, et sur
+  iPhone : l'appareil photo du téléphone, comme avant.
+- **Réglage du profil** « Photos pendant une trace » : Appareil de l'appli (par défaut) ou Appareil du téléphone.
+  Avec celui du téléphone, les photos restent dans la galerie : après ⏹ le bandeau dit « Les photos de ta trace ? ·
+  Choisir », le tri commence par « Choisir les photos » (choix d'Android qui garde le lieu), et Mes traces montre
+  l'appareil photo sur les traces des deux derniers jours. « ＋ Ajouter des photos du téléphone » reste au tri.
+- **Partager vers Mountain Buddies** depuis la galerie (ou WhatsApp) : la fenêtre propose d'abord « sur ma trace, à
+  trier » : la trace enregistrée au moment des photos (lu dans leur heure ; première trace gardée après, dans les
+  16 h, celle qui passe là où l'on était de préférence) est mise en avant, on n'a qu'à confirmer ; puis mes autres
+  traces des 7 derniers jours, puis les albums. Sur une trace, les photos sans lieu (souvent effacé
+  par le partage) sont posées par leur heure ; le tri s'ouvre.
+- **Le soir** : après ⏹ Terminer (trace sauvegardée), un bandeau « n photos à trier · Trier · Plus tard » ; dans
+  Mes traces, une pastille appareil photo + nombre ouvre le même tri. Trace non gardée : ses photos sont oubliées
+  (elles restent dans la galerie).
+- **Trier** : toutes sont gardées d'office (plus facile d'enlever que d'ajouter) ; un toucher grise une photo (la
+  retouche la remet), un appui long l'ouvre en grand ; ordre de la trace ; la photo touchée s'allume en orange sur
+  la carte. Les enlevées sont effacées de l'appli seulement.
+- **Où les mettre ?** : d'abord les sorties dont les dates couvrent le jour de la trace (un week-end compris), puis
+  « Une autre sortie », « Nouvelle sortie » (nom et date pris de la trace, dates allongeables, Seul par défaut ou un
+  groupe), « Seulement sur mon téléphone » (rien n'est envoyé). Seules les gardées partent, avec la trace, qui
+  devient une **course** de la sortie (Mes traces garde le lien).
+- **Album course par course** : une sortie peut durer un week-end et contenir plusieurs courses. Les photos
+  rattachées à une course (colonne `photos.trace_id`) sont rangées sous elle : pastille de la couleur de la trace,
+  jour, nom, km, nombre de photos ; les autres restent rangées par jour. Les jours à venir de la sortie montrent
+  « Pas encore faite ». Un album se remplit à plusieurs : chaque copain trie le soir et envoie depuis sa propre trace ;
+  chaque photo garde son auteur et sa place, calculée sur SA trace avant l'envoi. **Une trace par course** : si la
+  sortie a déjà une trace pour cette course ce jour-là (souvent celle du copain qui a créé la sortie), mes photos s'y
+  rattachent et ma trace n'est pas ajoutée. Les traces de copains déjà mises pour la même course (même jour, même nom ou départs à moins
+  de 300 m) forment un seul groupe. « Où les mettre ? » propose d'abord la sortie qu'un copain a déjà créée pour ce
+  jour ; « Nouvelle sortie » le rappelle.
+- **Une sortie depuis une trace** (Seb, 4/12) : dans « Associer » de la trace, « ＋ Nouvelle sortie » (nom et date
+  pris de la trace, dates allongeables, Seul par défaut) crée la sortie et y met la trace, même sans photos.
+- Les photos à trier : préférence `photosDesTraces` (`trails/photosTrace.ts`), fichiers dans le même stockage que
+  l'album (`buddies/album.ts`), sans copie au dépôt.

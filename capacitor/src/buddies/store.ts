@@ -9,6 +9,7 @@
  * - Identifiants et codes d'invitation choisis par le téléphone : on peut inviter par SMS sans réseau,
  *   et renvoyer une opération ne fait jamais de doublon.
  */
+import { distanceM } from '../gps/adaptive';
 import { envoyer as envoyerFichier, oublier as oublierFichier } from './album';
 import { envoyer as envoyerFichierMessage, oublier as oublierFichierMessage } from './fichiers';
 import { api, connecte, initiales, lire as lireCompte, nomAffiche, suivre as suivreCompte } from '../compte/auth';
@@ -38,6 +39,8 @@ export type Groupe = {
   membres: Buddy[]; invitations: Invitation[]; attente?: boolean;
   /** Demandes pour entrer, par le lien « un admin accepte » (§7.29). */
   demandes?: Buddy[];
+  /** Support : qui l'a ouvert, « Prénom Nom (surnom) », pour le Super User (Seb, 3/12). */
+  fiche?: string;
 };
 /** Carnet d'une sortie (spec §5.8) : le texte de chaque buddy, une fiche par jour (facultative), ce que la trace ne dit pas. */
 export type Recit = { par: Buddy; texte: string; modifie_le: string; attente?: boolean };
@@ -48,6 +51,8 @@ export const carnetVide = (): CarnetBuddy => ({ difficulte: '', meteo: '', condi
 /** Sortie (spec §5.4). Dates du calendrier AAAA-MM-JJ. */
 export type Sortie = {
   id: string; groupe: string; nom: string; photo: string | null; debut: string; fin: string; lieu: string; modifie_le: string;
+  /** Ski, vtt, route, gravel, rando ; vide ou absent = pas choisie (filtre des sorties, Seb 4/12). */
+  activite?: string;
   /** Qui l'a créé (le serveur l'envoie ; absent sur une sortie pas encore synchronisé : c'est moi). */
   par?: string;
   participants: Buddy[]; invitations: Invitation[]; carnet?: CarnetBuddy; attente?: boolean;
@@ -70,6 +75,10 @@ export type PhotoBuddy = {
   envoyee: boolean; modifie_le: string; attente?: boolean;
   /** 🎥 Film d'un survol 3D : petite et grande sont sa couverture, le film est la taille « video » (album.ts). */
   video?: boolean;
+  /** 🕓 Posée d'après son heure sur la trace de son auteur (track/historique.ts) : un lieu estimé. */
+  par_heure?: boolean;
+  /** Course (trace partagée dans la sortie) où elle a été prise : l'album se range course par course (§7.41). */
+  trace?: string | null;
 };
 /**
  * Buddy count (spec §5.10, §7.20) : une dépense ; montant en centimes, pour = identifiants des buddies.
@@ -94,7 +103,7 @@ export type Hebergement = {
 };
 /** 💬 Message d'un groupe ou d'une sortie (§5.6) : texte, « je suis ici » (point) ou photo de l'album. */
 export type MessageBuddy = {
-  id: string; groupe: string | null; sortie: string | null; par: string; nature: 'texte' | 'point' | 'photo' | 'fichier' | 'sondage' | 'planning' | 'carte' | 'carte_fin'; texte: string;
+  id: string; groupe: string | null; sortie: string | null; par: string; nature: 'texte' | 'point' | 'photo' | 'fichier' | 'sondage' | 'planning' | 'carte' | 'carte_fin' | 'album' | 'sortie'; texte: string;
   lon: number | null; lat: number | null; photo: string | null; cree_le: string; attente?: boolean;
   /** 🐻 Réponse de Bud (§5.12), demandée par `par`. */
   bud?: boolean;
@@ -316,7 +325,7 @@ export function vue(e: Etat): {
       const g = groupes.find((x) => x.id === op.groupe) ?? { id: String(op.groupe), membres: [] as Buddy[] };
       const qui = new Set([...(op.participants as string[] ?? []), e.moi ?? 'moi']);
       sorties.push({ id: String(op.sortie), groupe: g.id, nom: String(op.nom), photo: (op.photo as string) ?? null, debut: String(op.debut),
-        fin: String(op.fin), lieu: String(op.lieu ?? ''), modifie_le: quand(op), attente: true,
+        fin: String(op.fin), lieu: String(op.lieu ?? ''), activite: String(op.activite ?? ''), modifie_le: quand(op), attente: true,
         participants: [moiBuddy(e), ...g.membres.filter((m) => qui.has(m.id) && m.id !== (e.moi ?? 'moi'))], invitations: [] });
     } else if (op.type === 'inviter' && op.sortie) {
       const x = sorties.find((y) => y.id === op.sortie);
@@ -339,13 +348,13 @@ export function vue(e: Etat): {
     } else if (op.type === 'ajouter_photo' && !photos.some((x) => x.id === op.photo)) {
       photos.push({ id: String(op.photo), sortie: String(op.sortie), par: moiBuddy(e), prise_le: String(op.prise_le),
         lon: (op.lon as number) ?? null, lat: (op.lat as number) ?? null, etoile: false, envoyee: false, modifie_le: quand(op), attente: true,
-        ...(op.video ? { video: true } : {}) });
+        ...(op.video ? { video: true } : {}), ...(op.par_heure ? { par_heure: true } : {}), ...(op.trace ? { trace: String(op.trace) } : {}) });
       const x = sorties.find((y) => y.id === op.sortie);
       if (x) x.modifie_le = quand(op);
     } else if (op.type === 'etoile') {
       photos = photos.map((x) => x.id === op.photo ? { ...x, etoile: !!op.etoile } : x);
     } else if (op.type === 'placer_photo') {
-      photos = photos.map((x) => x.id === op.photo ? { ...x, lon: op.lon as number, lat: op.lat as number } : x);
+      photos = photos.map((x) => x.id === op.photo ? { ...x, lon: op.lon as number, lat: op.lat as number, par_heure: !!op.par_heure } : x);
     } else if (op.type === 'retirer_photo') {
       photos = photos.filter((x) => x.id !== op.photo);
     } else if (op.type === 'depense') {
@@ -385,6 +394,9 @@ export function vue(e: Etat): {
     } else if (op.type === 'renommer_sortie') {
       const k = sorties.findIndex((y) => y.id === op.sortie);
       if (k >= 0) sorties[k] = { ...sorties[k], nom: String(op.nom), attente: true };
+    } else if (op.type === 'activite_sortie') {
+      const k = sorties.findIndex((y) => y.id === op.sortie);
+      if (k >= 0) sorties[k] = { ...sorties[k], activite: String(op.activite ?? ''), attente: true };
     } else if (op.type === 'remettre_sortie' && op.copie && !sorties.some((x) => x.id === op.sortie)) {
       sorties.push(op.copie as Sortie);
     } else if (op.type === 'supprimer_groupe') {
@@ -509,14 +521,47 @@ export const sortieDeLigne = (sorties: Sortie[], p: Planning, debut: string) => 
 // ------------------------------------------------------------------ album (§5.8)
 
 /** Photos rangées par jour de la sortie : « Jour 1 », « Jour 2 »… (avant ou après : jour 0 ou au-delà).
- * Les films passent devant, dans un groupe à part (jour '' ; Seb, 25/11 : le film du parcours en premier). */
-export function parJour(photos: PhotoBuddy[], x: Sortie) {
-  const jours = new Map<string, PhotoBuddy[]>();
+ * Les films passent devant, dans un groupe à part (jour '' ; Seb, 25/11 : le film du parcours en premier).
+ * Course par course (Seb, 4/12, §7.41) : les photos rattachées à une course (trace de la sortie) forment son groupe,
+ * dans son jour ; les autres restent rangées par jour. */
+export function parJour(photos: PhotoBuddy[], x: Sortie, traces: TraceBuddy[] = []) {
+  const groupes = new Map<string, { jour: string; trace?: TraceBuddy; photos: PhotoBuddy[] }>();
   const films = photos.filter((p) => p.video).sort((a, b) => b.prise_le.localeCompare(a.prise_le));
-  for (const p of photos) { if (p.video) continue; const j = p.prise_le.slice(0, 10); jours.set(j, [...(jours.get(j) ?? []), p]); }
-  const l = [...jours.entries()].sort(([a], [b]) => a.localeCompare(b))
-    .map(([jour, l]) => ({ jour, n: Math.round((Date.parse(jour) - Date.parse(x.debut)) / 86400e3) + 1, photos: l }));
-  return films.length ? [{ jour: '', n: 0, photos: films }, ...l] : l;
+  for (const p of [...photos].sort((a, b) => a.prise_le.localeCompare(b.prise_le))) {
+    if (p.video) continue;
+    const trace = p.trace ? traces.find((t) => t.id === p.trace) : undefined;
+    // Plusieurs copains font la même course, chacun avec sa trace : un seul groupe (même jour, même départ ou même nom).
+    const meme = trace && [...groupes.entries()].find(([, g]) => g.trace && g.jour === p.prise_le.slice(0, 10) && memeCourse(g.trace, trace))?.[0];
+    const k = meme ?? (trace ? `t:${trace.id}` : p.prise_le.slice(0, 10));
+    const g = groupes.get(k) ?? { jour: p.prise_le.slice(0, 10), trace, photos: [] };
+    g.photos.push(p);
+    groupes.set(k, g);
+  }
+  const l = [...groupes.entries()]
+    .sort(([ka, a], [kb, b]) => a.jour.localeCompare(b.jour) || a.photos[0].prise_le.localeCompare(b.photos[0].prise_le) || ka.localeCompare(kb))
+    .map(([cle, g]) => ({ cle, ...g, n: Math.round((Date.parse(g.jour) - Date.parse(x.debut)) / 86400e3) + 1 }));
+  return films.length ? [{ cle: 'films', jour: '', n: 0, trace: undefined, photos: films }, ...l] : l;
+}
+
+/** Deux traces de la même course : même nom, ou départs à moins de 300 m (le jour se vérifie à part). */
+export function memeCourse(a: Pick<TraceBuddy, 'id' | 'nom' | 'ligne'>, b: Pick<TraceBuddy, 'id' | 'nom' | 'ligne'>) {
+  if (a.id === b.id || a.nom.trim().toLowerCase() === b.nom.trim().toLowerCase()) return true;
+  const [x, y] = [a.ligne[0], b.ligne[0]];
+  return !!x && !!y && distanceM({ lon: x[0], lat: x[1] }, { lon: y[0], lat: y[1] }) < 300;
+}
+
+/**
+ * La course déjà dans la sortie pour ce jour (trace d'un copain, souvent celui qui a créé la sortie) : mes photos s'y
+ * rattachent, ma trace n'est pas ajoutée (Seb, 4/12 : une trace par course). Le jour d'une trace : celui de ses
+ * photos, sinon celui de son partage.
+ */
+export function courseDuJour(e: Etat, sortie: string, jour: string, mienne: { nom: string; ligne: [number, number][] }): TraceBuddy | undefined {
+  const v = vue(e);
+  return v.traces.filter((t) => t.sortie === sortie).find((t) => {
+    const jours = v.photos.filter((p) => p.trace === t.id).map((p) => p.prise_le.slice(0, 10));
+    const ceJour = jours.length ? jours.includes(jour) : t.cree_le.slice(0, 10) === jour;
+    return ceJour && memeCourse(t, { id: '', ...mienne });
+  });
 }
 
 // ------------------------------------------------------------------ carnet (§5.8)
@@ -597,9 +642,11 @@ export const rejointsEnAttente = (e: Etat = lire()) => e.attente.filter((o) => o
  */
 /** Messages des buddies non lus (pas Bud) : la pastille du bas du joystick de Buddies (Seb, 30/11). */
 export function messagesNonLus(e: Etat = lire()): number {
-  const moi = e.moi ?? 'moi';
-  return (e.messages ?? []).filter((m) => !m.bud && !m.supprime && m.par !== moi
-    && Date.parse(m.cree_le) > (e.lus?.[m.groupe ?? m.sortie ?? ''] ?? 0)).length;
+  // Les mêmes conversations et le même compte que la liste des messages (Seb, 3/12 : la pastille disait 4, la liste
+  // n'en montrait aucun) : avant, la pastille comptait aussi les partages de carte et les conversations hors liste.
+  const v = vue(e);
+  return [...appliquer(e).filter((g) => g.nature !== 'me_time').map((g) => g.id),
+    ...v.sorties.filter((x) => x.participants.length > 1).map((x) => x.id)].reduce((n, cle) => n + nonLus(e, cle, v.messages), 0);
 }
 /** Réponses de l'équipe pas encore lues (Seb, 1/12) : la pastille de « Un souci » / « Un avis ». */
 export function reponsesSupport(e: Etat = lire()): number {
@@ -664,7 +711,7 @@ export const inviter = (groupe: string, i: NouvelleInvitation) => ajouter({ type
 /** Inviter à une sortie (son lien partagé par l'appui long, Seb 26/11) : on en devient partant. */
 export const inviterSortie = (sortie: string, i: NouvelleInvitation) => ajouter({ type: 'inviter', sortie, invitation: uuid(), ...i });
 
-export type NouvelleSortie = { groupe: string; nom: string; photo: string | null; debut: string; fin: string; lieu: string; participants: string[] };
+export type NouvelleSortie = { groupe: string; nom: string; photo: string | null; debut: string; fin: string; lieu: string; participants: string[]; activite?: string };
 /** Nouvelle sortie ; dans Me Time, les copains invités à l'unité (`invitations`). */
 export function creerSortie(n: NouvelleSortie, invitations: NouvelleInvitation[] = []): string {
   const nom = n.nom.replace(/\s+/g, ' ').trim().slice(0, 80);
@@ -676,11 +723,30 @@ export function creerSortie(n: NouvelleSortie, invitations: NouvelleInvitation[]
     ...invitations.map((i) => ({ type: 'inviter', sortie, invitation: uuid(), ...i })));
   return sortie;
 }
-/** Partager une trace dans des sorties et des groupes (un envoi par destination). */
-export function partagerTrace(nom: string, ligne: [number, number][], mot: string, dest: { sorties: string[]; groupes: string[] }) {
-  const pts = ligne.map(([x, y]) => [+x.toFixed(5), +y.toFixed(5)]);
-  ajouter(...dest.sorties.map((sortie) => ({ type: 'partager_trace', trace: uuid(), sortie, nom, ligne: pts, mot })),
-    ...dest.groupes.map((groupe) => ({ type: 'partager_trace', trace: uuid(), groupe, nom, ligne: pts, mot })));
+/** Même trace partagée deux fois : même tracé, ou même nom et même longueur à 1 % près (même règle que le serveur, meme_trace). */
+export function memeTrace(a: { nom: string; ligne: [number, number][] }, b: { nom: string; ligne: [number, number][] }) {
+  if (JSON.stringify(a.ligne) === JSON.stringify(b.ligne)) return true;
+  if (a.nom.trim().toLowerCase() !== b.nom.trim().toLowerCase()) return false;
+  const lg = (l: [number, number][]) => l.reduce((m, p, i) => i ? m + distanceM({ lon: l[i - 1][0], lat: l[i - 1][1] }, { lon: p[0], lat: p[1] }) : 0, 0);
+  const la = lg(a.ligne), lb = lg(b.ligne);
+  return Math.abs(la - lb) <= 0.01 * Math.max(la, lb, 1);
+}
+/** Partager une trace dans des sorties et des groupes (un envoi par destination), sauf là où je l'ai déjà mise
+ * (Seb, 3/12 : « aiguille lauze » deux fois dans Ristolas). */
+/** Rend l'identifiant de la trace dans chaque sortie (celle déjà partagée, ou la nouvelle). */
+export function partagerTrace(nom: string, ligne: [number, number][], mot: string, dest: { sorties: string[]; groupes: string[] }): Record<string, string> {
+  const pts = ligne.map(([x, y]) => [+x.toFixed(5), +y.toFixed(5)] as [number, number]);
+  const e = lire();
+  const moi = e.moi ?? 'moi';
+  const miennes = vue(e).traces.filter((t) => (t.par.id === moi || t.par.id === 'moi') && memeTrace(t, { nom, ligne: pts }));
+  const sorties = dest.sorties.filter((sortie) => !miennes.some((t) => t.sortie === sortie));
+  const groupes = dest.groupes.filter((groupe) => !miennes.some((t) => !t.sortie && t.groupe === groupe));
+  const ids: Record<string, string> = {};
+  for (const t of miennes) if (t.sortie && dest.sorties.includes(t.sortie)) ids[t.sortie] = t.id;
+  for (const sortie of sorties) ids[sortie] = uuid();
+  ajouter(...sorties.map((sortie) => ({ type: 'partager_trace', trace: ids[sortie], sortie, nom, ligne: pts, mot })),
+    ...groupes.map((groupe) => ({ type: 'partager_trace', trace: uuid(), groupe, nom, ligne: pts, mot })));
+  return ids;
 }
 /** Publier un planning de saison pour une bande. */
 export function creerPlanning(n: { groupe: string; nom: string; dates: [string, string][]; limite: string }): string {
@@ -695,14 +761,15 @@ export function creerPlanning(n: { groupe: string; nom: string; dates: [string, 
 export const repondre = (planning: string, debut: string, etat: Etat3 | '', mot = '') =>
   ajouter({ type: 'dispo', planning, debut, etat, mot: mot.trim().slice(0, 200) });
 /** Déposer des photos déjà réduites et gardées sur le téléphone (album.ts) : elles partent au retour du réseau. */
-export function deposerPhotos(sortie: string, l: { photo: string; prise_le: string; lon: number | null; lat: number | null; video?: boolean }[]) {
+export function deposerPhotos(sortie: string, l: { photo: string; prise_le: string; lon: number | null; lat: number | null; video?: boolean; par_heure?: boolean; trace?: string }[]) {
   if (!l.length) return;
   ecrire({ ...lire(), envois: [...(lire().envois ?? []), ...l.map((x) => x.photo)] });
   ajouter(...l.map((x) => ({ type: 'ajouter_photo', sortie, ...x })));
 }
 export const mettreEtoile = (photo: string, etoile: boolean) => ajouter({ type: 'etoile', photo, etoile });
-/** 📍 Place (ou replace) une photo sur la carte. */
-export const placerPhoto = (photo: string, lon: number, lat: number) => ajouter({ type: 'placer_photo', photo, lon, lat });
+/** 📍 Place (ou replace) une photo sur la carte ; parHeure : d'après son heure sur ma trace. */
+export const placerPhoto = (photo: string, lon: number, lat: number, parHeure = false) =>
+  ajouter({ type: 'placer_photo', photo, lon, lat, ...(parHeure ? { par_heure: true } : {}) });
 export function retirerPhoto(photo: string) {
   ecrire({ ...lire(), envois: (lire().envois ?? []).filter((x) => x !== photo) });
   ajouter({ type: 'retirer_photo', photo });
@@ -839,6 +906,8 @@ export function envoyerMessage(dest: { groupe?: string; sortie?: string }, m: { 
 }
 /** Annuler une sortie qu'on vient de créer (le serveur refuse si elle a déjà servi). */
 export const retirerSortie = (sortie: string) => ajouter({ type: 'retirer_sortie', sortie });
+/** Changer l'activité d'une sortie (vide = aucune). */
+export const changerActiviteSortie = (sortie: string, activite: string) => ajouter({ type: 'activite_sortie', sortie, activite });
 /** ✏ Changer le nom d'une sortie (tout buddy qui la voit). */
 export function renommerSortie(sortie: string, nom: string) {
   const n = nom.replace(/\s+/g, ' ').trim().slice(0, 80);
@@ -964,7 +1033,7 @@ export const NOM_EQUIPE = 'Mountain Buddies';
 /** Le visage de cette discussion : le logo de l'appli. */
 export const visageEquipe = (g: Groupe) => ({ id: g.id, nom: NOM_EQUIPE, photo: 'logo.svg' });
 export function nomDiscussion(g: Groupe, e: Etat = lire()): string {
-  if (g.nature === 'support' && !superUser()) return NOM_EQUIPE;
+  if (g.nature === 'support') return superUser() ? `Support · ${g.fiche ?? autreDuDuo(g, e)?.pseudo ?? '?'}` : NOM_EQUIPE;
   return autreDuDuo(g, e)?.pseudo ?? g.nom;
 }
 /** « en ligne » (synchro il y a moins de 30 s), sinon « vu aujourd'hui à 10 h 42 » (comme AppBase). */
@@ -1001,7 +1070,9 @@ export function statut(m: MessageBuddy, autres: string[], lectures: Lecture[]): 
 export function nonLus(e: Etat, cle: string, messages: MessageBuddy[]): number {
   const moi = e.moi ?? 'moi', lu = e.lus?.[cle] ?? 0;
   // Le partage de carte n'est plus dans le fil (Seb, 27/11) : il ne compte pas comme un message à lire.
-  return messages.filter((m) => (m.groupe === cle || m.sortie === cle) && m.par !== moi && m.nature !== 'carte' && m.nature !== 'carte_fin' && new Date(m.cree_le).getTime() > lu).length;
+  // Ni Bud, ni les messages retirés : comme la pastille et les notifications (seulement ce que les buddies m'envoient).
+  return messages.filter((m) => (m.groupe === cle || m.sortie === cle) && m.par !== moi && !m.bud && !m.supprime
+    && m.nature !== 'carte' && m.nature !== 'carte_fin' && new Date(m.cree_le).getTime() > lu).length;
 }
 export const mettreCoeur = (hebergement: string, coeur: boolean) => ajouter({ type: 'coeur', hebergement, coeur });
 export const retenirHebergement = (hebergement: string, retenu: boolean) => ajouter({ type: 'retenir_hebergement', hebergement, retenu });

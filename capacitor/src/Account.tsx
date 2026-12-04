@@ -1,7 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { choisirFaconPhoto, faconPhoto, type FaconPhoto } from './trails/photosTrace';
 import { LigneMaVoiture } from './compte/MaVoiture';
 import { choisirFacon, choisirIcones, choisirMain, choisirNouvellesIcones, faconIcones, iconesAGauche, main, nouvellesIcones, type Facon, type Main } from './doigt';
 import { aideAOuverture, choisirAideAOuverture } from './Accueil';
+import { choisirVolumes, volumesActifs } from './signaler';
 import { App as CapApp } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
 import { Capacitor } from '@capacitor/core';
@@ -12,7 +14,7 @@ import {
 import { appliquer, lire as lireBuddies, oublierTout, suivre as suivreBuddies } from './buddies/store';
 import { BlockIcon, PersonnesBloquees } from './buddies/Moderation';
 import { TrashIcon } from './icones';
-import { choisirFaconAppel, faconAppel, type FaconAppel } from './buddies/appel';
+import { choisirFaconAppel, faconAppel, preparerAppelsTelephone, type FaconAppel } from './buddies/appel';
 import { reduire, Visage } from './buddies/Buddies';
 
 /** Pages publiques exigées par le Play Store (dans deploy/site, servies par le VPS). */
@@ -109,8 +111,10 @@ function ChoixMain() {
   const icones = (v: boolean) => { choisirIcones(v); setG(v); };
   const [n, setN] = useState(nouvellesIcones);
   const [aide, setAide] = useState(aideAOuverture);
+  const [volumes, setVolumes] = useState(volumesActifs);
   const [facon, setFacon] = useState(faconIcones);
   const [appels, setAppels] = useState<FaconAppel>(faconAppel);
+  const [appareil, setAppareil] = useState<FaconPhoto>(faconPhoto);
   return (
     <div className="acc-main">
       <p className="acc-main-titre">Main pour tracer</p>
@@ -136,12 +140,22 @@ function ChoixMain() {
       <p className="acc-main-titre">Mes appels</p>
       <div className="acc-main-choix">
         {([['appli', 'Par l’appli'], ['telephone', 'Par le téléphone']] as [FaconAppel, string][]).map(([v, t]) => (
-          <button key={v} className={appels === v ? 'on' : ''} onClick={() => { choisirFaconAppel(v); setAppels(v); }}>{t}</button>))}
+          <button key={v} className={appels === v ? 'on' : ''} onClick={() => { choisirFaconAppel(v); setAppels(v); if (v === 'telephone') void preparerAppelsTelephone(); }}>{t}</button>))}
       </div>
       <p className="hint">{appels === 'appli' ? 'Appeler passe par Mountain Buddies, à plusieurs si tu veux.'
         : 'Appeler ouvre le téléphone avec le numéro de ton buddy. Pour un groupe, tu choisis qui appeler. Sans numéro, l’appel passe par l’appli.'}</p>
+      {/* Appareil photo pendant une trace (Seb, 4/12, §7.41). */}
+      <p className="acc-main-titre">Photos pendant une trace</p>
+      <div className="acc-main-choix">
+        {([['appli', 'Appareil de l’appli'], ['telephone', 'Appareil du téléphone']] as [FaconPhoto, string][]).map(([v, t]) => (
+          <button key={v} className={appareil === v ? 'on' : ''} onClick={() => { choisirFaconPhoto(v); setAppareil(v); }}>{t}</button>))}
+      </div>
+      <p className="hint">{appareil === 'appli' ? 'Les photos se posent sur la trace au fur et à mesure. Le soir, tu tries.'
+        : 'Les photos restent dans la galerie. Le soir, tu choisis celles du jour, puis tu tries.'}</p>
       <label className="acc-case acc-interrupteur"><input type="checkbox" checked={n} onChange={(ev) => { choisirNouvellesIcones(ev.target.checked); setN(ev.target.checked); }} />Nouvelles icônes Buddies</label>
       <label className="acc-case acc-interrupteur"><input type="checkbox" checked={aide} onChange={(ev) => { choisirAideAOuverture(ev.target.checked); setAide(ev.target.checked); }} />Aide à l'ouverture</label>
+      {/* Phase de test (Seb, 3/12) : les deux boutons de volume ensemble, ou trois doigts posés, ouvrent « Un souci » avec la capture de l'écran. */}
+      <label className="acc-case acc-interrupteur"><input type="checkbox" checked={volumes} onChange={(ev) => { choisirVolumes(ev.target.checked); setVolumes(ev.target.checked); }} />Volume + et − ensemble, ou trois doigts posés : signaler un souci</label>
     </div>
   );
 }
@@ -445,7 +459,10 @@ export function Account({ onClose, onToast, onSupport, onGroupe }: {
           </div>
           <MentionsPseudo />
           <Champ titre="Téléphone (facultatif)" valeur={p?.telephone ?? ''} cle="telephone" type="tel" inputMode="tel" placeholder="06 12 34 56 78" onToast={onToast} />
-          {/* Pour le 📞 par le téléphone (Seb, 2/12) : mes buddies voient mon numéro seulement si je le choisis. */}
+          {/* Pour le 📞 par le téléphone (Seb, 2/12 et 3/12) : on encourage à mettre son numéro ; vu par défaut des
+              buddies de mes groupes, jamais en dehors. */}
+          <p className="hint">{p?.telephone ? 'Ton numéro n’est jamais visible en dehors de tes groupes.'
+            : 'Mets ton numéro : tes buddies pourront t’appeler par le téléphone. Il n’est jamais visible en dehors de tes groupes.'}</p>
           {p?.telephone && <label className="acc-case acc-interrupteur"><input type="checkbox" checked={!!p?.telephone_buddies}
             onChange={(ev) => { void changerTelephoneBuddies(ev.target.checked); }} />Mes buddies voient mon numéro, pour m'appeler</label>}
           {/* 🚗 Ma voiture (Seb, 27/11) : chacun sa voiture sur la carte. */}

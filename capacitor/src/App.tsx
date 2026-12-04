@@ -12,7 +12,8 @@ import { EcoLocation } from './gps/ecoLocation';
 import { filterForMode } from './gps/filter';
 import { defaultSource, ReplaySource, type LocationSource } from './gps/sources';
 import type { GpsFix, GpsMode, GpsSettings } from './gps/types';
-import { MapView } from './MapView';
+import { COUNTRY_MAP_FROM, MapView } from './MapView';
+import { paysCarte } from './paysCarte';
 import { QuickButtons } from './QuickButtons';
 import { ScaleBar } from './map/ScaleBar';
 import { TravelPanel } from './TravelPanel';
@@ -20,7 +21,9 @@ import { Expenses } from './Expenses';
 import { Account, ChoisirPseudo, ecouterCompte, suppressionDemandee } from './Account';
 import { appliquerIcones, appliquerNiveau, faconIcones, faconParDefaut } from './doigt';
 import { Avis, type NatureAvis } from './Avis';
-import { envoyerAuServeur } from './buddies/journal';
+import { captureEcran, ecouterTroisDoigts, ecouterVolumes } from './signaler';
+import { envoyerAuServeur, noter } from './buddies/journal';
+import { preparer } from './buddies/fichiers';
 import { API_URL } from './compte/auth';
 import { connecte } from './compte/auth';
 import { BandeauSortie, Buddies, ecouterBuddies, PartagePanel, useBuddies, type CarteBuddies, type DepartBuddies } from './buddies/Buddies';
@@ -28,6 +31,7 @@ import { PointSurCarte } from './buddies/Messages';
 import { basculerPosition, BuddiesVisiblesSurCarte, PositionIcon, PositionsBuddiesSurCarte, useEpingle, VoituresSurCarte } from './buddies/Positions';
 import { BarreAppel, DoigtsSurCarte, EcranSonnerie, PropositionCarteAppli, useAppel, useSonnerie } from './buddies/Appel';
 import { CarteSuivie, envoyerTrait } from './buddies/CarteSuivie';
+import { AvantAppel } from './buddies/AvantAppel';
 import { appelEnCours, montrer, montrerMaCarte, montrerMaCarteDesQue, raccrocher, reprendreMaCarte, suivreUneCarte } from './buddies/appel';
 import { AppelerQui } from './buddies/AppelerQui';
 import { envoyerJournal } from './buddies/journalEnvoi';
@@ -35,7 +39,7 @@ import { partagerMaCarteAvec } from './buddies/Buddies';
 import { IconeSuisCarte } from './buddies/IconeSuisCarte';
 import { EcranSuivi } from './buddies/EcranSuivi';
 import { noterEcran, useEcranRecu } from './buddies/ecranMontre';
-import { appliquer as groupesBuddies, aujourdhui, lire as lireBuddies, envoyerMessage, mesEpingles, nouveautes, ouvrirSupport, reponsesSupport, partagerTrace, vue as vueBuddies, type Sortie, type TraceBuddy } from './buddies/store';
+import { appliquer as groupesBuddies, aujourdhui, lire as lireBuddies, envoyerMessage, mesEpingles, synchroniser, nouveautes, ouvrirSupport, reponsesSupport, partagerTrace, vue as vueBuddies, type Sortie, type TraceBuddy } from './buddies/store';
 import { AssocierPanel } from './buddies/Associer';
 import { jourIso, meteoblueUrl, setJourSortie } from './weather/liensCourse';
 import { MeteoIcon, ouvrirDansAppli } from './LiensCourse';
@@ -66,6 +70,7 @@ import { registerSpainProtocol, SPAIN_LAYER, spainPart, spainTileUrl, spainTiles
 import { registerItalyProtocol } from './italie/osmTopo';
 import { registerAustriaProtocol } from './autriche/osmTopo';
 import { registerGermanyProtocol } from './allemagne/osmTopo';
+import { registerBavariaProtocol } from './baviere/dtk';
 import { CORRIDOR_M, lineBbox, tilesForBbox, tilesForCorridor, type TileCoord } from './tiles/tileMath';
 import { parseGpx, type TrackPoint } from './track/gpx';
 import { SearchBar } from './SearchBar';
@@ -85,6 +90,9 @@ import { TraceList, TraceMenu } from './TraceMenu';
 import { defaultTraceName, deleteTrace, importTraces, listTraces, readLien, readPins, renameTrace, saveTrace, traceLine, updateTrace, TRACES_CHANGED, type SavedTrace } from './trails/savedTraces';
 import { TraceEdit } from './TraceEdit';
 import { PinLayer } from './PinLayer';
+import { BandeauATrier, PointsPhotos, TriPhotos } from './TriPhotos';
+import { photosDeLaTrace } from './trails/photosPrises';
+import { aTrier, deLaTrace, faconPhoto, jourDeLaTrace, lirePhotos, oublierTrace, PHOTOS_TRACE_CHANGED, rattacher, type PhotoTrace } from './trails/photosTrace';
 import { SelectBox, type Prise } from './SelectBox';
 import { cutSpurs, trimStrayEnds, type Pin } from './trails/edit';
 import { removeTraceFile, shareTrace, writeTraceFile } from './trails/traceShare';
@@ -98,9 +106,12 @@ import { loadShown, saveShown } from './trails/shownTraces';
 import { junctionAlongs, junctionsFor, lineKey, nextJunctionM, prefetchWays, wayRunsFor } from './trails/junctions';
 import { wayRunLines, type WayRun } from './trails/wayTypes';
 import { ACTIVITY_ICON, isBike, loadActivity, saveActivity, type Activity } from './activity';
-import { C2cPanel, isCovered, C2cTopo } from './C2cPanel';
+import { C2cPanel, isCovered, C2cTopo, IconeLien } from './C2cPanel';
+import { legende, loadCaches, montre, saveCaches, seuilsKm } from './topos/couleurs';
 import { byDistance, C2C_MAP_LINES, fetchLines, type Bike, type C2cActivity, type C2cRoute } from './topos/c2c';
 import { fetchOtherSheet, srcLabel } from './topos/sources';
+import { komootLink } from './topos/balises';
+import { FenetreNote } from './topos/NotesItineraire';
 import { offTrackVibrateEnabled, setOffTrackVibrateEnabled, setTraceWakeEnabled, startTraceWake, stopTraceWake, traceWakeAvailable, traceWakeEnabled } from './trails/traceWake';
 import { NavBar } from './NavBar';
 import { PhotosRecues } from './buddies/PhotosRecues';
@@ -134,6 +145,7 @@ registerSpainProtocol({ cacheViewedTiles: () => prefs.cacheViewed });
 registerItalyProtocol();
 registerAustriaProtocol();
 registerGermanyProtocol();
+registerBavariaProtocol();
 
 /** En dessous (vue de loin, échelle au-delà d'environ 500 m), l'étiquette du lieu se replie en losange sur le point. */
 const ZOOM_LIEU_REPLIE = 12.5;
@@ -387,6 +399,31 @@ export function App() {
   const [geo, setGeo] = useState<GeolocateControl | null>(null);
   /** Petit message passager, visible même en mode nature. */
   const [toast, setToast] = useState('');
+  // 📷 Photos des traces gardées sur le téléphone jusqu'au tri du soir (§7.41).
+  const [photosTraces, setPhotosTraces] = useState<PhotoTrace[]>([]);
+  const [triTrace, setTriTrace] = useState<SavedTrace | null>(null);
+  const [bandeauTri, setBandeauTri] = useState<SavedTrace | null>(null);
+  useEffect(() => {
+    const l = () => void lirePhotos().then(setPhotosTraces);
+    l();
+    window.addEventListener(PHOTOS_TRACE_CHANGED, l);
+    return () => window.removeEventListener(PHOTOS_TRACE_CHANGED, l);
+  }, []);
+  /** 📷 Pendant une trace : photo gardée sur le téléphone, posée sur la trace (§7.41). */
+  async function prendrePhoto() {
+    try {
+      const d = recorder.current.points.at(-1);
+      const n = await photosDeLaTrace(d ? { lon: d.lon, lat: d.lat } : null);
+      if (n) setToast(`${n} photo${n > 1 ? 's' : ''} sur la trace, gardée${n > 1 ? 's' : ''} sur ton téléphone`);
+    } catch (e) { setToast(String((e as Error).message ?? e)); }
+  }
+  /** ⏹ Trace terminée : ses photos s'y rattachent (ou sont oubliées si on ne la garde pas), puis « n photos à trier ». */
+  async function apresTrace(st: SavedTrace | null) {
+    await rattacher(st?.id ?? null);
+    // Appareil du téléphone (réglage, ou iPhone) : rien n'est encore sur la trace, le bandeau propose de choisir.
+    const choisir = Capacitor.isNativePlatform() && (faconPhoto() === 'telephone' || Capacitor.getPlatform() !== 'android');
+    if (st && (choisir || deLaTrace(await lirePhotos(), st.id).length)) setBandeauTri(st);
+  }
   // Un message peut demander moins de temps (« Buddy count de groupe créé » : 2 s, Seb 26/11).
   // Écrire au support (Seb, 26/11) : la discussion à deux avec le Super User, avec la version et le téléphone joints.
   const infosAppareil = async () => {
@@ -404,13 +441,35 @@ export function App() {
   // « Un souci » / « Un avis » (Seb, 1/12, phase de test) : visibles tant que le Super User ne les cache pas.
   const [avisTesteurs, setAvisTesteurs] = useState(() => { try { return localStorage.getItem('avisTesteurs') !== '0'; } catch { return true; } });
   const [avisOuvert, setAvisOuvert] = useState<NatureAvis | null>(null);
+  // Photos partagées depuis la galerie vers « Un souci / Un avis » (Seb, 2/12) : la fenêtre s'ouvre avec elles.
+  const [avisPhotos, setAvisPhotos] = useState<File[]>([]);
+  // Seb, 3/12 : un seul bouton « Un souci, un avis », les deux boutons de volume ensemble, ou trois doigts
+  // posés sur l'écran ; chaque fois la capture
+  // de l'écran est prise juste avant la fenêtre (on choisit souci ou avis dedans).
+  const avisOuvertRef = useRef(avisOuvert);
+  avisOuvertRef.current = avisOuvert;
+  const ouvrirAvis = () => {
+    noter('signaler : demandé');
+    if (avisOuvertRef.current) { noter('signaler : fenêtre déjà ouverte'); return; }
+    void captureEcran().then((f) => { noter('signaler : capture', f ? 'ok' : 'aucune'); setAvisPhotos(f ? [f] : []); setAvisOuvert('souci'); });
+  };
+  const ouvrirAvisRef = useRef(ouvrirAvis);
+  ouvrirAvisRef.current = ouvrirAvis;
+  useEffect(() => {
+    if (!avisTesteurs) return;
+    const fins = [ecouterVolumes(() => ouvrirAvisRef.current()), ecouterTroisDoigts(() => ouvrirAvisRef.current())];
+    return () => fins.forEach((f) => f());
+  }, [avisTesteurs]);
   // Le message part dans la discussion avec le support, avec la façon d'ouvrir les icônes ; un souci emporte le journal.
-  const envoyerAvis = async (nature: NatureAvis, texte: string) => {
-    setAvisOuvert(null);
+  const envoyerAvis = async (nature: NatureAvis, texte: string, photos: File[]) => {
+    setAvisOuvert(null); setAvisPhotos([]);
     try {
       const id = await ouvrirSupport(await infosAppareil());
       const journal = nature === 'souci' ? await envoyerAuServeur('souci', true).then(() => ' · journal envoyé', () => ' · journal pas envoyé') : '';
       envoyerMessage({ groupe: id }, { texte: `${nature === 'souci' ? 'Souci' : 'Avis'} : ${texte.trim()}\n(${faconIcones() === 'joystick' ? 'joystick' : 'classique'}${journal})` });
+      // Les photos suivent, comme des photos jointes dans la messagerie (réduites, envoyées au retour du réseau).
+      for (const f of photos) envoyerMessage({ groupe: id }, { nature: 'fichier', fichier: await preparer(f) });
+      if (photos.length) void synchroniser().catch(() => undefined);
       setToast('Envoyé, merci !');
     } catch (err) { setToast((err as Error).message); }
   };
@@ -490,7 +549,7 @@ export function App() {
   // Coche « Type de chemin » du menu de la trace (Seb) : cochée d'office en 🚵 et 🥾, absente en ⛷.
   const [wayTypesOn, setWayTypesOn] = useState(() => loadActivity() !== 'ski');
   // 🥾 / 🚵 Itinéraires Camptocamp de l'écran : liste ou carte (tracés des plus proches, façon Komoot), fiche touchée.
-  const [c2c, setC2c] = useState<{ act: C2cActivity; bike?: Bike; bbox: [number, number, number, number]; center: LonLat } | null>(null);
+  const [c2c, setC2c] = useState<{ act: C2cActivity; bike?: Bike; ski?: boolean; bbox: [number, number, number, number]; center: LonLat } | null>(null);
   const [c2cRoutes, setC2cRoutes] = useState<C2cRoute[]>([]);
   const [c2cLines, setC2cLines] = useState<{ id: number; line: LonLat[] }[]>([]);
   const [c2cMap, setC2cMap] = useState(false);
@@ -498,6 +557,8 @@ export function App() {
   /** « 🔍 Rechercher ici » : cadre de la carte affichée, et recherche en cours. */
   const [c2cView, setC2cView] = useState<[number, number, number, number] | null>(null);
   const [c2cLoading, setC2cLoading] = useState(false);
+  /** Zone des résultats qu'on vient de fermer : « Rechercher des itinéraires » ne revient qu'une fois la carte déplacée. */
+  const [c2cDone, setC2cDone] = useState<[number, number, number, number] | null>(null);
   /** Tracés en cours de téléchargement (lots) : la recherche continue tant qu'il en reste. */
   const [c2cLinesBusy, setC2cLinesBusy] = useState(0);
   /** Itinéraires dont le tracé n'a pas pu venir (verrouillé par son auteur, serveur injoignable) : dits dans le bandeau. */
@@ -507,12 +568,20 @@ export function App() {
   /** 📖 Topo ouvert depuis le menu d'une trace venue d'un itinéraire trouvé. */
   const [topoTrace, setTopoTrace] = useState<C2cRoute | null>(null);
   const c2cFetch = useRef({ asked: new Set<number>(), stop: true });
+  /** Recherche arrêtée par un appui sur son bouton (Seb, 4/12) : les tracés déjà là restent, on n'en ajoute plus. */
+  const [c2cStopped, setC2cStopped] = useState(false);
+  /** Couleurs de la légende cachées d'un appui (Seb, 4/12) : leurs tracés quittent la carte et la liste. */
+  const [kmCaches, setKmCaches] = useState<number[]>(() => loadCaches(loadActivity()));
+  useEffect(() => setKmCaches(loadCaches(activity)), [activity]);
+  const basculeKm = (f: number) => setKmCaches((c) => { const n = c.includes(f) ? c.filter((x) => x !== f) : [...c, f]; saveCaches(activity, n); return n; });
+  const c2cVus = useMemo(() => c2cRoutes.filter((r) => montre(r.lengthM, seuilsKm(activity), kmCaches)), [c2cRoutes, activity, kmCaches]);
+  const stopC2c = () => { c2cFetch.current.stop = true; setC2cLinesBusy(0); setC2cStopped(true); };
   /** Tracé trouvé déjà choisi → sa trace à moi (un 2e appui la rechoisit au lieu d'en ajouter une autre). */
   const c2cMine = useRef(new Map<number, number>());
   useEffect(() => {
     const s = { asked: new Set<number>(), stop: false };
     c2cFetch.current = s;
-    setC2cLines([]); setC2cLinesBusy(0); setC2cMissing(0);
+    setC2cLines([]); setC2cLinesBusy(0); setC2cMissing(0); setC2cStopped(false);
     return () => { s.stop = true; };
   }, [c2c, c2cMap]);
   useEffect(() => {
@@ -527,26 +596,21 @@ export function App() {
       (r) => fetchOtherSheet(r, [IA_MOT_DE_PASSE_INTEGRE, iaPassword].filter(Boolean).join('\n')), () => setC2cMissing((n) => n + 1))
       .finally(() => { if (!s.stop) setC2cLinesBusy((n) => n - 1); });
   }, [c2c, c2cMap, c2cRoutes]);
-  // Sur la carte, aussi les itinéraires balisés d'OpenStreetMap (randos, ou circuits VTT en 🚵) : toucher l'un ouvre son profil.
-  useEffect(() => {
-    if (!c2c || !c2cMap || zoneTooBig(c2c.bbox)) return;
-    const ctrl = new AbortController();
-    void fetchTrails(c2c.bbox, ctrl.signal, c2c.act === 'mountain_biking')
-      .then((found) => setTrails((prev) => [...prev.filter((x) => isMine(x.id)), ...found])).catch(() => {});
-    return () => ctrl.abort();
-  }, [c2c, c2cMap]);
-  const openC2c = (act: C2cActivity, bike?: Bike, onMap = false) => {
+  // Les itinéraires balisés d'OpenStreetMap arrivent maintenant par le serveur, comme une source de la liste (« Balisés »,
+  // Seb 4/12) : plus de demande Overpass en double ici.
+  const openC2c = (act: C2cActivity, bike?: Bike, onMap = false, ski = false) => {
     if (!map) return;
     const b = map.getBounds(), c = map.getCenter();
     setTravel(false); setLodging(false); setOpen(false); setSearching(false); setSkiText(false); setSkiOn(false);
+    setC2cStopped(false);
     setC2cRoutes([]); setC2cLines([]); setC2cMap(onMap); setC2cPick(null);
-    setC2c({ act, bike, bbox: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()], center: { lon: c.lng, lat: c.lat } });
+    setC2c({ act, bike, ski, bbox: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()], center: { lon: c.lng, lat: c.lat } });
   };
-  const closeC2c = () => { setC2c(null); setC2cRoutes([]); setC2cLines([]); setC2cMap(false); setC2cPick(null); };
+  const closeC2c = () => { if (c2c) setC2cDone(c2c.bbox); setC2c(null); setC2cRoutes([]); setC2cLines([]); setC2cMap(false); setC2cPick(null); };
   // 🗺 Montrer ma carte montre aussi l'écran d'activité ouvert (Seb, 2/12) : je note le mien (ecranMontre.ts)…
   useEffect(() => {
     noterEcran({ e: c2c ? 'itineraires' : skiText ? 'sorties' : skiOn ? 'carte' : topoText ? 'topos' : topoMapOn ? 'carteTopos' : null,
-      iti: c2c ? { act: c2c.act, bike: c2c.bike, bbox: c2c.bbox, center: c2c.center, carte: c2cMap } : null });
+      iti: c2c ? { act: c2c.act, bike: c2c.bike, ski: c2c.ski, bbox: c2c.bbox, center: c2c.center, carte: c2cMap } : null });
   }, [c2c, c2cMap, skiText, skiOn, topoText, topoMapOn]);
   // … et, quand je suis la carte d'un buddy, son écran s'ouvre chez moi (une fois par changement : je peux le fermer).
   const ecranRecu = useEcranRecu();
@@ -560,7 +624,7 @@ export function App() {
       if (r.e === 'itineraires' && r.iti) {
         fermerSki();
         setC2cRoutes([]); setC2cLines([]); setC2cPick(null);
-        setC2c({ act: r.iti.act, bike: r.iti.bike, bbox: r.iti.bbox, center: r.iti.center });
+        setC2c({ act: r.iti.act, bike: r.iti.bike, ski: r.iti.ski, bbox: r.iti.bbox, center: r.iti.center });
       } else {
         closeC2c();
         if (r.e && r.e !== 'itineraires') skiMode(r.e);
@@ -580,6 +644,8 @@ export function App() {
   const [navId, setNavIdState] = useState<number | null>(null);
   /** ⏸ Suivi en pause : GPS du bouton ◎ coupé, plus d'alerte ; ▶ reprend. */
   const [navPaused, setNavPaused] = useState(false);
+  /** ⭐ Fin d'une sortie faite sur un itinéraire trouvé : « Tu la referais ? » (Seb, 4/12). */
+  const [aNoter, setANoter] = useState<C2cRoute | null>(null);
   /** ⑂ Écran rallumé avant les carrefours pendant le suivi (bouton à gauche de 👖), et carrefours de la trace suivie. */
   const [junctionWake, setJunctionWake] = useState(true);
   useEffect(() => { void traceWakeEnabled().then(setJunctionWake); }, []);
@@ -602,7 +668,7 @@ export function App() {
   useEffect(() => ecouterBuddies(setToast, (planning) => {
     if (planning) { setCarteSortie(null); setBuddiesDepart({ ecran: 'planning', id: planning }); }
     setBuddies(true);
-  }), []);
+  }, (x) => { setCarteSortie(null); setBuddiesDepart({ ecran: 'album', sortie: x.id, groupe: x.groupe }); setBuddies(true); }), []);
   // 📞 Appel : la sonnerie (écran 10) et, une fois en ligne, la carte à l'écran avec la barre d'appel (écran 24).
   useSonnerie(setToast);
   // 🔔 Toucher la notification d'un message : sa conversation s'ouvre (celle d'une sortie, sur sa carte).
@@ -711,23 +777,34 @@ export function App() {
   useEffect(() => { if ((drawing || framing) && tilted) map?.jumpTo({ pitch: 0, bearing: 0 }); }, [drawing, framing, tilted, map]);
   // Itinéraires sur la carte : on suit les déplacements pour proposer « 🔍 Rechercher ici » hors de la zone cherchée.
   useEffect(() => {
-    if (!map || !c2c || !c2cMap) { setC2cView(null); return; }
+    if (!map) { setC2cView(null); return; }
     const seen = () => { const b = map.getBounds(); setC2cView([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]); };
     seen();
     map.on('moveend', seen);
     return () => { map.off('moveend', seen); };
   }, [map, c2c, c2cMap]);
+  // Hors de France, la carte du pays au centre remplace le fond choisi (Seb, 3/12).
+  const [pays, setPays] = useState<string | null>(null);
+  useEffect(() => {
+    if (!map) { setPays(null); return; }
+    const seen = () => { const c = map.getCenter(); setPays(map.getZoom() < COUNTRY_MAP_FROM ? null : paysCarte(c.lng, c.lat)); };
+    seen();
+    map.on('moveend', seen);
+    return () => { map.off('moveend', seen); };
+  }, [map]);
   /** Lieu choisi dans le champ de la liste des itinéraires : la carte y va, la recherche s'y refait. */
   const placeC2c = (p: { lon: number; lat: number; zoom: number }) => {
     if (!map || !c2c) return;
     map.jumpTo({ center: [p.lon, p.lat], zoom: Math.min(p.zoom, 12) });
     const b = map.getBounds();
+    setC2cStopped(false);
     setC2cPick(null);
     setC2c({ ...c2c, bbox: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()], center: { lon: p.lon, lat: p.lat } });
   };
   const searchHere = () => {
     if (!map || !c2c) return;
     const b = map.getBounds(), c = map.getCenter();
+    setC2cStopped(false);
     setC2cPick(null);
     setC2c({ ...c2c, bbox: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()], center: { lon: c.lng, lat: c.lat } });
   };
@@ -747,8 +824,17 @@ export function App() {
           const after = recorder.current.last?.time ?? 0;
           recorder.current.add((await EcoLocation.drainBuffer()).fixes.filter((f) => f.time > after));
         }
-        setRecorded([...recorder.current.points]);
-        setStatus(`Sortie précédente récupérée (${recorder.current.points.length} points).`);
+        // Le parcours récupéré devient une trace comme une autre dans 📂 Mes traces (Seb, 4/12) : plus de trait
+        // orange à part, qu'on ne pouvait ni sélectionner ni effacer.
+        const pts = recorder.current.points;
+        if (pts.length >= 2) {
+          const t0 = pts[0].time;
+          const st = await saveTrace(defaultTraceName(t0 ? new Date(t0) : new Date()).replace('Tracé', 'Parcours'), pts.map((p) => ({ lon: p.lon, lat: p.lat })), false);
+          await writeTraceFile(st).catch(() => null);
+          setToast(`📂 Parcours GPS précédent rangé dans Mes traces : « ${st.name} »`);
+          await apresTrace(st);
+        }
+        await clearRecorded();
       }
     })();
     // Le panneau du bas est toujours fermé quand on ouvre l'appli, même en revenant de l'arrière-plan (demande de Seb).
@@ -762,12 +848,15 @@ export function App() {
   const adapt = useCallback(async (isVisible: boolean) => {
     if (!source.current) return;
     const r = recorder.current;
-    const d = decideSettings({ mode, lastKept: r.last, latest: r.latest, appVisible: isVisible, battery: battery.current, now: Date.now(), stopPoint: stopPoint.current });
+    const d = decideSettings({ mode, lastKept: r.last, latest: r.latest, appVisible: isVisible, battery: battery.current, onTrace: recByTrace.current, now: Date.now(), stopPoint: stopPoint.current });
     stopPoint.current = d.stopPoint;
     setReasons(d.reasons);
     if (sameSettings(applied.current, d.settings)) return;
     applied.current = d.settings;
     bench('gps-settings', { ...d.settings, reasons: d.reasons });
+    // 📓 Pour comprendre un parcours qui coupe les virages (Seb, 4/12) : chaque changement de réglage du GPS.
+    noter('GPS réglé', `${d.settings.intervalMs / 1000} s`, `${d.settings.minDistanceM} m`, d.settings.priority, d.reasons.join(', '),
+      battery.current != null ? `batterie ${Math.round(battery.current * 100)} %` : '', `rejetées ${metrics.gpsRejected}/${metrics.gpsFixes}`);
     await source.current.update(d.settings);
   }, [mode]);
 
@@ -901,7 +990,7 @@ export function App() {
     setRecorded([]);
     const src = sourceKind === 'gps' ? defaultSource() : new ReplaySource('./la-ciotat-rando.gpx', sourceKind === 'sim10' ? 10 : 60);
     stopPoint.current = null;
-    const d = decideSettings({ mode, lastKept: null, latest: null, appVisible: true, battery: battery.current, now: Date.now(), stopPoint: null });
+    const d = decideSettings({ mode, lastKept: null, latest: null, appVisible: true, battery: battery.current, onTrace: recByTrace.current, now: Date.now(), stopPoint: null });
     try {
       await src.start(d.settings, onFixes);
       source.current = src;
@@ -922,7 +1011,7 @@ export function App() {
   async function resumeRecording() {
     if (source.current || !recording) return;
     const src = defaultSource();
-    const d = decideSettings({ mode, lastKept: null, latest: null, appVisible: true, battery: battery.current, now: Date.now(), stopPoint: null });
+    const d = decideSettings({ mode, lastKept: null, latest: null, appVisible: true, battery: battery.current, onTrace: recByTrace.current, now: Date.now(), stopPoint: null });
     try { await src.start(d.settings, onFixes); source.current = src; applied.current = d.settings; }
     catch (e) { setToast(String((e as Error).message ?? e)); }
   }
@@ -934,6 +1023,13 @@ export function App() {
     setRecording(false);
     await recorder.current.save();
     bench('recording-stop', { points: recorder.current.points.length, fixes: metrics.gpsFixes, batches: metrics.gpsBatches });
+  }
+
+  /** Le parcours enregistré est devenu une de mes traces (ou n'est pas gardé) : on efface le trait orange et le fichier. */
+  async function clearRecorded() {
+    recorder.current.reset();
+    await recorder.current.save();
+    setRecorded([]);
   }
 
   async function exportGpx() {
@@ -1391,6 +1487,26 @@ export function App() {
     if (t.savedId != null) void updateTrace(t.savedId, t.segments.flat(), t.pins ?? [], t.lien ?? null).then((st) => { if (st && patch.line) void writeTraceFile(st); });
   }
 
+  /** ✏ Renommer une trace enregistrée (📂 Mes traces, ou le panneau « Modifier »). */
+  async function renameSaved(t: SavedTrace, name: string) {
+    // Le fichier GPX porte le nom de la trace : on enlève l'ancien et on écrit le nouveau.
+    void removeTraceFile(t);
+    const st = await renameTrace(t.id, name);
+    if (st) void writeTraceFile(st);
+    setTrails((prev) => prev.map((x) => (x.savedId === t.id ? { ...x, name } : x)));
+    setSelected((cur) => (cur?.savedId === t.id ? { ...cur, name } : cur));
+  }
+
+  /** Nom d'une de mes traces, depuis le panneau « Modifier » (Seb, 3/12) : pas encore enregistrée, seul l'écran change. */
+  async function renameMine(id: number, name: string) {
+    const cur = trails.find((x) => x.id === id);
+    if (!cur) return;
+    const st = cur.savedId != null ? (await listTraces()).find((x) => x.id === cur.savedId) : undefined;
+    if (st) return renameSaved(st, name);
+    setTrails((prev) => prev.map((x) => (x.id === id ? { ...x, name } : x)));
+    setSelected((s) => (s?.id === id ? { ...s, name } : s));
+  }
+
   async function saveDrawn() {
     if (!selected || !isMine(selected.id)) return;
     const name = window.prompt('Nom de la trace', defaultTraceName())?.trim();
@@ -1461,7 +1577,13 @@ export function App() {
       recByTrace.current = false;
       const pts = recorder.current.points.map((p) => ({ lon: p.lon, lat: p.lat }));
       const base = navName.current;
-      void stopRecording().then(() => offerSave(pts, base ? `${base} (${defaultTraceName().replace('Tracé du ', 'parcours du ')})` : defaultTraceName().replace('Tracé', 'Trace')));
+      const name = base ? `${base} (${defaultTraceName().replace('Tracé du ', 'parcours du ')})` : defaultTraceName().replace('Tracé', 'Trace');
+      void stopRecording().then(async () => {
+        const st = await offerSave(pts, name);
+        await clearRecorded();
+        await apresTrace(st);
+        if (st) showMine(pts, { onPaths: false, name: st.name, savedId: st.id, kind: 'Parcours enregistré au GPS' });
+      });
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [navId]);
@@ -1497,11 +1619,13 @@ export function App() {
     setFreeRec(false); recByTrace.current = false;
     const pts = [...recorder.current.points];
     await stopRecording();
+    await clearRecorded();
     if (pts.length < 2) { setToast('Trace trop courte : rien à garder.'); return; }
     const line = pts.map((p) => ({ lon: p.lon, lat: p.lat }));
     const name = defaultTraceName().replace('Tracé', 'Trace');
     const st = await offerSave(line, name);
     showMine(line, { onPaths: false, name: st?.name ?? name, savedId: st?.id ?? null, kind: 'Parcours enregistré au GPS' });
+    await apresTrace(st);
   }
 
   const geoState = () => (geo as unknown as { _watchState?: string } | null)?._watchState ?? 'OFF';
@@ -1622,7 +1746,7 @@ export function App() {
           void selectTrail(trails.find((t) => t.id === id) ?? invitees.find((t) => t.id === id) ?? null);
         }}
         slopeTags={slopeTags} wayLines={wayLines}
-        c2cPoints={c2c ? c2cRoutes : []} c2cLines={c2c && c2cMap ? c2cLines : []}
+        c2cPoints={c2c ? c2cVus : []} c2cLines={c2c && c2cMap ? c2cLines.filter((l) => c2cVus.some((r) => r.id === l.id)) : []} c2cSeuils={seuilsKm(activity)}
         onC2cClick={(id) => {
           // Toucher un tracé trouvé le choisit comme une de mes traces (Seb, 2/12) : son menu s'ouvre (profil, 🚗 Y aller,
           // ▶ Commencer, 📶 Hors ligne), les autres tracés trouvés restent. Sans tracé, sa fiche s'ouvre comme avant.
@@ -1663,13 +1787,17 @@ export function App() {
           onLine={(l) => { setElevated(null); changeMine(selected.id, { line: l }); }}
           onBack={() => { setModifier(false); void selectTrail(selected); }}
           lien={selected.lien ? nomLien(selected.lien, vueBuddies(buddiesEtat).sorties, groupesBuddies(buddiesEtat)) : null}
-          onAssocier={() => setAssocier(true)} />
+          onAssocier={() => setAssocier(true)} onRename={(n) => void renameMine(selected.id, n)} />
       )}
       {map && selected && !survol && <TraceOfflineBadge map={map} trail={selected} have={tilesHave} owned={ownedAll} onAdd={() => void downloadTrace(selected)} />}
       {map && selection && <SelectBox map={map} depart={selection} trails={trails.filter((t) => isMine(t.id))}
         onFin={() => setSelection(null)} onEffacer={effacerPrise}
         offline={showOffline ? { saved: savedAll.filter((t) => !hiddenTr.has(t.id)), owned, squaresBytes, avg: owned.size ? ownedBytes / owned.size : 0,
           onDeleteTraces: deleteSaved, onDeleteSquares: deleteSquares, onDownload: (sq) => void downloadSquares(sq), onPlace: () => setPlaceOuverte(true) } : undefined} />}
+      {map && recording && !triTrace && <PointsPhotos map={map} photos={deLaTrace(photosTraces, null)} />}
+      {bandeauTri && !triTrace && <BandeauATrier n={deLaTrace(photosTraces, bandeauTri.id).length} nom={bandeauTri.name}
+        onTrier={() => { setTriTrace(bandeauTri); setBandeauTri(null); }} onPlusTard={() => setBandeauTri(null)} />}
+      {triTrace && <TriPhotos trace={triTrace} map={map} onFermer={() => setTriTrace(null)} onToast={setToast} />}
       {map && <PinLayer map={map} trails={trails.filter((t) => isMine(t.id) && t.pins?.length || t.id === selected?.id)}
         pique={pique && traceMenu && !modifier && !survol} targetId={traceMenu && selected && isMine(selected.id) ? selected.id : null}
         editing={pinEdit} onEditing={setPinEdit} onPins={(id, pins) => changeMine(id, { pins })}
@@ -1697,7 +1825,7 @@ export function App() {
             const st = { id: 0, name: selected.name, onPaths: false, line: selected.segments.flat().map((p) => [p.lon, p.lat] as [number, number]) };
             setPartage({ nom: st.name, ligne: st.line, ailleurs: () => void shareTrace(st).catch((e) => setToast(`Partage impossible : ${(e as Error).message}`)) });
           }}
-          navigating={navId === selected.id} onNavigate={startNav} onStopNav={() => { setNavId(null); setTraceMenu(false); }}
+          navigating={navId === selected.id} onNavigate={startNav} onStopNav={() => { setNavId(null); setTraceMenu(false); if (selected.topo) setANoter(selected.topo); }}
           paused={navPaused} onPause={pauseNav} onResume={resumeNav}
           offline={traceOffline?.id === selected.id ? traceOffline.msg + (downloading && progress ? ` ${progress.done + progress.failed}/${progress.total}` : '')
             : traceHL === 'complete' ? 'Hors ligne : complète' : traceHL === 'partie' ? 'Hors ligne : en partie' : null}
@@ -1707,24 +1835,21 @@ export function App() {
           vtt={vtt} ways={activity !== 'ski'} wayTypes={wayTypesOn} onWayTypes={setWayTypesOn} runs={selRuns} />
       )}
       {traceList && !drawing && (
-        <TraceList traces={traceList} onPick={loadTrace} onClose={() => setTraceList(null)} onFile={() => void openTraceFile()} onFolder={() => void openTraceFolder()}
+        <TraceList traces={traceList} onPick={loadTrace} aTrier={aTrier(photosTraces)} recentes={Capacitor.isNativePlatform() && faconPhoto() === 'telephone'} onTrier={(t) => { setTraceList(null); loadTrace(t); setTriTrace(t); }} onClose={() => setTraceList(null)} onFile={() => void openTraceFile()} onFolder={() => void openTraceFolder()}
+          onChanged={() => void listTraces().then(setTraceList)}
           onShare={(t) => setPartage({ nom: t.name, ligne: t.line, ailleurs: () => void shareTrace(t).catch((e) => setToast(`Partage impossible : ${(e as Error).message}`)) })}
-          onRename={(t, name) => {
-            // Le fichier GPX porte le nom de la trace : on enlève l'ancien et on écrit le nouveau.
-            void removeTraceFile(t);
-            void renameTrace(t.id, name).then((st) => { if (st) void writeTraceFile(st); }).then(listTraces).then(setTraceList);
-            setTrails((prev) => prev.map((x) => (x.savedId === t.id ? { ...x, name } : x)));
-            setSelected((cur) => (cur?.savedId === t.id ? { ...cur, name } : cur));
-          }}
+          onRename={(t, name) => void renameSaved(t, name).then(listTraces).then(setTraceList)}
           onDelete={(t) => {
             if (!window.confirm(`Effacer « ${t.name} » du téléphone ?`)) return;
             void removeTraceFile(t);
+            void oublierTrace(t.id);
             void deleteTrace(t.id).then(listTraces).then(setTraceList);
             setTrails((prev) => prev.map((x) => (x.savedId === t.id ? { ...x, savedId: null } : x)));
             setSelected((cur) => (cur?.savedId === t.id ? { ...cur, savedId: null } : cur));
           }} />
       )}
-      {!framing && !drawing && <QuickButtons onFermer={carteSortie && !buddies ? retourSortie : undefined} geo={geo} onToast={setToast} onDraw={map ? startDrawing : undefined}
+      {!framing && !drawing && <QuickButtons photosEnCours={recording ? deLaTrace(photosTraces, null).length : 0}
+        onPhoto={recording ? () => void prendrePhoto() : undefined} onFermer={carteSortie && !buddies ? retourSortie : undefined} geo={geo} onToast={setToast} onDraw={map ? startDrawing : undefined}
         onSearch={() => { setNature(false); setSearching(true); }}
         onCarte={partagerCarte} carteOn={!!appel?.jeMontre}
         // Ma position sous la loupe (Seb, 28/11) : allumée, un appui l'éteint ; éteinte, on choisit à qui la montrer.
@@ -1736,7 +1861,7 @@ export function App() {
           const next = fonds[(fonds.indexOf(baseLayer) + 1) % fonds.length];
           setBaseLayer(next); setToast(`Fond de carte : ${BASE_MODES[next]}`);
         }}
-        fonds={fonds} baseLayer={baseLayer} onPickBaseLayer={(m) => { setBaseLayer(m); setToast(`Fond de carte : ${BASE_MODES[m]}`); }}
+        pays={pays} fonds={fonds} baseLayer={baseLayer} onPickBaseLayer={(m) => { setBaseLayer(m); setToast(`Fond de carte : ${BASE_MODES[m]}`); }}
         slopes={showSlopes} onSlopes={setShowSlopes} drones={showDrones} onDrones={setShowDrones} offline={showOffline} onOffline={toggleOffline} shade={showShade} onShade={setShowShade}
         tilted={tilted} onTilt3d={() => map?.easeTo({ pitch: 60, duration: 900 })} onFlat={() => map?.easeTo({ pitch: 0, bearing: 0, duration: 700 })}
         forests={forests.length > 0 || forestsLoading} onForests={() => {
@@ -1752,7 +1877,7 @@ export function App() {
         offVibrate={offVibrate} onOffVibrate={(on) => { setOffVibrate(on); void setOffTrackVibrateEnabled(on); }}
         onBuddies={() => { setBuddies(true); setOpen(false); setSearching(false); }}
         nouveautes={nouveautes(buddiesEtat)}
-        avis={avisTesteurs ? reponsesSupport(buddiesEtat) : undefined} onAvis={setAvisOuvert}
+        avis={avisTesteurs ? reponsesSupport(buddiesEtat) : undefined} onAvis={ouvrirAvis}
         onSkiText={() => skiMode('sorties')}
         activity={activity} onActivity={(a) => {
           setActivity(a); closeC2c();
@@ -1762,33 +1887,49 @@ export function App() {
             : a === 'rando' ? '🥾 Mode rando : toutes les randos de l’écran (Camptocamp, VisuGPX, Geotrek)' : '⛷ Mode ski de rando : sorties skitour');
         }}
         onTopos={() => openC2c(isBike(activity) ? 'mountain_biking' : 'hiking', isBike(activity) ? activity as Bike : undefined)} />}
-      {c2c && <C2cPanel password={[IA_MOT_DE_PASSE_INTEGRE, iaPassword].filter(Boolean).join('\n')} act={c2c.act} bike={c2c.bike} bbox={c2c.bbox} center={c2c.center} onRoutes={setC2cRoutes} onLoading={setC2cLoading} onPlace={placeC2c} pick={c2cPick}
+      {c2c && <C2cPanel password={[IA_MOT_DE_PASSE_INTEGRE, iaPassword].filter(Boolean).join('\n')} act={c2c.act} bike={c2c.bike} ski={c2c.ski} seuils={seuilsKm(activity)} caches={kmCaches} bbox={c2c.bbox} center={c2c.center} onRoutes={(r) => { if (!c2cStopped) setC2cRoutes(r); }} onLoading={setC2cLoading} onPlace={placeC2c} pick={c2cPick}
         hidden={c2cMap} onMap={() => setC2cMap(true)} onClose={closeC2c}
         onShowLine={(sh) => {
           closeC2c();
           showMine(sh.line, { onPaths: false, name: sh.title, kind: srcLabel(sh), topo: sh });
           setToast(`« ${sh.title} » ajoutée à tes traces : profil, 🚗 Y aller, ▶ Commencer, 📶 Hors ligne`);
         }} />}
+      {aNoter && <FenetreNote route={aNoter} onClose={() => setANoter(null)} />}
       {topoTrace && <C2cTopo route={topoTrace} password={[IA_MOT_DE_PASSE_INTEGRE, iaPassword].filter(Boolean).join('\n')} onClose={() => setTopoTrace(null)} />}
-      {c2c && c2cMap && <div className="c2c-bar">
-        <span>{ACTIVITY_ICON[activity]} {c2cLoading || c2cLinesBusy > 0
+      {/* Bandeau et bouton empilés (Seb, 4/12) : le bouton ne passe plus par-dessus Liste, Komoot, ✕. */}
+      {c2c && c2cMap && <div className="c2c-haut"><div className="c2c-bar">
+        <span>{ACTIVITY_ICON[activity]} {!c2cStopped && (c2cLoading || c2cLinesBusy > 0)
           ? (c2cRoutes.length ? `${c2cLines.length} / ${Math.min(c2cRoutes.length, C2C_MAP_LINES)} tracés…` : 'Recherche…')
-          : `${c2cRoutes.length} itinéraire${c2cRoutes.length > 1 ? 's' : ''}${c2cMissing ? ` · ${c2cMissing} sans tracé` : ''} · touche un tracé`}</span>
+          : `${c2cVus.length} itinéraire${c2cVus.length > 1 ? 's' : ''}${c2cVus.length < c2cRoutes.length ? ` sur ${c2cRoutes.length}` : ''}${c2cMissing ? ` · ${c2cMissing} sans tracé` : ''} · touche un tracé`}
+          {/* Légende touchable (Seb, 4/12) : un appui cache ou remontre les tracés de cette longueur. */}
+          <div className="c2c-legende">{legende(seuilsKm(activity)).map((x, f) => <button key={x.texte} className={kmCaches.includes(f) ? 'off' : ''}
+            aria-pressed={!kmCaches.includes(f)} onClick={() => basculeKm(f)}><i style={{ background: x.couleur }} />{x.texte}</button>)}</div></span>
         <button onClick={() => setC2cMap(false)}>☰ Liste</button>
+        {/* Komoot à l'endroit de la carte (Seb, 4/12) : on ne reprend pas ses données, on y envoie. */}
+        <button onClick={() => { const c = map?.getCenter(); if (c && map) window.open(komootLink(c.lat, c.lng, map.getZoom()), '_system'); }}>
+          <IconeLien /> Komoot</button>
         <button className="close" onClick={closeC2c} aria-label="Fermer les itinéraires">✕</button>
-      </div>}
-      {c2c && c2cMap && (() => {
+      </div>
+      {(() => {
         const fresh = !!c2cView && !isCovered(c2c.bbox, c2cView);
-        const busy = c2cLoading || c2cLinesBusy > 0;
+        const busy = !c2cStopped && (c2cLoading || c2cLinesBusy > 0);
         // Compteur qui monte pendant la recherche : tracés dessinés / tracés à dessiner (100 au plus).
-        return <button className={`search-here${busy ? ' loading' : ''}`} disabled={!fresh || busy} onClick={searchHere}>
-          {busy ? `↻ Recherche…${c2cRoutes.length ? ` ${c2cLines.length} / ${Math.min(c2cRoutes.length, C2C_MAP_LINES)}` : ''}` : '↻ Rechercher dans cette zone'}</button>;
-      })()}
+        // Façon Google Maps (Seb, 3/12) : le bouton ne revient que si la carte a été déplacée ou zoomée depuis la recherche,
+        // et se cache quand une trace est ouverte.
+        if (!busy && (!fresh || traceMenu)) return null;
+        // Pendant la recherche, un appui l'arrête et garde les tracés déjà trouvés (Seb, 4/12, façon Google Maps / Komoot).
+        return <button className={`search-here${busy ? ' loading' : ''}`} onClick={busy ? stopC2c : searchHere}>
+          {busy ? <>■ Arrêter la recherche <span className="points"><i /><i /><i /></span>{c2cRoutes.length ? ` ${c2cLines.length} / ${Math.min(c2cRoutes.length, C2C_MAP_LINES)}` : ''}</>
+            : '↻ Rechercher des itinéraires'}</button>;
+      })()}</div>}
       {/* Dans un mode 🚵 🚴 🚲 🥾, le même bouton directement sur la carte (Seb) : les itinéraires de l'écran, tracés dessus. */}
-      {!c2c && activity !== 'ski' && !open && !travel && !lodging && !searching && !framing && map
+      {/* Caché quand une trace est ouverte ou suivie (Seb, 3/12 : il restait indéfiniment). */}
+      {/* ⛷ En ski de rando (Seb, 4/12) : le même bouton, pour les itinéraires balisés seulement, quand Skitour n'est pas ouvert. */}
+      {!c2c && (activity !== 'ski' || (!skiOn && !skiText && !skiSheet && !topoText && !topoMapOn && !conditions)) && !open && !travel && !lodging && !searching && !framing && map && !traceMenu && navId == null && !freeRec
+        && (!c2cDone || (!!c2cView && !isCovered(c2cDone, c2cView)))
         && <button className="search-here alone"
-          onClick={() => openC2c(isBike(activity) ? 'mountain_biking' : 'hiking', isBike(activity) ? activity as Bike : undefined, true)}>
-          ↻ Rechercher dans cette zone</button>}
+          onClick={() => openC2c(isBike(activity) ? 'mountain_biking' : 'hiking', isBike(activity) ? activity as Bike : undefined, true, activity === 'ski')}>
+          ↻ Rechercher des itinéraires</button>}
       {skiOn && map && !framing && <SkiPanel map={map} password={[IA_MOT_DE_PASSE_INTEGRE, iaPassword].filter(Boolean).join('\n')}
         outings={skiOutings} selected={skiSel} onOutings={setSkiOutings} onSelect={setSkiSel} hidden={!!skiSheet}
         onSheet={(o) => setSkiSheet(rowOf(o))} onMode={skiMode}
@@ -1833,7 +1974,8 @@ export function App() {
         onPlanning={(id, remplir) => { setBuddiesDepart({ ecran: remplir ? 'dispos' : 'planning', id, groupe: carteSortie.sortie.groupe }); setCarteSortie(null); setBuddies(true); }}
         onNouveauPlanning={() => { setBuddiesDepart({ ecran: 'nvPlanning', groupe: carteSortie.sortie.groupe, poster: { sortie: carteSortie.sortie.id } }); setCarteSortie(null); setBuddies(true); }}
         onToast={setToast} map={map} />}
-      {associer && traceMenu && selected && isMine(selected.id) && <AssocierPanel nom={selected.name} lien={selected.lien ?? null}
+      {associer && traceMenu && selected && isMine(selected.id) && <AssocierPanel nom={selected.name} lien={selected.lien ?? null} onToast={setToast}
+        jour={selected.savedId != null ? jourDeLaTrace(deLaTrace(photosTraces, selected.savedId), selected.savedId) : undefined}
         ouverte={carteSortie?.sortie ?? null} onFermer={() => setAssocier(false)}
         onChoisir={(l) => {
           changeMine(selected.id, { lien: l });
@@ -1844,8 +1986,8 @@ export function App() {
           setToast(navigator.onLine ? `✓ « ${selected.name} » est dans « ${n.titre} »` : `« ${selected.name} » ira dans « ${n.titre} » au retour du réseau 🕓`);
         }} />}
       {partage && <PartagePanel nom={partage.nom} ligne={partage.ligne} hebergement={partage.hebergement} onAilleurs={partage.ailleurs} onFermer={() => setPartage(null)} onToast={setToast} />}
-      {avisOuvert && <Avis nature={avisOuvert} reponses={reponsesSupport(buddiesEtat)} onLire={() => void ecrireAuSupport()}
-        onEnvoyer={(t) => void envoyerAvis(avisOuvert, t)} onClose={() => setAvisOuvert(null)} />}
+      {avisOuvert && <Avis nature={avisOuvert} reponses={reponsesSupport(buddiesEtat)} photosDepart={avisPhotos} onLire={() => void ecrireAuSupport()}
+        onEnvoyer={(n, t, p) => void envoyerAvis(n, t, p)} onToast={setToast} onClose={() => { setAvisOuvert(null); setAvisPhotos([]); }} />}
       {account && <Account onToast={setToast} onClose={() => setAccount(false)} onSupport={() => void ecrireAuSupport()}
         onGroupe={(id) => { setAccount(false); setBuddiesDepart(id); setBuddies(true); }} />}
       {/* Pseudo unique et obligatoire (Seb, 1/12) : demandé à l'ouverture tant que le compte ne l'a pas choisi. */}
@@ -1858,6 +2000,7 @@ export function App() {
         onClose={() => { setTravel(false); setTravelRoutes([]); }} />}
       <DoigtsSurCarte map={map} onToast={setToast} />
       <PropositionCarteAppli onToast={setToast} />
+      <AvantAppel />
       {positionQui && <AppelerQui titre="Partager ma position avec qui ?" verbe="Partager ma position avec" memoire="positions-recentes" icone={<PositionIcon on />}
         choix={(dest, nom) => void basculerPosition(buddiesEtat, { cibles: [dest.sortie ? { sortie: dest.sortie } : { groupe: dest.groupe ?? '' }], nom }, setToast)
           .then((on) => { if (on) gpsOn(); })} onClose={() => setPositionQui(false)} onToast={setToast} />}
@@ -1871,7 +2014,8 @@ export function App() {
         onCalques={(c) => { setShowSlopes(c.pente); setShowShade(c.ombres); setShowDrones(c.drones); setShowWeather(c.meteo); }}
         profil={selected} onProfil={(t) => void selectTrail(t)} />
       <EcranSonnerie onToast={setToast} />
-      <PhotosRecues ici={position ? { lon: position.lon, lat: position.lat } : null} onToast={setToast} onAlbum={(x) => { setCarteSortie(null); setBuddiesDepart({ ecran: 'album', sortie: x.id, groupe: x.groupe }); setBuddies(true); }} />
+      <PhotosRecues onTrace={(t) => { setTriTrace(t); setBandeauTri(null); }} ici={position ? { lon: position.lon, lat: position.lat } : null} onToast={setToast} onAlbum={(x) => { setCarteSortie(null); setBuddiesDepart({ ecran: 'album', sortie: x.id, groupe: x.groupe }); setBuddies(true); }}
+        onAvis={avisTesteurs ? (n, f) => { setAvisPhotos(f); setAvisOuvert(n); } : undefined} />
       <Restauration cache={account || accueilOuvert} />
       {toast && <div className="toast">{toast}</div>}
       {showOffline && !open && !drawing && !framing && (
@@ -1908,11 +2052,14 @@ export function App() {
           </div>
         </div>
       )}
-      {/* Ombres et météo : barres en bas, posées au-dessus des panneaux du bas, jamais dessous (Seb, 1/12). */}
-      {(showShade || showWeather) && map && <BarresBas>
-        {showWeather && <WeatherLayer key={meteoCle} map={map} hidden={framing || drawing} onToast={setToast} onClose={() => setShowWeather(false)} />}
-        {showShade && <ShadeFilm map={map} hidden={framing || drawing} onClose={() => setShowShade(false)} />}
+      {/* Météo : barre en bas, posée au-dessus des panneaux du bas, jamais dessous (Seb, 1/12). */}
+      {showWeather && map && <BarresBas>
+        <WeatherLayer key={meteoCle} map={map} hidden={framing || drawing} onToast={setToast} onClose={() => setShowWeather(false)} />
       </BarresBas>}
+      {/* Ombres : panneau en haut, en face du joystick, plus petit (Seb, 4/12, maquette A). */}
+      {showShade && map && <div className="barre-haut">
+        <ShadeFilm map={map} hidden={framing || drawing} onClose={() => setShowShade(false)} />
+      </div>}
 
       {framing && map && <FrameOverlay map={map} label={undefined}
         onDone={(b) => {

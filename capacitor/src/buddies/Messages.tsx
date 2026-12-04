@@ -22,6 +22,7 @@ import { montrerMaCarte, reprendreMaCarte, suivreUneCarte } from './appel';
 import { useAppel } from './Appel';
 import { IconeSuisCarte } from './IconeSuisCarte';
 import { epingleSurCarte, rangerEtiquettes } from '../PinLayer';
+import { BulleAlbum, BulleSortie } from './PartageAlbum';
 
 /**
  * Messagerie (spec/buddies.md §5.6, écrans 6 et 24) : une conversation par groupe et par sortie.
@@ -42,9 +43,15 @@ export function maPosition(): Promise<{ lon: number; lat: number; precision: num
 
 export type Actions = {
   onPoint: (p: PointCarte) => void;
+  /** Toucher le nom d'un buddy au-dessus de son message : sa fiche (Seb, 2/12). */
+  onBuddy?: (b: Buddy) => void;
   onTrace: (t: TraceBuddy) => void;
   onHebergement?: (h: Hebergement) => void;
   onPhoto?: () => void;
+  /** 📷 Un message « album » d'une sortie dont je suis : son album dans l'appli (§7.38). */
+  onAlbumSortie?: (sortie: string, code: string) => void;
+  /** 🗓 Une sortie partagée en carte : l'ouvrir (Seb, 3/12). */
+  onSortie?: (sortie: string) => void;
   /** 📅 Ouvrir un planning du fil (`remplir` : directement mes dispos), ou en créer un pour l'envoyer ici (Seb, 27/11). */
   onPlanning?: (id: string, remplir?: boolean) => void;
   onNouveauPlanning?: () => void;
@@ -209,7 +216,8 @@ export function Conversation({ dest, membres, sortie, court, onToast, ...a }: Ac
   const montrees = court ? bulles.slice(-2) : bulles;
   const lectures = e.lectures ?? [];
   const ctx: Contexte = { dest, moi, nom, photos: v.photos, plannings: v.plannings, messages: v.messages, autres, lectures, selection, aSupprimer, clignote,
-    appui: court ? undefined : appui, toast: onToast, allerA, reagir: (m, x) => { reagir(m.id, x); setSelection([]); void synchroniser().catch(() => undefined); } };
+    appui: court ? undefined : appui, toast: onToast, allerA,
+    onBuddy: a.onBuddy && ((id: string) => { const b = membres.find((x) => x.id === id); if (b) a.onBuddy!(b); }), reagir: (m, x) => { reagir(m.id, x); setSelection([]); void synchroniser().catch(() => undefined); } };
   return <div className={`bd-conv${court ? ' court' : ''}`}>
     {selection.length > 0 && <div className="bd-selection">
       <button aria-label="Annuler la sélection" onClick={() => setSelection([])}>‹</button>
@@ -305,7 +313,7 @@ function useAppuiLong(selection: string[], setSelection: (f: (s: string[]) => st
 type Contexte = {
   dest: Dest; moi: string; nom: (id: string) => string; photos: ReturnType<typeof vue>['photos']; plannings: ReturnType<typeof vue>['plannings']; messages: MessageBuddy[]; autres: string[];
   lectures: Lecture[]; selection: string[]; aSupprimer: string[]; clignote: string | null;
-  appui?: ReturnType<typeof useAppuiLong>; toast: (m: string) => void; allerA: (id: string) => void; reagir: (m: MessageBuddy, emoji: string | null) => void;
+  appui?: ReturnType<typeof useAppuiLong>; toast: (m: string) => void; allerA: (id: string) => void; onBuddy?: (id: string) => void; reagir: (m: MessageBuddy, emoji: string | null) => void;
 };
 
 /** ✓ envoyé, ✓✓ reçu, ✓✓ bleues lu (par tous les autres). */
@@ -344,7 +352,7 @@ function Texte({ t }: { t: string }) {
     ? <a key={i} href={x.lien} target="_blank" rel="noreferrer" onClick={(ev) => ev.stopPropagation()}>{x.texte}</a> : x.texte)}</span>;
 }
 
-function UneBulle({ b, c, onPoint, onTrace, onHebergement, onPhoto, onPlanning }: Actions & { b: Bulle; c: Contexte }) {
+function UneBulle({ b, c, onPoint, onTrace, onHebergement, onPhoto, onPlanning, onAlbumSortie, onSortie }: Actions & { b: Bulle; c: Contexte }) {
   const { moi, nom } = c;
   const [voir, setVoir] = useState(false);
   if (b.genre === 'trace') {
@@ -373,7 +381,8 @@ function UneBulle({ b, c, onPoint, onTrace, onHebergement, onPhoto, onPlanning }
   const rappel = cible && !supprime && <button className="bd-rappel" onClick={(ev) => { ev.stopPropagation(); c.allerA(cible.id); }}>
     <b>{cible.bud ? '🐻 Bud' : cible.par === moi ? 'Toi' : nom(cible.par)}</b><small>{resume(cible)}</small></button>;
   const transfere = m.transfere && <small className="bd-transfere">↪️ Transféré</small>;
-  const qui = !mien && !m.bud && <b className="bd-qui-ecrit" style={{ color: couleur(m.par) }}>{nom(m.par)}</b>;
+  const qui = !mien && !m.bud && <b className="bd-qui-ecrit" style={{ color: couleur(m.par) }} role={c.onBuddy ? 'button' : undefined}
+    onClick={c.onBuddy && ((ev) => { ev.stopPropagation(); c.onBuddy!(m.par); })}>{nom(m.par)}</b>;
   if (supprime) return <div id={`m-${m.id}`} className={`bd-bulle supprime${mien ? ' mien' : ''}`}>{qui}<i>🚫 Ce message a été supprimé</i>{heure}</div>;
   // 🚫 Quelqu'un que j'ai bloqué : son message est replié, on peut le rouvrir.
   if (!mien && !m.bud && !voir && estBloque(m.par)) return <div id={`m-${m.id}`} className="bd-bulle md-masque">
@@ -408,6 +417,10 @@ function UneBulle({ b, c, onPoint, onTrace, onHebergement, onPhoto, onPlanning }
   } else if (m.fichier) {
     corps = <div className={`bd-bulle${mien ? ' mien' : ''} fichier${classe}`} {...appui}>{qui}{transfere}{rappel}
       <Piece f={m.fichier} attente={!!m.attente || (mien && !m.fichier.envoye)} onErreur={c.toast} />{m.texte && <Texte t={m.texte} />}{heure}</div>;
+  } else if (m.nature === 'album') {
+    corps = <div className={`bd-bulle${mien ? ' mien' : ''} album${classe}`} {...appui}>{qui}{transfere}<BulleAlbum code={m.texte} onAlbum={onAlbumSortie} />{heure}</div>;
+  } else if (m.nature === 'sortie') {
+    corps = <div className={`bd-bulle${mien ? ' mien' : ''} album${classe}`} {...appui}>{qui}{transfere}<BulleSortie texte={m.texte} onSortie={onSortie} />{heure}</div>;
   } else if (m.nature === 'carte_fin') {
     corps = <div className={`bd-bulle${mien ? ' mien' : ''} carte${classe}`} {...appui}><span className="bd-msg bd-mc-msg"><span className="bd-mc-ic"><IconeSuisCarte /></span>
       {mien ? 'Tu as arrêté de montrer ta carte' : `${nom(m.par)} a arrêté de montrer sa carte`}</span>{heure}</div>;
@@ -630,8 +643,9 @@ export function Conversations({ groupes, sorties, onGroupe, onSortie, onContact,
     const ecrit = (e.ecrivent ?? []).find((y) => y.cle === c.id);
     return { ...c, dernier: f.at(-1), n: nonLus(e, c.id, v.messages), ecrit: ecrit && (c.duo ? 'écrit…' : `${c.membres.find((b) => b.id === ecrit.qui)?.pseudo ?? '?'} écrit…`) };
   }).filter((c) => c.dernier || 'groupe' in c.dest)
-    // Une discussion encore vide se classe à sa création (comme AppBase).
-    .sort((a, b) => Date.parse(b.dernier?.quand ?? b.cree) - Date.parse(a.dernier?.quand ?? a.cree));
+    // Les conversations non lues en tête (Seb, 3/12), puis la plus récente ; une discussion encore vide se classe à
+    // sa création (comme AppBase).
+    .sort((a, b) => Number(b.n > 0) - Number(a.n > 0) || Date.parse(b.dernier?.quand ?? b.cree) - Date.parse(a.dernier?.quand ?? a.cree));
   const q = cherche.trim().toLowerCase();
   const trouvees = q ? l.filter((c) => c.nom.toLowerCase().includes(q)) : l;
   const deja = new Set(l.filter((c) => c.duo).map((c) => c.nom));

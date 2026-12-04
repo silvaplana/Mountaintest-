@@ -26,7 +26,7 @@ export interface EcranMontre {
   massifs?: string[];
   jours?: number;
   /** Itinéraires vélo ou rando : la zone cherchée, sur la carte ou en liste ; et la fiche ouverte. */
-  iti?: { act: C2cActivity; bike?: Bike; bbox: [number, number, number, number]; center: { lon: number; lat: number }; carte: boolean } | null;
+  iti?: { act: C2cActivity; bike?: Bike; ski?: boolean; bbox: [number, number, number, number]; center: { lon: number; lat: number }; carte: boolean } | null;
   ficheIti?: number | null;
   /** Où en est la page qui défile, de 0 (en haut) à 1 (en bas). */
   defil?: number;

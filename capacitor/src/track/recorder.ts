@@ -4,6 +4,7 @@ import { DEFAULT_FILTER, judgeFix, type FilterOptions } from '../gps/filter';
 import type { GpsFix } from '../gps/types';
 import { metrics } from '../metrics';
 import { toGpx, type TrackPoint } from './gpx';
+import { garderHistorique } from './historique';
 
 const CURRENT = 'tracks/current.json';
 const SAVE_EVERY_MS = 30_000;
@@ -48,6 +49,7 @@ export class TrackRecorder {
   async save() {
     this.lastSave = Date.now();
     const data = JSON.stringify(this.points);
+    void garderHistorique(this.points); // 🕓 pour placer les photos par leur heure
     if (Capacitor.isNativePlatform()) {
       await Filesystem.writeFile({ directory: Directory.Data, path: CURRENT, data, encoding: Encoding.UTF8, recursive: true });
     } else {
@@ -63,6 +65,7 @@ export class TrackRecorder {
         : localStorage.getItem(CURRENT);
       if (!raw) return false;
       this.points = JSON.parse(raw);
+      void garderHistorique(this.points);
       const p = this.points.at(-1);
       if (p) this.last = { lat: p.lat, lon: p.lon, alt: p.ele, accuracy: 0, speed: null, time: p.time ?? 0 };
       return this.points.length > 0;

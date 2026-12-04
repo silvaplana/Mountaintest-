@@ -26,6 +26,8 @@ Même place que le menu, ← pour y revenir, bouton « ↶ Annuler » pour reven
 - **Souple** : ronds sur la trace, espacés à l'écran (choix « Ronds : ○ · ○○ · ○○○ » = 110, 70 ou 45 px) et replacés après chaque zoom ; pendant le glissé, l'ancien tracé est caché ; on en fait glisser un, la trace change en courbe douce
   entre ses deux voisins seulement.
 - **⇄ Inverser** (4ᵉ outil, Seb 25/11, maquette « Sens de la trace » B + 2) : retourne la trace d'un coup (le départ passe à l'autre bout) ; « ↶ Annuler » revient.
+- **Nom de la trace** (Seb 3/12, maquette « renommer-trace » A) : champ du nom sous « Modifier », au-dessus des outils ; ✕ et ✓ apparaissent dès qu'il change. Une trace enregistrée garde son nouveau nom dans 📂 Mes traces (et son fichier GPX).
+- **Sortie associée** (Seb 3/12) : simple ligne grise « 📅 Sortie *nom* · groupe — changer », plus le grand cadre violet ; « Associer à une sortie » garde son cadre pointillé.
 - Chaque changement est gardé tout de suite ; une trace enregistrée dans 📂 Mes traces est mise à jour (et son fichier GPX).
 
 ## Sens de la trace (Seb, 25/11)
@@ -54,10 +56,16 @@ quittent la carte (celles enregistrées restent dans 📂 Mes traces), les épin
 Pendant un appel, l'appui long montre toujours l'endroit aux autres. Trace choisie : halo jaune sous un liseré blanc.
 
 ## Tracé au doigt ✏ (Seb, 25/11)
+Le parcours enregistré au GPS (▶ Commencer une trace puis ⏹ Terminer, ou ▶ Commencer la trace d'une trace) devient
+une trace comme une autre (violette, sélectionnable, 🗑) : le trait orange de l'enregistrement est effacé à ⏹, et un
+parcours resté en mémoire (appli fermée pendant l'enregistrement) est rangé au lancement dans 📂 Mes traces sous le nom
+« Parcours du … » (Seb, 4/12).
 « recaler sur sentiers » est toujours décoché quand on ouvre ✏ ; le dernier choix n'est pas retenu.
 Si le doigt finit (ou commence) un peu au-delà du bout d'un chemin, la trace recalée s'arrête au bout du chemin :
 on coupe la fin de l'itinéraire qui s'écarte du dessin (plus de 25 m) au lieu de faire un aller-retour par un autre
 chemin (Seb, 26/11). Les aller-retours en pointe sont aussi enlevés, comme pour Recoller.
+Petits bouts en trop aux carrefours (Seb, 4/12) : tout aller-retour en pointe d'au moins 4 m (retour par le même chemin,
+à moins de 6 m de l'aller) est enlevé ; seul un aller-retour de plus de 40 m que le doigt fait lui-même est gardé.
 Avec ✏ ouvert, la carte se déplace et se zoome normalement ; un APPUI LONG d'un doigt (0,45 s, une vibration) démarre
 le trait, on glisse sans lever ; un appui TRÈS LONG sans bouger (1,4 s, deux vibrations) ouvre le rectangle de sélection.
 
@@ -66,3 +74,10 @@ Dans 📂 Charger des traces, chaque ligne de « Mes traces » a un crayon au tr
 Il ouvre le nom dans un champ avec ✕ (garder l'ancien) et ✓. Le nouveau nom va dans la trace enregistrée, sur la carte
 si elle y est affichée, et dans le fichier GPX : l'ancien fichier est enlevé et un nouveau est écrit. Un nom long est
 coupé avec « … », et les boutons restent dans l'écran.
+
+## Dossiers de Mes traces (Seb, 4/12, maquettes/dossiers-traces)
+Un seul niveau de dossiers. Dans 📂 Mes traces : les dossiers en haut (nombre de traces), puis les traces hors dossier ;
+bouton « Dossier » pour en créer un. Toucher un dossier l'ouvre, « ‹ Mes traces » revient. Appui long sur une trace :
+« Ranger dans… » (dossiers, Nouveau dossier…, Hors dossier). Appui long sur un dossier : Renommer, Supprimer (aucune trace
+effacée, elles reviennent hors dossier). Le dossier est un champ de la trace (`dossier`), donc sauvegardé avec elle sur le
+serveur (mes_traces) ; un dossier vide reste seulement sur le téléphone.

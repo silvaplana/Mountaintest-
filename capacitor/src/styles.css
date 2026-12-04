@@ -172,10 +172,18 @@ button.micro { border: 0; border-radius: 50%; background: var(--micro-bg); color
 }
 /* Colonne alignée à droite (les icônes de 44 px centrées sous la flèche de 56 px) : un duo qui se déplie
    vers la gauche ne la fait pas bouger. */
-.quick > button:not(.arrow), .quick > .pair, .quick-reste > button, .quick-reste > .pair { margin-right: 6px; }
+.quick > button:not(.arrow), .quick > .pair, .quick-reste > button, .quick-reste > .pair, .quick-reste > .ligne { margin-right: 6px; }
+/* Seb, 3/12 : Tracer sous Calques et Météo sous l'activité, seulement la colonne totalement dépliée. */
+.quick-reste > .ligne { display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
+.quick.help .quick-reste > .ligne { flex-direction: column; align-items: flex-end; }
+.icones-gauche .quick-reste > .ligne { align-items: flex-start; }
+.icones-gauche .quick.help .quick-reste > .ligne { flex-direction: column; align-items: flex-start; }
+/* Tracer et Météo arrivent en fondu, pendant que les mots s'ouvrent, au lieu d'apparaître d'un coup (Seb, 3/12). */
+.quick-reste > .ligne > .qb-apparait { animation: qb-apparait .3s ease-out both; }
+@keyframes qb-apparait { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: none; } }
 /* La colonne elle-même laisse passer le doigt vers la carte (Seb, 1/12 : sous le joystick, un doigt du pincement
    était perdu) : seuls les boutons le prennent, et pas ceux des icônes rangées. */
-.quick:not(.help), .quick:not(.help) .pair, .quick:not(.help) .quick-reste { pointer-events: none; }
+.quick:not(.help), .quick:not(.help) .pair, .quick:not(.help) .ligne, .quick:not(.help) .quick-reste { pointer-events: none; }
 .quick:not(.help) button { pointer-events: auto; }
 .quick:not(.help) .quick-reste:not(.ouverte) button { pointer-events: none; }
 .quick button {
@@ -186,10 +194,23 @@ button.micro { border: 0; border-radius: 50%; background: var(--micro-bg); color
 /* La flèche, l'icône la plus utilisée (demande de Seb) : plus grosse. */
 .quick button.toggle.arrow { width: 56px; height: 56px; border-radius: 50%; font-size: 30px; }
 .quick button.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+/* Partager ouvert (Seb, 3/12) : entouré, Position et Carte à sa gauche. */
+.quick button.qb-partage.ouvert, .quick button.qb-batterie.ouvert { box-shadow: 0 0 0 3px var(--accent), 0 1px 6px #0004; }
+/* Calques qui ne marchent qu'en France, vus ailleurs (Seb, 3/12). */
+.quick button.gris { opacity: 0.4; filter: grayscale(1); }
 /* Duos ✈ / 👖 et Calques / pente : se déplient vers la gauche (✈ et Calques restent à leur place) ; en aide, l'un sous l'autre. */
-.quick button.ring.on { background: var(--bg); box-shadow: 0 0 0 3px var(--accent), 0 1px 6px #0004; }
+.quick button.ring.on { background: var(--bg); color: var(--fg); box-shadow: 0 0 0 3px var(--accent), 0 1px 6px #0004; }
 .quick button.ring.off svg { opacity: .45; filter: grayscale(1); }
 .quick button .gear { font-size: 26px; line-height: 1; color: #37474f; }
+/* Seb, 3/12 : les sous-menus (Partages, Batterie, Calques) commencent à côté du bouton puis montent en colonne, là où
+   l'écran est vide (en descendant, ils cachaient Traces, Ski, Météo et Retours). */
+.quick:not(.help) .pair:has(> .sous) { position: relative; z-index: 3; }
+.quick:not(.help) .pair > .sous { position: absolute; bottom: 0; right: calc(100% + 10px); display: flex; flex-direction: column-reverse;
+  gap: 8px; align-items: flex-end; pointer-events: none; }
+.icones-gauche .quick:not(.help) .pair > .sous { right: auto; left: calc(100% + 10px); align-items: flex-start; }
+.quick.help .pair > .sous { display: contents; }
+/* Noms complets, sur deux lignes s'ils sont longs, pour tenir dans un écran de 360 px. */
+.apprentissage .quick:not(.help) .sous .mot { max-width: 150px; white-space: normal; line-height: 1.05; text-align: left; }
 .icon-tip.dt-bubble { position: fixed; top: 30%; left: 16px; right: 16px; max-width: 420px; margin: 0 auto; pointer-events: auto; }
 .dt-bubble .dt-open { display: block; margin: 10px 0 0 auto; padding: 8px 14px; border-radius: 8px; border: 0; background: var(--accent); color: var(--on-accent); font-size: 15px; }
 .quick .pair { display: flex; flex-direction: row-reverse; gap: 8px; align-items: center; }
@@ -200,13 +221,10 @@ button.micro { border: 0; border-radius: 50%; background: var(--micro-bg); color
 .icones-gauche .quick-reste { align-items: flex-start; }
 .icones-gauche .quick-reste:not(.ouverte) { transform: translateX(-80px); }
 /* Rangées hors de l'écran, elles élargissaient la page : la carte glissait et laissait une bande vide à droite, et la
-   fenêtre « Nouvelle version » n'était plus centrée (Seb 26/11). On coupe ce qui dépasse de la colonne. */
-.quick:not(.help) { overflow-x: clip; }
+   fenêtre « Nouvelle version » n'était plus centrée (Seb 26/11). On coupe ce qui dépasse de la colonne, seulement
+   rangée : dépliée, les sous-menus sortent à côté. */
+.quick:not(.help):has(> .quick-reste:not(.ouverte)) { overflow-x: clip; }
 .quick.help .pair { flex-direction: column; align-items: flex-end; }
-/* Ligne des calques : si elle ne tient pas dans l'écran, elle passe sur 2 lignes, la 2e commence sous la pente
-   (Seb, 26/11). Calques reste en bout de ligne ; la hauteur reste celle d'un bouton pour ne pas pousser la colonne. */
-.quick:not(.help) .pair.calques { position: relative; flex-wrap: wrap; align-content: flex-start; height: 44px; padding-right: 52px; }
-.quick:not(.help) .pair.calques > button:first-child { position: absolute; right: 0; top: 0; }
 .toast {
   position: absolute; left: 16px; right: 16px; top: calc(env(safe-area-inset-top) + 70px); z-index: 8;
   background: #1d2421e6; color: #fff; border-radius: 10px; padding: 10px 12px; font-size: 14px; text-align: center;
@@ -234,6 +252,17 @@ button.micro { border: 0; border-radius: 50%; background: var(--micro-bg); color
 .profile-area { fill: #e4572e33; }
 .hike-card { border-color: #f28c28; }
 .profile { touch-action: none; }
+.profile-overview { display: block; touch-action: none; margin-bottom: 4px; }
+.profile-overview .ov-bg { fill: var(--muted); opacity: .18; }
+.profile-overview .ov-area { fill: var(--muted); opacity: .25; }
+.profile-overview .ov-line { fill: none; stroke: var(--muted); stroke-width: 1.2; }
+.profile-overview .ov-frame { fill: #1a73e822; stroke: #1a73e8; stroke-width: 2.5; }
+.profile-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-bottom: 4px; }
+.profile-head .profile-info { flex: 1 1 140px; }
+.profile-zoom { display: flex; gap: 4px; margin-left: auto; }
+.profile-zoom button { height: 30px; min-height: 0; padding: 0 12px; font-size: 14px; border-radius: 15px; position: relative; }
+.profile-zoom button::after { content: ''; position: absolute; inset: -8px -2px; } /* doigt : 46 px de haut */
+.profile-zoom button.on { background: #1a73e8; color: #fff; border-color: #1a73e8; font-weight: 600; }
 .profile-info { margin: 0; font-size: 13px; color: var(--muted); }
 .profile-info b { color: var(--fg); }
 .profile-cursor { stroke: var(--fg); stroke-width: 1; stroke-dasharray: 3 2; }
@@ -248,6 +277,16 @@ button.micro { border: 0; border-radius: 50%; background: var(--micro-bg); color
 }
 .barres-bas.a-cote { right: 68px; }
 .icones-gauche .barres-bas.a-cote { left: 68px; right: 10px; }
+/* Ombres en haut, en face du joystick (Seb, 4/12) : même panneau arrondi, en plus petit ; l'heure pend sous le curseur. */
+.barre-haut { position: absolute; left: 10px; right: 100px; top: calc(env(safe-area-inset-top) + 14px); z-index: 3; pointer-events: none; }
+.icones-gauche .barre-haut { left: 100px; right: 10px; }
+.barre-haut .shade-bar { padding: 5px; gap: 4px; }
+.barre-haut .rond-barre { width: 40px; height: 40px; min-height: 40px; }
+.barre-haut .rond-barre svg { width: 20px; height: 20px; }
+.barre-haut .shade-curseur, .barre-haut .shade-curseur input[type=range] { height: 40px; min-height: 40px; }
+.barre-haut .shade-curseur input[type=range]::-webkit-slider-thumb { width: 26px; height: 26px; margin-top: -8px; }
+.barre-haut .shade-heure { bottom: auto; top: 37px; font-size: 14px; }
+.barre-haut .shade-jour { min-height: 40px; padding: 0 9px; font-size: 16px; }
 .shade-bar {
   pointer-events: auto; display: flex; flex-direction: column; gap: 6px;
   background: var(--bg); border-radius: 30px; padding: 6px; box-shadow: 0 1px 8px #0004; font-size: 15px;
@@ -450,6 +489,11 @@ button.micro { border: 0; border-radius: 50%; background: var(--micro-bg); color
 .src-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
 .src-chips button { min-height: 44px; padding: 0 12px; border-radius: 22px; border: 1px solid var(--muted); background: var(--bg); color: var(--muted); font-size: 15px; }
 .src-chips button.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+/* Pastilles GR / GR de Pays / Petites randos, sous celles des sources (itinéraires balisés OSM). */
+.src-chips.niveaux button { font-size: 14px; }
+.src-chips.niveaux button.on { background: var(--accent-soft); border-color: var(--accent); color: var(--fg); }
+.drapeau { display: inline-block; width: 16px; height: 10px; border-radius: 2px; border: 1px solid #0004; margin-right: 5px; vertical-align: -1px; }
+.icone-lien { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vertical-align: -3px; }
 .ski-dif { font-size: 12px; color: var(--accent); }
 .ski-info { margin: 4px 0; padding: 8px 10px; background: var(--card); color: var(--fg); border-radius: 8px; }
 .ski-info div { display: flex; gap: 8px; padding: 3px 0; }
@@ -650,6 +694,24 @@ body:has(.sel-barre, .sel-panneau) .draw-banner { display: none; }
   padding: 6px 8px 6px 12px; box-shadow: 0 2px 8px #0003; font-size: 15px; }
 .c2c-bar span { flex: 1; min-width: 0; }
 .c2c-bar button { min-height: 44px; }
+/* Avec « Komoot » (4/12) : le texte sur toute la largeur, les boutons dessous, ✕ à droite. */
+.c2c-bar { flex-wrap: wrap; }
+.c2c-bar span { flex-basis: 100%; }
+.c2c-bar button.close { margin-left: auto; }
+/* Bandeau puis bouton « Rechercher / Arrêter » dessous, empilés (Seb, 4/12) : ils ne se chevauchent plus. */
+.c2c-haut { position: absolute; z-index: 5; left: 10px; right: 70px; top: calc(env(safe-area-inset-top) + 56px);
+  display: flex; flex-direction: column; align-items: center; gap: 10px; pointer-events: none; }
+.c2c-haut > * { pointer-events: auto; }
+.c2c-haut > .c2c-bar { position: static; align-self: stretch; }
+.c2c-haut > .search-here { position: static; transform: none; }
+/* Légende des couleurs des pistes (longueur des itinéraires) sous le nombre. */
+/* Légende touchable (Seb, 4/12) : 4 touches de 48 px ; grisée et barrée = tracés cachés. */
+.c2c-legende { display: flex; gap: 6px; margin-top: 8px; }
+.c2c-legende button { flex: 1; min-width: 0; min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 4px; padding: 0 2px; border-radius: 10px; border: none; background: var(--card); color: var(--fg); font-size: 15px; font-weight: 600; white-space: nowrap; }
+.c2c-legende i { width: 28px; height: 6px; border-radius: 3px; display: block; }
+.c2c-legende button.off { background: var(--accent-soft); color: var(--muted); opacity: .6; text-decoration: line-through; }
+.c2c-legende button.off i { opacity: .25; }
 
 /* 👥 Buddies (spec/buddies.md, écrans 2, 3, 20) : plein écran, colonne d'icônes verticale à droite. */
 .quick .nb-dot { position: absolute; right: -4px; top: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px;
@@ -705,6 +767,11 @@ body:has(.sel-barre, .sel-panneau) .draw-banner { display: none; }
 .buddies > .bd-corps .xp-head > button[aria-label="Retour"], .buddies .bd-couverture > button[aria-label="Retour"] { display: none; }
 .bd-section { margin: 6px 0 0; font-size: 14px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); display: flex; justify-content: space-between; }
 .bd-section small { text-transform: none; letter-spacing: 0; font-weight: 400; }
+/* Album course par course (§7.41) : pastille de la couleur de la trace, nom de la course ; course à venir en pâle. */
+.bd-course { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; text-transform: none; letter-spacing: 0; font-size: 17px; font-weight: 700; color: var(--fg); }
+.bd-course i { width: 14px; height: 14px; border-radius: 50%; background: var(--muted); flex: none; }
+.bd-course small { flex-basis: 100%; padding-left: 22px; font-size: 15px; color: var(--muted); }
+.bd-course-a-venir { opacity: .55; }
 .bd-ligne { display: flex; align-items: center; gap: 12px; border: 0; background: none; padding: 6px 0; text-align: left; width: 100%; font-size: 17px; min-height: 56px; }
 .bd-ligne.petite { min-height: 48px; }
 .bd-ligne:disabled { opacity: 1; }
@@ -795,7 +862,8 @@ body:has(.sel-barre, .sel-panneau) .draw-banner { display: none; }
 .bd-ligne.choisi, .bd-affiche-outils.choisi { background: var(--accent-soft); border-radius: 14px; }
 .bd-affiche-outils.choisi { outline: 3px solid var(--accent); }
 .bd-barre-choix { position: absolute; top: 0; left: 0; right: 0; z-index: 5; display: flex; align-items: center; gap: 2px;
-  min-height: 64px; padding: 8px; background: var(--accent); color: var(--on-accent); }
+  min-height: 64px; padding: calc(env(safe-area-inset-top, 0px) + 8px) 8px 8px; background: var(--accent); color: var(--on-accent); }
+/* Sous la barre d'état du téléphone, la barre descend d'autant : ses boutons étaient à moitié cachés (Seb, 3/12). */
 /* Pendant le choix, la barre a son ✕ : le ✕ et la flèche de la colonne s'effacent (comme WhatsApp). */
 .buddies:has(.bd-barre-choix) .bd-col-haut { visibility: hidden; }
 .bd-barre-choix b { font-size: 19px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; margin-left: 4px; }
@@ -968,6 +1036,10 @@ body:has(.sel-barre, .sel-panneau) .draw-banner { display: none; }
 .bd-vis-bas button.oui { background: #f2c94c; color: #1d2421; }
 .bd-vis-image { flex: 1; min-height: 0; width: 100%; object-fit: contain; display: grid; place-items: center; font-size: 40px; }
 .bd-photo-carte { width: 46px; height: 46px; border-radius: 10px; border: 3px solid #fff; box-shadow: 0 2px 6px #0005; background: #dde center/cover; padding: 0; min-height: 0; }
+/* (Pas de position: relative ici : le marqueur de la carte doit rester en absolute, sinon les photos se décalent.) */
+.bd-photo-heure { position: absolute; right: -10px; bottom: -10px; width: 22px; height: 22px; border-radius: 50%; background: #fff; color: #3d5068;
+  border: 1.5px solid #3d5068; display: grid; place-items: center; }
+.bd-photo-heure svg { width: 14px; height: 14px; }
 .bd-bande-photos { display: flex; flex-direction: column; gap: 6px; border: 0; background: none; padding: 0; text-align: left; width: 100%; }
 .bd-bande-photos .bd-section { text-transform: none; letter-spacing: 0; color: var(--fg); font-size: 17px; margin: 0; }
 .bd-bande-images { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
@@ -977,7 +1049,7 @@ body:has(.sel-barre, .sel-panneau) .draw-banner { display: none; }
 
 /* Carnet d'une sortie (écrans 12 à 14, spec/buddies.md §5.8) */
 .bd-carnet { gap: 12px; }
-.bd-couverture { position: relative; flex: none; min-height: 190px; margin: 0 -8px 0 -14px; display: flex; align-items: flex-end; overflow: hidden;
+.bd-couverture { position: relative; flex: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; min-height: 190px; margin: 0 -8px 0 -14px; display: flex; align-items: flex-end; overflow: hidden;
   background: linear-gradient(#0000 35%, #000a), linear-gradient(#8fb7dd, #5f7f9c); color: #fff; padding: 16px; }
 .bd-couverture-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; }
 .bd-couverture-image + button, .bd-couverture::after { z-index: 1; }
@@ -1045,6 +1117,14 @@ body:has(.sel-barre, .sel-panneau) .draw-banner { display: none; }
 
 /* Buddy count (écran 8, spec/buddies.md §5.10) */
 .bd-gros { font-size: 22px !important; }
+/* En-tête de la conversation d'une sortie sur la carte : à qui j'écris. */
+.bd-conv-qui { align-items: center; align-self: stretch; width: 100%; min-width: 0; box-sizing: border-box; }
+.bd-conv-qui .bd-conv-visages { display: flex; flex: none; }
+.bd-conv-qui .bd-conv-visages > * + * { margin-left: -10px; }
+.bd-conv-qui .bd-texte b { font-size: 19px; }
+.bd-conv-qui .bd-texte { flex: 1; min-width: 0; overflow: hidden; }
+.bd-conv-qui > button { flex: none; }
+.bd-conv-qui .bd-texte small { white-space: normal; }
 .bd-solde { flex: none; display: flex; align-items: center; gap: 10px; }
 .bd-barre { position: relative; flex: 1; height: 14px; border-radius: 7px; background: var(--card); }
 .bd-barre i { position: absolute; top: 0; bottom: 0; border-radius: 7px; min-width: 10px; }
@@ -1333,8 +1413,11 @@ div.bd-rembourser { background: var(--card); border-radius: 16px; padding: 10px 
 /* Appui long sur un bouton à variantes (activité, fond de carte) : elles s'ouvrent à sa gauche, une seule au choix.
    Mêmes boutons que la barre (taille, fond), sans bandeau derrière (Seb, 24/11). */
 .variants {
-  position: fixed; transform: translateY(-50%); display: flex; gap: 8px; pointer-events: auto;
+  position: fixed; transform: translateY(-22px); display: flex; gap: 8px; pointer-events: auto;
+  /* Trop d'activités pour la largeur : la suite passe à la ligne en dessous (Seb, 3/12). */
+  flex-wrap: wrap; justify-content: flex-end;
 }
+.icones-gauche .variants { justify-content: flex-start; }
 .variants button {
   width: 44px; height: 44px; min-height: 0; padding: 0; border-radius: 50%; border: 0;
   font-size: 22px; line-height: 1; background: var(--card); box-shadow: 0 1px 6px #0004; color: inherit;
@@ -1354,8 +1437,7 @@ html:not(.apprentissage) .quick button.velo-col .mot { position: absolute; }
 @media (max-height: 720px) {
   .quick { gap: 5px; }
   .quick button:not(.toggle) { width: 40px; height: 40px; font-size: 20px; }
-  .quick:not(.help) .pair.calques { height: 40px; padding-right: 48px; }
-  .quick > button:not(.arrow), .quick > .pair, .quick-reste > button, .quick-reste > .pair { margin-right: 8px; }
+  .quick > button:not(.arrow), .quick > .pair, .quick-reste > button, .quick-reste > .pair, .quick-reste > .ligne { margin-right: 8px; }
 }
 /* Aide (appui long sur la flèche) : toute la colonne doit tenir, jusqu'à 👥 Buddies tout en bas (Seb, 26/11). */
 @media (max-height: 800px) {
@@ -1371,9 +1453,19 @@ html:not(.apprentissage) .quick button.velo-col .mot { position: absolute; }
   min-height: 48px; padding: 0 18px; border-radius: 24px; border: 2px solid transparent; font-size: 17px; font-weight: 600;
   background: #ffffffcc; color: #111; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); box-shadow: 0 2px 8px #0003; }
 .search-here.alone { top: calc(env(safe-area-inset-top) + 56px); }
+/* Ombres ouvertes en haut (Seb, 4/12) : l'échelle et le bouton descendent sous leur panneau. */
+.app:has(.barre-haut .shade-bar:not([hidden])) .scale-bar { top: calc(env(safe-area-inset-top) + 86px) !important; }
+.app:has(.barre-haut .shade-bar:not([hidden]) .hint) .scale-bar { top: calc(env(safe-area-inset-top) + 112px) !important; }
+.app:has(.barre-haut .shade-bar:not([hidden])) .search-here.alone { top: calc(env(safe-area-inset-top) + 140px); }
+.app:has(.barre-haut .shade-bar:not([hidden])) .c2c-haut { top: calc(env(safe-area-inset-top) + 86px); }
 .search-here:disabled { opacity: .45; }
-.search-here.loading { opacity: 1; border: 2px dashed var(--accent); animation: search-blink 1s ease-in-out infinite; }
-@keyframes search-blink { 50% { opacity: .5; } }
+/* Recherche en cours (Seb, 4/12) : pointillé + 3 points qui sautent ; le bouton ne clignote plus (il semblait grisé). */
+.search-here.loading { opacity: 1; border: 2px dashed var(--accent); }
+.search-here .points { display: inline-flex; gap: 4px; margin: 0 2px; vertical-align: middle; }
+.search-here .points i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: points-saut 1s ease-in-out infinite; }
+.search-here .points i:nth-child(2) { animation-delay: .15s; }
+.search-here .points i:nth-child(3) { animation-delay: .3s; }
+@keyframes points-saut { 0%, 60%, 100% { transform: none; opacity: .35; } 30% { transform: translateY(-5px); opacity: 1; } }
 
 /* Liens tout prêts vers Booking, Airbnb, Abritel (Lodging.tsx). */
 .liens-sites { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
@@ -1570,13 +1662,11 @@ html:not(.apprentissage) .quick button.velo-col .mot { position: absolute; }
 .icones-gauche .quick { right: auto; left: 10px; align-items: flex-start; }
 .icones-gauche .quick .pair { flex-direction: row; }
 .icones-gauche .quick.help .pair { flex-direction: column; align-items: flex-start; }
-.icones-gauche .quick:not(.help) .pair.calques { padding-right: 0; padding-left: 52px; }
-.icones-gauche .quick:not(.help) .pair.calques > button:first-child { right: auto; left: 0; }
 .icones-gauche .quick.help button::before { right: auto; left: 52px; }
-.icones-gauche .quick > button:not(.arrow), .icones-gauche .quick > .pair, .icones-gauche .quick-reste > button, .icones-gauche .quick-reste > .pair { margin-right: 0; margin-left: 6px; }
+.icones-gauche .quick > button:not(.arrow), .icones-gauche .quick > .pair, .icones-gauche .quick-reste > button, .icones-gauche .quick-reste > .pair, .icones-gauche .quick-reste > .ligne { margin-right: 0; margin-left: 6px; }
 .icones-gauche .layers, .icones-gauche .scale-bar { left: auto; right: 10px; }
 .icones-gauche .search, .icones-gauche .frame-banner, .icones-gauche .nav-bar { left: 64px; right: 10px; }
-.icones-gauche .c2c-bar { left: 70px; right: 10px; }
+.icones-gauche .c2c-haut { left: 70px; right: 10px; }
 .icones-gauche .bd-carte-haut { left: 72px; right: 10px; }
 .icones-gauche .frame-banner.draw-banner { left: 10px; right: 10px; }
 .icones-gauche .quick button.toggle.arrow { transform: scaleX(-1); }
@@ -1636,6 +1726,10 @@ html:not(.apprentissage) .quick button.velo-col .mot { position: absolute; }
 .bd-placer-photos { flex: 1; display: flex; gap: 6px; overflow-x: auto; }
 .bd-placer-photos button { flex: 0 0 56px; width: 56px; height: 56px; padding: 0; border: 0; border-radius: 8px; overflow: hidden; }
 .bd-placer-photos img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* 🕓 « Placer par l'heure » : les photos sur une ligne, les deux boutons dessous. */
+.bd-placer:has(.bd-placer-heure) { flex-wrap: wrap; }
+.bd-placer:has(.bd-placer-heure) .bd-placer-photos { flex-basis: 100%; }
+.bd-placer-heure { flex: 1; }
 /* 📸 Photos partagées depuis une autre appli : choix de l'album. */
 .bd-recues-fond { position: fixed; inset: 0; z-index: 60; background: #0007; display: flex; align-items: flex-end; }
 .bd-recues { width: 100%; background: var(--bg); border-radius: 18px 18px 0 0; padding: 16px 14px calc(env(safe-area-inset-bottom, 0px) + 14px); display: flex; flex-direction: column; gap: 8px; font-size: 17px; }
@@ -1646,8 +1740,16 @@ html:not(.apprentissage) .quick button.velo-col .mot { position: absolute; }
 /* 👥 Associer une trace à une sortie (maquettes/trace-buddy-time, Seb 25/11). */
 .trace-lien { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 6px 12px; margin: 6px 0;
   border: 2px dashed var(--muted); border-radius: 14px; background: none; text-align: left; font-size: 17px; }
-.trace-lien.oui { border: 2px solid #7b3fe4; }
 .trace-lien-ic { font-size: 26px; }
+.trace-lien-discret { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 4px 0; margin: 4px 0;
+  border: none; background: none; text-align: left; font-size: 17px; color: var(--muted); }
+.trace-lien-discret span { flex: 1; }
+.trace-lien-discret b { color: var(--fg); font-weight: 600; }
+.trace-lien-discret u { text-decoration: none; color: #7b3fe4; font-weight: 600; }
+.edit-nom { display: flex; gap: 8px; align-items: center; }
+.edit-nom input { flex: 1; min-width: 0; min-height: 52px; font-size: 19px; font-weight: 600; padding: 0 12px; border: 2px solid #7b3fe4; border-radius: 12px; }
+.edit-nom button { flex: 0 0 52px; min-height: 52px; padding: 0; font-size: 22px; border-radius: 12px; justify-content: center; }
+.edit-nom .primary { background: #7b3fe4; border-color: #7b3fe4; color: #fff; }
 .bd-fleche { margin-left: auto; font-size: 24px; color: var(--muted); }
 .bd-assoc.oui { background: color-mix(in srgb, var(--accent) 12%, transparent); border-radius: 12px; }
 .bd-assoc.oui .bd-carre { box-shadow: 0 0 0 3px var(--accent); }
@@ -1931,6 +2033,7 @@ body:has(.accueil-voile) .quick .arrow { outline: 3px solid var(--accent); outli
 .su-jeton { display: flex; gap: 10px; align-items: center; padding: 8px 16px; }
 .su-jeton code { flex: 1; min-width: 0; word-break: break-all; font-size: 15px; background: #eef1f4; padding: 8px; border-radius: 8px; }
 .su-jeton button { min-height: 48px; padding: 0 16px; border-radius: 24px; border: 0; background: #2f7d4f; color: #fff; font-size: 17px; }
+.su-crash { margin: 0 16px 8px; padding: 8px; max-height: 50vh; overflow: auto; font-size: 13px; white-space: pre-wrap; word-break: break-word; background: #eef1f4; border-radius: 8px; }
 
 /* Icônes + mots, 3e marche de la flèche ou du joystick (Seb, 30/11) : un mot à côté de l'icône, dans une pastille de la
    même hauteur ; la colonne ne prend pas de place en plus en hauteur, elle s'élargit. Le mot glisse et apparaît en
@@ -1943,10 +2046,7 @@ body:has(.accueil-voile) .quick .arrow { outline: 3px solid var(--accent); outli
 .apprentissage .quick:not(.help) button:has(> .mot), .apprentissage .bd-colonne:not(.aide) button:has(> .mot) { padding: 0 14px 0 9px; gap: 7px; }
 .apprentissage .quick:not(.help) .mot, .apprentissage .bd-colonne:not(.aide) .mot { max-width: 130px; opacity: 1; }
 .quick button:has(> .mot) > svg, .bd-colonne button:has(> .mot) > svg { flex: none; }
-.quick:not(.help) .pair.calques { transition: padding .3s ease; }
 .bd-colonne { transition: transform .35s ease, width .35s ease; }
-/* Calques reste en bout de sa ligne : la ligne lui laisse sa largeur de pastille. */
-.apprentissage .quick:not(.help) .pair.calques { padding-right: 140px; }
 /* Buddies : colonne plus large, l'écran d'à côté se resserre d'autant. */
 .apprentissage .bd-colonne:not(.aide) { width: 160px; }
 .apprentissage .bd-colonne:not(.aide) .bd-col-icones { align-items: flex-end; }
@@ -1985,8 +2085,8 @@ body:has(.accueil-voile) .quick .arrow { outline: 3px solid var(--accent); outli
 .joystick .joy-bas svg { width: 20px; height: 20px; filter: none; }
 .joystick .joy-bas .nb-dot { top: -6px; right: -14px; }
 /* Les icônes centrées sous le joystick. */
-.quick.joy .quick-reste > button, .quick.joy .quick-reste > .pair { margin-right: 18px; }
-.icones-gauche .quick.joy .quick-reste > button, .icones-gauche .quick.joy .quick-reste > .pair { margin-right: 0; margin-left: 18px; }
+.quick.joy .quick-reste > button, .quick.joy .quick-reste > .pair, .quick.joy .quick-reste > .ligne { margin-right: 18px; }
+.icones-gauche .quick.joy .quick-reste > button, .icones-gauche .quick.joy .quick-reste > .pair, .icones-gauche .quick.joy .quick-reste > .ligne { margin-right: 0; margin-left: 18px; }
 /* Zone du calque Hors ligne accrochée à la carte : la carte reste libre autour des flèches (Seb, 30/11). */
 .sel-voile.sel-voile-libre { pointer-events: none; }
 .sel-deux { display: flex; gap: 8px; padding-top: 4px; }
@@ -2110,6 +2210,18 @@ body:has(.accueil-voile) .quick .arrow { outline: 3px solid var(--accent); outli
 .bera-r { width: 28px; height: 28px; border-radius: 6px; display: grid; place-items: center; font-weight: 700; font-size: 16px; background: #d5dbe2; color: #1d2b3a; flex: none; }
 .bera-r.r1 { background: #ccf266; } .bera-r.r2 { background: #ffe94a; } .bera-r.r3 { background: #f7952d; color: #fff; }
 .bera-r.r4 { background: #e0312a; color: #fff; } .bera-r.r5 { background: repeating-conic-gradient(#e0312a 0 25%, #111 0 50%) 0 0 / 14px 14px; color: #fff; }
+.eaws-zone { background: #fff; border-radius: 12px; margin-bottom: 6px; flex: none; text-align: left; }
+.eaws-bulletin { display: flex; flex-direction: column; gap: 8px; }
+.eaws-carte { background: #fff; border-radius: 14px; padding: 12px; }
+.eaws-carte h3 { margin: 0 0 8px; font-size: 17px; }
+.eaws-alt { display: flex; align-items: center; gap: 12px; }
+.eaws-alt svg { width: 110px; flex: none; }
+.eaws-alt p { margin: 0 0 4px; }
+.eaws-prob { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.eaws-prob div { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; font-size: 16px; }
+.eaws-prob small { font-size: 15px; opacity: .8; }
+.eaws-texte { margin: 0 0 8px; font-size: 16px; line-height: 1.35; white-space: pre-line; }
+.eaws-officiel { min-height: 52px; border-radius: 26px; border: 0; background: var(--accent, #3e5368); color: #fff; font-size: 17px; font-weight: 600; flex: none; }
 .bera-grille { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-bottom: 16px; }
 .bera-case { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 6px 8px; border-radius: 12px; border: 0;
   background: #fff; font-size: 16px; font-weight: 600; color: inherit; }
@@ -2226,3 +2338,180 @@ body.cond-ajout-on .ski-page { display: none; }
   display: flex; align-items: center; justify-content: center; padding: 0; }
 .sel-trace-ico, .hl-trace-ico { flex: none; color: var(--hl-traces, #0f7a45); }
 .hl-consigne .hl-ligne + .hl-ligne { border-top: 1px solid #ffffff33; padding-top: 4px; }
+
+/* Fiche d'un buddy (Seb, 2/12) : la pastille de la messagerie s'ouvre sur sa fiche. */
+.bd-visage-bouton { background: none; border: 0; padding: 0; border-radius: 50%; box-shadow: none; min-width: 48px; min-height: 48px; display: flex; align-items: center; justify-content: center; }
+.bd-fiche { align-items: center; text-align: center; }
+.bd-fiche > button { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.bd-qui-ecrit[role="button"] { cursor: pointer; }
+/* ⛷ Camptocamp dans le ski de rando (Seb, 3/12) : pastille de la source, et « … ailleurs » (skitour, Camptocamp, Gulliver). */
+.ski-src { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 4px; background: #0e7c86; color: #fff; font-size: 11px; font-weight: 700; line-height: 17px; vertical-align: 2px; }
+.ailleurs { margin: 12px 0 6px; padding: 8px 10px; background: var(--card); border-radius: 12px; }
+.ailleurs h4 { margin: 0 0 6px; font-size: 15px; font-weight: 600; color: var(--muted); }
+.ailleurs .row { gap: 6px; }
+.ailleurs button { flex: 1; min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
+.ailleurs small { font-size: 12px; color: var(--muted); }
+.avis-fenetre .avis-photo { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border-radius: 12px;
+  border: 1.5px dashed var(--glass-line); background: none; color: var(--fg); font-size: 17px; }
+.avis-fenetre .avis-photos { display: flex; gap: 8px; flex-wrap: wrap; }
+.avis-fenetre .avis-photos span { position: relative; }
+.avis-fenetre .avis-photos img { width: 64px; height: 64px; object-fit: cover; border-radius: 10px; display: block; }
+.avis-fenetre .avis-photos button { position: absolute; top: -10px; right: -10px; width: 32px; height: 32px; border-radius: 50%; border: 0;
+  background: var(--fg); color: var(--bg); font-size: 15px; padding: 0; min-height: 0; min-width: 0; line-height: 1; }
+.bd-recues-avis { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; border-top: 1px solid var(--glass-line); padding-top: 8px; }
+.bd-recues-avis span { flex-basis: 100%; color: var(--muted); }
+.bd-recues .bd-recues-avis button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 700; }
+
+/* 📅 Dates d'une sortie sous son nom (Seb, 3/12) : 11-13/01/2026, en gras, sur une pastille claire. */
+.bd-periode { display: inline-block; align-self: flex-start; font-size: 16px; font-weight: 700; color: var(--accent); background: var(--card); border-radius: 8px; padding: 0 7px; margin: 2px 0; }
+small > .bd-periode { margin: 0 4px 0 0; font-size: 15px; }
+
+/* 🔗 Partager l'album (Seb, 3/12, §7.38) */
+.pa-feuille { gap: 8px; }
+.pa-sous { color: var(--muted); font-size: 15px; margin-top: -6px; }
+.pa-chercher { font: inherit; font-size: 17px; height: 50px; padding: 0 14px; border-radius: 14px; border: 1.5px solid var(--glass-line, #c9d3dc); background: var(--card); color: var(--fg); }
+.pa-liste { display: flex; flex-direction: column; max-height: 42vh; overflow-y: auto; }
+.pa-liste .bd-section { margin: 10px 0 4px; }
+.pa-ligne { display: flex; align-items: center; gap: 14px; min-height: 56px; font-size: 17px; }
+.pa-nom { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.pa-nom small { color: var(--muted); font-size: 14px; }
+.pa-ligne input { width: 26px; height: 26px; accent-color: var(--accent); }
+.pa-ailleurs { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; font-size: 17px; font-weight: 600; color: var(--accent); background: none; border: 0; }
+.pa-arreter { align-self: center; font-size: 15px; color: var(--muted); }
+.pa-bulle { display: flex; align-items: center; gap: 10px; background: none; border: 0; padding: 2px 0; text-align: left; color: inherit; width: 250px; max-width: 100%; min-height: 0; box-shadow: none; }
+.pa-vign { flex: none; width: 56px; height: 56px; border-radius: 10px; overflow: hidden; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
+.pa-vign img, .pa-vign .bd-img-vide { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pa-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.pa-nat { font-size: 13px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: .04em; }
+.pa-t { font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pa-s { color: var(--muted); font-size: 14px; }
+.bd-titre { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.pa-regarder > .bd-defile-ecran { z-index: 2000; }
+.pa-feuille, .pa-feuille * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.pa-feuille input { -webkit-user-select: text; user-select: text; }
+/* Fenêtre du souci : choix souci/avis et micro (Seb, 3/12). */
+.avis-fenetre .avis-choix { display: flex; gap: 8px; }
+.avis-fenetre .avis-choix button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border-radius: 24px;
+  border: 1.5px solid var(--glass-line); background: var(--card); color: var(--fg); font-size: 17px; }
+.avis-fenetre .avis-choix button.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; }
+.avis-fenetre .avis-texte { display: flex; gap: 8px; align-items: stretch; }
+.avis-fenetre .avis-texte textarea { flex: 1; }
+.avis-fenetre .avis-micro { width: 56px; min-width: 56px; border-radius: 14px; border: 1.5px solid var(--glass-line); background: var(--card); color: var(--fg); }
+.avis-fenetre .avis-micro.on { background: #d33; border-color: #d33; color: #fff; }
+/* Un souci / un avis en panneau du bas, qu'on descend pour voir l'écran (Seb, 3/12). */
+.avis-bas { position: fixed; inset: 0; z-index: 30; pointer-events: none; }
+/* Pas la classe .sheet : la carte « nature » cache tous les .sheet, la fenêtre restait ouverte mais invisible (Seb, 3/12). */
+.avis-bas > .avis-fenetre { position: absolute; left: 0; right: 0; bottom: 0; pointer-events: auto; background: var(--bg); border-radius: 16px 16px 0 0;
+  box-shadow: 0 -2px 12px #0003; padding: 4px 16px calc(env(safe-area-inset-bottom) + 12px); max-height: 60%; overflow-y: auto; gap: 10px; }
+.avis-fenetre .avis-titre { gap: 8px; padding-bottom: 4px; }
+.avis-fenetre .avis-titre .avis-choix { flex: 1; }
+.avis-fenetre .avis-fermer { width: 48px; height: 48px; min-height: 48px; border-radius: 50%; border: 0; background: var(--card); color: var(--fg); font-size: 22px; }
+.avis-fenetre .avis-ajouts { display: flex; gap: 8px; }
+.avis-fenetre .avis-ajouts .avis-photo { flex: 1; }
+.avis-fenetre .avis-ecoute { color: #d33; font-weight: 700; }
+.avis-fenetre .avis-titre .avis-choix button { padding: 0 6px; gap: 6px; }
+.pa-sur-photo { pointer-events: auto; color: var(--fg); }
+.pa-mot { position: absolute; left: 50%; top: 45%; transform: translateX(-50%); background: #000c; color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 17px; pointer-events: none; }
+/* Sorties rangées par année, pliables (Buddies.tsx, ParAnnee ; Seb, 3/12). */
+.bd-annee { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); }
+.bd-annee-titre { display: flex; align-items: center; gap: 12px; background: none; border: 0; box-shadow: none; padding: 0 4px; min-height: 52px; color: var(--fg); text-align: left; width: 100%; }
+.bd-annee-titre b { font-size: 20px; flex: 1; }
+.bd-annee-titre small { font-size: 17px; color: var(--muted); }
+.bd-annee-fleche { width: 20px; color: var(--muted); font-size: 18px; }
+
+/* ⭐ Étoiles et avis des itinéraires (Seb, 4/12). */
+.etoile path { fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linejoin: round; }
+.etoile.pleine path { fill: #e8a400; stroke: #b37e00; }
+.note-liste { display: inline-flex; align-items: center; gap: 3px; font-size: 14px; }
+.note-liste small { color: var(--muted); }
+.choix-etoiles { display: flex; gap: 2px; margin: 6px 0; }
+.choix-etoiles button { border: 0; background: none; padding: 2px; min-height: 48px; min-width: 44px; box-shadow: none; }
+.notes-fiche .bloc-note { background: var(--card); border-radius: 12px; padding: 10px 12px; margin: 10px 0; display: flex; flex-direction: column; gap: 6px; }
+.notes-fiche textarea, .fenetre-note textarea { font: inherit; font-size: 16px; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: var(--bg); color: var(--fg); resize: vertical; }
+.notes-fiche .avis { border-top: 1px solid var(--line); padding-top: 6px; }
+.notes-fiche .avis p { margin: 2px 0 0; font-size: 15px; }
+.avis-qui { font-size: 13px; color: var(--muted); }
+.voile-note { position: fixed; inset: 0; z-index: 50; background: #0006; display: flex; align-items: center; justify-content: center; padding: 16px; }
+.fenetre-note { background: var(--card); color: var(--fg); border-radius: 18px; padding: 18px; width: 100%; max-width: 360px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; box-shadow: 0 4px 20px #0005; }
+.fenetre-note h3 { margin: 0; font-size: 19px; }
+.fenetre-note p { margin: 0; color: var(--muted); }
+.fenetre-note textarea { width: 100%; box-sizing: border-box; }
+
+/* Tri des photos d'une trace, le soir (§7.41) : panneau du bas, la carte garde le haut de l'écran. */
+.tri-photos { position: absolute; left: 0; right: 0; bottom: 0; z-index: 40; height: 62%; display: flex; flex-direction: column; gap: 8px;
+  background: var(--card); border-radius: 20px 20px 0 0; box-shadow: 0 -2px 12px #0003; padding: 14px 14px calc(env(safe-area-inset-bottom, 0px) + 12px); font-size: 17px; }
+.tri-tete { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 19px; }
+.tri-tete small { font-size: 15px; color: var(--muted); }
+.tri-grille { flex: 1; overflow-y: auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; align-content: start; }
+.tri-vignette { aspect-ratio: 1; padding: 0; border: 0; border-radius: 6px; overflow: hidden; background: var(--bg); min-height: 0; }
+.tri-vignette img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tri-vignette.enlevee { opacity: .35; filter: grayscale(1); }
+.tri-vignette.choisie { outline: 3px solid #f2a33a; outline-offset: -3px; }
+.tri-bas { display: flex; align-items: center; gap: 12px; }
+.tri-bas .bd-grand { flex: 1 !important; }
+.tri-liste { flex: 1; overflow-y: auto; }
+.tri-option { border-bottom: 1px solid var(--line) !important; min-height: 60px; }
+.tri-rond { width: 44px; height: 44px; border-radius: 50%; background: var(--bg); color: var(--accent); display: flex; align-items: center; justify-content: center; flex: none; }
+.tri-annuler { align-self: center; min-height: 48px; font-size: 17px; }
+.tri-form { display: flex; flex-direction: column; gap: 12px; }
+.tri-form label { display: flex; flex-direction: column; gap: 4px; font-size: 15px; color: var(--muted); }
+.tri-form input, .tri-form select { font-size: 17px; min-height: 48px; }
+.tri-dates { display: flex; gap: 10px; }
+.tri-dates label { flex: 1; min-width: 0; }
+.tri-dates input { width: 100%; min-width: 0; box-sizing: border-box; }
+.tri-grand { position: fixed; inset: 0; z-index: 70; background: #000; display: flex; align-items: center; justify-content: center; }
+.tri-grand img { max-width: 100%; max-height: 100%; }
+.tri-bandeau { position: absolute; left: 10px; right: 10px; top: calc(env(safe-area-inset-top, 0px) + 56px); z-index: 35; display: flex; align-items: center; gap: 10px;
+  background: var(--glass, var(--card)); backdrop-filter: blur(8px); border-radius: 16px; padding: 10px 12px; box-shadow: 0 1px 6px #0003; color: var(--accent); font-size: 16px; }
+.tri-bandeau span { flex: 1; display: flex; flex-direction: column; color: var(--fg); }
+.tri-bandeau small { color: var(--muted); font-size: 14px; }
+.tri-bandeau .primary { min-height: 48px; padding: 0 16px; }
+.point-photo { width: 13px; height: 13px; border-radius: 50%; background: #fff; border: 2.5px solid var(--accent); box-shadow: 0 0 2px #0006; }
+.point-photo.choisie { width: 20px; height: 20px; background: #f2a33a; border-color: #fff; }
+/* Compteur des photos de la trace en cours, sur le bouton appareil photo. */
+.photo-compte { position: absolute; top: -4px; right: -6px; background: var(--accent); color: var(--on-accent, #fff); font-size: 12px; font-weight: 700; border-radius: 10px; padding: 1px 6px; pointer-events: none; }
+.photos-a-trier { position: relative; color: var(--accent); }
+.photo-bouton { position: relative; color: var(--accent); }
+.tri-aide { margin: 0; font-size: 17px; color: var(--muted); }
+.tri-ajouter { align-self: flex-start; min-height: 44px; font-size: 16px; }
+.tri-form-assoc { display: flex; flex-direction: column; gap: 10px; min-height: 60vh; }
+/* 📁 Dossiers de Mes traces (Seb, 4/12, maquettes/dossiers-traces) */
+.trace-menu .dossier-titre { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.trace-menu .dossier-nouveau { display: flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 12px; font-size: 17px; }
+.trace-menu .dossier-fil { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.trace-menu .dossier-fil button { display: flex; align-items: center; gap: 4px; min-height: 48px; padding: 0 10px; font-size: 17px; }
+.trace-menu .dossier-fil b { flex: 1; min-width: 0; font-size: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trace-menu .trail-list li.dossier button { min-height: 60px; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.trace-menu .trail-list li > button:first-child { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.trace-menu .trail-list .dossier-ic { flex: 0 0 auto; display: flex; padding: 0 4px; }
+.trace-menu .trail-list .dossier b { font-weight: 700; }
+.trace-menu .trail-list .dossier span:nth-child(2) { flex: 1; }
+.trace-menu .trail-list .dossier-chev { flex: 0 0 auto; display: flex; margin-left: auto; }
+.dossier-voile { position: fixed; inset: 0; z-index: 60; background: #0006; display: flex; align-items: flex-end; padding: 12px; }
+.dossier-choix { width: 100%; max-height: 80vh; overflow: auto; background: #fff; color: #1d2421; border-radius: 18px; padding: 12px; box-shadow: 0 6px 24px #0005; }
+.dossier-choix h3 { margin: 4px 6px 10px; font-size: 17px; color: var(--muted); font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.dossier-choix button { width: 100%; display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 0 8px; font-size: 18px; border: 0; border-radius: 10px; background: none; text-align: left; }
+.dossier-choix button.sel { background: #7b3fe41a; }
+.dossier-choix button.rouge { color: #c62828; }
+.dossier-choix button.annuler { margin-top: 8px; justify-content: center; border: 1px solid var(--line); }
+.dossier-choix .hint { margin: 6px 8px; }
+/* Filtre des sorties (Buddies.tsx, FiltreSorties ; Seb, 4/12). */
+.bd-sorties-titre { align-items: center; }
+.bd-filtre { position: relative; width: 48px; height: 36px; min-height: 36px; padding: 0; border-radius: 18px; display: grid; place-items: center; color: var(--accent); background: var(--glass); border: 1px solid var(--glass-line); box-shadow: 0 2px 8px #3e536818; }
+.bd-filtre.on { background: var(--accent); color: var(--on-accent); }
+.bd-filtre i { position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; border-radius: 10px; background: #c2502e; color: #fff; font-size: 12px; font-style: normal; font-weight: 700; display: grid; place-items: center; border: 2px solid var(--bg); }
+.bd-filtres { display: flex; flex-direction: column; gap: 10px; padding: 10px 8px; border-radius: 22px; background: var(--glass); border: 1px solid var(--glass-line); box-shadow: 0 8px 24px #3e536820; animation: bd-deplie .22s ease-out; }
+@keyframes bd-deplie { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+.bd-filtres-rang { display: flex; flex-wrap: wrap; gap: 8px; }
+.bd-fpast { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px 0 7px; border-radius: 24px; font-size: 17px; font-weight: 600; color: var(--accent); background: var(--card); border: 1px solid var(--glass-line); box-shadow: 0 2px 8px #3e536818; transition: background .2s, color .2s, box-shadow .2s; }
+.bd-fpast:first-child { padding: 0 18px; }
+.bd-fpast.on { background: var(--accent); color: var(--on-accent); box-shadow: 0 6px 16px #3e536855; }
+.bd-activites { display: flex; flex-wrap: wrap; gap: 5px; }
+.bd-act { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 50px; height: 56px; min-height: 56px; flex: none; padding: 0; border-radius: 18px; background: var(--card); border: 1px solid var(--glass-line); color: var(--accent); box-shadow: 0 2px 8px #3e536818; transition: background .2s, color .2s; }
+.bd-act-ico { font-size: 22px; line-height: 1; }
+.bd-act small { font-size: 12px; font-weight: 700; }
+.bd-act.on { background: var(--accent); color: var(--on-accent); box-shadow: 0 6px 16px #3e536855; }
+.bd-filtre-resume { display: flex; align-items: center; gap: 4px; font-size: 15px; color: var(--muted); margin: -4px 4px 0; }
+.bd-filtre-resume b { color: var(--accent); }
+.bd-filtre-resume button { background: none; border: 0; box-shadow: none; min-height: 32px; padding: 0 8px; font-weight: 700; color: var(--accent); }
+.bd-act-petite { margin-right: 4px; }

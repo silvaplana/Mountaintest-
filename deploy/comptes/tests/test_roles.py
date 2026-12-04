@@ -179,6 +179,21 @@ def test_ecrire_au_support(client, monkeypatch):
     assert sonne and sonne[-1][0] == [seb["moi"]] and sonne[-1][2] == "1"
 
 
+def test_le_super_user_seul_s_ecrit_au_support(client):
+    """Seb, 3/12 : seul Super User, il envoie « Un souci » depuis son téléphone ; avant, c'était refusé sans bruit
+    (« Le support n'est pas encore ouvert ») et il ne le retrouvait nulle part."""
+    import buddies
+    sync(client, sub="seb")
+    rendre_super_user("seb")
+    op = {"id": str(uuid.uuid4()), "type": "support", "infos": "Android 14 · version 1.5.0"}
+    r = sync(client, sub="seb", ops=[op])
+    assert r["refus"] == []
+    gid = str(uuid.uuid5(buddies.ESPACE_DUO, f"support:{r['moi']}"))
+    sync(client, sub="seb", ops=[nouveau_message(groupe=gid, texte="Souci : essai")])
+    g = next(x for x in sync(client, sub="seb")["groupes"] if x["id"] == gid)
+    assert g["nature"] == "support" and len(g["membres"]) == 1
+
+
 def test_retirer_un_membre_super_user_et_le_retire_ne_voit_plus_le_groupe(client):
     """Seb, 27 novembre : un admin ou le Super User retire un buddy (appui long) ; le retiré ne voit plus le groupe."""
     gid, julie, luc = bande_a_trois(client)
@@ -216,3 +231,33 @@ def test_super_user_ecrit_a_tous_ou_a_un(client, monkeypatch):
     assert gj not in [g["id"] for g in sync(client, sub="luc")["groupes"]]
     assert "Super !" in [m["texte"] for m in sync(client, sub="seb")["messages"] if m["groupe"] == gj]
     assert client.post("/super/message", json={"texte": "x", "a": seb}, headers=entete(sub="seb")).status_code == 409
+
+
+def test_soucis_et_avis_numerotes_par_personne_et_nom_pour_le_super_user(client, monkeypatch):
+    """Seb, 3/12 : « Souci 1 », « Avis 2 », « Souci 3 »… un compteur par personne pour les soucis et les avis ; et le
+    Super User voit qui écrit : « Prénom Nom (surnom) », en titre de la notification aussi."""
+    import appels
+    import buddies
+    import serveur
+    from modeles import Utilisateur
+    sonne = []
+    monkeypatch.setattr(appels, "sonner", lambda S, qui, data, ttl="45s": sonne.append(data["titre"]))
+    sync(client, sub="seb")
+    rendre_super_user("seb")
+    ids = {}
+    for qui in ("julie", "luc"):
+        r = sync(client, sub=qui, ops=[{"id": str(uuid.uuid4()), "type": "support", "infos": "Pixel 7"}])
+        ids[qui] = str(uuid.uuid5(buddies.ESPACE_DUO, f"support:{r['moi']}"))
+    with serveur.Sessions() as s:
+        u = s.scalar(buddies.select(Utilisateur).where(Utilisateur.logto_id == "julie"))
+        u.prenom, u.nom, u.pseudo = "Julie", "Martin", "juju"
+        s.commit()
+    for qui, t in (("julie", "Souci : a"), ("julie", "Avis : b"), ("luc", "Souci : c"), ("julie", "Merci"), ("julie", "Souci : d")):
+        sync(client, sub=qui, ops=[nouveau_message(groupe=ids[qui], texte=t)])
+    seb = sync(client, sub="seb")
+    textes = [m["texte"] for m in seb["messages"] if m["groupe"] == ids["julie"]]
+    assert textes == ["Souci 1 : a", "Avis 2 : b", "Merci", "Souci 3 : d"]
+    assert [m["texte"] for m in seb["messages"] if m["groupe"] == ids["luc"]] == ["Souci 1 : c"]
+    g = next(x for x in seb["groupes"] if x["id"] == ids["julie"])
+    assert g["fiche"] == "Julie Martin (juju)"
+    assert sonne[-1] == "Support · Julie Martin (juju)"
