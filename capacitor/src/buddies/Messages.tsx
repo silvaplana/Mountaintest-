@@ -132,12 +132,14 @@ export function Conversation({ dest, membres, sortie, court, onToast, perso, ...
 
   // 🐻 « Bud, … » : la question part comme un message, puis la réponse de Bud arrive dans sa bulle, vue de tous.
   const [budPense, setBudPense] = useState(false);
+  // Ce qu'il fait en ce moment (« je mesure les traces : 5 / 12 »), sous sa bulle « … » (Seb, 4/12).
+  const [budEtape, setBudEtape] = useState('');
   const bud = async (question: string) => {
-    setBudPense(true);
+    setBudPense(true); setBudEtape('');
     try {
       const donnees = { nom: appliquer(e).find((g) => g.id === dest.groupe)?.nom ?? '', sortie, membres, moi, traces: v.traces,
         hebergements: v.hebergements, depenses: v.depenses, plannings: v.plannings, messages: v.messages, sorties: v.sorties, perso };
-      const r = await demander(question, contexte(dest, donnees));
+      const r = await demander(question, contexte(dest, donnees), setBudEtape);
       // Ce que je lui ai demandé de faire (dépense, sortie, ma dispo) : fait en mon nom, « Annuler » sous sa bulle.
       const { faites, refus } = agir(r.actions, dest, { ...donnees, groupe: appliquer(e).find((g) => g.id === (sortie?.groupe ?? dest.groupe)) });
       const id = envoyerMessage(dest, { texte: r.texte || 'C’est fait.', bud: true });
@@ -247,7 +249,7 @@ export function Conversation({ dest, membres, sortie, court, onToast, perso, ...
           <UneBulle b={b} c={ctx} {...a} />
         </Fragment>;
       })}
-      {budPense && <div className="bd-bulle bud"><b className="bd-qui-ecrit">🐻 Bud</b><span>…</span></div>}
+      {budPense && <div className="bd-bulle bud"><b className="bd-qui-ecrit">🐻 Bud</b><span>{budEtape ? `${budEtape[0].toUpperCase()}${budEtape.slice(1)}…` : '…'}</span></div>}
       <div ref={bas} />
     </div>
     {aSupprimer.length > 0 && <div className="bd-bandeau">{aSupprimer.length > 1 ? `${aSupprimer.length} messages supprimés` : 'Message supprimé'}
