@@ -1,0 +1,49 @@
+name: Film de prise en main
+
+# Tournage du film de prise en main (Seb, 5/12) : l'appli réelle, une main virtuelle et un texte, filmés par
+# e2e/film.cjs, assemblés en MP4 (sans son). Le film va dans la branche « film » (le cloud de Claude ne peut pas
+# télécharger les artefacts). À la demande seulement (runner unique du VPS) : étiquette « film » posée sur une PR,
+# ou lancement à la main.
+on:
+  workflow_dispatch:
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: film-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  film:
+    name: Tournage
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'film'
+    runs-on: [self-hosted, vps]
+    defaults: { run: { working-directory: capacitor } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: capacitor/package-lock.json }
+      - run: npm ci
+      - run: npx vite build --base=./
+        env: { VITE_IA_MOT_DE_PASSE: '${{ secrets.IA_MOT_DE_PASSE }}' }
+      - name: "Navigateur et ffmpeg, 3 essais (le miroir Ubuntu est parfois lent)"
+        run: |
+          npm install --no-save playwright@1.48.2
+          sudo apt-get update -q || true
+          for i in 1 2 3; do sudo apt-get install -y -q ffmpeg && break; sleep 20; done
+          for i in 1 2 3; do npx playwright install --with-deps chromium && break; sleep 20; done
+      - name: Tourner
+        run: |
+          npx vite preview --port 4173 --strictPort &
+          npx wait-on -t 30000 http://localhost:4173/ 2>/dev/null || sleep 5
+          node e2e/film.cjs http://localhost:4173/ film
+      - name: Ranger le film dans la branche « film »
+        if: always()
+        working-directory: capacitor
+        run: |
+          mkdir -p film && cd film && git init -q && git checkout -q -b film && git add -A
+          git -c user.name="github-actions" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Film de ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" film
