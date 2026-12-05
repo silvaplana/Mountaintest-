@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { choisirFaconPhoto, faconPhoto, type FaconPhoto } from './trails/photosTrace';
 import { LigneMaVoiture } from './compte/MaVoiture';
-import { choisirFacon, choisirIcones, choisirMain, choisirNouvellesIcones, faconIcones, iconesAGauche, main, nouvellesIcones, type Facon, type Main } from './doigt';
+import { choisirFacon, choisirIcones, choisirMain, choisirNouvellesIcones, faconIcones, iconesAGauche, main, nouvellesIcones, FACONS, type Main } from './doigt';
 import { aideAOuverture, choisirAideAOuverture } from './Accueil';
 import { choisirVolumes, volumesActifs } from './signaler';
 import { App as CapApp } from '@capacitor/app';
@@ -132,12 +132,13 @@ function ChoixMain() {
         <button className={!g ? 'on' : ''} onClick={() => icones(false)}>À droite</button>
       </div>
       <p className="acc-main-titre">Bouton des icônes</p>
-      <div className="acc-main-choix">
-        {([['fleche', 'Flèche'], ['joystick', 'Joystick']] as [Facon, string][]).map(([v, t]) => (
+      <div className="acc-main-choix quatre">
+        {FACONS.map(([v, t]) => (
           <button key={v} className={facon === v ? 'on' : ''} onClick={() => { choisirFacon(v); setFacon(v); }}>{t}</button>))}
       </div>
       <p className="hint">{facon === 'fleche' ? 'Chaque appui : rien, puis les icônes, puis les icônes avec leur mot.'
-        : 'À gauche : plus d’icônes, puis leur mot. À droite : moins. En haut : la croix.'}</p>
+        : facon === 'joystick' ? 'À gauche : plus d’icônes, puis leur mot. À droite : moins. En haut : la croix.'
+        : `Sans bouton : glisse sur une icône. Vers le haut : la croix. Vers le bas : Buddies. De côté : plus ou moins d’icônes. ${facon === 'pastille' ? 'Une pastille en haut rappelle les gestes.' : 'Des flèches collées aux icônes rappellent les gestes.'}`}</p>
       {/* Mes appels (Seb, 2/12) : le même 📞, mais par l'appli ou par le vrai téléphone. */}
       <p className="acc-main-titre">Mes appels</p>
       <div className={`acc-main-choix${impose ? ' acc-impose' : ''}`}>

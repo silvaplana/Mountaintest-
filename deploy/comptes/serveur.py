@@ -1143,7 +1143,7 @@ def reglages(s: Session = Depends(db)):
 
 
 class NouveauxReglages(BaseModel):
-    facon_icones: str | None = Field(default=None, pattern="^(fleche|joystick)$")
+    facon_icones: str | None = Field(default=None, pattern="^(fleche|joystick|pastille|rose)$")
     avis_testeurs: bool | None = None
     appels: str | None = Field(default=None, pattern="^(chacun|appli|telephone)$")
     bud_modele: str | None = Field(default=None, pattern="^(sonnet|opus|haiku)$")

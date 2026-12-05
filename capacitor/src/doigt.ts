@@ -69,8 +69,12 @@ export function appliquerNiveau() {
 /** Bouton des icônes : flèche (un appui = marche suivante, rien → icônes → icônes + mots → rien) ou joystick (gauche :
  * une marche de plus, droite : une de moins, haut : la croix). Choix du profil, sinon celui du Super User pour tout le
  * monde (Seb, 30/11), gardé ici pour démarrer sans réseau ; flèche par défaut. */
-export type Facon = 'fleche' | 'joystick';
-const estFacon = (v: string | null): v is Facon => v === 'fleche' || v === 'joystick';
+// Seb, 5/12 : deux façons sans bouton, tout au glissé sur les icônes (haut : la croix, bas : Buddies, côtés : les
+// marches). « pastille » rappelle les gestes dans une pastille en haut de la colonne ; « rose » les éparpille en
+// languettes soudées aux icônes.
+export type Facon = 'fleche' | 'joystick' | 'pastille' | 'rose';
+export const FACONS: [Facon, string][] = [['fleche', 'Flèche'], ['joystick', 'Joystick'], ['pastille', 'Pastille'], ['rose', 'Rose']];
+const estFacon = (v: string | null): v is Facon => FACONS.some(([f]) => f === v);
 export function faconIcones(): Facon {
   try {
     const v = localStorage.getItem('faconIcones');
