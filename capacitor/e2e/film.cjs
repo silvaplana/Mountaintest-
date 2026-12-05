@@ -266,6 +266,11 @@ async function film() {
     await toucher(page, 'button[aria-label="Calques de la carte"]', 1000);
     await toucher(page, 'button[aria-label="Ombres du relief"]', 9000);
     await toucher(page, 'button[aria-label="Lire le film"]', 9000);
+    await texte(page, 'Et le soleil du mois : au soleil la neige transforme, à l\'ombre elle reste froide.', 500);
+    await toucher(page, 'button[aria-label="Calques de la carte"]', 1000);
+    await toucher(page, 'button[aria-label="Ombres du relief"]', 800);
+    await toucher(page, 'button[aria-label="Calques de la carte"]', 1000);
+    await toucher(page, 'button[aria-label^="Carte Soleil"]', 7000);
     await texte(page, '', 1200);
   } catch (e) {
     note(`ÉCHEC : ${e.message}`);
