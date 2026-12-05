@@ -119,13 +119,15 @@ async function pixels(buf: ArrayBuffer): Promise<Uint8ClampedArray | null> {
 export async function loadSoleilTile(m: Mesure, mois: number, t: TileCoord, signal?: AbortSignal): Promise<Uint8ClampedArray | null> {
   const store = await getTileStore(soleilLayer(m, mois));
   const local = await store.read(t).catch(() => null);
-  if (local) return local.byteLength ? pixels(local) : null;
+  // Une tuile vide gardée par une version d'avant (calcul pas encore fait) est redemandée.
+  if (local?.byteLength) return pixels(local);
   const res = await fetch(soleilUrl(m, mois)(t), { signal }).catch((e) => { if (signal?.aborted) throw e; return null; });
   if (!res || !res.ok) return null;
-  // 204 (rien ici) : gardé vide, pour ne pas redemander.
-  const buf = res.status === 200 ? await res.arrayBuffer() : new ArrayBuffer(0);
+  // 204 (rien ici, ou pas encore calculé) : rien de gardé, pour la reprendre une fois le calcul fait.
+  if (res.status !== 200) return null;
+  const buf = await res.arrayBuffer();
   await store.put(t, buf).catch(() => {});
-  return buf.byteLength ? pixels(buf) : null;
+  return pixels(buf);
 }
 
 /** Valeur (minutes par jour) d'un point, lue dans la tuile du zoom 13 ; null sans donnée. */
