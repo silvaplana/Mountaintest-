@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { api } from '../compte/auth';
 import { chargerActus, type Actu } from '../actus';
 import { TEXTE_ACCUEIL as ACCUEIL_ORIGINE } from '../Accueil';
-import { faconParDefaut, type Facon } from '../doigt';
 
 const dansUneSemaine = () => { const d = new Date(); d.setDate(d.getDate() + 7); return d.toLocaleDateString('sv-SE'); };
 const jour = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
@@ -61,41 +60,5 @@ export function SuperActus({ onToast }: { onToast: (t: string) => void }) {
       <button className="su-lien" onClick={() => void retirer(a)}>Retirer</button>
     </div>) : <p className="bd-vide">Pas encore d'actu</p>}
 
-    <FaconPourTous onToast={onToast} />
-    <AvisPourTous onToast={onToast} />
   </div>;
-}
-
-/** ⚙ Bouton des icônes pour tout le monde (Seb, 30/11) : flèche ou joystick ; chacun peut changer dans son profil. */
-function FaconPourTous({ onToast }: { onToast: (t: string) => void }) {
-  const [f, setF] = useState<Facon | null>(null);
-  useEffect(() => { void api<{ facon_icones: Facon }>('GET', '/reglages').then((r) => setF(r.facon_icones)).catch(() => undefined); }, []);
-  const choisir = async (v: Facon) => {
-    try { await api('PUT', '/super/reglages', { facon_icones: v }); setF(v); faconParDefaut(v); onToast(v === 'joystick' ? 'Joystick pour tout le monde' : 'Flèche pour tout le monde'); }
-    catch { onToast("Pas de réseau : rien n'est changé"); }
-  };
-  return <>
-    <h3 className="bd-section">Bouton des icônes, pour tout le monde</h3>
-    <p className="su-aide">Chacun peut ensuite changer dans son profil.</p>
-    <div className="acc-main-choix">
-      {([['fleche', 'Flèche'], ['joystick', 'Joystick']] as [Facon, string][]).map(([v, t]) => (
-        <button key={v} className={f === v ? 'on' : ''} disabled={f === null} onClick={() => void choisir(v)}>{t}</button>))}
-    </div>
-  </>;
-}
-
-/** « Un souci » / « Un avis » (Seb, 1/12) : montrés pendant la phase de test ; décocher les cache pour tout le monde. */
-function AvisPourTous({ onToast }: { onToast: (t: string) => void }) {
-  const [on, setOn] = useState<boolean | null>(null);
-  useEffect(() => { void api<{ avis_testeurs: boolean }>('GET', '/reglages').then((r) => setOn(r.avis_testeurs)).catch(() => undefined); }, []);
-  const changer = async (v: boolean) => {
-    try { await api('PUT', '/super/reglages', { avis_testeurs: v }); setOn(v); onToast(v ? 'Un souci et Un avis : montrés' : 'Un souci et Un avis : cachés'); }
-    catch { onToast("Pas de réseau : rien n'est changé"); }
-  };
-  return <>
-    <h3 className="bd-section">Phase de test</h3>
-    <label className="bd-coche"><input type="checkbox" checked={!!on} disabled={on === null} onChange={(e) => void changer(e.target.checked)} />
-      Montrer « Un souci » et « Un avis » à tout le monde</label>
-    <p className="su-aide">Ils apparaissent avec les mots, sous la météo. Les messages arrivent dans le support.</p>
-  </>;
 }
