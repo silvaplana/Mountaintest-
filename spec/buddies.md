@@ -1031,7 +1031,8 @@ envoi sans réseau. Quatre étapes, une PR chacune :
    SpeechRecognizer, hors ligne quand le téléphone a le français. Même dictée pour le récit du carnet.
    **Micro de la messagerie comme Claude** (Seb, 5/12 : « fais exactement comme Claude ») : un toucher sur le micro
    lance la dictée, elle ne s'arrête plus sur les silences ; pendant la dictée, la flèche d'envoi est là et finit :
-   elle arrête l'écoute et envoie tout, phrase en cours comprise. ■ arrête sans envoyer (le texte reste à relire).
+   elle arrête l'écoute et envoie tout, phrase en cours comprise. Flèche blanche dans un rond rouge, toujours. Le micro
+   reste à sa place, allumé, et un nouveau toucher arrête sans envoyer (le texte reste à relire) ; plus de ■ ici.
    Le carnet et la loupe gardent l'arrêt après deux silences.
 2. **Discussions à deux et liste des discussions** (fait) : 💬 Messages liste toutes les discussions (Groupes,
    sorties, discussions à deux), la plus récente en haut (une vide se classe à sa création), avec non lus et

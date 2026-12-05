@@ -1358,7 +1358,9 @@ div.bd-rembourser { background: var(--card); border-radius: 16px; padding: 10px 
 .bd-saisie { display: flex; align-items: flex-end; gap: 0; min-height: 48px; border-radius: 24px; border: 1px solid var(--line); background: var(--bg); padding: 0 2px; }
 .bd-saisie > button { width: 44px; height: 46px; flex: none; border-radius: 50%; border: 0; background: none; color: var(--muted); font-size: 20px; padding: 0;
   display: flex; align-items: center; justify-content: center; }
-.bd-saisie > button.bd-envoyer { color: var(--accent); }
+/* Comme Claude (Seb, 5/12) : flèche blanche dans un rond rouge à droite ; pendant la dictée, le micro reste, allumé, et l'arrête. */
+.bd-saisie > button.bd-envoyer { background: #d0464f; color: #fff; width: 40px; height: 40px; margin: 3px; }
+.bd-saisie > button.micro.bd-micro-actif { background: var(--micro-bg); color: var(--micro-fg); width: 40px; height: 40px; margin: 3px; }
 .bd-saisie > button.bd-ecoute { background: #d0464f; color: #fff; width: 40px; height: 40px; margin: 3px; }
 .bd-saisie > button.micro { background: none; color: var(--fg); }
 .bd-saisie textarea { flex: 1; min-width: 0; height: 46px; border: 0; padding: 12px 4px; font-size: 17px; background: none; color: var(--fg); font-family: inherit;
