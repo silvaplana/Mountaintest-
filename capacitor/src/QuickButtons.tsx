@@ -52,6 +52,7 @@ export interface QuickProps {
   baseLayer: BaseMode; onPickBaseLayer: (m: BaseMode) => void;
   slopes: boolean; onSlopes: (on: boolean) => void;
   shade: boolean; onShade: (on: boolean) => void;
+  soleil: boolean; onSoleil: (on: boolean) => void;
   /** Vue 3D : 🗻 (variante de ⛰) incline la carte ; 🧭 sous la flèche, tant qu'elle est inclinée ou tournée, la remet à plat. */
   tilted: boolean; onTilt3d: () => void; onFlat: () => void;
   /** 🌲 à gauche de 🌗 : forêts par essence de la zone affichée ; allumé quand elles sont sur la carte. */
@@ -208,6 +209,25 @@ const View3dIcon = () => (
 );
 
 /** Icône pentes : triangle plein et « pente » écrit dessous (maquette « Pente B », Seb 26/11). */
+/** Ombres (Seb, 5/12) : le film d'une journée, une montagne et un soleil-horloge. */
+const OmbresIcon = () => (
+  <svg viewBox="0 0 48 48" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M4 40 17 18l8 12 6-8 13 18Z" />
+    <circle cx="34" cy="11" r="7" />
+    <path d="M34 7v4l3 2" />
+  </svg>
+);
+
+/** Soleil (Seb, 5/12) : la statistique, une montagne à la face hachurée (ombre) et un soleil fixe. */
+const SoleilIcon = () => (
+  <svg viewBox="0 0 48 48" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M4 42 20 14l16 28Z" />
+    <path d="M20 14 17 42M9 34h8.6M13 27h5" />
+    <circle cx="37" cy="11" r="4.5" />
+    <path d="M37 2.5v2M37 17.5v2M28.5 11h2M43.5 11h2M31 5l1.4 1.4M41.6 15.6 43 17M43 5l-1.4 1.4M32.4 15.6 31 17" />
+  </svg>
+);
+
 const SlopeIcon = () => (
   <svg viewBox="0 0 48 48" width="30" height="30" aria-hidden="true">
     <path d="M24 4 38 27H10Z" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
@@ -241,7 +261,7 @@ const LocateIcon = () => (
 
 const ACTIVITIES = Object.keys(ACTIVITY_ICON) as Activity[];
 
-export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte, carteOn, positionOn, onPosition, voitureOn, onVoiture, onEpingle, onBaseLayer, fonds, baseLayer, onPickBaseLayer, slopes, onSlopes, shade, onShade, tilted, onTilt3d, onFlat, forests, onForests, drones, onDrones, onSommets, offline, onOffline, onBuddies, nouveautes, avis, onAvis, onSkiText, activity, onActivity, onTopos, weather, onWeather, junctionWake, onJunctionWake, offVibrate, onOffVibrate, traceState, pays, onPhoto, photosEnCours = 0 }: QuickProps) {
+export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte, carteOn, positionOn, onPosition, voitureOn, onVoiture, onEpingle, onBaseLayer, fonds, baseLayer, onPickBaseLayer, slopes, onSlopes, shade, onShade, soleil, onSoleil, tilted, onTilt3d, onFlat, forests, onForests, drones, onDrones, onSommets, offline, onOffline, onBuddies, nouveautes, avis, onAvis, onSkiText, activity, onActivity, onTopos, weather, onWeather, junctionWake, onJunctionWake, offVibrate, onOffVibrate, traceState, pays, onPhoto, photosEnCours = 0 }: QuickProps) {
   // Trois marches (Seb, 30/11) : rangé, icônes seules, icônes + mots ; flèche ou joystick, voir doigt.ts. Choix gardé.
   const [niveau, setNiveau] = useState<Niveau>(niveauIcones);
   const [facon, setFacon] = useState(faconIcones);
@@ -634,7 +654,8 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
           onClick={() => { setPairOpen(null); onDraw?.(); }}><TracesIcon /><span className="mot">Traces</span></button>}
         <button className={pays ? 'gris' : slopes ? 'on' : ''} aria-label="Pentes" data-help="Pentes" {...lp('slopes')} onClick={() => (pays ? franceSeule('Pentes') : onSlopes(!slopes))}><SlopeIcon /><span className="mot">Pentes</span></button>
         <button className={tilted ? 'on' : ''} aria-label="Vue 3D du relief" data-help="Vue 3D" {...lp('view3d')} onClick={() => (tilted ? onFlat() : onTilt3d())}><View3dIcon /><span className="mot">Vue 3D</span></button>
-        <button className={shade ? 'on' : ''} aria-label="Ombres du relief" data-help="Ombres" {...lp('shade')} onClick={() => onShade(!shade)}>🌗<span className="mot">Ombres</span></button>
+        <button className={shade ? 'on' : ''} aria-label="Ombres du relief" data-help="Ombres" {...lp('shade')} onClick={() => onShade(!shade)}><OmbresIcon /><span className="mot">Ombres</span></button>
+        <button className={pays ? 'gris' : soleil ? 'on' : ''} aria-label="Carte Soleil, hiver ou été" data-help="Soleil" {...lp('soleil')} onClick={() => (pays ? franceSeule('Soleil') : onSoleil(!soleil))}><SoleilIcon /><span className="mot">Soleil</span></button>
         <button className={offline ? 'on' : ''} aria-label="Hors ligne : ce qui est gardé sur le téléphone" data-help="Hors ligne" {...lp('offline')}
           onClick={() => onOffline(!offline)}><OfflineLayerIcon /><span className="mot">Hors ligne</span></button>
         {/* 🗺 avec ⛰ : tout ce qui touche à la vue de la carte au même endroit (Seb, 24/11). */}

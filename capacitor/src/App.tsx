@@ -67,6 +67,8 @@ import { checkLayer } from './tiles/capabilities';
 import { downloadTiles, getTileStore, type DownloadProgress } from './tiles/offlineStore';
 import { registerIgnProtocol } from './tiles/protocol';
 import { registerReliefProtocol } from './shade/terrain';
+import { MOIS, moisDuJour, registerSoleilProtocol, SOLEIL_MAX_ZOOM, soleilLayer, soleilUrl, type Mesure } from './shade/soleil';
+import { SoleilLegend } from './SoleilLegend';
 import { registerSwissProtocol, SWISS_LAYER, swissPart, swissTileUrl, swissTiles } from './suisse/swisstopo';
 import { registerSpainProtocol, SPAIN_LAYER, spainPart, spainTileUrl, spainTiles } from './espagne/ignEspana';
 import { registerItalyProtocol } from './italie/osmTopo';
@@ -148,6 +150,7 @@ type SourceKind = 'gps' | 'sim10' | 'sim60';
 const prefs = { apiKey: DEFAULT_SCAN_KEY, cacheViewed: true };
 registerIgnProtocol({ getApiKey: () => prefs.apiKey, cacheViewedTiles: () => prefs.cacheViewed });
 registerReliefProtocol();
+registerSoleilProtocol();
 registerSwissProtocol({ cacheViewedTiles: () => prefs.cacheViewed });
 registerSpainProtocol({ cacheViewedTiles: () => prefs.cacheViewed });
 registerItalyProtocol();
@@ -292,6 +295,15 @@ export function App() {
   const saveDrones = (b: Bbox) => saveDroneZones(b).then(async (n) => { if (n) setDroneZones(await localDroneZones()); }).catch(() => {});
   /** Film des ombres du relief (8 h → midi). */
   const [showShade, setShowShade] = useState(false);
+  // Carte Soleil (Seb, 5/12) : chaque allumage part du mois en cours ; énergie ou durée, gardé d'une fois à l'autre.
+  const [showSoleil, setShowSoleilBrut] = useState(false);
+  const [moisSoleil, setMoisSoleil] = useState(moisDuJour);
+  const setShowSoleil = (on: boolean) => { setShowSoleilBrut(on); if (on) setMoisSoleil(moisDuJour()); };
+  const [mesureSoleil, setMesureBrute] = useState<Mesure>(() => {
+    try { if (localStorage.getItem('soleil:mesure') === 'duree') return 'duree'; } catch { /* ignoré */ }
+    return 'energie';
+  });
+  const setMesureSoleil = (v: Mesure) => { setMesureBrute(v); try { localStorage.setItem('soleil:mesure', v); } catch { /* ignoré */ } };
   // 🌦 Météo posée sur la carte (Météo-France via Open-Meteo).
   const [showWeather, setShowWeather] = useState(false);
   const [searching, setSearching] = useState(false);
@@ -1125,6 +1137,10 @@ export function App() {
       ...(spain.length ? [{ layer: SPAIN_LAYER, label: `${SPAIN_LAYER.label}, zooms ${OFFLINE_MIN_ZOOM} à ${OFFLINE_MAX_ZOOM}`, tiles: spain, url: spainTileUrl }] : []),
       { layer: MNT_LAYER, label: `${MNT_LAYER.label}, pour les ombres`, tiles: mntTilesForZone(reliefBbox).filter((t) => swissPart(t) !== 'in' && spainPart(t) !== 'in' && inIgnZone(t)), url: mntTileUrl },
       ...reliefAilleurs(reliefBbox),
+      // Carte Soleil (calculée sur le VPS, France) : ce mois-ci et le suivant, énergie et durée (≈ 1 Mo par zone).
+      ...[moisDuJour(), moisDuJour() % 12 + 1].flatMap((mois) => (['energie', 'duree'] as Mesure[]).map((m) => ({
+        layer: soleilLayer(m, mois), label: `Carte Soleil, ${MOIS[mois - 1]}${m === 'duree' ? ' (durée)' : ''}`,
+        tiles: mntTilesForZone(reliefBbox).filter((t) => t.z <= SOLEIL_MAX_ZOOM && inIgnZone(t)), url: soleilUrl(m, mois) }))),
     ];
   }
 
@@ -1212,7 +1228,7 @@ export function App() {
   }
 
   async function clearZone() {
-    for (const l of [LAYERS.scan25, LAYERS.planign, MNT_LAYER, SWISS_DEM_LAYER, WORLD_DEM_LAYER, SWISS_LAYER, SPAIN_LAYER]) await (await getTileStore(l)).clear();
+    for (const l of [LAYERS.scan25, LAYERS.planign, MNT_LAYER, ...MOIS.flatMap((_, i) => [soleilLayer('energie', i + 1), soleilLayer('duree', i + 1)]), SWISS_DEM_LAYER, WORLD_DEM_LAYER, SWISS_LAYER, SPAIN_LAYER]) await (await getTileStore(l)).clear();
     await clearPlaceNames();
     await clearDroneZones();
     setDroneZones({ type: 'FeatureCollection', features: [] });
@@ -1827,7 +1843,7 @@ export function App() {
 
   return (
     <div className={`app ${nature ? 'nature' : ''}`}>
-      <MapView baseLayer={baseLayer} showSlopes={showSlopes} showDrones={showDrones} droneZones={droneZones} onDroneZone={setToast}
+      <MapView baseLayer={baseLayer} showSlopes={showSlopes} soleil={showSoleil && !pays ? { mesure: mesureSoleil, mois: moisSoleil } : null} showDrones={showDrones} droneZones={droneZones} onDroneZone={setToast}
         offlineCover={(open && tab === 'horsligne') || (framing && framingFor === 'horsligne') ? cover : null}
         offlineLayer={offlineLayer} recorded={recorded} imported={imported}
         position={position} follow={follow && camBench !== 'running'} visible={visible}
@@ -1958,7 +1974,7 @@ export function App() {
           setBaseLayer(next); setToast(`Fond de carte : ${BASE_MODES[next]}`);
         }}
         pays={pays} fonds={fonds} baseLayer={baseLayer} onPickBaseLayer={(m) => { setBaseLayer(m); setToast(`Fond de carte : ${BASE_MODES[m]}`); }}
-        slopes={showSlopes} onSlopes={(on) => { setShowSlopes(on); if (on) setLegendePentes(true); }} drones={showDrones} onDrones={setShowDrones} onSommets={() => setSommets(true)} offline={showOffline} onOffline={toggleOffline} shade={showShade} onShade={setShowShade}
+        slopes={showSlopes} onSlopes={(on) => { setShowSlopes(on); if (on) setLegendePentes(true); }} drones={showDrones} onDrones={setShowDrones} onSommets={() => setSommets(true)} offline={showOffline} onOffline={toggleOffline} shade={showShade} onShade={setShowShade} soleil={showSoleil} onSoleil={setShowSoleil}
         tilted={tilted} onTilt3d={() => map?.easeTo({ pitch: 60, duration: 900 })} onFlat={() => map?.easeTo({ pitch: 0, bearing: 0, duration: 700 })}
         forests={forests.length > 0 || forestsLoading} onForests={() => {
           // 🌲 : forêts de la zone affichée sans ouvrir le menu ; un 2e appui les efface.
@@ -2165,6 +2181,8 @@ export function App() {
       </BarresBas>}
       {/* Légende des pentes tant que le calque est allumé, en France (Seb, 5/12) : croix = masquer, glisser = déplacer. */}
       {showSlopes && legendePentes && !pays && !framing && !drawing && <SlopeLegend onClose={() => setLegendePentes(false)} />}
+      {/* Carte Soleil : légende avec le mois et Énergie / Durée tant que le calque est allumé ; sa croix l'éteint (Seb, 5/12). */}
+      {showSoleil && map && !pays && !framing && !drawing && <SoleilLegend map={map} mois={moisSoleil} onMois={setMoisSoleil} mesure={mesureSoleil} onMesure={setMesureSoleil} onClose={() => setShowSoleil(false)} />}
       {/* Ombres : panneau en haut, en face du joystick, plus petit (Seb, 4/12, maquette A). */}
       {showShade && map && <div className="barre-haut">
         <ShadeFilm map={map} hidden={framing || drawing} onClose={() => setShowShade(false)} />
