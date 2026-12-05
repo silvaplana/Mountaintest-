@@ -281,6 +281,9 @@ async function film() {
     await toucher(page, page.getByRole('button', { name: /Sur la carte/ }).first(), 5000);
 
     // Scène 7 : pentes et ombres, par le sous-menu Calques.
+    // La météo (allumée depuis la scène 2) cache le sous-menu Calques : on la ferme d'abord.
+    const meteoX = page.locator('button[aria-label="Fermer la météo"]');
+    if (await meteoX.isVisible().catch(() => false)) await toucher(page, meteoX, 900);
     await texte(page, 'Un toucher sur Calques : le sous-menu sort.', 700);
     await toucher(page, 'button[aria-label="Calques de la carte"]', 1200);
     await texte(page, 'Les pentes : jaune 30°, orange 35°, rouge 40°, violet 45°.', 500);
