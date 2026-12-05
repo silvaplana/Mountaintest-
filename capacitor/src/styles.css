@@ -993,6 +993,9 @@ body:has(.sel-barre, .sel-panneau) .draw-banner { display: none; }
    le mois de la date d'une sortie reste orange. */
 .bd-partage .bd-defile, .bd-partage .pt-sorties { flex: none; }
 .bd-partage .bd-tuile.rond { width: 84px; }
+/* Croix ronde des feuilles de partage (Seb, 5/12) : en haut à droite, le titre lui laisse la place. */
+.bd-partage, .pa-feuille { position: relative; }
+.bd-partage > .xp-head, .pa-feuille > h3 { padding-right: 52px; }
 .bd-tuile .bd-date small { color: #e0592a; font-size: 9px; }
 .pt-sous { color: var(--muted); font-size: 15px; margin-top: -8px; }
 .pt-sorties .pa-ligne { border-bottom: 1px solid var(--line); padding: 6px 0; }
