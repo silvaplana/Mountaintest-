@@ -165,6 +165,9 @@ COLONNES_AJOUTEES = [
     ("utilisateurs", "telephone_buddies", "BOOLEAN NOT NULL DEFAULT FALSE"),
     ("positions", "en_voiture", "BOOLEAN NOT NULL DEFAULT FALSE"),
     ("positions_groupes", "en_voiture", "BOOLEAN NOT NULL DEFAULT FALSE"),
+    ("voitures", "groupe_id", "UUID REFERENCES groupes(id) ON DELETE CASCADE"),
+    ("voitures", "sortie_id", "UUID REFERENCES sorties(id) ON DELETE CASCADE"),
+    ("voitures", "texte", "VARCHAR(80)"),
 ]
 
 

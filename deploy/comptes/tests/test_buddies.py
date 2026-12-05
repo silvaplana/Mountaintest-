@@ -988,6 +988,21 @@ def test_voiture_garee_vue_par_les_buddies(client):
     assert w["jusqu"] == T0 + 60_000
 
 
+def test_voiture_garee_avec_qui(client):
+    """Seb, 5/12 : « avec qui » d'abord ; seuls le groupe ou la sortie choisis voient la voiture, avec son mot."""
+    gid, julie = bande_avec_julie(client)
+    v = op("voiture", garee=True, lat=44.61, lon=6.71, garee_le=T0, jusqu=T0 + 3600_000, groupe=gid, texte="  Parking  du haut ")
+    assert sync(client, ops=[v])["refus"] == []
+    w, = sync(client, sub="julie")["voitures"]
+    assert (w["groupe"], w["sortie"], w["texte"]) == (gid, None, "Parking du haut")
+    # Garée pour une sortie où Julie n'est pas : elle ne la voit plus.
+    so = nouvelle_sortie(gid, participants=[])
+    sync(client, ops=[so, op("voiture", garee=True, lat=44.62, lon=6.72, garee_le=T0 + 60_000, jusqu=T0 + 3600_000, sortie=so["sortie"])])
+    assert sync(client, sub="julie")["voitures"] == []
+    w, = sync(client)["voitures"]
+    assert w["sortie"] == so["sortie"] and w["texte"] is None
+
+
 def test_ma_voiture_marque_modele_silhouette_couleur(client):
     """Seb, 27/11 : chacun sa voiture sur la carte. Marque et modèle, silhouette et couleur du profil partent avec la
     voiture garée chez les buddies ; vide = effacé (la voiture rouge d'avant)."""

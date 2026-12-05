@@ -8,6 +8,7 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
 import { DRONE_HELP, DRONE_LEGEND, ICON_HELP, SLOPE_LEGEND, SLOPE_TAGS_HELP, type IconKey } from './iconHelp';
 import { choisirNiveau, faconIcones, iconesAGauche, niveauIcones, type Niveau } from './doigt';
 import { Joystick, type Zone } from './Joystick';
+import { useColonneCentree } from './colonneCentree';
 import type { NatureAvis } from './Avis';
 import { SouciIcon } from './icones';
 
@@ -279,14 +280,13 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
   // Ensuite chaque icône bascule son mode ; toucher ailleurs replie. La colonne ne bouge pas (alignée à droite).
   const [pairOpen, setPairOpen] = useState<'avion' | 'relief' | 'meteo' | 'partage' | null>(null);
   const pair = pairOpen === 'avion', relief = pairOpen === 'relief', meteo = pairOpen === 'meteo', partage = pairOpen === 'partage';
-  // ⚙ réglages du suivi (à gauche de 👖) : un appui déplie ⑂, la vibration hors trace et le double tap ; replié avec le duo.
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  useEffect(() => { if (!pair) setSettingsOpen(false); }, [pair]);
   // Bulle du double tap : l'appli ne peut pas activer ce réglage, elle explique et ouvre les réglages du téléphone.
   const [dtBubble, setDtBubble] = useState(false);
   // Bouton « Double tap » sélectionnable comme ses voisins (Seb, 5/12) : allumé = pendant une trace, double tap sur la
   // carte éteint l'écran ; le rallumage par double tap reste un réglage du téléphone (bulle).
   const [dtOn, setDtOn] = useState(doubleTapEnabled);
+  const colonneRef = useRef<HTMLDivElement>(null);
+  useColonneCentree(colonneRef);
   const pairRef = useRef<HTMLDivElement>(null);
   const reliefRef = useRef<HTMLDivElement>(null);
   const meteoRef = useRef<HTMLDivElement>(null);
@@ -413,7 +413,7 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
     const id = requestAnimationFrame(placer);
     const apres = setTimeout(placer, 400);
     return () => { cancelAnimationFrame(id); clearTimeout(apres); };
-  }, [pairOpen, settingsOpen, niveau]);
+  }, [pairOpen, niveau, activity]);
   const fermer = () => { if (onFermer) onFermer(); else if (native) void CapApp.exitApp(); else onToast('Quitter : seulement dans l’appli'); };
   const press = useRef<{ timer: ReturnType<typeof setTimeout> | null; long: boolean }>({ timer: null, long: false });
   const all = help || wide;
@@ -455,11 +455,15 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
   // Geste du pouce (Seb, 5/12) : glisser sur une icône de la colonne vers le milieu de l'écran = une marche de plus,
   // vers le bord = une de moins, comme le joystick (gardé : tout rangé, il n'y a plus rien à glisser). Un glissé ne
   // déclenche ni l'icône ni son appui long ; le joystick et la flèche gardent leur propre geste.
-  const glisse = useRef<{ id: number; x: number; y: number; fait: boolean } | null>(null);
+  // L'activité est exclusive, c'est le seul bouton qui marche autrement (Seb, 5/12 après-midi) : un appui ouvre le menu
+  // de l'activité ; glisser dessus (à la place de l'ancien appui long) sort toutes les activités à côté, on en touche une,
+  // toucher ailleurs ferme. Son appui long affiche sa documentation, comme pour toutes les icônes.
+  const [pick, setPick] = useState<{ top: number; right?: number; left?: number } | null>(null);
+  const glisse = useRef<{ id: number; x: number; y: number; fait: boolean; activite: HTMLElement | null } | null>(null);
   const gesteDebut = (e: React.PointerEvent) => {
     const t = e.target as Element;
     if (help || !t.closest?.('button') || t.closest('.joystick, .toggle')) { glisse.current = null; return; }
-    glisse.current = { id: e.pointerId, x: e.clientX, y: e.clientY, fait: false };
+    glisse.current = { id: e.pointerId, x: e.clientX, y: e.clientY, fait: false, activite: t.closest<HTMLElement>('.qb-activite') };
     // Le doigt reste à l'icône même si la colonne rétrécit sous lui.
     try { (t.closest('button') as HTMLElement).setPointerCapture(e.pointerId); } catch { /* ignoré */ }
   };
@@ -470,6 +474,14 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
     // Plus tolérant (Seb, 5/12, « trop dur ») : 24 px suffisent (avant 40), et le pouce peut partir en biais jusqu'à 45°.
     if (Math.abs(dx) < 24 || Math.abs(dx) < Math.abs(dy)) return;
     if (tipPress.current.timer) { clearTimeout(tipPress.current.timer); tipPress.current.timer = null; }
+    g.fait = true;
+    if (g.activite) {
+      const r = g.activite.getBoundingClientRect();
+      try { navigator.vibrate?.(10); } catch { /* ignoré */ }
+      setPairOpen(null);
+      setPick({ top: r.top + r.height / 2, ...(iconesAGauche() ? { left: r.right + 6 } : { right: window.innerWidth - r.left + 6 }) });
+      return;
+    }
     const vers = (dx < 0) !== iconesAGauche() ? 1 : -1;
     const n = Math.max(0, Math.min(2, niveauIcones() + vers)) as Niveau;
     if (n !== niveauIcones()) { try { navigator.vibrate?.(10); } catch { /* ignoré */ } choisirNiveau(n); }
@@ -480,27 +492,13 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
   // la toucher, ressort les icônes.
   const languette = useRef<{ id: number; x: number } | null>(null);
   const sortir = () => { languette.current = null; try { navigator.vibrate?.(10); } catch { /* ignoré */ } choisirNiveau(1); };
+  // Doigt levé sans glisser : on oublie le geste (sinon, à la souris, dont le pointeur garde le même numéro, un simple
+  // déplacement après un clic changeait de marche).
+  const gesteFin = () => { if (glisse.current && !glisse.current.fait) glisse.current = null; };
   const gesteClic = (e: React.MouseEvent) => {
     if (!glisse.current?.fait) return;
     glisse.current = null; e.stopPropagation(); e.preventDefault();
   };
-  // Règle (Seb, 5/12) : appui long sur une icône = sa documentation. Seule exception, l'activité (il faut aller vite) :
-  // ses variantes s'ouvrent à sa gauche, on en touche une ; toucher ailleurs ferme.
-  const [pick, setPick] = useState<{ kind: 'activity' | 'layer'; top: number; right?: number; left?: number } | null>(null);
-  const lpPick = (kind: 'activity' | 'layer') => ({
-    ...lp(kind === 'activity' ? 'skiText' : 'layer'),
-    onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
-      if (tipPress.current.timer) clearTimeout(tipPress.current.timer);
-      tipPress.current.long = false;
-      const el = e.currentTarget;
-      tipPress.current.timer = setTimeout(() => {
-        tipPress.current.long = true;
-        const r = el.getBoundingClientRect();
-        setPairOpen(null);
-        setPick({ kind, top: r.top + r.height / 2, ...(iconesAGauche() ? { left: r.right + 6 } : { right: window.innerWidth - r.left + 6 }) });
-      }, 550);
-    },
-  });
   return (
     <>
     {tip && <div className="tip-close" onPointerDown={() => setTip(null)} onContextMenu={(e) => e.preventDefault()}>
@@ -543,8 +541,8 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
       </div>
     </div>}
     {help && <div className="help-close" onClick={() => setHelp(false)}><p className="help-haut">Touche n'importe où pour fermer l'aide</p></div>}
-    <div className={`quick${help ? ' help' : ''}${facon === 'joystick' ? ' joy' : ''}`} onContextMenu={(e) => e.preventDefault()}
-      onPointerDown={gesteDebut} onPointerMove={gesteBouge} onClickCapture={gesteClic}>
+    <div ref={colonneRef} className={`quick${help ? ' help' : ''}${facon === 'joystick' ? ' joy' : ''}`} onContextMenu={(e) => e.preventDefault()}
+      onPointerDown={gesteDebut} onPointerMove={gesteBouge} onPointerUp={gesteFin} onPointerCancel={gesteFin} onClickCapture={gesteClic}>
       {facon === 'joystick' ? <Joystick nomBas="Buddies" help={help} onFermerAide={() => setHelp(false)} onAide={() => setHelp(true)}
         bas={<><BuddiesIcon />{nouveautes > 0 && <span className="nb-dot">{nouveautes}</span>}</>} onZone={(z: Zone) => {
         if (z === 'haut') { fermer(); return; }
@@ -614,16 +612,16 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
           }}>👖<span className="mot">Poche</span></button>
         {/* Pas d'aide pour les 4 réglages du suivi (Seb, 26/11) : cachés pendant l'aide. */}
         {!help && <>
-        <button className={`ring ${settingsOpen || junctionWake || offVibrate ? 'on' : 'off'}`} aria-label="Réglages du suivi de trace" data-help="Réglages du suivi de trace" {...lp('reglages')}
-          onClick={() => setSettingsOpen(!settingsOpen)}><span className="gear">⚙</span><span className="mot">Réglages du suivi</span></button>
-        {settingsOpen && <>
-          <button className={`ring ${junctionWake ? 'on' : 'off'}`} aria-label="Écran rallumé avant les carrefours pendant le suivi de trace" data-help="Écran aux carrefours" {...lp('carrefours')}
+        {/* Seb, 5/12 : plus d'entrée « Réglages du suivi », ses 3 réglages sortent tout de suite avec Avion et Poche ;
+            en ski, pas d'« Écran aux carrefours » (ça n'y sert à rien). */}
+        <>
+          {activity !== 'ski' && <button className={`ring ${junctionWake ? 'on' : 'off'}`} aria-label="Écran rallumé avant les carrefours pendant le suivi de trace" data-help="Écran aux carrefours" {...lp('carrefours')}
             onClick={() => {
               const on = !junctionWake;
               onJunctionWake(on);
               onToast(on ? 'Écran aux carrefours activé : pendant ▶ Commencer la trace, l’écran se rallume avant chaque carrefour et si tu quittes la trace'
                 : 'Écran aux carrefours désactivé');
-            }}><JunctionWakeIcon /><span className="mot">Écran aux carrefours</span></button>
+            }}><JunctionWakeIcon /><span className="mot">Écran aux carrefours</span></button>}
           <button className={`ring ${offVibrate ? 'on' : 'off'}`} aria-label="Vibration quand je quitte la trace suivie" data-help="Vibration hors trace" {...lp('vibre')}
             onClick={() => {
               const on = !offVibrate;
@@ -637,7 +635,7 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
               setDtOn(on); setDoubleTapEnabled(on);
               if (on) setDtBubble(true); else onToast('Double tap désactivé : il zoome la carte, même pendant une trace');
             }}><DoubleTapIcon /><span className="mot">Double tap</span></button>
-        </>}
+        </>
         </>}
       </div>}
       </div>
@@ -680,14 +678,14 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
         </>}
       </div>
       <div className="ligne">
-        {/* Activité : toucher ouvre les sorties ⛷ ou les itinéraires ; appui long : ⛷ 🚵 🚴 🚲 🥾 au choix. */}
-        <button aria-label={`${ACTIVITY_LABEL[activity]} (appui long : changer d'activité)`}
-          className={`aide-long${VELO_MOT[activity] ? ' velo-col' : ''}`} data-help="Choix de l'activité (ski, VTT, randonnée, vélo de route, gravel) : recherche collaborative de sorties (traces, topos)" {...lpPick('activity')}
+        {/* Activité : toucher ouvre les sorties ⛷ ou les itinéraires ; glisser dessus : ⛷ 🚵 🚴 🚲 🥾 au choix (Seb, 5/12). */}
+        <button aria-label={`${ACTIVITY_LABEL[activity]} (glisser : changer d'activité)`}
+          className={`aide-long qb-activite${VELO_MOT[activity] ? ' velo-col' : ''}`} data-help="Choix de l'activité (ski, VTT, randonnée, vélo de route, gravel) : recherche collaborative de sorties (traces, topos)" {...lp('activite')}
           onClick={() => { setPairOpen(null); if (activity === 'ski') onSkiText(); else onTopos(); }}>{activiteIcone(activity)}<span className="mot">{ACTIVITY_MOT[activity]}</span></button>
         {/* Seb, 3/12 : Météo sous l'activité, seulement la colonne totalement dépliée (ou la météo allumée) ;
             elle laisse sa place aux activités pendant leur choix. */}
         {/* Seb, 4/12 : Météo toujours visible sous l'activité. */}
-        {pick?.kind !== 'activity' && <>
+        {!pick && <>
           <div className="pair qb-apparait" ref={meteoRef}>
           <button className={weather ? 'on' : ''} aria-label={meteo ? 'Météo sur la carte' : 'Météo et météo montagne'} data-help="Météo · appui long : Météo-France"
             onPointerDown={() => { wx.current.long = false; wx.current.timer = setTimeout(() => { wx.current.long = true; openWeather(false); }, 550); }}

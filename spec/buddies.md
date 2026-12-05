@@ -256,7 +256,11 @@ messages), pas celle des autres. Le Super User voit en plus, pour chacun, sa pla
 **Règle de l'appui long (Seb, 5 décembre)** : un appui long sur une icône affiche sa documentation ; on l'enlève en
 touchant la carte. Seule exception, l'activité (⛷ 🚵 🚴 🚲 🥾), où il faut aller vite : ses variantes s'ouvrent à sa
 gauche, on en choisit une. Le fond de carte suit la règle depuis le 5 décembre (avant : appui long = choisir le fond) :
-un appui passe au fond suivant. Position suit aussi la règle (§7.14).
+un appui passe au fond suivant.
+**Le bouton d'activité (Seb, 5 décembre après-midi)** : l'activité est exclusive, c'est le seul bouton qui marche
+autrement. Un appui ouvre le menu de l'activité. Glisser le doigt dessus (dès 24 px, d'un côté ou de l'autre) sort toutes
+les activités à côté de lui, on en touche une ; ce glissé ne change donc pas la marche des icônes. Son appui long
+affiche sa documentation, comme pour toutes les icônes : il n'y a plus d'exception à la règle de l'appui long. Position suit aussi la règle (§7.14).
 **Place de la documentation (Seb, 5/12)** : elle ne va que sur la carte, jamais sur une icône. L'appli mesure les icônes
 à l'écran (colonne et sous-menu ouvert) : la bulle se met à côté d'elles s'il reste au moins 160 px de large, sinon
 dessous, sur toute la largeur ; elle défile si elle est plus haute que la place.
@@ -1082,6 +1086,15 @@ Pas de message vocal : la messagerie d'AppBase n'en a pas.
   tient à 24 px du bouton le plus large de la colonne (icônes seules comme avec les mots), le bouton touché est
   entouré, le reste de la colonne pâlit, et les boutons sortent du bouton un par un en montant (environ un quart de
   seconde). Pas de plateau derrière : la carte reste dégagée.
+- **Batterie sans « Réglages du suivi » (Seb, 5/12 après-midi)** : l'entrée ⚙ « Réglages du suivi » disparaît ; ses
+  réglages sortent tout de suite dans le sous-menu, après Avion et Poche : Écran aux carrefours, Vibration hors trace,
+  Double tap. En ski, « Écran aux carrefours » n'est pas montré (il n'y sert à rien) ; le réglage garde sa valeur pour
+  les autres activités.
+- **Colonne centrée à mi-hauteur (Seb, 5/12 après-midi : « je passe de plus en plus vers un mode de glissage »)** : la
+  colonne d'icônes, joystick compris, est centrée en hauteur sur l'écran, sous le pouce, sur la carte comme dans
+  Buddies. Les deux colonnes partent de la même hauteur : le joystick ne bouge pas quand on passe de la carte à Buddies.
+  On centre sur la colonne la plus longue vue jusque-là, pour que les icônes ne sautent pas d'une marche à l'autre ;
+  jamais plus haut que l'ancienne place (petit écran). En aide, la colonne de la carte reprend toute la hauteur.
 - **Sous-menus centrés (Seb, 5/12 midi)** : le sous-menu ne fait plus que monter, il est centré en hauteur sur le
   bouton touché (autant au-dessus qu'en dessous) ; à 24 px de la colonne il ne cache plus les boutons du dessous. S'il
   dépasse en haut ou en bas de l'écran, il se décale juste ce qu'il faut. L'ordre ne change pas (le premier en bas).
@@ -1343,6 +1356,18 @@ aussi pour une voiture.
   trace en cours » en fait un point de la trace, gardé avec elle à la fin. Elle part en message de nature `epingle`
   (texte + point) dans la discussion choisie ; chez tous, elle reste sur la carte jusqu'à minuit, étiquette
   « texte · pseudo heure ».
+- **Avec qui d'abord, puis la pose** (Seb, 5 décembre, maquette « Partager une épingle ou ma voiture », options
+  « Épingle A, voiture C ») : Épingle et Voiture commencent comme Carte et Position, par la feuille « avec qui ? ».
+  - Épingle : un bandeau en haut « Pose ton doigt où tu veux l'épingle » (croix ronde). Le doigt posé fait apparaître
+    l'épingle 70 px au-dessus du doigt, reliée par un pointillé ; elle suit tant qu'on glisse ; doigt levé, elle est
+    piquée. Un nouvel appui la repose. À deux doigts, la carte bouge comme d'habitude.
+  - Voiture : déjà garée à ma position (la carte s'y centre) ; on la glisse du doigt si ce n'est pas là. Garée, un
+    appui sur Voiture l'enlève. Seuls le groupe, la sortie (ses participants) ou le buddy choisis la voient
+    (`voitures.groupe_id` / `sortie_id` ; sans rien, tous mes groupes, pour les anciens téléphones).
+  - Puis le petit panneau du nom, en bas, qui ne cache pas la carte : titre, « pour Les Écrins », champ facultatif,
+    mots tout prêts (épingle : Rendez-vous, Parking, Départ, Attention ; voiture : Parking du haut, Clés sous la roue,
+    Au départ), un seul bouton « Partager », croix ronde, plus d'Annuler. Le mot de la voiture (`voitures.texte`)
+    s'affiche à l'appui sur elle.
 
 ### 7.20 Buddy counts de groupe et de sortie (Seb, 26 novembre 2026)
 
