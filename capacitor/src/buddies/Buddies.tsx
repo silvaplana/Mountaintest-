@@ -28,6 +28,7 @@ import type { Lodging } from '../Lodging';
 import { BandePositions, MaPosition, nombreVisibles, ciblesIci, PositionsSurCarte, useReperes, VoitureIcon } from './Positions';
 import { Utilisateurs } from './Utilisateurs';
 import { SuperActus } from './SuperActus';
+import { SuperReglages } from './SuperReglages';
 import { SuperMessage } from './SuperMessage';
 import { Conversation, Conversations, CONV_BUD, NouvelleDiscussion, PointSurCarte, SousTitre, usePseudo, type PointCarte } from './Messages';
 import { apercu, fil } from './messages';
@@ -398,7 +399,7 @@ function EspaceSuperUser({ e, onOuvrir, onRetour, onClose, onToast }: { e: Etat;
     return { g, dernier: f.at(-1), n: nonLus(e, g.id, v.messages) };
   }).sort((a, b) => (b.dernier?.cree_le ?? b.g.modifie_le).localeCompare(a.dernier?.cree_le ?? a.g.modifie_le));
   const moi = e.moi ?? 'moi';
-  const [onglet, setOnglet] = useState<'support' | 'utilisateurs' | 'actus'>('support');
+  const [onglet, setOnglet] = useState<'support' | 'utilisateurs' | 'actus' | 'reglages'>('support');
   return <div className="bd-corps">
     <div className="xp-head"><button onClick={onRetour} aria-label="Retour">‹</button><h2>Super User</h2><button onClick={onClose} aria-label="Fermer">✕</button></div>
     {/* Deux onglets (Seb, 27/11) : Support, et Utilisateurs (téléchargements, comptes, usage de chacun). */}
@@ -406,8 +407,9 @@ function EspaceSuperUser({ e, onOuvrir, onRetour, onClose, onToast }: { e: Etat;
       <button role="tab" aria-selected={onglet === 'support'} className={onglet === 'support' ? 'on' : ''} onClick={() => setOnglet('support')}>Support</button>
       <button role="tab" aria-selected={onglet === 'utilisateurs'} className={onglet === 'utilisateurs' ? 'on' : ''} onClick={() => setOnglet('utilisateurs')}>Utilisateurs</button>
       <button role="tab" aria-selected={onglet === 'actus'} className={onglet === 'actus' ? 'on' : ''} onClick={() => setOnglet('actus')}>Actus</button>
+      <button role="tab" aria-selected={onglet === 'reglages'} className={onglet === 'reglages' ? 'on' : ''} data-help="Réglages pour tout le monde : Bud, appels, icônes, test" onClick={() => setOnglet('reglages')}>Réglages</button>
     </div>
-    {onglet === 'utilisateurs' ? <Utilisateurs onToast={onToast} /> : onglet === 'actus' ? <SuperActus onToast={onToast} /> : <>
+    {onglet === 'utilisateurs' ? <Utilisateurs onToast={onToast} /> : onglet === 'actus' ? <SuperActus onToast={onToast} /> : onglet === 'reglages' ? <SuperReglages onToast={onToast} /> : <>
     {/* ✉ Écrire à tout le monde (Seb, 30/11) : dans la discussion « Mountain Buddies » de chacun. */}
     <h3 className="bd-section">Écrire à tout le monde</h3>
     <SuperMessage onToast={onToast} />

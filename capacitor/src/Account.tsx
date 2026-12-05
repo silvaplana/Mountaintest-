@@ -14,7 +14,7 @@ import {
 import { appliquer, lire as lireBuddies, oublierTout, suivre as suivreBuddies } from './buddies/store';
 import { BlockIcon, PersonnesBloquees } from './buddies/Moderation';
 import { TrashIcon } from './icones';
-import { choisirFaconAppel, faconAppel, preparerAppelsTelephone, type FaconAppel } from './buddies/appel';
+import { appelsImposes, choisirFaconAppel, faconAppel, preparerAppelsTelephone, type FaconAppel } from './buddies/appel';
 import { reduire, Visage } from './buddies/Buddies';
 
 /** Pages publiques exigées par le Play Store (dans deploy/site, servies par le VPS). */
@@ -114,6 +114,7 @@ function ChoixMain() {
   const [volumes, setVolumes] = useState(volumesActifs);
   const [facon, setFacon] = useState(faconIcones);
   const [appels, setAppels] = useState<FaconAppel>(faconAppel);
+  const impose = appelsImposes() !== 'chacun';
   const [appareil, setAppareil] = useState<FaconPhoto>(faconPhoto);
   return (
     <div className="acc-main">
@@ -138,10 +139,12 @@ function ChoixMain() {
         : 'À gauche : plus d’icônes, puis leur mot. À droite : moins. En haut : la croix.'}</p>
       {/* Mes appels (Seb, 2/12) : le même 📞, mais par l'appli ou par le vrai téléphone. */}
       <p className="acc-main-titre">Mes appels</p>
-      <div className="acc-main-choix">
+      <div className={`acc-main-choix${impose ? ' acc-impose' : ''}`}>
         {([['appli', 'Par l’appli'], ['telephone', 'Par le téléphone']] as [FaconAppel, string][]).map(([v, t]) => (
-          <button key={v} className={appels === v ? 'on' : ''} onClick={() => { choisirFaconAppel(v); setAppels(v); if (v === 'telephone') void preparerAppelsTelephone(); }}>{t}</button>))}
+          <button key={v} className={appels === v ? 'on' : ''} disabled={impose} onClick={() => { choisirFaconAppel(v); setAppels(v); if (v === 'telephone') void preparerAppelsTelephone(); }}>{t}</button>))}
       </div>
+      {/* Imposé par le Super User pour les essais (Seb, 5/12, maquette appels-impose) : grisé, avec un cadenas. */}
+      {impose && <p className="acc-bandeau"><CadenasIcon /><span>Choisi pour tout le monde pendant les essais.</span></p>}
       <p className="hint">{appels === 'appli' ? 'Appeler passe par Mountain Buddies, à plusieurs si tu veux.'
         : 'Appeler ouvre le téléphone avec le numéro de ton buddy. Pour un groupe, tu choisis qui appeler. Sans numéro, l’appel passe par l’appli.'}</p>
       {/* Appareil photo pendant une trace (Seb, 4/12, §7.41). */}

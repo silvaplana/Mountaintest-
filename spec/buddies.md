@@ -420,6 +420,12 @@ panneau du §3.4 **(Seb)**.
 - **Bud dit où il en est** (Seb, 4/12) : pendant qu'il réfléchit, sa bulle « … » montre l'étape en cours (« je cherche
   les itinéraires autour de Ceillac », « 47 trouvés, 18 gardés », « je mesure les traces : 5 / 12 », « je réfléchis à ce
   que j'ai trouvé »). L'appli envoie un numéro de suivi dans `/bud` et lit `/bud-etat` toutes les 2 s (gardé 10 min, en mémoire).
+- **Cerveau de Bud** (Seb, 5/12) : Sonnet par défaut ; le Super User choisit Sonnet, Opus ou Haiku dans Super User ›
+  Réglages › Bud, **pour tout le monde**. Serveur des comptes : `GET /reglages` rend `bud_modele`
+  (`sonnet|opus|haiku`), `PUT /super/reglages {bud_modele}`. Le relais IA le relit toutes les 60 s (Sonnet s'il est
+  injoignable), garde les consignes en cache 5 min et compte le coût au prix du modèle utilisé ; `GET /mountaintest-ia/`
+  rend `bud_mois` (questions et coût du mois, en tout et par modèle). Coût estimé par question : Sonnet ≈ 0,05 $,
+  Opus ≈ 0,09 $, Haiku < 0,01 $.
 
 ## 6. Données (première esquisse)
 
@@ -1659,6 +1665,15 @@ Android et iPhone : le téléphone s'ouvre, le numéro déjà tapé).
   pastille verte du téléphone ramène à l'écran d'appel (haut-parleur, raccrocher). Permission refusée : le composeur
   comme avant. iPhone : impossible pour une appli web, le lien `tel:` demande confirmation puis montre l'écran d'appel ;
   on revient à l'appli à la main, l'appel continue.
+
+**Appels imposés et onglet Réglages du Super User (Seb, 5 décembre 2026, maquette `captures/appels-impose/`).** Pour
+ses essais, le Super User peut imposer les appels à tout le monde : « Chacun choisit » (défaut), « Tout le monde par
+l'appli » ou « Tout le monde par le téléphone » (réglage `appels` de GET /reglages, PUT /super/reglages). Imposé, le
+choix « Mes appels » du profil est grisé avec un bandeau à cadenas « Choisi pour tout le monde pendant les essais ».
+Tout ce qui vaut pour tout le monde est regroupé dans un nouvel onglet Super User « Réglages », en parties dépliables
+(chevron, repliées par défaut, choix actuel en gris) : Bud (modèle et ligne du mois), Appels, Bouton des icônes,
+Phase de test, Montrer ma carte (choix provisoire venu de « Journaux pour Claude »). Actus et Utilisateurs ne gardent
+que leur sujet.
 
 ### 7.37 Inviter un buddy qui a déjà Mountain Buddies (Seb, 2 décembre 2026)
 

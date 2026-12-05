@@ -89,7 +89,18 @@ export function choisirTransportCarte(t: TransportCarte) { try { localStorage.se
  * dans le téléphone du smartphone). Choisi dans le profil, gardé sur ce téléphone. */
 export type FaconAppel = 'appli' | 'telephone';
 export function faconAppel(): FaconAppel {
+  const imposee = appelsImposes();
+  if (imposee !== 'chacun') return imposee;
   try { return localStorage.getItem('appels-par') === 'telephone' ? 'telephone' : 'appli'; } catch { return 'appli'; }
+}
+/** Appels imposés par le Super User pour les essais (Seb, 5/12, GET /reglages) : « chacun » laisse le choix du profil. */
+export type AppelsImposes = 'chacun' | FaconAppel;
+export function appelsImposes(): AppelsImposes {
+  try { const v = localStorage.getItem('appels-imposes'); return v === 'appli' || v === 'telephone' ? v : 'chacun'; } catch { return 'chacun'; }
+}
+export function retenirAppelsImposes(v: unknown) {
+  if (v !== 'chacun' && v !== 'appli' && v !== 'telephone') return;
+  try { localStorage.setItem('appels-imposes', v); } catch { /* rien */ }
 }
 export function choisirFaconAppel(f: FaconAppel) { try { localStorage.setItem('appels-par', f); } catch { /* rien */ } }
 /** Ouvre le téléphone du smartphone avec le numéro déjà tapé (Android et iPhone) ; on n'a plus qu'à appuyer. */
