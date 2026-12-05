@@ -10,6 +10,8 @@ const { execFileSync } = require('child_process');
 
 const URL = process.argv[2] || 'http://localhost:4173/';
 const DIR = process.argv[3] || 'film';
+// Actes à filmer (Seb, 5/12 : « commencer l'acte 2 ») : FILM_ACTES=1,2 ; par défaut l'acte 2 pendant qu'on le met au point.
+const ACTES = (process.env.FILM_ACTES || '2').split(',');
 const R = 6378137;
 const lonLat = (x, y) => ({ lon: (x / R) * 180 / Math.PI, lat: (2 * Math.atan(Math.exp(y / R)) - Math.PI / 2) * 180 / Math.PI });
 // Col Claire, versant Nord (camptocamp 46685), comme l'animation de la page publique.
@@ -145,6 +147,68 @@ async function itineraireAEcran(page) {
   }, png);
 }
 
+// Acte 2 « Vivre » (Seb, 5/12) : le jour J on suit la trace (GPS simulé le long du topo), puis la batterie et le double tap.
+// Sans données de démo pour l'instant : pas encore de voiture qui roule ni de voiture garée (il faut deux comptes).
+async function acte2(page, ctx, trace, t0) {
+  // Préparation sans texte (coupée au montage) : la trace du Col Claire dessinée comme à l'acte 1.
+  await texte(page, '', 0);
+  await toucher(page, 'button[aria-label="Rechercher un lieu"]', 500);
+  await page.keyboard.type('col claire', { delay: 60 });
+  await page.waitForTimeout(5000);
+  const topos = page.locator('li:not(.search-cat) > button').filter({ hasText: /col claire/i }).filter({ hasText: /topo ·/ });
+  const nord = topos.filter({ hasText: /versant nord/i });
+  await toucher(page, (await nord.count()) ? nord.first() : topos.first(), 5000);
+  await toucher(page, page.getByRole('button', { name: /Sur la carte/ }).first(), 5000);
+  const chemin = await itineraireAEcran(page);
+  note(`acte 2 : itinéraire ${chemin.length} points écran, trace GPX ${trace().length} points`);
+  const bas = await page.evaluate(() => {
+    const r = [...document.querySelectorAll('button[aria-label^="Fermer"]')].map((b) => b.getBoundingClientRect())
+      .filter((x) => x.width > 0 && x.top > innerHeight - 260 && x.bottom <= innerHeight).sort((a, b) => b.top - a.top)[0];
+    return r ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null;
+  });
+  if (bas) await toucher(page, bas, 1000);
+  await toucher(page, 'button[aria-label="Calques de la carte"]', 800);
+  await toucher(page, 'button[aria-label="Tracer un parcours au doigt"]', 1000);
+  await va(page, chemin[0], 300);
+  await page.mouse.down(); await page.waitForTimeout(700);
+  for (const q of chemin.slice(1)) await page.mouse.move(q.x, q.y, { steps: 2 });
+  await page.mouse.up(); ici = chemin[chemin.length - 1];
+  await page.waitForTimeout(2500);
+  note(`acte 2 : début du film à ${Math.round((Date.now() - t0) / 1000)} s`);
+
+  // Scène 9 : le jour J, au parking, on commence la trace et on la suit.
+  const pts = trace();
+  if (pts.length < 2) throw new Error('acte 2 : pas de trace GPX du topo pour simuler le GPS');
+  await ctx.grantPermissions(['geolocation']);
+  await ctx.setGeolocation({ longitude: pts[0][0], latitude: pts[0][1], accuracy: 8 });
+  await texte(page, 'Le jour J, au parking du Pont d\'Arsine : Commencer la trace.', 900);
+  await toucher(page, page.getByRole('button', { name: /Commencer la trace/ }).first(), 3000);
+  await texte(page, 'On suit sa trace : on voit où on est, et ce qui reste à monter.', 300);
+  await main(page, false);
+  const pas = Math.max(1, Math.floor(pts.length / 45));
+  for (let i = 0; i < pts.length; i += pas) {
+    await ctx.setGeolocation({ longitude: pts[i][0], latitude: pts[i][1], accuracy: 8 });
+    await page.waitForTimeout(450);
+  }
+  await page.waitForTimeout(1500);
+  await main(page, true);
+
+  // Scène 11 : économiser la batterie.
+  await texte(page, 'Pour tenir toute la journée : Batterie. Mode avion, mode poche, double tap.', 600);
+  await toucher(page, 'button[aria-label^="Batterie"]', 2500);
+  const dt = page.locator('button[aria-label^="Double tap"]');
+  if (await dt.isVisible().catch(() => false)) {
+    const allume = (await dt.getAttribute('class') || '').includes(' on');
+    if (!allume) await toucher(page, dt, 2000);
+  } else note('acte 2 : bouton Double tap absent');
+  await toucher(page, 'button[aria-label^="Batterie"]', 1200);
+  await texte(page, 'Double tap sur la carte : l\'écran s\'éteint, la trace continue. Encore un : il se rallume.', 600);
+  await va(page, { x: 180, y: 430 }, 400);
+  await page.mouse.dblclick(180, 430); await page.waitForTimeout(3500);
+  await page.mouse.dblclick(180, 430); await page.waitForTimeout(2500);
+  await texte(page, '', 800);
+}
+
 async function centre(page, sel) {
   const loc = typeof sel === 'string' ? page.locator(sel).first() : sel;
   await loc.waitFor({ state: 'visible', timeout: 10_000 });
@@ -214,8 +278,16 @@ async function film() {
   await page.mouse.move(ici.x, ici.y);
 
   const cam = await camera(page, brut);
+  const t0 = Date.now();
+  // Topo ouvert : sa trace GPX [[lon, lat], …] sert de chemin au GPS simulé de l'acte 2.
+  let traceTopo = [];
+  page.on('response', async (r) => {
+    if (!/skitour-topo$/.test(new globalThis.URL(r.url()).pathname)) return;
+    try { const j = await r.json(); if (Array.isArray(j.trace) && j.trace.length > traceTopo.length) traceTopo = j.trace; } catch { /* pas du JSON */ }
+  });
   try {
     await page.waitForTimeout(600);
+    if (ACTES.includes('1')) {
     // Scène 0 : la beauté de la carte (Seb, 5/12 : « montrer la beauté de la cartographie »).
     await texte(page, 'Samedi, ski de rando avec Léa. La carte IGN, nette jusqu\'au moindre couloir.', 600);
     await va(page, { x: 200, y: 450 }, 200);
@@ -401,6 +473,9 @@ async function film() {
     await toucher(page, soleil, 8000);
     await page.evaluate(() => window.__film.bas(false));
     await texte(page, '', 1200);
+    }
+
+    if (ACTES.includes('2')) await acte2(page, ctx, () => traceTopo, t0);
   } catch (e) {
     note(`ÉCHEC : ${e.message}`);
     await page.screenshot({ path: path.join(DIR, 'echec.png') }).catch(() => {});
