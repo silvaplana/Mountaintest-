@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api, apiFichier } from '../compte/auth';
 import { Visage } from './Buddies';
-import { choisirTransportCarte, transportCarte } from './appel';
 import { SuperMessage } from './SuperMessage';
 
 /** Ce que renvoie GET /super/utilisateurs (deploy/comptes/serveur.py). */
@@ -113,7 +112,6 @@ function JetonJournaux() {
   const copier = () => { void navigator.clipboard?.writeText(j).then(() => setCopie(true)).catch(() => undefined); };
   // Mode diagnostic (Seb, 27/11 : « qu'il s'active seulement si on le demande ») : une heure, pour tous les téléphones.
   const [jusqua, setJusqua] = useState(0);
-  const [transport, setTransport] = useState(transportCarte);
   useEffect(() => { api<{ diagnostic_jusqua: number }>('GET', '/journaux/mode').then((r) => setJusqua(r.diagnostic_jusqua)).catch(() => undefined); }, []);
   const allume = jusqua * 1000 > Date.now();
   const basculer = () => { void api<{ diagnostic_jusqua: number }>('POST', '/journaux/mode', { on: !allume }).then((r) => setJusqua(r.diagnostic_jusqua)).catch(() => undefined); };
@@ -123,10 +121,6 @@ function JetonJournaux() {
       <b>{allume ? 'Arrêter le mode diagnostic' : 'Allumer le mode diagnostic (1 h)'}</b>
       <small>{allume ? `Allumé jusqu'à ${new Date(jusqua * 1000).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} : chaque téléphone note tout et l'envoie`
         : 'Chaque téléphone note tout pendant une heure et l\'envoie au serveur'}</small></span></button>
-    {/* 🗺 Choix provisoire (Seb, 29/11) : par où passe la carte que je montre ; ceux qui suivent prennent le même chemin. */}
-    <button className="bd-ligne" onClick={() => { const t = transport === 'sse' ? 'livekit' : 'sse'; choisirTransportCarte(t); setTransport(t); }}>
-      <span className="bd-texte"><b>Montrer ma carte : {transport === 'sse' ? 'par le serveur (REST + SSE)' : 'par la salle des appels (LiveKit)'}</b>
-        <small>Provisoire, pour comparer. Un appui change ; vaut pour les cartes que tu montres ensuite</small></span></button>
     {!j ? <button className="bd-ligne" onClick={voir}><span className="bd-texte"><b>Voir le jeton des journaux</b>
       <small>Pour que Claude lise lui-même les journaux de diagnostic</small></span></button>
       : <div className="su-jeton"><code>{j}</code><button className="bd-bouton" onClick={copier}>{copie ? 'Copié' : 'Copier'}</button></div>}

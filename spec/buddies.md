@@ -1650,6 +1650,15 @@ Android et iPhone : le téléphone s'ouvre, le numéro déjà tapé).
   comme avant. iPhone : impossible pour une appli web, le lien `tel:` demande confirmation puis montre l'écran d'appel ;
   on revient à l'appli à la main, l'appel continue.
 
+**Appels imposés et onglet Réglages du Super User (Seb, 5 décembre 2026, maquette `captures/appels-impose/`).** Pour
+ses essais, le Super User peut imposer les appels à tout le monde : « Chacun choisit » (défaut), « Tout le monde par
+l'appli » ou « Tout le monde par le téléphone » (réglage `appels` de GET /reglages, PUT /super/reglages). Imposé, le
+choix « Mes appels » du profil est grisé avec un bandeau à cadenas « Choisi pour tout le monde pendant les essais ».
+Tout ce qui vaut pour tout le monde est regroupé dans un nouvel onglet Super User « Réglages », en parties dépliables
+(chevron, repliées par défaut, choix actuel en gris) : Bud (modèle et ligne du mois), Appels, Bouton des icônes,
+Phase de test, Montrer ma carte (choix provisoire venu de « Journaux pour Claude »). Actus et Utilisateurs ne gardent
+que leur sujet.
+
 ### 7.37 Inviter un buddy qui a déjà Mountain Buddies (Seb, 2 décembre 2026)
 
 Seb veut faire entrer dans un groupe quelqu'un qui a déjà un compte, sans passer par un lien ; et la recherche de la
