@@ -185,7 +185,7 @@ async function film() {
     await texte(page, 'On prend du recul : toutes les Alpes du Sud.', 600);
     await main(page, false);
     await va(page, { x: 170, y: 420 }, 300);
-    for (let i = 0; i < 10; i++) { await page.mouse.wheel(0, 450); await page.waitForTimeout(160); }
+    for (let i = 0; i < 6; i++) { await page.mouse.wheel(0, 400); await page.waitForTimeout(160); }
     await page.waitForTimeout(2500);
     await main(page, true);
     await texte(page, 'Les jours suivants : Météo-France pour 4 jours, puis la tendance jusqu\'à 14 jours.', 800);
@@ -200,9 +200,9 @@ async function film() {
     await texte(page, 'On touche le bon résultat : la carte y va.', 500);
     const lieu = page.locator('li, button').filter({ hasText: /col claire/i }).filter({ hasNotText: /topo ·|sortie ·/ }).first();
     await toucher(page, lieu, 3000);
-    await texte(page, 'Sa météo détaillée : un toucher sur le petit nuage, Meteoblue s\'ouvre.', 900);
+    await texte(page, 'Le Col Claire est sous la mire : Meteoblue donne sa météo détaillée.', 900);
     const popup = ctx.waitForEvent('page', { timeout: 15_000 }).catch(() => null);
-    await toucher(page, 'button.lieu-meteo, button[aria-label="Meteoblue au centre de la carte, ce jour-là"]', 300);
+    await toucher(page, 'button[aria-label="Meteoblue au centre de la carte, ce jour-là"]', 300);
     const mb = await popup;
     if (mb) {
       await mb.waitForLoadState('load', { timeout: 20_000 }).catch(() => {});
@@ -218,9 +218,34 @@ async function film() {
       await page.evaluate(() => window.__film.image(null));
     } else note('Meteoblue : pas de fenêtre ouverte');
     await page.keyboard.press('Escape').catch(() => {});
-    // Scène 4 : les sorties Skitour récentes autour.
+    // Scène 4 : les sorties Skitour récentes, puis les conditions du massif.
     await texte(page, 'Est-ce que ça passe ? Un toucher sur Ski : les dernières sorties Skitour.', 900);
-    await toucher(page, 'button[aria-label*="changer d\'activité"]', 6000);
+    await toucher(page, 'button[aria-label*="changer d\'activité"]', 4500);
+    await texte(page, 'Et les conditions : avalanche, neige, météo du massif.', 700);
+    await toucher(page, 'button[aria-label="Conditions : avalanche, neige et météo"]', 6000);
+    await page.mouse.wheel(0, 500); await page.waitForTimeout(2500);
+    await toucher(page, 'button.ski-tabs-close', 1200);
+
+    // Scène 5 : le topo du Col Claire, par la loupe.
+    await texte(page, 'Le topo : la loupe encore. La dernière sortie Skitour au Col Claire y est aussi, avec sa date.', 700);
+    await toucher(page, 'button[aria-label="Rechercher un lieu"]', 600);
+    await page.keyboard.type('col claire', { delay: 110 });
+    await page.waitForTimeout(5000);
+    const topo = page.locator('li, button').filter({ hasText: 'Col Claire, versant Nord' }).filter({ hasText: /topo ·/ }).first();
+    await toucher(page, topo, 6000);
+    await page.mouse.wheel(0, 600); await page.waitForTimeout(2000);
+    await texte(page, 'Sur la carte : le départ et l\'itinéraire.', 500);
+    await toucher(page, page.locator('button').filter({ hasText: /sur la carte/i }).first(), 5000);
+
+    // Scène 7 : pentes et ombres, par le sous-menu Calques.
+    await texte(page, 'Un toucher sur Calques : le sous-menu sort.', 700);
+    await toucher(page, 'button[aria-label="Calques de la carte"]', 1200);
+    await texte(page, 'Les pentes : jaune 30°, orange 35°, rouge 40°, violet 45°.', 500);
+    await toucher(page, 'button[aria-label="Pentes"]', 5000);
+    await texte(page, 'Les ombres, heure par heure : quand le soleil arrive dans la pente.', 500);
+    await toucher(page, 'button[aria-label="Calques de la carte"]', 1000);
+    await toucher(page, 'button[aria-label="Ombres du relief"]', 9000);
+    await toucher(page, 'button[aria-label="Lire le film"]', 9000);
     await texte(page, '', 1200);
   } catch (e) {
     note(`ÉCHEC : ${e.message}`);
