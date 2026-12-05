@@ -181,6 +181,17 @@ const LayersIcon = () => (
   </svg>
 );
 
+/** Haut et bas de l'écran utilisables (hors barre d'état et barre de navigation du téléphone), à 8 px des bords. */
+function zoneSure(): { haut: number; bas: number } {
+  const sonde = document.createElement('div');
+  sonde.style.cssText = 'position:fixed;visibility:hidden;top:env(safe-area-inset-top,0px);bottom:env(safe-area-inset-bottom,0px)';
+  document.body.appendChild(sonde);
+  const cs = getComputedStyle(sonde);
+  const haut = parseFloat(cs.top) || 0, bas = parseFloat(cs.bottom) || 0;
+  sonde.remove();
+  return { haut: haut + 8, bas: window.innerHeight - bas - 8 };
+}
+
 /** Icône « Sommets » (maquette sommets-camera, Seb 5/12) : un sommet au trait et un fanion planté dessus. */
 const SommetsIcon = () => (
   <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -371,7 +382,11 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
         // Centré sur son bouton par le CSS (Seb, 5/12) ; s'il dépasse en haut ou en bas, on le décale juste ce qu'il faut.
         el.style.transform = '';
         const r = el.getBoundingClientRect();
-        const decale = r.top < 8 ? 8 - r.top : r.bottom > window.innerHeight - 8 ? window.innerHeight - 8 - r.bottom : 0;
+        // Seb, 5/12 : « Sommets » ne s'ouvrait pas : le haut du sous-menu Calques était sous la barre d'état du téléphone
+        // (l'appli dessine jusqu'au bord de l'écran). On garde le sous-menu entre les barres du téléphone ; trop haut
+        // pour tenir, c'est son bouton du haut qui reste visible.
+        const { haut, bas } = zoneSure();
+        const decale = r.top < haut ? haut - r.top : r.bottom > bas ? Math.max(bas - r.bottom, haut - r.top) : 0;
         if (decale) el.style.transform = `translateY(calc(-50% + ${decale}px))`;
       }
     };
