@@ -1369,6 +1369,15 @@ def fiche_support(u: Utilisateur) -> str:
     return f"{nom} ({surnom})" if nom and surnom else nom or surnom
 
 
+def vrais_noms(s: Session, u: Utilisateur, gids: list, sids: list) -> dict[str, str]:
+    """Le Super User voit, dans ses discussions, qui est qui (Seb, 5/12) : « Prénom Nom (surnom) » de chaque membre de
+    ses groupes et participant de ses sorties, quand la personne a donné son prénom ou son nom. Envoyé à lui seul."""
+    qui = select(Membre.utilisateur_id).where(Membre.groupe_id.in_(gids)).union(
+        select(Participant.utilisateur_id).where(Participant.sortie_id.in_(sids)))
+    return {str(x.id): fiche_support(x) for x in s.scalars(select(Utilisateur).where(Utilisateur.id.in_(qui), Utilisateur.id != u.id))
+            if x.prenom or x.nom}
+
+
 def resume_message(m: MessageBuddy, f: FichierBuddy | None) -> str:
     """Le texte d'une notification (§7.13, étape 4)."""
     if m.nature == "point":
@@ -1827,6 +1836,7 @@ def synchroniser(s: Session, u: Utilisateur, ops: list[dict], depuis: str | None
     # `maintenant` (ms) : le téléphone en déduit son décalage d'horloge, pour comparer les heures des voitures et des
     # épingles à l'heure du serveur et non à la sienne.
     return {"curseur": iso(debut), "maintenant": int(maintenant().timestamp() * 1000), "moi": str(u.id), "roles": droits.vue_roles(u), "ids": [str(g) for g in gids],
+            **({"vrais_noms": vrais_noms(s, u, gids, sids)} if u.super_user else {}),
             "groupes": [vue_groupe(s, g) for g in mes if neuf(g.modifie_le)],
             "ids_sorties": [str(x) for x in sids], "sorties": [vue_sortie(s, so) for so in sorties if neuf(so.modifie_le)],
             "ids_traces": [str(t.id) for t in traces], "traces": [vue_trace(s, t) for t in traces if neuf(t.cree_le)],

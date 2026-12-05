@@ -1464,6 +1464,12 @@ div.bd-rembourser { background: var(--card); border-radius: 16px; padding: 10px 
 .bd-bulle.bud .bd-qui-ecrit { color: #f2c14e; }
 .bd-bulle.bud .bd-heure { color: #ffffffa0; }
 .bd-bud-fait { color: #ffffffd0; font-size: 15px; }
+/* Sous un message de « Support Seb », pour le Super User seul : numéro, petit nom, notes techniques (§7.44). */
+.bd-note-sujet { justify-self: stretch; margin: -2px 0 4px; padding: 10px 12px; border: 1px dashed var(--muted); border-radius: 14px; font-size: 17px; display: grid; gap: 4px; }
+.bd-note-sujet p { margin: 0; }
+.bd-note-sujet i { font-style: normal; font-weight: 700; }
+.bd-note-sujet a { color: inherit; text-decoration: underline; display: inline-block; padding: 12px 0; }
+.bd-note-sujet small { color: var(--muted); font-size: 15px; }
 .bd-bulle.bud .bd-bud-annuler { color: #f2c14e; min-height: 48px; align-self: flex-start; padding: 0; font-size: 17px; }
 
 /* Appui long sur un bouton à variantes (activité, fond de carte) : elles s'ouvrent à sa gauche, une seule au choix.
@@ -2802,7 +2808,7 @@ button.croix-fermer.croix-fermer.en-ligne { position: static; }
 .account .acc-main-choix.quatre, .su-reglages .acc-main-choix.quatre { flex-wrap: wrap; }
 .account .acc-main-choix.quatre button, .su-reglages .acc-main-choix.quatre button { flex: 1 1 40%; }
 /* Capture d'écran prête à envoyer dans « Support Seb » (Seb, 5/12). */
-.bd-pret { width: 44px; height: 60px; object-fit: cover; border-radius: 8px; flex: none; }
+.bd-pret { width: 40px; height: 56px; object-fit: cover; border-radius: 8px; flex: none; }
 /* Après une capture d'écran du téléphone : « Écrire au support ? », 6 s, croix à droite (Seb, 5/12). Tout en haut :
    en bas elle gênait (aperçu de la capture du téléphone, barres du bas). */
 .capture-support {
@@ -2824,3 +2830,5 @@ button.croix-fermer.croix-fermer.en-ligne { position: static; }
 .pentes-legende-x { top: -24px; right: -24px; width: 48px; height: 48px; }
 .pentes-legende-x::before { width: 30px; height: 30px; }
 .pentes-legende-x svg { width: 15px; height: 15px; }
+/* Images partagées depuis la galerie : « Écrire au support », en tête de liste (Seb, 5/12). */
+.bd-recues .bd-recues-support { font-weight: 700; text-align: center; border-radius: 999px; }

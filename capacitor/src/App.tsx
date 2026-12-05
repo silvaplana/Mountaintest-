@@ -30,7 +30,8 @@ import { PointSurCarte } from './buddies/Messages';
 import { EpinglesPartageesSurCarte, GarerVoiture, PoserEpingle } from './buddies/EpinglePartagee';
 import { basculerPosition, basculerVoiture, BuddiesVisiblesSurCarte, PositionIcon, PositionsBuddiesSurCarte, useEpingle, VoituresSurCarte } from './buddies/Positions';
 import { BarreAppel, DoigtsSurCarte, EcranSonnerie, PropositionCarteAppli, useAppel, useSonnerie } from './buddies/Appel';
-import { CarteSuivie, envoyerTrait } from './buddies/CarteSuivie';
+import { CarteSuivie, envoyerTrait, ID_PROFIL } from './buddies/CarteSuivie';
+import type { MenuTrace } from './buddies/appel';
 import { AvantAppel } from './buddies/AvantAppel';
 import { appelEnCours, montrer, montrerMaCarte, montrerMaCarteDesQue, raccrocher, reprendreMaCarte, retenirAppelsImposes, suivreUneCarte } from './buddies/appel';
 import { AppelerQui } from './buddies/AppelerQui';
@@ -471,15 +472,19 @@ export function App() {
     return () => clearTimeout(t);
   }, [captureProposee]);
   const captureEnCours = useRef(false);
+  /** Ouvre « Support Seb » avec ces images prêtes à envoyer (capture d'écran, ou images partagées depuis la galerie). */
+  const supportAvec = async (images: File[]) => {
+    const id = await ouvrirSupport(await infosAppareil());
+    setAccount(false); setBuddiesDepart({ ecran: 'conv', id, joint: images.length ? images : undefined }); setBuddies(true);
+  };
   const captureVersSupport = async (prise?: { f: File | null }) => {
     if (captureEnCours.current) return;
     captureEnCours.current = true;
     try {
       const f = prise ? prise.f : await captureEcran();
       noter('support : capture', f ? 'ok' : 'aucune');
-      const id = await ouvrirSupport(await infosAppareil());
+      await supportAvec(f ? [f] : []);
       void envoyerAuServeur('souci', true).catch(() => undefined);
-      setAccount(false); setBuddiesDepart({ ecran: 'conv', id, joint: f ?? undefined }); setBuddies(true);
     } catch (err) { setToast((err as Error).message); } finally { captureEnCours.current = false; }
   };
   const captureVersSupportRef = useRef(captureVersSupport);
@@ -553,6 +558,8 @@ export function App() {
   const [pinEdit, setPinEdit] = useState<{ id: number; i: number } | null>(null);
   /** 👥 Panneau « Associer à une sortie » de la trace choisie. */
   const [associer, setAssocier] = useState(false);
+  /** 🗺 Le menu de la trace de celui que je suis (Montrer ma carte), avec ses cases ; null : pas de menu chez lui. */
+  const [menuSuivi, setMenuSuivi] = useState<MenuTrace | null>(null);
   useEffect(() => { if (!traceMenu) { setAssocier(false); setSurvol(false); setModifier(false); setPique(false); setPinEdit(null); } }, [traceMenu]);
   const [traceList, setTraceList] = useState<SavedTrace[] | null>(null);
   const [drawnSlopes, setDrawnSlopes] = useState(false);
@@ -1833,6 +1840,17 @@ export function App() {
   }, [nav, navPos]);
 
   const stats = computeStats(recorded);
+  const rien = () => undefined;
+  // Chez celui qui suit : sa trace s'ouvre dans le menu de trace (pas dans le panneau des randos), ses cases cochées.
+  useEffect(() => {
+    if (!menuSuivi || selected?.id !== ID_PROFIL) return;
+    setOpen(false); setDrawnSlopes(menuSuivi.pente); setDrawnProfile(menuSuivi.profil);
+  }, [menuSuivi?.pente, menuSuivi?.profil, selected?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // 🗺 Montrer ma carte : ma trace en cours d'enregistrement part avec les autres (mise à jour tous les 20 points).
+  const recordedPas = Math.floor(recorded.length / 20);
+  const tracesMontrees = useMemo(() => (recorded.length < 2 ? trails : [...trails, {
+    id: -9e12, name: 'Trace en cours', kind: '', rank: 0, color: '#d6336c', distanceM: 0, segments: [recorded.map((p) => ({ lon: p.lon, lat: p.lat }))],
+  }]), [trails, recordedPas]); // eslint-disable-line react-hooks/exhaustive-deps
   const avgTile = metrics.tilesFromDisk + metrics.tilesFromNetwork ? metrics.tileLoadTotalMs / (metrics.tilesFromDisk + metrics.tilesFromNetwork) : 0;
 
   return (
@@ -1938,6 +1956,14 @@ export function App() {
           onGo={() => { const p = selected.segments[0][0]; openDirections(p.lat, p.lon); }}
           onTopo={selected.topo ? () => setTopoTrace(selected.topo ?? null) : undefined}
           vtt={vtt} ways={activity !== 'ski'} wayTypes={wayTypesOn} onWayTypes={setWayTypesOn} runs={selRuns} />
+      )}
+      {/* 🗺 Le menu de la trace de celui que je suis, en lecture seule, avec ses cases (Seb, 5/12). */}
+      {menuSuivi && selected?.id === ID_PROFIL && !drawing && (
+        <TraceMenu vu trail={selected} elevated={elevated} onFilm={rien} onEdit={rien} lien={null} onAssocier={rien} pique={false} onPique={rien}
+          pin={null} onPinText={rien} onPinDone={rien} onPinDelete={rien} slopes={menuSuivi.pente} onSlopes={rien}
+          showProfile={menuSuivi.profil} onShowProfile={rien} cursor={profCursor} onCursor={setProfCursor} savedId={null} onSave={rien} onDelete={rien}
+          onShare={rien} onClose={rien} navigating={false} onNavigate={rien} onStopNav={rien} paused={false} onPause={rien} onResume={rien}
+          offline={null} onOffline={rien} onGo={rien} vtt={vtt} ways={activity !== 'ski'} wayTypes={wayTypesOn} onWayTypes={rien} runs={selRuns} />
       )}
       {traceList && !drawing && (
         <TraceList traces={traceList} onPick={loadTrace} aTrier={aTrier(photosTraces)} recentes={Capacitor.isNativePlatform() && faconPhoto() === 'telephone'} onTrier={(t) => { setTraceList(null); loadTrace(t); setTriTrace(t); }} onClose={() => setTraceList(null)} onFile={() => void openTraceFile()} onFolder={() => void openTraceFolder()}
@@ -2069,7 +2095,7 @@ export function App() {
         onProposer={proposerHebergementTrouve}
         onShowOnMap={(p) => { setLodging(false); setLodgingPins(p); }} />}
       {lodgingPins.length > 0 && !lodging && <LodgingsOnMap map={map} items={lodgingPins} onProposer={proposerHebergementTrouve} onList={() => setLodging(true)} onClose={() => setLodgingPins([])} />}
-      {buddies && <Buddies key={JSON.stringify(buddiesDepart ?? '') + (typeof buddiesDepart === 'object' && 'joint' in buddiesDepart ? buddiesDepart.joint?.lastModified ?? '' : '')} onToast={toastDuree} onClose={() => { setBuddies(false); setBuddiesDepart(undefined); }} onAccount={() => setAccount(true)}
+      {buddies && <Buddies key={JSON.stringify(buddiesDepart ?? '') + (typeof buddiesDepart === 'object' && 'joint' in buddiesDepart ? buddiesDepart.joint?.map((f) => `${f.name}${f.lastModified}`).join() ?? '' : '')} onToast={toastDuree} onClose={() => { setBuddies(false); setBuddiesDepart(undefined); }} onAccount={() => setAccount(true)}
         onExpenses={() => setExpenses(true)} onLodging={() => { setBuddies(false); setLodging(true); }} depart={buddiesDepart}
         onTravel={() => { setBuddies(false); setLodging(false); setTravel(true); setOpen(false); setSearching(false); }}
         onCarte={montrerBuddies}
@@ -2124,12 +2150,21 @@ export function App() {
         pied={<button className="aq-journal" onClick={() => void envoyerJournal(setToast)}>Envoyer le journal (quand ça a coincé)</button>} />}
       <BarreAppel />
       <EcranSuivi />
-      <CarteSuivie map={map} fond={baseLayer} onFond={setBaseLayer} mes={trails} onInvitees={setInvitees} onToast={setToast}
-        calques={{ pente: showSlopes, ombres: showShade, drones: showDrones, meteo: showWeather }}
-        onCalques={(c) => { setShowSlopes(c.pente); setShowShade(c.ombres); setShowDrones(c.drones); setShowWeather(c.meteo); }}
-        profil={selected} onProfil={(t) => void selectTrail(t)} />
+      <CarteSuivie map={map} fond={baseLayer} onFond={setBaseLayer} mes={tracesMontrees} onInvitees={setInvitees} onToast={setToast}
+        calques={{ pente: showSlopes, ombres: showShade, drones: showDrones, meteo: showWeather,
+          soleil: showSoleil ? { m: mesureSoleil, mois: moisSoleil } : null, legPentes: legendePentes, chemins: wayTypesOn }}
+        onCalques={(c) => {
+          setShowSlopes(c.pente); setShowShade(c.ombres); setShowDrones(c.drones); setShowWeather(c.meteo);
+          // Carte Soleil de celui que je suis : son mois et sa mesure (sans toucher ma mesure gardée sur le téléphone).
+          setShowSoleilBrut(!!c.soleil); if (c.soleil) { setMoisSoleil(c.soleil.mois); setMesureBrute(c.soleil.m); }
+          if (c.legPentes != null) setLegendePentes(c.legPentes);
+          if (c.chemins != null) setWayTypesOn(c.chemins);
+        }}
+        profil={selected} onProfil={(t) => void selectTrail(t)}
+        menu={traceMenu && selected && isMine(selected.id) && !modifier && !survol && !drawing ? { pente: drawnSlopes, profil: drawnProfile } : null}
+        onMenu={setMenuSuivi} />
       <EcranSonnerie onToast={setToast} />
-      <PhotosRecues onTrace={(t) => { setTriTrace(t); setBandeauTri(null); }} ici={position ? { lon: position.lon, lat: position.lat } : null} onToast={setToast} onAlbum={(x) => { setCarteSortie(null); setBuddiesDepart({ ecran: 'album', sortie: x.id, groupe: x.groupe }); setBuddies(true); }} />
+      <PhotosRecues onSupport={(f) => void supportAvec(f).catch((err) => setToast((err as Error).message))} onTrace={(t) => { setTriTrace(t); setBandeauTri(null); }} ici={position ? { lon: position.lon, lat: position.lat } : null} onToast={setToast} onAlbum={(x) => { setCarteSortie(null); setBuddiesDepart({ ecran: 'album', sortie: x.id, groupe: x.groupe }); setBuddies(true); }} />
       <Restauration cache={account || accueilOuvert} />
       {toast && <div className="toast">{toast}</div>}
       {captureProposee && <div className="capture-support">

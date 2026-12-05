@@ -685,6 +685,35 @@ class Reglage(Base):
     valeur: Mapped[str] = mapped_column(String(200), nullable=False)
 
 
+class TicketSupport(Base):
+    """🐻 Première analyse d'un message de « Support Seb » (Seb, 5/12, §7.43) : bug, évolution, question, hors sujet ou
+    politesse. Les bugs et les évolutions ont un numéro (le même pour deux remarques sur le même sujet) et un petit
+    nom, que Bud donne à la personne et que tout le monde emploie ensuite."""
+
+    __tablename__ = "support_tickets"
+
+    message_id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True)
+    groupe_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, index=True)
+    numero: Mapped[int | None] = mapped_column(Integer, index=True)
+    nature: Mapped[str] = mapped_column(String(12), nullable=False)
+    nom: Mapped[str] = mapped_column(String(60), default="", nullable=False)
+    cree_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=maintenant, index=True)
+
+
+class NoteSupport(Base):
+    """Note technique sur un sujet numéroté de « Support Seb » (Seb, 5/12, §7.44) : ce que Claude a trouvé ou corrigé.
+    Elle intéresse Seb, pas la personne : seul le Super User la lit, sous les messages du sujet."""
+
+    __tablename__ = "support_notes"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    numero: Mapped[int] = mapped_column(Integer, index=True, nullable=False)
+    etat: Mapped[str] = mapped_column(String(16), nullable=False)
+    texte: Mapped[str] = mapped_column(Text, nullable=False)
+    pr: Mapped[str] = mapped_column(String(200), default="", nullable=False)
+    cree_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=maintenant, index=True)
+
+
 class NoteItineraire(Base):
     """⭐ Ma note d'un itinéraire (Seb, 4/12) : « Tu la referais ? », de 1 à 5, une par personne et par itinéraire,
     modifiable. On note l'itinéraire, pas la sortie (la météo du jour reste dans la sortie). La moyenne compte tout

@@ -852,10 +852,10 @@ type Vue = { ecran: 'liste' } | { ecran: 'groupe'; id: string } | { ecran: 'nouv
   | { ecran: 'nvPlanning'; groupe?: string; poster?: { groupe?: string; sortie?: string } } | { ecran: 'albums'; groupe?: string } | { ecran: 'album'; id: string; groupe?: string; carnet?: boolean }
   | { ecran: 'carnet'; id: string; groupe?: string } | { ecran: 'ecrire'; id: string; groupe?: string }
   | { ecran: 'comptes'; groupe?: string } | { ecran: 'count'; id: string; groupe?: string } | { ecran: 'depense'; id: string; depense?: string; groupe?: string }
-  | { ecran: 'dodo'; id: string; groupe?: string } | { ecran: 'messages'; groupe?: string } | { ecran: 'conv'; id: string; retour?: 'superUser'; joint?: File } | { ecran: 'nouvelleConv' } | { ecran: 'superUser' } | { ecran: 'bud' }
+  | { ecran: 'dodo'; id: string; groupe?: string } | { ecran: 'messages'; groupe?: string } | { ecran: 'conv'; id: string; retour?: 'superUser'; joint?: File[] } | { ecran: 'nouvelleConv' } | { ecran: 'superUser' } | { ecran: 'bud' }
   | { ecran: 'nvCount'; groupe: string } | { ecran: 'nvCountSortie'; groupe: string };
 /** Ouvrir Buddies ailleurs que sur la liste : un groupe (‹ depuis la carte), l'album ou le carnet d'une sortie. */
-export type DepartBuddies = string | { ecran: 'album' | 'carnet' | 'count' | 'dodo'; sortie: string; groupe: string } | { ecran: 'conv'; id: string; joint?: File }
+export type DepartBuddies = string | { ecran: 'album' | 'carnet' | 'count' | 'dodo'; sortie: string; groupe: string } | { ecran: 'conv'; id: string; joint?: File[] }
   /** 📅 Un planning du fil d'une sortie, ou d'un lien reçu ; un nouveau planning à poster dans le fil d'une sortie (§7.28). */
   | { ecran: 'planning' | 'dispos'; id: string; groupe?: string } | { ecran: 'nvPlanning'; groupe: string; poster: { sortie: string } };
 

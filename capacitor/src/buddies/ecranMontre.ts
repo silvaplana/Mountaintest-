@@ -28,6 +28,12 @@ export interface EcranMontre {
   /** Itinéraires vélo ou rando : la zone cherchée, sur la carte ou en liste ; et la fiche ouverte. */
   iti?: { act: C2cActivity; bike?: Bike; ski?: boolean; bbox: [number, number, number, number]; center: { lon: number; lat: number }; carte: boolean } | null;
   ficheIti?: number | null;
+  /**
+   * 🌦 La météo sur la carte (Seb, 5/12 : « si on va sur […] les données météo, il faut que ça fasse la même chose chez
+   * lui ») : le jour, le moment, temps ou vent, carte simple, stations, la légende, et la page des bulletins avalanche.
+   */
+  meteo?: { day: number; moment: number; mode: 'temps' | 'vent'; simple: boolean; stations: boolean; plus: boolean;
+    bulletins: { ici: { n: number; nom: string } | null; centre: { lat: number; lon: number } } | null } | null;
   /** Où en est la page qui défile, de 0 (en haut) à 1 (en bas). */
   defil?: number;
 }

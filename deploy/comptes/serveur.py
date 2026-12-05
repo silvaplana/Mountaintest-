@@ -76,6 +76,7 @@ import buddies
 from evenements import Evenements
 import albums_partages
 import notes_itineraires
+import support_tri
 import cartes_montrees
 import droits
 import mails
@@ -603,6 +604,12 @@ def secouer(s: Session, u: Utilisateur, qui: set | None = None, sauf: str | None
         flux.publier(x, {"type": "synchro", "sauf": sauf})
 
 
+def secouer_ceux(qui: set) -> None:
+    """Comme `secouer`, hors d'une requête (réponse de Bud au support, écrite en arrière-plan)."""
+    for x in qui:
+        flux.publier(x, {"type": "synchro", "sauf": None})
+
+
 def jeton_du_flux(jeton: str = "") -> dict[str, Any]:
     """EventSource n'envoie pas d'en-tête : le jeton voyage dans l'adresse (comme AppBase)."""
     return verifier(jeton)
@@ -649,8 +656,12 @@ def buddies_sync(corps: Synchro, j: dict = Depends(jeton_requis), s: Session = D
         # Un buddy invité dans l'appli (§7.37) n'est dans aucun de mes groupes : il est secoué aussi.
         secouer(s, u, avant | buddies.concernes(s, u) | s.info.pop("invites", set()), corps.appareil)
     # 🔔 Nouveaux messages : une notification aux autres (en arrière-plan, sans clé Firebase : rien).
-    for qui, data in buddies.a_prevenir(s, u, s.info.pop("nouveaux_messages", [])):
+    nouveaux = s.info.pop("nouveaux_messages", [])
+    for qui, data in buddies.a_prevenir(s, u, nouveaux):
         appels.sonner(Sessions, qui, data, ttl="86400s")
+    # 🐻 Un message dans « Support Seb » : première analyse, puis Bud répond (support_tri.py, §7.43).
+    for mid in support_tri.a_analyser(s, nouveaux):
+        support_tri.lancer(Sessions, mid, secouer_ceux)
     # 💶 Paiements, traces et photos partagées (buddies.prevenir) : même forme qu'un message.
     for qui, data in s.info.pop("a_prevenir", []):
         appels.sonner(Sessions, qui, data, ttl="86400s")
@@ -847,9 +858,14 @@ async def envoyer_fichier(fid: str, req: Request, j: dict = Depends(jeton_requis
     os.replace(chemin + ".tmp", chemin)
     if not f.envoye:
         f.envoye = True
+        mids = []
         for m in s.scalars(select(buddies.MessageBuddy).where(buddies.MessageBuddy.fichier_id == f.id)):
             m.modifie_le = maintenant()
+            mids.append(m.id)
         s.commit()
+        # 🐻 La capture d'un message de « Support Seb » vient d'arriver : l'analyse peut la lire (§7.43).
+        for mid in support_tri.a_analyser(s, mids):
+            support_tri.lancer(Sessions, mid, secouer_ceux)
         secouer(s, u)
     return {"ok": True}
 
@@ -936,7 +952,7 @@ def salle_carte(mid: str, j: dict = Depends(jeton_requis), s: Session = Depends(
 # 🗺 « Montrer ma carte » hors appel par REST + SSE (Seb, 29/11) : cartes_montrees.py.
 class MorceauCarte(BaseModel):
     """Un morceau de l'état de celui qui montre, tel que l'appli l'envoie (appel.ts, MsgCarte) : une seule nature
-    (carte, traces, trait, profil, ecran ou carteFin), son époque `s` et son numéro `n`."""
+    (carte, traces, trait, profil, ecran, edition ou carteFin), son époque `s` et son numéro `n`."""
     model_config = {"extra": "allow"}
     s: int = 0
     n: int = 0
@@ -1138,7 +1154,10 @@ def reglages(s: Session = Depends(db)):
     ap = s.get(Reglage, "appels")
     # Modèle de Bud pour tout le monde (Seb, 5/12) : lu par le relais IA à chaque question, Sonnet par défaut.
     b = s.get(Reglage, "bud_modele")
-    return {"facon_icones": r.valeur if r else "fleche", "avis_testeurs": a.valeur != "0" if a else True,
+    # Bud répond dans « Support Seb » (Seb, 5/12, §7.43) : allumé, jusqu'à ce que le Super User le coupe.
+    sb = s.get(Reglage, "support_bud")
+    return {"support_bud": sb.valeur != "0" if sb else True,
+            "facon_icones": r.valeur if r else "fleche", "avis_testeurs": a.valeur != "0" if a else True,
             "appels": ap.valeur if ap else "chacun", "bud_modele": b.valeur if b else "sonnet"}
 
 
@@ -1147,6 +1166,7 @@ class NouveauxReglages(BaseModel):
     avis_testeurs: bool | None = None
     appels: str | None = Field(default=None, pattern="^(chacun|appli|telephone)$")
     bud_modele: str | None = Field(default=None, pattern="^(sonnet|opus|haiku)$")
+    support_bud: bool | None = None
 
 
 @app.put("/super/reglages")
@@ -1154,7 +1174,8 @@ def changer_reglages(n: NouveauxReglages, _u: Utilisateur = Depends(super_user_r
     for cle, valeur in (("facon_icones", n.facon_icones),
                         ("avis_testeurs", None if n.avis_testeurs is None else "1" if n.avis_testeurs else "0"),
                         ("appels", n.appels),
-                        ("bud_modele", n.bud_modele)):
+                        ("bud_modele", n.bud_modele),
+                        ("support_bud", None if n.support_bud is None else "1" if n.support_bud else "0")):
         if valeur is None:
             continue
         r = s.get(Reglage, cle)
@@ -1376,7 +1397,7 @@ def lire_retours(x_journal_jeton: str = Header(""), depuis: str = "", s: Session
     """Pour Claude (Seb, 5/12 : il traite les retours des testeurs chaque soir), avec le jeton des journaux : les
     messages des discussions de support depuis `depuis` (ISO, 7 jours par défaut), qui écrit et ce qu'il joint."""
     jeton_ok(x_journal_jeton)
-    from modeles import FichierBuddy, MessageBuddy
+    from modeles import FichierBuddy, MessageBuddy, TicketSupport
     try:
         t = datetime.fromisoformat(depuis) if depuis else maintenant() - timedelta(days=7)
     except ValueError:
@@ -1389,13 +1410,51 @@ def lire_retours(x_journal_jeton: str = Header(""), depuis: str = "", s: Session
          .where(Groupe.nature == "support", MessageBuddy.cree_le >= t, MessageBuddy.supprime.is_(False))
          .order_by(MessageBuddy.cree_le).limit(1000))
     for m, g, u in s.execute(q).all():
-        auteur = buddies.fiche_support(u) + (" [Super User]" if u.super_user else "")
+        auteur = "Bud (réponse automatique)" if m.bud else buddies.fiche_support(u) + (" [Super User]" if u.super_user else "")
         corps = m.texte if m.nature == "texte" else f"[{m.nature}] {m.texte or ''}"
         if m.fichier_id:
             f = s.get(FichierBuddy, m.fichier_id)
             corps += f" [fichier {f.nom if f else '?'} {f.mime if f else ''} : /retours/fichier/{m.fichier_id}]"
-        lignes.append(f"{m.cree_le:%Y-%m-%d %H:%M} UTC · discussion {g.id} ({g.nom}) · {auteur} :\n{corps}")
+        k = s.get(TicketSupport, m.id)
+        sujet = f" · {k.nature} n° {k.numero} « {k.nom} »" if k and k.numero else ""
+        lignes.append(f"{m.cree_le:%Y-%m-%d %H:%M} UTC · discussion {g.id} ({g.nom}) · message {m.id}{sujet} · {auteur} :\n{corps}")
     return "\n\n".join(lignes) or "(aucun retour)"
+
+
+@app.get("/support/tri")
+def contenu_a_analyser(jeton: str = "", s: Session = Depends(db)):
+    """Pour le relais IA seulement : le message de support à analyser, avec le jeton à usage unique que le serveur
+    vient de lui donner (support_tri.py). Sans jeton valable : rien."""
+    c = support_tri.contenu(s, jeton)
+    if c is None:
+        raise HTTPException(404, "Not Found")
+    return c
+
+
+class NoteDeClaude(BaseModel):
+    numero: int
+    etat: str = Field(pattern="^(en_cours|corrige|a_tester|besoin_de_seb)$")
+    texte: str = Field(min_length=1, max_length=4000)
+    pr: str = Field(default="", max_length=200, pattern=r"^(https://github\.com/\S+)?$")
+    pour_la_personne: str = Field(default="", max_length=600)
+
+
+@app.post("/retours/note")
+def noter_un_sujet(n: NoteDeClaude, x_journal_jeton: str = Header(""), s: Session = Depends(db)):
+    """Pour Claude, avec le jeton des journaux (§7.44) : ce qu'il a trouvé ou corrigé sur un sujet numéroté. La note
+    n'est lue que par le Super User ; `pour_la_personne`, s'il est rempli, est dit par Bud à ceux qui l'ont signalé."""
+    jeton_ok(x_journal_jeton)
+    qui = support_tri.noter(s, n.numero, n.etat, n.texte, n.pr, n.pour_la_personne)
+    if qui is None:
+        raise HTTPException(404, "Numéro inconnu")
+    secouer_ceux(qui)
+    return {"ok": True}
+
+
+@app.get("/super/support/sujets")
+def sujets_du_support(groupe: uuid.UUID, _u: Utilisateur = Depends(super_user_requis), s: Session = Depends(db)):
+    """Super User : les messages numérotés d'une discussion de support et leurs notes techniques (§7.44)."""
+    return support_tri.sujets(s, groupe)
 
 
 @app.get("/retours/fichier/{fid}")

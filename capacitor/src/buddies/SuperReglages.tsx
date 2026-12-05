@@ -5,7 +5,7 @@ import { RELAIS_URL } from '../trails/webHikes';
 import { choisirTransportCarte, retenirAppelsImposes, transportCarte, type AppelsImposes } from './appel';
 
 type Modele = 'sonnet' | 'opus' | 'haiku';
-type Reglages = { facon_icones: Facon | 'chacun'; appels: AppelsImposes; bud_modele?: Modele };
+type Reglages = { facon_icones: Facon | 'chacun'; appels: AppelsImposes; bud_modele?: Modele; support_bud?: boolean };
 type BudMois = { questions: number; cout_usd: number };
 
 const usd = (n: number) => `${n.toFixed(2).replace('.', ',')} $`;
@@ -33,7 +33,7 @@ function Partie({ titre, resume, aide, children }: { titre: string; resume: stri
 
 /**
  * Onglet Réglages de l'espace Super User (Seb, 5/12, maquette appels-impose v2) : tout ce qui vaut pour tout le monde,
- * au même endroit, en parties dépliables : Bud, Appels, Bouton des icônes, Montrer ma carte.
+ * au même endroit, en parties dépliables : Bud, Support Seb, Appels, Bouton des icônes, Montrer ma carte.
  */
 export function SuperReglages({ onToast }: { onToast: (t: string) => void }) {
   const [r, setR] = useState<Reglages | null | 'erreur'>(null);
@@ -72,6 +72,16 @@ export function SuperReglages({ onToast }: { onToast: (t: string) => void }) {
         </button>))}
       {mois && <p className="su-aide">Ce mois-ci : {mois.questions} questions, {usd(mois.cout_usd)}
         {mois.questions > 0 && ` (${usd(mois.cout_usd / mois.questions)} la question)`}.</p>}
+    </Partie>
+
+    {/* 🐻 Première réponse de Bud dans « Support Seb » (Seb, 5/12, §7.43) : allumée, tant qu'on ne la coupe pas. */}
+    <Partie titre="Support Seb" resume={r.support_bud === false ? 'Seb répond seul' : 'Bud répond d’abord'} aide="Bud répond tout de suite à ceux qui écrivent au support : enregistré ou non, numéro, nom et première analyse">
+      <div className="su-choix-col">
+        {([[true, 'Bud répond d’abord'], [false, 'Seb répond seul']] as const).map(([v, t]) => (
+          <button key={t} className={(r.support_bud !== false) === v ? 'on' : ''} data-help={t}
+            onClick={() => void changer({ support_bud: v }, t)}>{t}</button>))}
+      </div>
+      <p className="su-aide">Bud dit si la remarque est enregistrée, sous quel numéro et quel nom, avec une première analyse. Moins de 0,01 $ le message.</p>
     </Partie>
 
     <Partie titre="Appels" resume={({ chacun: 'Chacun choisit', appli: 'Par l’appli', telephone: 'Par le téléphone' } as const)[r.appels]} aide="Imposer les appels par l’appli ou par le téléphone, pour les essais">

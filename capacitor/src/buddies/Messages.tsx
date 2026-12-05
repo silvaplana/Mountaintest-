@@ -26,6 +26,7 @@ import { epingleSurCarte, rangerEtiquettes } from '../PinLayer';
 import { BulleAlbum, BulleSortie } from './PartageAlbum';
 import { lireItineraire, montrerItineraire, routeDeCle, texteItineraire } from '../topos/itineraireBud';
 import { CroixFermer } from '../CroixFermer';
+import { api } from '../compte/auth';
 
 /**
  * Messagerie (spec/buddies.md §5.6, écrans 6 et 24) : une conversation par groupe et par sortie.
@@ -78,10 +79,24 @@ const ENTREE_ENVOIE = typeof window !== 'undefined' && window.matchMedia?.('(poi
  * Une conversation : le fil, puis une seule bulle [🙂 Message 📎 🎤 / ➤] (Seb 27/11 : toute la ligne pour écrire, 📎 s'efface quand on écrit) (📎 : 📷 photo ou vidéo, 📍 position, 📄 fichier, 📊 sondage). `court` : seulement les derniers mots (écran 24).
  * Appui long sur un message (§5.6, comme AppBase) : Répondre, Copier, Modifier (15 min), Supprimer, et les réactions.
  */
+type Sujet = { message: string; numero: number; nature: string; nom: string; notes: { etat: string; texte: string; pr: string }[] };
+const ETATS: Record<string, string> = { en_cours: 'En cours', corrige: 'Corrigé', a_tester: 'À essayer', besoin_de_seb: 'Besoin de toi' };
+
+/** Sous un message du support, pour le Super User seul : son numéro, son petit nom et les notes techniques. */
+function NoteSujet({ s }: { s: Sujet }) {
+  return <div className="bd-note-sujet">
+    <b>{s.nature === 'bug' ? 'Bug' : 'Évolution'} n° {s.numero} · {s.nom}</b>
+    {s.notes.map((n, i) => <p key={i}><i>{ETATS[n.etat] ?? n.etat}</i> {n.texte}
+      {n.pr && <> <a href={n.pr} target="_blank" rel="noreferrer">Voir la correction</a></>}</p>)}
+    <small>Visible de toi seul</small>
+  </div>;
+}
+
 export function Conversation({ dest, membres, sortie, court, onToast, perso, joint, ...a }: Actions & {
   dest: Dest; membres: Buddy[]; sortie?: Sortie; court?: boolean; onToast: (m: string) => void;
-  /** Une capture d'écran prête à envoyer (Seb, 5/12, « Support Seb ») : elle part avec le message, ou ✕ pour l'enlever. */
-  joint?: File;
+  /** Des images prêtes à envoyer (Seb, 5/12, « Support Seb » : capture d'écran, images partagées depuis la galerie) :
+   * elles partent avec le message, ou ✕ pour les enlever. */
+  joint?: File[];
   /** 🐻 Ma conversation perso avec Bud (Seb, 4/12) : il répond à chaque message, sans « Bud, … ». */
   perso?: boolean;
 }) {
@@ -89,10 +104,18 @@ export function Conversation({ dest, membres, sortie, court, onToast, perso, joi
   const v = vue(e);
   const moi = e.moi ?? 'moi';
   const bulles = fil(dest, v.messages, v.traces, v.hebergements);
+  // Super User, dans une discussion de support (Seb, 5/12, §7.44) : le numéro de chaque remarque et les notes techniques.
+  const support = superUser() && !!dest.groupe && appliquer(e).some((g) => g.id === dest.groupe && g.nature === 'support');
+  const [sujets, setSujets] = useState<Record<string, Sujet>>({});
+  useEffect(() => {
+    if (!support) return;
+    void api<Sujet[]>('GET', `/super/support/sujets?groupe=${dest.groupe}`)
+      .then((l) => setSujets(Object.fromEntries(l.map((x) => [x.message, x])))).catch(() => undefined);
+  }, [support, dest.groupe, bulles.length]);
   const [texte, setTexte] = useState('');
-  const [pret, setPret] = useState<File | null>(joint ?? null);
-  const vuePret = useMemo(() => (pret ? URL.createObjectURL(pret) : ''), [pret]);
-  useEffect(() => () => { if (vuePret) URL.revokeObjectURL(vuePret); }, [vuePret]);
+  const [pret, setPret] = useState<File[]>(joint ?? []);
+  const vuesPret = useMemo(() => pret.map((f) => URL.createObjectURL(f)), [pret]);
+  useEffect(() => () => vuesPret.forEach((u) => URL.revokeObjectURL(u)), [vuesPret]);
   const [occupe, setOccupe] = useState(false);
   const [selection, setSelection] = useState<string[]>([]);
   const [reponse, setReponse] = useState<MessageBuddy | null>(null);
@@ -160,13 +183,15 @@ export function Conversation({ dest, membres, sortie, court, onToast, perso, joi
     setBudPense(false);
   };
   const envoyer = () => {
-    if (!texte.trim() && !pret) return;
-    if (pret && !edition) {
-      // La capture part avec le texte, comme une photo jointe (réduite, envoyée au retour du réseau).
-      const f = pret, t = texte, r = reponse?.id;
-      void preparer(f).then((fichier) => { envoyerMessage(dest, { nature: 'fichier', fichier, texte: t, repond_a: r }); void synchroniser().catch(() => undefined); })
-        .catch((err) => onToast((err as Error).message));
-      setPret(null); setReponse(null);
+    if (!texte.trim() && !pret.length) return;
+    if (pret.length && !edition) {
+      // Les images partent comme des photos jointes (réduites, envoyées au retour du réseau) ; le texte avec la première.
+      const fs = pret, t = texte, r = reponse?.id;
+      void (async () => {
+        for (const [i, f] of fs.entries()) envoyerMessage(dest, { nature: 'fichier', fichier: await preparer(f), texte: i ? '' : t, repond_a: i ? undefined : r });
+        void synchroniser().catch(() => undefined);
+      })().catch((err) => onToast((err as Error).message));
+      setPret([]); setReponse(null);
     } else if (edition) {
       if (Date.now() - Date.parse(edition.cree_le) > DELAI_MODIFIER) onToast('Ce message ne peut plus être modifié.');
       else if (texte.trim() !== edition.texte) modifierMessage(edition.id, texte);
@@ -260,6 +285,7 @@ export function Conversation({ dest, membres, sortie, court, onToast, perso, joi
         return <Fragment key={`${b.genre}${b.genre === 'message' ? b.m.id : b.genre === 'trace' ? b.t.id : b.h.id}`}>
           {sep && <small className="bd-jour">{jour}</small>}
           <UneBulle b={b} c={ctx} {...a} />
+          {b.genre === 'message' && sujets[b.m.id] && <NoteSujet s={sujets[b.m.id]} />}
         </Fragment>;
       })}
       {budPense && <div className="bd-bulle bud"><b className="bd-qui-ecrit">🐻 Bud</b><span>{budEtape ? `${budEtape[0].toUpperCase()}${budEtape.slice(1)}…` : '…'}</span></div>}
@@ -273,10 +299,10 @@ export function Conversation({ dest, membres, sortie, court, onToast, perso, joi
         <small>{resume((edition ?? reponse)!)}</small></span>
       <button aria-label="Renoncer" onClick={() => { if (edition) setTexte(''); setReponse(null); setEdition(null); }}>✕</button>
     </div>}
-    {pret && <div className="bd-rappel-saisie">
-      <img className="bd-pret" src={vuePret} alt="" />
-      <span className="bd-texte"><b>Capture prête</b><small>Écris ou dicte, puis envoie</small></span>
-      <button aria-label="Enlever la capture" onClick={() => setPret(null)}>✕</button>
+    {pret.length > 0 && <div className="bd-rappel-saisie">
+      {vuesPret.slice(0, 3).map((u) => <img key={u} className="bd-pret" src={u} alt="" />)}
+      <span className="bd-texte"><b>{pret.length > 1 ? `${pret.length} images prêtes` : 'Image prête'}</b><small>Écris ou dicte, puis envoie</small></span>
+      <button aria-label="Enlever" onClick={() => setPret([])}>✕</button>
     </div>}
     {menu && <div className="bd-joindre">
       <button onClick={() => { setMenu(false); (sortie ? fichier : media).current?.click(); }}><span>📷</span>{sortie ? 'Photo' : 'Photo, vidéo'}</button>
@@ -300,10 +326,10 @@ export function Conversation({ dest, membres, sortie, court, onToast, perso, joi
           onChange={(ev) => { setTexte(ev.target.value); signalerEcrit(k); ev.target.style.height = 'auto'; ev.target.style.height = `${Math.min(ev.target.scrollHeight, 140)}px`; }}
           onFocus={() => { setEmojis(false); setMenu(false); }}
           onKeyDown={(ev) => { if (ENTREE_ENVOIE && ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); envoyer(); } }} />
-        {!edition && !texte.trim() && !pret && <button aria-label="Joindre" className={menu ? 'actif' : ''} disabled={occupe} onClick={() => { setMenu(!menu); setEmojis(false); }}><TromboneIcon /></button>}
+        {!edition && !texte.trim() && !pret.length && <button aria-label="Joindre" className={menu ? 'actif' : ''} disabled={occupe} onClick={() => { setMenu(!menu); setEmojis(false); }}><TromboneIcon /></button>}
       </>}
       {(!texte.trim() || dictee.ecoute) && <button className={dictee.ecoute ? 'bd-ecoute' : 'micro'} aria-label={dictee.ecoute ? 'Arrêter la dictée' : 'Dicter'} onClick={() => void dictee.basculer()}>{dictee.ecoute ? '■' : <MicIcon />}</button>}
-      {(texte.trim() || pret) && !dictee.ecoute && <button className="bd-envoyer" aria-label={edition ? 'Enregistrer' : 'Envoyer'} onClick={envoyer}>{edition ? '✓' : <EnvoyerIcon />}</button>}
+      {(texte.trim() || pret.length > 0) && !dictee.ecoute && <button className="bd-envoyer" aria-label={edition ? 'Enregistrer' : 'Envoyer'} onClick={envoyer}>{edition ? '✓' : <EnvoyerIcon />}</button>}
       <input ref={media} type="file" accept="image/*,video/*" multiple hidden onChange={(ev) => void joindre(ev.target.files).finally(() => { ev.target.value = ''; })} />
       <input ref={piece} type="file" multiple hidden onChange={(ev) => void joindre(ev.target.files).finally(() => { ev.target.value = ''; })} />
       {sortie && <input ref={fichier} type="file" accept="image/*" multiple hidden onChange={(ev) => {

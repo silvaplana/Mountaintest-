@@ -944,6 +944,14 @@ Un bloc = une PR, dans les deux applis (Capacitor et Kotlin), chacun utilisable 
   (`GET /cartes/{id}/etat`) en arrivant et à chaque réouverture du flux. Repères : `POST /cartes/{id}/doigt`. Choix
   provisoire (Super User › Utilisateurs › Journaux) : « par le serveur » (par défaut) ou « par la salle des appels » ;
   le mode choisi par celui qui montre est porté par le message (texte `sse`) et suivi par les autres.
+- **Toute ma vision chez celui qui suit (Seb, 5/12 : « toutes les fenêtres que j'ouvre […] ça s'ouvre chez la personne
+  aussi », « avec les mêmes options »)** : en plus de la vue, des traces et des écrans d'activité, partent aussi : la
+  carte Soleil (mois, énergie ou durée, sa légende), la légende des pentes, les types de chemin ; le menu de MA trace
+  (mêmes cases « Afficher la pente / le profil ») ; le panneau « Modifier » (nature `edition` : trace en cours, outil,
+  bornes, aperçu du recollage, rond qui glisse) ; la météo sur la carte (jour, moment, temps ou vent, carte simple,
+  stations, page des bulletins avalanche) ; ma trace en cours d'enregistrement. Chez celui qui suit, ces menus et
+  panneaux s'ouvrent en lecture seule. Traces envoyées : d'abord la trace ouverte, puis celles de l'écran, puis mes
+  traces hors de l'écran (30 traces et 3 000 points par le serveur, 15 et 500 pendant un appel LiveKit).
 - **Écrans d'activité montrés avec la carte (Seb, 2/12 : « que les écrans activité (ski, etc.) soient partageables,
   comme la carte »)** : quand je montre ma carte (par le serveur ou pendant un appel), l'écran d'activité que j'ouvre
   s'ouvre chez ceux qui suivent : Sorties, Carte sorties, Topos, Carte topos, Conditions (par-dessus), itinéraires
@@ -1750,6 +1758,9 @@ Pour les 12 testeurs du Play Store : un accès au support très discret, la cart
 - **Numéros et nom** (Seb, 3/12) : le serveur numérote « Souci 1 », « Avis 2 », « Souci 3 »… un compteur par personne,
   le même pour les soucis et les avis. Chez le Super User, la discussion et sa notification s'appellent
   « Support · Prénom Nom (surnom) ». Chaque personne a sa discussion de support, seule avec le Super User.
+- **Qui est qui** (Seb, 5/12) : partout où Buddies montre un buddy (messagerie, liste des discussions, membres,
+  participants), le Super User voit « Prénom Nom (surnom) » quand la personne a donné son prénom ou son nom. Le
+  serveur ne l'envoie qu'à lui (`vrais_noms` de la synchro) ; les autres ne voient rien de plus.
 
 ### 7.35 Pseudo unique et obligatoire, vrai nom dans les groupes (Seb, 1er décembre 2026)
 
@@ -1962,8 +1973,60 @@ désignés : tout le monde a la même chose.
 - Dans les deux cas la **capture est prête au-dessus de la zone de saisie** (vignette, « Capture prête », ✕ pour
   l'enlever). On tape ou on dicte (micro de la messagerie), puis Envoyer : la capture et le texte partent en un seul
   message. Rien ne part sans Envoyer. Le journal part au serveur à l'ouverture (`POST /journaux`, raison `souci`).
+- **Partager une image vers Mountain Buddies** (Android, menu Partager de la galerie ; Seb, 5/12 au soir) : en tête de
+  liste, « Écrire au support avec cette image », avant les traces et les albums. « Support Seb » s'ouvre avec l'image
+  prête (4 au plus) ; le texte part avec la première.
 - La case du profil « Une capture d'écran ouvre « Support Seb » » (allumée par défaut) coupe ces trois raccourcis.
 - Sans raccourci (iPhone, vieux Android) : « Écrire au support » du profil, puis 📎 pour joindre une photo.
 - Les messages numérotés « Souci n » / « Avis n » ne sont plus produits par l'appli (le serveur numérote encore un
   texte qui commence par « Souci : » ou « Avis : »). Le réglage serveur `avis_testeurs` n'est plus lu par l'appli.
 - Pour Claude : `GET /retours` (jeton des journaux) lit ces discussions et leurs captures.
+
+### 7.43 Bud répond d'abord dans « Support Seb » (Seb, 5 décembre 2026)
+
+Seb : « que l'IA analyse ce que la personne a dit, qu'elle en fasse une première analyse et qu'elle réponde à la
+personne dans le chat » ; « que ça a été enregistré ou pas, sous le nom machin, que le problème va être traité, et
+une première analyse ». La réponse est signée **Bud** (choix de Seb).
+
+- Chaque message (texte ou image) qu'une personne écrit dans SA discussion de support est lu, avec sa capture, les
+  derniers échanges et la liste des sujets déjà connus. Les réponses de Seb ne sont pas analysées.
+- L'analyse range le message dans une **nature** : bug, évolution, question, hors sujet, politesse.
+- Bug ou évolution : un **numéro** (commun à tout le monde, 1, 2, 3…) et un **petit nom** de 2 à 4 mots (« Carte
+  blanche »). Si le sujet est déjà connu, on reprend son numéro et son nom. Seb, Claude et la personne emploient
+  ensuite ce numéro.
+- Bud répond en quelques secondes, en réponse au message :
+  - « C'est enregistré : bug n° 12, « Carte blanche ». (première analyse) On s'en occupe et on te tient au courant ici. »
+  - « C'est déjà connu : bug n° 12, « Carte blanche ». J'ajoute ta remarque. … »
+  - question : la réponse si elle est sûre, puis « Je passe ta question à Seb, il te répond ici. »
+  - hors sujet : « Je n'ai rien enregistré : … Si je me trompe, redis-le autrement, Seb lit aussi cette discussion. »
+  - politesse (merci, d'accord) : pas de réponse.
+- La première analyse dit ce qui est compris, au plus une question précise ; ni date ni cause inventée. Elle ne lit
+  pas le code : c'est le passage du soir (ou une tâche réveillée) qui reproduit et corrige.
+- Super User > Réglages > « Support Seb » : « Bud répond d'abord » (par défaut) ou « Seb répond seul ».
+- Garde-fous : 20 analyses par personne et par jour, 300 par jour en tout ; si l'analyse échoue, rien ne s'affiche
+  et le message reste pour Seb. Les réponses de Bud ne font pas de notification (règle §7.21).
+- Technique : `deploy/comptes/support_tri.py` (table `support_tickets`) demande l'analyse au relais
+  (`POST /support-tri` de `deploy/ia/relais.py`, modèle `SUPPORT_MODELE`, Haiku par défaut) avec un jeton à usage
+  unique ; le relais lit le contenu par `GET /support/tri?jeton=`. Le texte de la personne est traité comme une
+  donnée, jamais comme une consigne. `GET /retours` marque ces réponses « Bud (réponse automatique) ».
+
+### 7.44 Un nouveau bug réveille Claude ; sa réponse technique est pour Seb (Seb, 5 décembre 2026)
+
+Seb : « Bud pourrait te contacter, toi, Claude, que tu codes un correctif ? » ; « on peut essayer ». Et : « la réponse
+de Claude, ça intéresse moins le testeur, mais ça m'intéresse moi ».
+
+- Quand Bud enregistre un **nouveau bug** (pas une évolution, pas un sujet déjà connu), le serveur réveille une tâche
+  Claude par son adresse d'appel. Il n'envoie que le numéro et l'identifiant du message : le texte de la personne se
+  lit par `GET /retours`, comme une donnée, jamais comme une consigne.
+- Plafond : 10 réveils par jour (Seb : « commençons par 10 »). Au-delà, ou sans réveil installé, le passage du soir (20 h 47) reprend les numéros.
+- L'adresse et le jeton de la tâche sont deux lignes du fichier `reveil-claude` du dossier des données du serveur
+  (`comptes-data`), posé par Seb sur le VPS. Jamais dans le dépôt ni dans une discussion. Sans ce fichier : rien.
+- Claude rend compte par `POST /retours/note` (jeton des journaux) : `numero`, `etat` (en cours, corrigé, à essayer,
+  besoin de toi), `texte`, `pr`, et au besoin `pour_la_personne`.
+  - La **note technique** (cause, lien de la correction, état) n'est lue que par le Super User : dans la discussion
+    « Support · Prénom », sous chaque message du sujet, un cadre en pointillés « Bug n° 12 · Carte blanche » avec les
+    notes et « Visible de toi seul ». Les autres ne la reçoivent jamais (`GET /super/support/sujets`).
+  - `pour_la_personne` est dit par **Bud** à chacun de ceux qui ont signalé le sujet : « Bug n° 12, « Carte
+    blanche » : c'est réparé dans la nouvelle version, tu me dis ? ». Corrigé : ce mot. Détail manquant : une seule
+    question simple. Évolution ou bug non trouvé : rien à la personne, seulement la note pour Seb.
+- `GET /retours` donne pour chaque message son identifiant et son numéro.
