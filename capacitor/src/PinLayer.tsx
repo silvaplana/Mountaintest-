@@ -22,7 +22,7 @@ export function PinIcon({ size = 26, color = '#d32f2f' }: { size?: number; color
   );
 }
 
-const PIN_SVG = '<svg viewBox="0 0 30 30" width="30" height="30" aria-hidden="true"><path d="M2 28 17 13" stroke="#444" stroke-width="2.2" stroke-linecap="round"/>'
+export const PIN_SVG = '<svg viewBox="0 0 30 30" width="30" height="30" aria-hidden="true"><path d="M2 28 17 13" stroke="#444" stroke-width="2.2" stroke-linecap="round"/>'
   + '<circle cx="20" cy="10" r="7.5" stroke="#1d2421" stroke-width="1.6"/><circle cx="17.5" cy="7.5" r="2.2" fill="#fff"/></svg>';
 
 /**

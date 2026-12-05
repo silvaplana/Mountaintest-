@@ -29,7 +29,7 @@ import { API_URL } from './compte/auth';
 import { connecte } from './compte/auth';
 import { BandeauSortie, Buddies, ecouterBuddies, PartagePanel, useBuddies, type CarteBuddies, type DepartBuddies } from './buddies/Buddies';
 import { PointSurCarte } from './buddies/Messages';
-import { EpinglesPartageesSurCarte, PoserEpingle } from './buddies/EpinglePartagee';
+import { EpinglesPartageesSurCarte, GarerVoiture, PoserEpingle } from './buddies/EpinglePartagee';
 import { basculerPosition, basculerVoiture, BuddiesVisiblesSurCarte, PositionIcon, PositionsBuddiesSurCarte, useEpingle, VoituresSurCarte } from './buddies/Positions';
 import { BarreAppel, DoigtsSurCarte, EcranSonnerie, PropositionCarteAppli, useAppel, useSonnerie } from './buddies/Appel';
 import { CarteSuivie, envoyerTrait } from './buddies/CarteSuivie';
@@ -717,6 +717,7 @@ export function App() {
   const [positionQui, setPositionQui] = useState(false);
   // 📍 Partages › Épingle (Seb, 5/12) ; celles mises « aussi sur ma trace en cours » attendent la fin de la trace.
   const [poserEpingle, setPoserEpingle] = useState(false);
+  const [garer, setGarer] = useState(false);
   const epinglesTrace = useRef<Pin[]>((() => { try { return JSON.parse(localStorage.getItem('epingles-trace-en-cours') ?? '[]') as Pin[]; } catch { return []; } })());
   const garderEpinglesTrace = (l: Pin[]) => { epinglesTrace.current = l; try { localStorage.setItem('epingles-trace-en-cours', JSON.stringify(l)); } catch { /* sans mémoire */ } };
   /** Sommets dans la caméra (Seb, 5/12, spec/sommets-camera.md). */
@@ -1950,7 +1951,7 @@ export function App() {
         // Ma position sous la loupe (Seb, 28/11) : allumée, un appui l'éteint ; éteinte, on choisit à qui la montrer.
         positionOn={mesEpingles(buddiesEtat).length > 0}
         onPosition={() => (mesEpingles(buddiesEtat).length ? void basculerPosition(buddiesEtat, { cibles: [], nom: '' }, setToast) : setPositionQui(true))}
-        voitureOn={!!maVoiture(buddiesEtat)} onVoiture={() => void basculerVoiture(setToast)}
+        voitureOn={!!maVoiture(buddiesEtat)} onVoiture={() => { if (maVoiture(buddiesEtat)) void basculerVoiture(setToast); else setGarer(true); }}
         onEpingle={() => setPoserEpingle(true)}
         onBaseLayer={() => {
           // Fond de carte : Carte auto → SCAN 25 → Plan IGN → …
@@ -2068,6 +2069,7 @@ export function App() {
       {pointBuddy && (!buddies || !!pointBuddy.cache) && <PointSurCarte map={map} p={pointBuddy} />}
       <VoituresSurCarte map={map} />
       <EpinglesPartageesSurCarte map={map} />
+      {garer && <GarerVoiture map={map} onClose={() => setGarer(false)} onToast={setToast} />}
       {poserEpingle && <PoserEpingle map={map} onClose={() => setPoserEpingle(false)} onToast={setToast} traceEnCours={recording}
         onTrace={(p) => garderEpinglesTrace([...epinglesTrace.current, { ...p, vu: true }])} />}
       {positionsBuddy && !buddies && <PositionsBuddiesSurCarte key={positionsBuddy} map={map} centre={positionsBuddy} />}

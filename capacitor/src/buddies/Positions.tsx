@@ -272,7 +272,7 @@ function lirePhotoVoiture(qui: string, photo: number | null | undefined, moi: st
 
 /** La voiture elle-même : la photo détourée d'abord ; sinon la silhouette ; sans silhouette choisie : la voiture
  * rouge d'avant. */
-function dessinAuto(v: { forme?: string | null; couleur?: string | null }, photo: string | null) {
+export function dessinAuto(v: { forme?: string | null; couleur?: string | null }, photo: string | null) {
   const auto = document.createElement('span');
   auto.className = 'bd-auto';
   const forme = FORMES.includes(v.forme as Forme) ? v.forme as Forme : null;
@@ -315,6 +315,7 @@ export function VoituresSurCarte({ map }: { map: MlMap | null }) {
       info.append(qui);
       const quoi = [v.modele, forme && v.couleur ? NOMS_COULEURS[couleur] : ''].filter(Boolean).join(' ');
       if (quoi) info.append(document.createElement('br'), quoi);
+      if (v.texte) info.append(document.createElement('br'), `« ${v.texte} »`);
       let minuterie = 0;
       auto.addEventListener('click', (ev) => {
         ev.stopPropagation();
