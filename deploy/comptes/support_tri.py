@@ -35,7 +35,7 @@ MAX_PAR_JOUR = 20  # analyses par personne et par jour : au-delà, Bud ne répon
 MAX_IMAGE = 4_000_000
 NATURES = {"bug": "bug", "evolution": "évolution"}
 ETATS = {"en_cours": "En cours", "corrige": "Corrigé", "a_tester": "À essayer", "besoin_de_seb": "Besoin de toi"}
-MAX_REVEILS_PAR_JOUR = 5  # nouveaux bugs qui réveillent Claude chaque jour ; les autres attendent le passage du soir
+MAX_REVEILS_PAR_JOUR = 10  # nouveaux bugs qui réveillent Claude chaque jour ; les autres attendent le passage du soir
 _reveils = {"jour": "", "n": 0}
 
 _jetons: dict[str, tuple[uuid.UUID, float]] = {}
