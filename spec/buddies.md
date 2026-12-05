@@ -1970,6 +1970,9 @@ désignés : tout le monde a la même chose.
 - Dans les deux cas la **capture est prête au-dessus de la zone de saisie** (vignette, « Capture prête », ✕ pour
   l'enlever). On tape ou on dicte (micro de la messagerie), puis Envoyer : la capture et le texte partent en un seul
   message. Rien ne part sans Envoyer. Le journal part au serveur à l'ouverture (`POST /journaux`, raison `souci`).
+- **Partager une image vers Mountain Buddies** (Android, menu Partager de la galerie ; Seb, 5/12 au soir) : en tête de
+  liste, « Écrire au support avec cette image », avant les traces et les albums. « Support Seb » s'ouvre avec l'image
+  prête (4 au plus) ; le texte part avec la première.
 - La case du profil « Une capture d'écran ouvre « Support Seb » » (allumée par défaut) coupe ces trois raccourcis.
 - Sans raccourci (iPhone, vieux Android) : « Écrire au support » du profil, puis 📎 pour joindre une photo.
 - Les messages numérotés « Souci n » / « Avis n » ne sont plus produits par l'appli (le serveur numérote encore un

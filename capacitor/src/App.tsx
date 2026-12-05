@@ -472,15 +472,19 @@ export function App() {
     return () => clearTimeout(t);
   }, [captureProposee]);
   const captureEnCours = useRef(false);
+  /** Ouvre « Support Seb » avec ces images prêtes à envoyer (capture d'écran, ou images partagées depuis la galerie). */
+  const supportAvec = async (images: File[]) => {
+    const id = await ouvrirSupport(await infosAppareil());
+    setAccount(false); setBuddiesDepart({ ecran: 'conv', id, joint: images.length ? images : undefined }); setBuddies(true);
+  };
   const captureVersSupport = async (prise?: { f: File | null }) => {
     if (captureEnCours.current) return;
     captureEnCours.current = true;
     try {
       const f = prise ? prise.f : await captureEcran();
       noter('support : capture', f ? 'ok' : 'aucune');
-      const id = await ouvrirSupport(await infosAppareil());
+      await supportAvec(f ? [f] : []);
       void envoyerAuServeur('souci', true).catch(() => undefined);
-      setAccount(false); setBuddiesDepart({ ecran: 'conv', id, joint: f ?? undefined }); setBuddies(true);
     } catch (err) { setToast((err as Error).message); } finally { captureEnCours.current = false; }
   };
   const captureVersSupportRef = useRef(captureVersSupport);
@@ -2091,7 +2095,7 @@ export function App() {
         onProposer={proposerHebergementTrouve}
         onShowOnMap={(p) => { setLodging(false); setLodgingPins(p); }} />}
       {lodgingPins.length > 0 && !lodging && <LodgingsOnMap map={map} items={lodgingPins} onProposer={proposerHebergementTrouve} onList={() => setLodging(true)} onClose={() => setLodgingPins([])} />}
-      {buddies && <Buddies key={JSON.stringify(buddiesDepart ?? '') + (typeof buddiesDepart === 'object' && 'joint' in buddiesDepart ? buddiesDepart.joint?.lastModified ?? '' : '')} onToast={toastDuree} onClose={() => { setBuddies(false); setBuddiesDepart(undefined); }} onAccount={() => setAccount(true)}
+      {buddies && <Buddies key={JSON.stringify(buddiesDepart ?? '') + (typeof buddiesDepart === 'object' && 'joint' in buddiesDepart ? buddiesDepart.joint?.map((f) => `${f.name}${f.lastModified}`).join() ?? '' : '')} onToast={toastDuree} onClose={() => { setBuddies(false); setBuddiesDepart(undefined); }} onAccount={() => setAccount(true)}
         onExpenses={() => setExpenses(true)} onLodging={() => { setBuddies(false); setLodging(true); }} depart={buddiesDepart}
         onTravel={() => { setBuddies(false); setLodging(false); setTravel(true); setOpen(false); setSearching(false); }}
         onCarte={montrerBuddies}
@@ -2160,7 +2164,7 @@ export function App() {
         menu={traceMenu && selected && isMine(selected.id) && !modifier && !survol && !drawing ? { pente: drawnSlopes, profil: drawnProfile } : null}
         onMenu={setMenuSuivi} />
       <EcranSonnerie onToast={setToast} />
-      <PhotosRecues onTrace={(t) => { setTriTrace(t); setBandeauTri(null); }} ici={position ? { lon: position.lon, lat: position.lat } : null} onToast={setToast} onAlbum={(x) => { setCarteSortie(null); setBuddiesDepart({ ecran: 'album', sortie: x.id, groupe: x.groupe }); setBuddies(true); }} />
+      <PhotosRecues onSupport={(f) => void supportAvec(f).catch((err) => setToast((err as Error).message))} onTrace={(t) => { setTriTrace(t); setBandeauTri(null); }} ici={position ? { lon: position.lon, lat: position.lat } : null} onToast={setToast} onAlbum={(x) => { setCarteSortie(null); setBuddiesDepart({ ecran: 'album', sortie: x.id, groupe: x.groupe }); setBuddies(true); }} />
       <Restauration cache={account || accueilOuvert} />
       {toast && <div className="toast">{toast}</div>}
       {captureProposee && <div className="capture-support">
