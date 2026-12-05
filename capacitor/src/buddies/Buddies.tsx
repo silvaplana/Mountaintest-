@@ -26,7 +26,7 @@ import { adresse as adresseAlbum } from './album';
 import { euros } from './count';
 import { HebergementsSurCarte, OuOnDort, prixHebergement, proposer } from './Hebergements';
 import type { Lodging } from '../Lodging';
-import { BandePositions, nombreVisibles, PositionsSurCarte, useReperes, VoitureIcon } from './Positions';
+import { BandePositions, nombreVisibles, PositionsSurCarte, useReperes, VoitureRouteIcon } from './Positions';
 import { Utilisateurs } from './Utilisateurs';
 import { SuperActus } from './SuperActus';
 import { SuperReglages } from './SuperReglages';
@@ -39,7 +39,7 @@ import { AppelerQui, noterAppel } from './AppelerQui';
 import { pendant } from './positions';
 import { ARemplir, MesDispos, NouveauPlanning, Plannings, UnPlanning } from './Planning';
 import {
-  aDeux, visageEquipe, accepterDemande, annulerInvitation, renvoyerMail, appliquer, aujourdhui, autreDuDuo, demandesSupport, nomDiscussion, superUser, changerCount, creerCount, maVoiture, mesCounts, creerGroupe, creerSortie, estAdmin, estAdminPrincipal, inviter, joursAvant, lien, lire, marquerVu, nommerAdmin, retirerAdmin, transmettre, nonLus, messagesNonLus,
+  aDeux, visageEquipe, accepterDemande, annulerInvitation, renvoyerMail, appliquer, aujourdhui, autreDuDuo, demandesSupport, nomDiscussion, superUser, changerCount, creerCount, mesCounts, creerGroupe, creerSortie, estAdmin, estAdminPrincipal, inviter, joursAvant, lien, lire, marquerVu, nommerAdmin, retirerAdmin, transmettre, nonLus, messagesNonLus,
   inviterSortie, invitationsRecues, refuserInvitation, contacts, supprimerGroupe, bloquer, debloquer, donnerScan25, estBloque, nouveauCode, ouvrirDuo, partagerTrace, prochaine, quitter, rejoindre, rejointsEnAttente, remettreSortie, renommerGroupe, renommerSortie, changerActiviteSortie, retirer, supprimerSortie, suivre, synchroniser, envoyerAttente, envoyerMessage, vue as vueSorties,
   type Buddy, type Canal, type Etat, type Groupe, type Invitation, type NouvelleInvitation, type Planning, type Sortie, type TraceBuddy,
 } from './store';
@@ -293,7 +293,6 @@ function Colonne({ onClose, onToast, onExpenses, onLodging, onTravel, onAccount,
   onAppel?: () => void;
 }) {
   const e = useBuddies();
-  const garee = !!maVoiture(e);
   // Nouvelles icônes (au trait) ou anciennes (émojis), au choix dans 👤 Mon compte ; anciennes par défaut (Seb, 26/11).
   const [neuves, setNeuves] = useState(nouvellesIcones);
   useEffect(() => { const f = () => setNeuves(nouvellesIcones()); window.addEventListener('nouvellesIcones', f); return () => window.removeEventListener('nouvellesIcones', f); }, []);
@@ -363,8 +362,8 @@ function Colonne({ onClose, onToast, onExpenses, onLodging, onTravel, onAccount,
     {/* 🚗 : le voyage en voiture (km, coût, péages), venu de la barre de la carte (Seb, 24/11). Garer ma voiture se fait
         maintenant dans Partages, sur la carte (Seb, 5/12, maquette « Photo de ma voiture ») : plus d'appui long ici. */}
     <button aria-label="Voyage en voiture" data-help="Calcul des frais de transport"
-      className={garee ? 'bd-col-voiture actif' : undefined} {...c('#c94141')}
-      onClick={onTravel}>{neuves ? <VoitureIcon garee={garee} /> : <span className="bd-col-auto">🚗{garee && <i>📍</i>}</span>}<span className="mot">Voiture</span></button>
+      {...c('#c94141')}
+      onClick={onTravel}>{neuves ? <VoitureRouteIcon /> : '🛣️'}<span className="mot">Voiture</span></button>
     {/* 👤 Moi, en dernier : venu de la barre de la carte (Seb, 24/11). */}
     <button aria-label="Moi : mon compte" data-help="Mon compte et le support" {...c('#7a5bc4')} onClick={onAccount}>{ic(MOI, '👤')}<span className="mot">Moi</span></button>
     {/* 🔑 Le Super User seul (Seb, 26/11 : « comme je suis modeste, mettons la clé ») : ses demandes de support. */}
