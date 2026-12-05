@@ -2803,9 +2803,10 @@ button.croix-fermer.croix-fermer.en-ligne { position: static; }
 .account .acc-main-choix.quatre button, .su-reglages .acc-main-choix.quatre button { flex: 1 1 40%; }
 /* Capture d'écran prête à envoyer dans « Support Seb » (Seb, 5/12). */
 .bd-pret { width: 44px; height: 60px; object-fit: cover; border-radius: 8px; flex: none; }
-/* Après une capture d'écran du téléphone : « Écrire au support ? », 6 s, croix à droite (Seb, 5/12). */
+/* Après une capture d'écran du téléphone : « Écrire au support ? », 6 s, croix à droite (Seb, 5/12). Tout en haut :
+   en bas elle gênait (aperçu de la capture du téléphone, barres du bas). */
 .capture-support {
-  position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom) + 24px); z-index: 5000;
+  position: absolute; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top) + 10px); z-index: 5000;
   display: flex; align-items: center; gap: 4px; padding: 4px 4px 4px 8px; border-radius: 999px;
   background: var(--card); border: 1px solid var(--glass-line); box-shadow: 0 4px 16px #0003;
 }

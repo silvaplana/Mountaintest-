@@ -1945,7 +1945,7 @@ désignés : tout le monde a la même chose.
 - La discussion avec le Super User (§7.22) s'appelle **« Support Seb »** chez tout le monde (avant : « Mountain
   Buddies »), dans l'appli et dans ses notifications. Chez le Super User : toujours « Support · Prénom Nom (surnom) ».
 - **Capture d'écran du téléphone** (bouton marche + volume bas ; Android 14 ou plus, `DETECT_SCREEN_CAPTURE`) : l'appli
-  l'apprend et montre en bas, 6 secondes, la pastille **« Écrire au support ? »** avec une croix à droite. Touchée, elle
+  l'apprend et montre tout en haut de l'écran (Seb, 5/12 au soir : en bas elle gênait), 6 secondes, la pastille **« Écrire au support ? »** avec une croix à droite. Touchée, elle
   ouvre « Support Seb » ; ignorée, elle s'en va (on capture aussi sa carte pour un copain) et la capture reste dans
   la galerie comme d'habitude.
 - **Volume + et − ensemble, ou trois doigts posés** : ouvrent « Support Seb » directement (le geste est voulu).
