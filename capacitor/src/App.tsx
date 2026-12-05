@@ -114,7 +114,7 @@ import { EVENEMENT_ITINERAIRE } from './topos/itineraireBud';
 import { fetchOtherSheet, srcLabel } from './topos/sources';
 import { komootLink } from './topos/balises';
 import { cleItineraire, FenetreNote } from './topos/NotesItineraire';
-import { offTrackVibrateEnabled, setOffTrackVibrateEnabled, setTraceWakeEnabled, startTraceWake, stopTraceWake, traceWakeAvailable, traceWakeEnabled } from './trails/traceWake';
+import { eteindreEcran, offTrackVibrateEnabled, setOffTrackVibrateEnabled, setTraceWakeEnabled, startTraceWake, stopTraceWake, traceWakeAvailable, traceWakeEnabled } from './trails/traceWake';
 import { NavBar } from './NavBar';
 import { PhotosRecues } from './buddies/PhotosRecues';
 import type { LonLat } from './trails/osmTrails';
@@ -1742,6 +1742,39 @@ export function App() {
     return () => { void stopTraceWake().catch(() => {}); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wakeOn, navTrail?.id, junctions, junctionWake, offVibrate]);
+  // ⑂ Double tap sur la carte pendant une trace (suivie ou commencée) : l'écran s'éteint vraiment, pour la batterie
+  // (Seb, 5/12) ; un double tap écran éteint le rallume sur l'appli. Le double tap ne zoome donc plus pendant une trace.
+  const traceEnCours = (navTrail != null || freeRec) && !navPaused;
+  useEffect(() => {
+    if (!map || !traceEnCours || !traceWakeAvailable()) return;
+    map.doubleClickZoom.disable();
+    const zone = map.getCanvasContainer();
+    let avant = { t: 0, x: 0, y: 0 }, debut = { t: 0, x: 0, y: 0 }, doigts = 0;
+    const down = (e: PointerEvent) => { doigts++; debut = { t: e.timeStamp, x: e.clientX, y: e.clientY }; };
+    const up = (e: PointerEvent) => {
+      const plusieurs = doigts > 1; doigts = Math.max(0, doigts - 1);
+      // Un appui court, sans glisser, d'un seul doigt.
+      if (plusieurs || e.timeStamp - debut.t > 250 || Math.hypot(e.clientX - debut.x, e.clientY - debut.y) > 15) { avant = { t: 0, x: 0, y: 0 }; return; }
+      if (e.timeStamp - avant.t < 350 && Math.hypot(e.clientX - avant.x, e.clientY - avant.y) < 40) {
+        avant = { t: 0, x: 0, y: 0 };
+        void eteindreEcran().then((r) => { if (r.demande) setToast('Autorise « verrouiller l’écran » : ensuite, un double tap sur la carte éteint l’écran pendant une trace.'); })
+          .catch((err) => setToast(`Écran non éteint : ${(err as Error).message}`));
+        return;
+      }
+      avant = { t: e.timeStamp, x: e.clientX, y: e.clientY };
+    };
+    const annule = () => { doigts = 0; };
+    zone.addEventListener('pointerdown', down);
+    zone.addEventListener('pointerup', up);
+    zone.addEventListener('pointercancel', annule);
+    return () => {
+      map.doubleClickZoom.enable();
+      zone.removeEventListener('pointerdown', down);
+      zone.removeEventListener('pointerup', up);
+      zone.removeEventListener('pointercancel', annule);
+    };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map, traceEnCours]);
   // Nouvelle trace (✏ ▶ Commencer) : même service, sans trace prévue, pour passer devant l'écran de verrouillage.
   useEffect(() => {
     if (!freeRec || navPaused) return;

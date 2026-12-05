@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ⑂ Double tap pendant une trace : éteindre vraiment l'écran (Seb, 5/12). Seul droit demandé : verrouiller l'écran. -->
+<device-admin>
+    <uses-policies>
+        <force-lock />
+    </uses-policies>
+</device-admin>

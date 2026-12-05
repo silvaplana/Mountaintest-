@@ -302,6 +302,13 @@ public class TraceWake extends Service {
         handler.postDelayed(release, ms);
     }
 
+    /** Double tap : on lâche l'écran gardé allumé pour un carrefour, avant de l'éteindre. */
+    public static void releaseForLock() {
+        TraceWake w = instance;
+        if (w != null) { w.handler.removeCallbacks(w.release); w.releaseScreen(); }
+        note("double tap : écran éteint");
+    }
+
     private void releaseScreen() {
         if (screenLock != null && screenLock.isHeld()) screenLock.release();
     }

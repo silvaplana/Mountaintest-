@@ -101,6 +101,14 @@
 
         </activity>
 
+        <!-- ⑂ Double tap pendant une trace : éteindre l'écran (droit « verrouiller l'écran » seulement, Seb 5/12). -->
+        <receiver android:name=".EcranAdmin" android:exported="true" android:permission="android.permission.BIND_DEVICE_ADMIN">
+            <meta-data android:name="android.app.device_admin" android:resource="@xml/ecran_admin" />
+            <intent-filter>
+                <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
+            </intent-filter>
+        </receiver>
+
         <!-- 📷 Appareil photo de l'appli pendant une trace (AppareilActivity, §7.41). -->
         <activity
             android:name=".AppareilActivity"

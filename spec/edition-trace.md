@@ -81,3 +81,9 @@ bouton « Dossier » pour en créer un. Toucher un dossier l'ouvre, « ‹ Mes t
 « Ranger dans… » (dossiers, Nouveau dossier…, Hors dossier). Appui long sur un dossier : Renommer, Supprimer (aucune trace
 effacée, elles reviennent hors dossier). Le dossier est un champ de la trace (`dossier`), donc sauvegardé avec elle sur le
 serveur (mes_traces) ; un dossier vide reste seulement sur le téléphone.
+
+## Double tap pendant une trace (Seb, 5/12)
+Pendant une trace suivie ou commencée (Android), un double tap sur la carte éteint vraiment l'écran (verrouillage, pour la
+batterie) ; un double tap écran éteint le rallume sur l'appli. Le double tap ne zoome donc plus pendant une trace (le
+pincement zoome toujours). La première fois, Android demande d'autoriser Mountain Buddies à « verrouiller l'écran »
+(administrateur de l'appareil, ce seul droit) : c'est la seule façon pour une appli d'éteindre l'écran.
