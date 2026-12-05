@@ -6,6 +6,7 @@ import { appliquer, envoyerAttente, envoyerMessage, lire, ouvrirDuo, synchronise
 import { Defile, Image } from './Album';
 import { dates, Natif, PartagerIcon, useBuddies, Visage } from './Buddies';
 import { usePseudo } from './Messages';
+import { CroixFermer } from '../CroixFermer';
 
 /**
  * 🔗 Partager l'album d'une sortie (Seb, 3/12, maquette maquettes/partage-album/, spec §7.38). Une feuille : dans
@@ -84,6 +85,7 @@ export function PartageAlbum({ x, nPhotos, onFermer, onToast, onInviter, onTexte
     <label key={id} className="pa-ligne">{v}<span className="pa-nom">{nom}{sous && <small>{sous}</small>}</span>
       <input type="checkbox" checked={choix.includes(id)} onChange={() => basculer(id, b)} /></label>);
   return <div className="bd-voile" onClick={onFermer}><div className="bd-feuille pa-feuille" onClick={(ev) => ev.stopPropagation()}>
+    <CroixFermer onClick={onFermer} />
     <h3>{sortie ? 'Partager la sortie' : photo ? 'Partager la photo' : 'Partager l\'album'}</h3>
     <small className="pa-sous">{x.nom} · {sortie || photo ? dates(x) : `${nPhotos} photo${nPhotos > 1 ? 's' : ''}`}</small>
     <input type="search" className="pa-chercher" value={q} onChange={(ev) => setQ(ev.target.value)} placeholder="Pseudo d'un buddy…" />

@@ -1793,6 +1793,8 @@ export function PartagePanel({ nom, ligne, hebergement, onAilleurs, onFermer, on
     } catch (err) { onToast((err as Error).message); }
   };
   return <div className="bd-voile" onClick={onFermer}><div className="bd-feuille bd-partage" onClick={(ev) => ev.stopPropagation()}>
+    {/* Croix ronde en haut à droite = la fermeture (Seb, 5/12, règle #652). */}
+    <CroixFermer onClick={onFermer} />
     <div className="xp-head"><h3>Partager « {nom} »</h3><small className="bd-quand">{hebergement ? prixHebergement(hebergement)
       : `${(longueur(ligne) / 1000).toFixed(1)} km`}</small></div>
     {connecte(compte) ? <>
