@@ -3,7 +3,8 @@ croix 0 : ski-tabs-close@336,10,40 close@330,10,48 | sous le doigt : BUTTON.clos
 croix 1 : ski-tabs-close@336,10,40 | sous le doigt : BUTTON.ski-tabs-close
 croix 2 :  | sous le doigt : -
 topos Col Claire : Col Claire, versant Nord topo · Ecrins · 1740 m D+ · 5.2
-itinéraire du topo : 21 points
+trace GPX du topo : 80 points, montée 50, 19 dessinés
+itinéraire du topo : 19 points
 croix du bas : {"x":354,"y":772}
 Calques ouvert : Tracer un parcours au doigt | Pentes | Vue 3D du relief | Ombres du relief | Carte Soleil, hiver ou été | Hors ligne : ce qui est gardé sur le téléphone | Changer de fond de carte | Forêts | Zones drones | Nommer les sommets dans la caméra
-3356 images
+4405 images
