@@ -1,0 +1,210 @@
+// Film de prise en main (Seb, 5/12) : une sortie au Col Claire racontée sur l'appli réelle.
+// Une main virtuelle suit les vrais gestes (souris de Playwright), un texte explique en haut. Les images sont
+// prises par le protocole du navigateur (screencast), puis assemblées en MP4 par ffmpeg (sans son : la musique
+// est ajoutée ensuite). Lancé par GitHub (le cloud de Claude n'a pas les tuiles IGN).
+// Usage : node e2e/film.cjs http://localhost:4173/ dossier/
+const { chromium } = require('playwright');
+const fs = require('fs');
+const path = require('path');
+const { execFileSync } = require('child_process');
+
+const URL = process.argv[2] || 'http://localhost:4173/';
+const DIR = process.argv[3] || 'film';
+const R = 6378137;
+const lonLat = (x, y) => ({ lon: (x / R) * 180 / Math.PI, lat: (2 * Math.atan(Math.exp(y / R)) - Math.PI / 2) * 180 / Math.PI });
+// Col Claire, versant Nord (camptocamp 46685), comme l'animation de la page publique.
+const CLAIRE = { ...lonLat(707050, 5623800), zoom: 12.6 };
+
+const log = [];
+const note = (s) => { console.log(s); log.push(s); };
+
+// La main (au trait, comme les icônes de l'appli), l'anneau de l'appui long, les ronds du toucher et le texte.
+function decor() {
+  const css = `
+  #film-main{position:fixed;left:0;top:0;width:58px;height:72px;margin:-3px 0 0 -19px;z-index:2147483647;pointer-events:none;
+    transition:opacity .25s;filter:drop-shadow(0 3px 5px #0006)}
+  #film-anneau{position:fixed;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;z-index:2147483646;pointer-events:none;
+    border:4px solid #3a9a63;opacity:0;transform:scale(.4)}
+  #film-anneau.on{opacity:1;transform:scale(1);transition:transform .55s linear,opacity .1s}
+  .film-rond{position:fixed;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:50%;z-index:2147483646;pointer-events:none;
+    background:#ffffff90;border:2px solid #16222f80;animation:film-rond .45s ease-out forwards}
+  @keyframes film-rond{from{transform:scale(.3);opacity:1}to{transform:scale(1.3);opacity:0}}
+  #film-texte{position:fixed;left:12px;right:78px;top:12px;z-index:2147483645;pointer-events:none;background:#16222fe8;color:#fff;
+    font:600 19px/1.3 system-ui,sans-serif;padding:12px 14px;border-radius:16px;box-shadow:0 4px 14px #0005;
+    transition:opacity .35s, transform .35s}
+  #film-texte.cache{opacity:0;transform:translateY(-8px)}
+  #film-image{position:fixed;inset:0;z-index:2147483640;background:#fff center/cover no-repeat;opacity:0;transition:opacity .4s;pointer-events:none}
+  #film-image.on{opacity:1}`;
+  const main = '<svg viewBox="0 0 58 72" width="58" height="72"><path fill="#fff" stroke="#16222f" stroke-width="2.6" stroke-linejoin="round" d="M19 3c3.3 0 6 2.7 6 6v20c1-2.5 3.5-3.6 6-2.8 2.4.8 3.6 2.6 3.6 5 1-1.8 3.3-2.6 5.4-1.8 2.4.9 3.4 2.8 3.4 5.2 1.8-1 4.3-.8 5.6 1 1.4 1.8 1.5 3.6 1.5 6.2v10.5c0 9.5-6.4 16.7-16.5 16.7h-5.2c-7 0-10.6-3.4-14-8.6L5.6 46.6c-1.7-2.7-1-5.4.9-6.6 2.6-1.6 5.3-.8 7 1.6L17 46V9c0-3.3 0-6 2-6z"/></svg>';
+  const go = () => {
+    if (document.getElementById('film-main')) return;
+    const st = document.createElement('style'); st.textContent = css; document.head.append(st);
+    const m = document.createElement('div'); m.id = 'film-main'; m.innerHTML = main; m.style.opacity = '0'; document.body.append(m);
+    const a = document.createElement('div'); a.id = 'film-anneau'; document.body.append(a);
+    const t = document.createElement('div'); t.id = 'film-texte'; t.className = 'cache'; document.body.append(t);
+    const im = document.createElement('div'); im.id = 'film-image'; document.body.append(im);
+    const place = (e) => { m.style.transform = `translate(${e.clientX}px,${e.clientY}px)`; a.style.left = e.clientX + 'px'; a.style.top = e.clientY + 'px'; };
+    addEventListener('pointermove', place, true);
+    addEventListener('pointerdown', (e) => {
+      place(e);
+      const r = document.createElement('div'); r.className = 'film-rond'; r.style.left = e.clientX + 'px'; r.style.top = e.clientY + 'px';
+      document.body.append(r); setTimeout(() => r.remove(), 500);
+      a.classList.add('on');
+    }, true);
+    addEventListener('pointerup', () => a.classList.remove('on'), true);
+    window.__film = {
+      texte: (s) => { t.classList.add('cache'); setTimeout(() => { t.textContent = s; if (s) t.classList.remove('cache'); }, s && t.textContent ? 350 : 0); },
+      main: (on) => { m.style.opacity = on ? '1' : '0'; },
+      image: (src) => { if (src) im.style.backgroundImage = `url(${src})`; im.classList.toggle('on', !!src); },
+    };
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+}
+
+// Images au fil de l'eau : le navigateur n'envoie une image que quand l'écran change, avec son heure.
+async function camera(page, dir) {
+  const cdp = await page.context().newCDPSession(page);
+  const images = [];
+  cdp.on('Page.screencastFrame', async ({ data, metadata, sessionId }) => {
+    const f = path.join(dir, `i${String(images.length).padStart(5, '0')}.jpg`);
+    fs.writeFileSync(f, Buffer.from(data, 'base64'));
+    images.push({ f, t: metadata.timestamp });
+    await cdp.send('Page.screencastFrameAck', { sessionId }).catch(() => {});
+  });
+  await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 88, maxWidth: 780, maxHeight: 1688, everyNthFrame: 1 });
+  return {
+    async stop() { await cdp.send('Page.stopScreencast').catch(() => {}); },
+    images,
+  };
+}
+
+function monter(images, dir, sortie) {
+  // ffmpeg concat : chaque image dure jusqu'à la suivante ; la dernière 1 s.
+  const lignes = [];
+  images.forEach((im, i) => {
+    const d = i + 1 < images.length ? Math.max(0.001, images[i + 1].t - im.t) : 1;
+    lignes.push(`file '${path.basename(im.f)}'`, `duration ${d.toFixed(3)}`);
+  });
+  lignes.push(`file '${path.basename(images[images.length - 1].f)}'`);
+  fs.writeFileSync(path.join(dir, 'liste.txt'), lignes.join('\n'));
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', 'liste.txt',
+    '-vf', 'fps=30,scale=780:1688:force_original_aspect_ratio=decrease,pad=780:1688:(ow-iw)/2:(oh-ih)/2,format=yuv420p',
+    '-c:v', 'libx264', '-preset', 'slow', '-crf', '20', '-movflags', '+faststart', path.resolve(sortie)], { cwd: dir });
+}
+
+async function centre(page, sel) {
+  const loc = typeof sel === 'string' ? page.locator(sel).first() : sel;
+  await loc.waitFor({ state: 'visible', timeout: 10_000 });
+  const b = await loc.boundingBox();
+  if (!b) throw new Error(`introuvable : ${sel}`);
+  return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+}
+
+// La main va doucement d'un point à l'autre (la souris de Playwright, en petits pas).
+let ici = { x: 200, y: 700 };
+async function va(page, p, ms = 700) {
+  const pas = Math.max(8, Math.round(ms / 16));
+  await page.mouse.move(p.x, p.y, { steps: pas });
+  ici = p;
+}
+async function toucher(page, sel, attente = 900) {
+  const p = typeof sel === 'object' && 'x' in sel ? sel : await centre(page, sel);
+  await va(page, p);
+  await page.waitForTimeout(250);
+  await page.mouse.down(); await page.waitForTimeout(90); await page.mouse.up();
+  await page.waitForTimeout(attente);
+}
+async function appuiLong(page, sel, ms = 900, attente = 1200) {
+  const p = typeof sel === 'object' && 'x' in sel ? sel : await centre(page, sel);
+  await va(page, p);
+  await page.waitForTimeout(250);
+  await page.mouse.down(); await page.waitForTimeout(ms); await page.mouse.up();
+  await page.waitForTimeout(attente);
+}
+const texte = (page, s, attente = 0) => page.evaluate((x) => window.__film.texte(x), s).then(() => page.waitForTimeout(attente));
+const main = (page, on) => page.evaluate((x) => window.__film.main(x), on);
+
+async function film() {
+  fs.mkdirSync(DIR, { recursive: true });
+  const brut = path.join(DIR, 'images');
+  fs.rmSync(brut, { recursive: true, force: true });
+  fs.mkdirSync(brut, { recursive: true });
+  const nav = await chromium.launch();
+  const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'fr-FR', timezoneId: 'Europe/Paris', hasTouch: false });
+  await ctx.addInitScript((v) => {
+    localStorage.setItem('derniereVue', JSON.stringify(v));
+    localStorage.setItem('iconesNiveau', '1');
+    localStorage.setItem('activite', 'rando');
+  }, CLAIRE);
+  await ctx.addInitScript(decor);
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => note(`erreur page : ${e.message}`));
+  await page.goto(URL, { waitUntil: 'load' });
+  await page.locator('button.acc-plus-tard').click({ timeout: 10_000 }).catch(() => {});
+  await page.addStyleTag({ content: '.accueil-voile{display:none!important}' });
+  await page.waitForTimeout(9000); // tuiles IGN
+  await page.mouse.move(ici.x, ici.y);
+
+  const cam = await camera(page, brut);
+  try {
+    await page.waitForTimeout(600);
+    // Scène 1 : l'activité.
+    await texte(page, 'Samedi, on part en ski de rando avec Léa. D\'abord, l\'activité : appui long sur son icône.', 1800);
+    await main(page, true);
+    await appuiLong(page, 'button[aria-label*="changer d\'activité"]', 900, 1400);
+    await texte(page, 'Ski, VTT, vélo, rando… On touche le ski.', 900);
+    await toucher(page, page.getByRole('button', { name: 'Sorties ski', exact: true }).first(), 1500);
+    // Le ski ouvre parfois les sorties Skitour : on referme ce qui s'est ouvert.
+    await page.keyboard.press('Escape').catch(() => {});
+
+    // Scène 2 : la météo en plan large, jusqu'à la tendance.
+    await texte(page, 'La météo : un toucher sur Météo.', 1200);
+    await toucher(page, 'button[aria-label="Météo et météo montagne"], button[aria-label="Météo sur la carte"]', 2500);
+    await texte(page, 'On prend du recul : toutes les Alpes du Sud.', 600);
+    await main(page, false);
+    await va(page, { x: 170, y: 420 }, 300);
+    for (let i = 0; i < 12; i++) { await page.mouse.wheel(0, 160); await page.waitForTimeout(60); }
+    await page.waitForTimeout(2500);
+    await main(page, true);
+    await texte(page, 'Les jours suivants : Météo-France pour 4 jours, puis la tendance jusqu\'à 14 jours.', 800);
+    for (let i = 0; i < 6; i++) await toucher(page, 'button[aria-label="Jour suivant"]', 500);
+    await page.waitForTimeout(1200);
+
+    // Scène 3 : affiner sur un endroit, avec Meteoblue.
+    await texte(page, 'On revient sur le Col Claire, sous la mire au centre…', 600);
+    await main(page, false);
+    await va(page, { x: 170, y: 420 }, 300);
+    for (let i = 0; i < 12; i++) { await page.mouse.wheel(0, -160); await page.waitForTimeout(60); }
+    await page.waitForTimeout(2500);
+    await main(page, true);
+    await texte(page, '… et Meteoblue donne la météo détaillée de cet endroit.', 900);
+    const popup = ctx.waitForEvent('page', { timeout: 15_000 }).catch(() => null);
+    await toucher(page, 'button[aria-label="Meteoblue au centre de la carte, ce jour-là"]', 300);
+    const mb = await popup;
+    if (mb) {
+      await mb.waitForLoadState('load', { timeout: 20_000 }).catch(() => {});
+      // Le bandeau de consentement de Meteoblue : on accepte, comme le ferait quelqu'un.
+      await mb.getByRole('button', { name: /^(OK|Accepter|J'accepte)/ }).first().click({ timeout: 8000 }).catch(() => note('Meteoblue : pas de bandeau'));
+      await mb.waitForTimeout(3000);
+      const img = await mb.screenshot({ type: 'jpeg', quality: 85 });
+      note(`Meteoblue : ${mb.url().slice(0, 120)}`);
+      await mb.close();
+      await main(page, false);
+      await page.evaluate((s) => window.__film.image(s), `data:image/jpeg;base64,${img.toString('base64')}`);
+      await page.waitForTimeout(3500);
+      await page.evaluate(() => window.__film.image(null));
+    } else note('Meteoblue : pas de fenêtre ouverte');
+    await texte(page, '', 1500);
+  } catch (e) {
+    note(`ÉCHEC : ${e.message}`);
+    await page.screenshot({ path: path.join(DIR, 'echec.png') }).catch(() => {});
+  }
+  await cam.stop();
+  await nav.close();
+  note(`${cam.images.length} images`);
+  if (cam.images.length > 1) monter(cam.images, brut, path.join(DIR, 'pilote.mp4'));
+  fs.rmSync(brut, { recursive: true, force: true });
+  fs.writeFileSync(path.join(DIR, 'journal.txt'), log.join('\n') + '\n');
+}
+
+film().catch((e) => { console.error(e); process.exit(1); });

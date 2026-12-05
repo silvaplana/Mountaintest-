@@ -460,6 +460,9 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
   // la toucher, ressort les icônes.
   const languette = useRef<{ id: number; x: number } | null>(null);
   const sortir = () => { languette.current = null; try { navigator.vibrate?.(10); } catch { /* ignoré */ } choisirNiveau(1); };
+  // Doigt levé sans glisser : on oublie le geste (sinon, à la souris, dont le pointeur garde le même numéro, un simple
+  // déplacement après un clic changeait de marche).
+  const gesteFin = () => { if (glisse.current && !glisse.current.fait) glisse.current = null; };
   const gesteClic = (e: React.MouseEvent) => {
     if (!glisse.current?.fait) return;
     glisse.current = null; e.stopPropagation(); e.preventDefault();
@@ -524,7 +527,7 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
     </div>}
     {help && <div className="help-close" onClick={() => setHelp(false)}><p className="help-haut">Touche n'importe où pour fermer l'aide</p></div>}
     <div ref={colonneRef} className={`quick${help ? ' help' : ''}${facon === 'joystick' ? ' joy' : ''}`} onContextMenu={(e) => e.preventDefault()}
-      onPointerDown={gesteDebut} onPointerMove={gesteBouge} onClickCapture={gesteClic}>
+      onPointerDown={gesteDebut} onPointerMove={gesteBouge} onPointerUp={gesteFin} onPointerCancel={gesteFin} onClickCapture={gesteClic}>
       {facon === 'joystick' ? <Joystick nomBas="Buddies" help={help} onFermerAide={() => setHelp(false)} onAide={() => setHelp(true)}
         bas={<><BuddiesIcon />{nouveautes > 0 && <span className="nb-dot">{nouveautes}</span>}</>} onZone={(z: Zone) => {
         if (z === 'haut') { fermer(); return; }
