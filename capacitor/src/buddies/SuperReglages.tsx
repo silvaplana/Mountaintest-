@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { api } from '../compte/auth';
-import { faconParDefaut, FACONS, type Facon } from '../doigt';
+import { choisirFacon, faconParDefaut, FACONS, type Facon } from '../doigt';
 import { RELAIS_URL } from '../trails/webHikes';
 import { choisirTransportCarte, retenirAppelsImposes, transportCarte, type AppelsImposes } from './appel';
 
@@ -54,7 +54,9 @@ export function SuperReglages({ onToast }: { onToast: (t: string) => void }) {
       // Un serveur pas encore à jour ignore la clé : on ne fait pas croire que c'est changé.
       if (Object.entries(corps).some(([k, v]) => n[k as keyof Reglages] !== v)) { onToast('Pas encore possible : le serveur n’est pas à jour'); return; }
       setR(n);
-      if (corps.facon_icones) faconParDefaut(corps.facon_icones);
+      // Seb, 5/12 (« j'ai choisi Rose et je la vois pas ») : son propre choix du profil l'emportait sur le défaut qu'il
+      // venait de régler. Sur le téléphone du Super User, régler le défaut le choisit aussi pour lui.
+      if (corps.facon_icones) { faconParDefaut(corps.facon_icones); choisirFacon(corps.facon_icones); }
       if (corps.appels) retenirAppelsImposes(corps.appels);
       onToast(ok);
     } catch { onToast("Pas de réseau : rien n'est changé"); }
