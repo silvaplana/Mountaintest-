@@ -25,7 +25,7 @@ import { adresse as adresseAlbum } from './album';
 import { euros } from './count';
 import { HebergementsSurCarte, OuOnDort, prixHebergement, proposer } from './Hebergements';
 import type { Lodging } from '../Lodging';
-import { BandePositions, MaPosition, nombreVisibles, basculerVoiture, ciblesIci, PositionsSurCarte, useReperes } from './Positions';
+import { BandePositions, MaPosition, nombreVisibles, ciblesIci, PositionsSurCarte, useReperes, VoitureIcon } from './Positions';
 import { Utilisateurs } from './Utilisateurs';
 import { SuperActus } from './SuperActus';
 import { SuperReglages } from './SuperReglages';
@@ -355,12 +355,11 @@ function Colonne({ onClose, onToast, onExpenses, onLodging, onTravel, onAccount,
     <button aria-label="Album photo" data-help="Albums des sorties" {...c('#e0892b')} onClick={onAlbum ?? (() => onToast('Connecte-toi (👤) pour les albums'))}>{ic(PHOTO, '📸')}<span className="mot">Album</span></button>
     <button aria-label="Buddy count" data-help="Buddy count : dépenses communes" {...c('#c9862b')} onClick={onExpenses}><BuddyCountIcon /><span className="mot">Dépenses</span></button>
     <button aria-label="Hébergement" data-help="Recherche d'hébergement" {...c('#9b5e34')} onClick={onLodging}><LitMaisonIcon /><span className="mot">Logement</span></button>
-    {/* 🚗 : le voyage en voiture (km, coût, péages), venu de la barre de la carte (Seb, 24/11) ; appui long : garer ma
-        voiture ici, ou l'enlever (Seb, 26/11). */}
-    <button aria-label={garee ? 'Voyage en voiture · appui long : enlever ma voiture' : 'Voyage en voiture · appui long : garer ma voiture ici'}
-      data-help="Calcul des frais de transport · appui long : signaler où est garée ma voiture"
-      className={garee ? 'bd-col-voiture actif aide-long' : 'aide-long'} {...c('#c94141')} {...appuiLong(() => void basculerVoiture(onToast))}
-      onClick={() => { if (!appui.current.long) onTravel(); }}>{neuves ? <VoitureIcon garee={garee} /> : <span className="bd-col-auto">🚗{garee && <i>📍</i>}</span>}<span className="mot">Voiture</span></button>
+    {/* 🚗 : le voyage en voiture (km, coût, péages), venu de la barre de la carte (Seb, 24/11). Garer ma voiture se fait
+        maintenant dans Partages, sur la carte (Seb, 5/12, maquette « Photo de ma voiture ») : plus d'appui long ici. */}
+    <button aria-label="Voyage en voiture" data-help="Calcul des frais de transport"
+      className={garee ? 'bd-col-voiture actif' : undefined} {...c('#c94141')}
+      onClick={onTravel}>{neuves ? <VoitureIcon garee={garee} /> : <span className="bd-col-auto">🚗{garee && <i>📍</i>}</span>}<span className="mot">Voiture</span></button>
     {/* 👤 Moi, en dernier : venu de la barre de la carte (Seb, 24/11). */}
     <button aria-label="Moi : mon compte" data-help="Mon compte et le support" {...c('#7a5bc4')} onClick={onAccount}>{ic(MOI, '👤')}<span className="mot">Moi</span></button>
     {/* 🔑 Le Super User seul (Seb, 26/11 : « comme je suis modeste, mettons la clé ») : ses demandes de support. */}
@@ -442,17 +441,6 @@ const MOI = 'M24 5a19 19 0 1 0 0 38a19 19 0 1 0 0-38M24 13a6 6 0 1 0 0 12a6 6 0 
 const BUDDY_PLUS = 'M20 9a7 7 0 1 0 0 14a7 7 0 1 0 0-14M6 40a14 14 0 0 1 28 0M38 14v12M32 20h12';
 const trait = (d: string) => <svg width="28" height="28" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor"
   strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>;
-
-/** Voiture au trait ; garée, une épingle posée dessus (choix de Seb, 26/11). */
-function VoitureIcon({ garee = false }: { garee?: boolean }) {
-  return <svg width="30" height="30" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-    <g transform={garee ? 'translate(0 8)' : 'translate(0 3)'}>
-      <path d="M8 33v-7l4-9a4 4 0 0 1 3.7-2.5h16.6A4 4 0 0 1 36 17l4 9v7a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2v-1H14v1a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2zM11 26h26" />
-      <circle cx="15" cy="29.5" r="1.4" fill="currentColor" /><circle cx="33" cy="29.5" r="1.4" fill="currentColor" />
-    </g>
-    {garee && <path d="M24 22s-6-5.5-6-10a6 6 0 0 1 12 0c0 4.5-6 10-6 10zM24 10.2a1.8 1.8 0 1 0 0 3.6a1.8 1.8 0 1 0 0-3.6" fill="currentColor" fillRule="evenodd" stroke="none" />}
-  </svg>;
-}
 
 /** Flèche au trait (règle icônes de Seb) ; la colonne la retourne quand les icônes sont sorties. */
 function ChevronIcon() {

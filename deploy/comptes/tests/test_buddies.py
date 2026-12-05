@@ -1495,3 +1495,54 @@ def test_activite_d_une_sortie(client):
     sync(client, sub="julie", ops=[{"id": "b", "type": "activite_sortie", "sortie": so["sortie"], "activite": "parapente"}])
     assert vue() == ""
     assert sync(client, sub="luc", ops=[{"id": "l", "type": "activite_sortie", "sortie": so["sortie"], "activite": "ski"}])["refus"]
+
+
+def test_photo_de_ma_voiture(client, monkeypatch, tmp_path):
+    """Seb, 5/12 : je prends ma voiture en photo, le serveur la détoure (plaque floutée) et me la montre ;
+    Valider la garde, Garder le dessin l'enlève. Pas de voiture au milieu : 422."""
+    import serveur
+    monkeypatch.setattr(serveur, "DOSSIER_VOITURES", str(tmp_path))
+    vus = []
+
+    async def faux_detourage(octets):
+        vus.append(octets)
+        if octets == b"\xff\xd8vide":
+            return None
+        return b"\x89PNG detouree"
+    monkeypatch.setattr(serveur, "detourer_voiture", faux_detourage)
+    client.get("/moi", headers=entete(sub="seb"))
+    assert client.post("/moi/voiture/photo", headers=entete(sub="seb"), content=b"pas une image").status_code == 422
+    assert client.post("/moi/voiture/photo", headers=entete(sub="seb"), content=b"\xff\xd8vide").status_code == 422
+    r = client.post("/moi/voiture/photo", headers=entete(sub="seb"), content=b"\xff\xd8photo")
+    assert r.status_code == 200 and r.content == b"\x89PNG detouree" and r.headers["content-type"] == "image/png"
+    assert client.get("/moi", headers=entete(sub="seb")).json()["voiture_photo"] is None  # pas encore validée
+    p = client.post("/moi/voiture/photo/valider", headers=entete(sub="seb")).json()
+    assert p["voiture_photo"]
+    assert client.get("/moi/voiture/photo", headers=entete(sub="seb")).content == b"\x89PNG detouree"
+    assert client.post("/moi/voiture/photo/valider", headers=entete(sub="seb")).status_code == 404  # plus d'essai
+    assert client.delete("/moi/voiture/photo", headers=entete(sub="seb")).json()["voiture_photo"] is None
+    assert client.get("/moi/voiture/photo", headers=entete(sub="seb")).status_code == 404
+
+
+def test_photo_de_ma_voiture_vue_par_mes_buddies(client, monkeypatch, tmp_path):
+    """Seb, 5/12 : ma voiture garée apparaît en photo chez mes buddies (les membres de mes groupes), pas chez les autres."""
+    import serveur
+    monkeypatch.setattr(serveur, "DOSSIER_VOITURES", str(tmp_path))
+
+    async def faux_detourage(octets):
+        return b"\x89PNG ma voiture"
+    monkeypatch.setattr(serveur, "detourer_voiture", faux_detourage)
+    gid, julie = bande_avec_julie(client)
+    seb = client.get("/moi", headers=entete(sub="seb")).json()["id"]
+    client.post("/moi/voiture/photo", headers=entete(sub="seb"), content=b"\xff\xd8photo")
+    version = client.post("/moi/voiture/photo/valider", headers=entete(sub="seb")).json()["voiture_photo"]
+    sync(client, ops=[op("voiture", garee=True, lat=44.61, lon=6.71, garee_le=T0, jusqu=T0 + 3600_000)])
+    w, = sync(client, sub="julie")["voitures"]
+    assert w["photo"] == version
+    assert client.get(f"/buddies/voitures/{seb}/photo", headers=entete(sub="julie")).content == b"\x89PNG ma voiture"
+    client.get("/moi", headers=entete(sub="paul"))
+    assert client.get(f"/buddies/voitures/{seb}/photo", headers=entete(sub="paul")).status_code == 404
+    client.delete("/moi/voiture/photo", headers=entete(sub="seb"))
+    w, = sync(client, sub="julie")["voitures"]
+    assert w["photo"] is None
+    assert client.get(f"/buddies/voitures/{seb}/photo", headers=entete(sub="julie")).status_code == 404

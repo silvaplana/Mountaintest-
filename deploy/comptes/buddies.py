@@ -1144,7 +1144,7 @@ def vue_voiture(s: Session, v: Voiture) -> dict:
     p = s.get(Utilisateur, v.utilisateur_id)
     return {"qui": str(v.utilisateur_id), "lat": v.lat, "lon": v.lon, "garee_le": v.garee_le, "jusqu": v.jusqu,
             "modele": p.voiture_modele if p else None, "forme": p.voiture_forme if p else None,
-            "couleur": p.voiture_couleur if p else None}
+            "couleur": p.voiture_couleur if p else None, "photo": p.voiture_photo if p else None}
 
 
 def voiture(s: Session, u: Utilisateur, op: dict) -> None:
@@ -1614,6 +1614,16 @@ def vue_signalements(s: Session, u: Utilisateur) -> list[dict[str, Any]]:
              "lieu": x.lieu, "suite": x.suite, "le": iso(x.cree_le)} for x in l]
 
 
+def voit_ma_voiture(s: Session, u: Utilisateur, qui: uuid.UUID) -> bool:
+    """Comme les voitures de la synchro : la mienne, et celles des membres de mes groupes qui ne m'ont pas bloqué."""
+    if qui == u.id:
+        return True
+    mes = select(Membre.groupe_id).join(Groupe, Groupe.id == Membre.groupe_id).where(Membre.utilisateur_id == u.id, Groupe.supprime_le.is_(None))
+    commun = s.scalar(select(Membre.utilisateur_id).where(Membre.utilisateur_id == qui, Membre.groupe_id.in_(mes)).limit(1))
+    bloque = s.scalar(select(Blocage.utilisateur_id).where(Blocage.utilisateur_id == qui, Blocage.bloque_id == u.id).limit(1))
+    return commun is not None and bloque is None
+
+
 def bloques_par(s: Session, u: Utilisateur):
     """Les personnes qui m'ont bloqué (elles ne doivent plus voir ma position) : sous-requête."""
     return select(Blocage.utilisateur_id).where(Blocage.bloque_id == u.id)
@@ -1651,6 +1661,7 @@ def supprimer_compte(s: Session, u: Utilisateur) -> None:
     u.email = u.photo = u.telephone = u.iban = u.wero_numero = None
     u.voiture_modele = u.voiture_forme = u.voiture_couleur = u.voiture_energie = u.voiture_conso = None
     u.voiture_usure = 0
+    u.voiture_photo = None
     u.pseudo, u.prenom, u.nom, u.wero, u.super_user = "Ancien buddy", "", "", False, False
     u.supprime_le = maintenant()
 
