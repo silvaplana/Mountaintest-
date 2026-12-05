@@ -2039,3 +2039,7 @@ de Claude, ça intéresse moins le testeur, mais ça m'intéresse moi ».
   « À REVOIR » s'il a été précisé depuis sa dernière note) et ses messages. Toute note posée sort le bug de la liste :
   pour le corriger à la main, Seb dit « je prends le bug n° X » et une note « en cours » le réserve. Le réveil par
   fichier `reveil-claude` reste dans le code, éteint tant que le fichier est absent.
+- Seb, 5 décembre, 21 h 59 : « j'aimerais toujours, moi, merger les choses que l'IA va corriger automatiquement ».
+  Une correction faite sans lui n'est jamais mergée par Claude : la PR porte un titre qui commence par « [Bud] », Seb
+  en reçoit un aperçu (numéro, petit nom, cause, ce qui change, vérification) et dit « merge ». Note « à essayer »
+  d'ici là ; après son merge, note « corrigé » et Bud prévient la personne.
