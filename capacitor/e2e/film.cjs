@@ -147,7 +147,7 @@ async function glisser(page, sel, dx, dy = 0, attente = 1200) {
   await va(page, p);
   await page.waitForTimeout(200);
   await page.mouse.down();
-  await page.mouse.move(p.x + dx, p.y + dy, { steps: 18 });
+  await page.mouse.move(p.x + dx, p.y + dy, { steps: 8 });
   await page.waitForTimeout(150);
   await page.mouse.up();
   ici = { x: p.x + dx, y: p.y + dy };
@@ -188,8 +188,15 @@ async function film() {
     await texte(page, 'Un toucher sur la carte referme l\'explication.', 600);
     await toucher(page, { x: 150, y: 470 }, 900);
     await texte(page, 'Pour changer d\'activité : glisser le doigt sur le bouton. On touche le ski.', 900);
-    await glisser(page, 'button[aria-label*="changer d\'activité"]', -60, 0, 1200);
-    await toucher(page, page.getByRole('button', { name: 'Sorties ski', exact: true }).first(), 1500);
+    // Le VPS filme lentement : si le glissé n'a pas ouvert le choix (appui long compté à la place), on referme et on recommence.
+    const ski = page.getByRole('button', { name: 'Sorties ski', exact: true }).first();
+    for (let essai = 0; essai < 3; essai++) {
+      await glisser(page, 'button[aria-label*="changer d\'activité"]', -60, 0, 1200);
+      if (await ski.isVisible().catch(() => false)) break;
+      console.log(`glissé de l'activité sans effet (essai ${essai + 1})`);
+      await toucher(page, { x: 150, y: 470 }, 600);
+    }
+    await toucher(page, ski, 1500);
     await page.keyboard.press('Escape').catch(() => {});
 
     // Scène 2 : la météo en plan large, jusqu'à la tendance.
