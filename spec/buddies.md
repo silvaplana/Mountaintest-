@@ -1981,3 +1981,31 @@ désignés : tout le monde a la même chose.
 - Les messages numérotés « Souci n » / « Avis n » ne sont plus produits par l'appli (le serveur numérote encore un
   texte qui commence par « Souci : » ou « Avis : »). Le réglage serveur `avis_testeurs` n'est plus lu par l'appli.
 - Pour Claude : `GET /retours` (jeton des journaux) lit ces discussions et leurs captures.
+
+### 7.43 Bud répond d'abord dans « Support Seb » (Seb, 5 décembre 2026)
+
+Seb : « que l'IA analyse ce que la personne a dit, qu'elle en fasse une première analyse et qu'elle réponde à la
+personne dans le chat » ; « que ça a été enregistré ou pas, sous le nom machin, que le problème va être traité, et
+une première analyse ». La réponse est signée **Bud** (choix de Seb).
+
+- Chaque message (texte ou image) qu'une personne écrit dans SA discussion de support est lu, avec sa capture, les
+  derniers échanges et la liste des sujets déjà connus. Les réponses de Seb ne sont pas analysées.
+- L'analyse range le message dans une **nature** : bug, évolution, question, hors sujet, politesse.
+- Bug ou évolution : un **numéro** (commun à tout le monde, 1, 2, 3…) et un **petit nom** de 2 à 4 mots (« Carte
+  blanche »). Si le sujet est déjà connu, on reprend son numéro et son nom. Seb, Claude et la personne emploient
+  ensuite ce numéro.
+- Bud répond en quelques secondes, en réponse au message :
+  - « C'est enregistré : bug n° 12, « Carte blanche ». (première analyse) On s'en occupe et on te tient au courant ici. »
+  - « C'est déjà connu : bug n° 12, « Carte blanche ». J'ajoute ta remarque. … »
+  - question : la réponse si elle est sûre, puis « Je passe ta question à Seb, il te répond ici. »
+  - hors sujet : « Je n'ai rien enregistré : … Si je me trompe, redis-le autrement, Seb lit aussi cette discussion. »
+  - politesse (merci, d'accord) : pas de réponse.
+- La première analyse dit ce qui est compris, au plus une question précise ; ni date ni cause inventée. Elle ne lit
+  pas le code : c'est le passage du soir (ou une tâche réveillée) qui reproduit et corrige.
+- Super User > Réglages > « Support Seb » : « Bud répond d'abord » (par défaut) ou « Seb répond seul ».
+- Garde-fous : 20 analyses par personne et par jour, 300 par jour en tout ; si l'analyse échoue, rien ne s'affiche
+  et le message reste pour Seb. Les réponses de Bud ne font pas de notification (règle §7.21).
+- Technique : `deploy/comptes/support_tri.py` (table `support_tickets`) demande l'analyse au relais
+  (`POST /support-tri` de `deploy/ia/relais.py`, modèle `SUPPORT_MODELE`, Haiku par défaut) avec un jeton à usage
+  unique ; le relais lit le contenu par `GET /support/tri?jeton=`. Le texte de la personne est traité comme une
+  donnée, jamais comme une consigne. `GET /retours` marque ces réponses « Bud (réponse automatique) ».
