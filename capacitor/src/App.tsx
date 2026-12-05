@@ -32,7 +32,7 @@ import { basculerPosition, BuddiesVisiblesSurCarte, PositionIcon, PositionsBuddi
 import { BarreAppel, DoigtsSurCarte, EcranSonnerie, PropositionCarteAppli, useAppel, useSonnerie } from './buddies/Appel';
 import { CarteSuivie, envoyerTrait } from './buddies/CarteSuivie';
 import { AvantAppel } from './buddies/AvantAppel';
-import { appelEnCours, montrer, montrerMaCarte, montrerMaCarteDesQue, raccrocher, reprendreMaCarte, suivreUneCarte } from './buddies/appel';
+import { appelEnCours, montrer, montrerMaCarte, montrerMaCarteDesQue, raccrocher, reprendreMaCarte, retenirAppelsImposes, suivreUneCarte } from './buddies/appel';
 import { AppelerQui } from './buddies/AppelerQui';
 import { envoyerJournal } from './buddies/journalEnvoi';
 import { partagerMaCarteAvec } from './buddies/Buddies';
@@ -675,6 +675,7 @@ export function App() {
     fetch(`${API_URL}/reglages`).then((r) => (r.ok ? r.json() : null)).then((r) => {
       if (!r) return;
       faconParDefaut(r.facon_icones);
+      retenirAppelsImposes(r.appels);
       if (typeof r.avis_testeurs === 'boolean') { setAvisTesteurs(r.avis_testeurs); try { localStorage.setItem('avisTesteurs', r.avis_testeurs ? '1' : '0'); } catch { /* rien */ } }
     }).catch(() => undefined);
   }, []);
