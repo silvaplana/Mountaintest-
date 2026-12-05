@@ -2731,3 +2731,16 @@ small > .bd-periode { margin: 0 4px 0 0; font-size: 15px; }
 /* Croix et retour des en-têtes (Seb, 5/12, tout rond) : un rond de 48 px, comme les icônes de la carte. */
 .xp-head > button:is([aria-label="Fermer"], [aria-label="Retour"]), .travel-head button[aria-label="Fermer"] {
   width: 48px; height: 48px; min-height: 0; padding: 0; border-radius: 50%; flex: none; font-size: 20px; }
+
+/* Plus de bouton « Annuler » pour fermer (Seb, 5/12) : une croix ronde en haut à droite de chaque feuille (CroixFermer.tsx).
+   Les feuilles qui n'étaient pas positionnées le deviennent pour la porter ; leur titre laisse la place de la croix. */
+:is(.bd-feuille, .dossier-choix, .survol-albums, .tri-tete, .bd-actions, .bd-mot-choix, .bd-recues) { position: relative; }
+button.croix-fermer.croix-fermer { position: absolute; top: 8px; right: 8px; z-index: 2; width: 44px; height: 44px; min-height: 0; min-width: 0;
+  margin: 0; padding: 0; flex: none; display: grid; place-items: center; border-radius: 50%; font-size: 20px; line-height: 1; font-weight: 400;
+  color: var(--fg); background: var(--card); border: 1px solid var(--glass-line); box-shadow: 0 1px 6px #0003; }
+button.croix-fermer.croix-fermer.en-ligne { position: static; }
+:has(> .croix-fermer) > :is(h2, h3, b, p, .ep-tete):first-child { padding-right: 52px; }
+.bd-recues:has(> .croix-fermer) { padding-top: 60px; }
+:is(.bd-mot-choix, .bd-placer, .sommets-bandeau):has(> .croix-fermer) { padding-right: 60px; }
+.sommets-fiche:has(> .croix-fermer) .sommets-fiche-nom { padding-right: 52px; }
+.tri-tete:has(> .croix-fermer) { min-height: 48px; align-items: center; }

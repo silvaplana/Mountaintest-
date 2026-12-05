@@ -16,6 +16,7 @@ import { BlockIcon, PersonnesBloquees } from './buddies/Moderation';
 import { TrashIcon } from './icones';
 import { appelsImposes, choisirFaconAppel, faconAppel, preparerAppelsTelephone, type FaconAppel } from './buddies/appel';
 import { reduire, Visage } from './buddies/Buddies';
+import { CroixFermer } from './CroixFermer';
 
 /** Pages publiques exigées par le Play Store (dans deploy/site, servies par le VPS). */
 const PAGES = 'https://mountainbuddies.silvaplana.cloud/app/';
@@ -205,7 +206,7 @@ function InviterAmi({ enLigne, onToast }: { enLigne: boolean; onToast: (m: strin
         onChange={(ev) => setForm({ ...form, email: ev.target.value })} placeholder="paul@exemple.fr" /></label>
       <p className="hint">Mountain Buddies lui envoie un mail avec le lien pour installer l'appli.</p>
       <button className="primary" disabled={occupe || !form.email.trim()} onClick={() => void envoyer()}>Envoyer l’invitation</button>
-      <button onClick={() => setForm(null)}>Annuler</button>
+      <CroixFermer onClick={() => setForm(null)} />
     </div></div>}
   </>;
 }
@@ -352,7 +353,7 @@ function SupprimerCompte({ enLigne, onAnnuler, onToast }: { enLigne: boolean; on
     <ul className="acc-efface"><li>tes messages, signés « Ancien buddy »</li><li>les dépenses des Buddy counts, pour que les comptes restent justes</li></ul>
     <h3 className="acc-rubrique">Sur ce téléphone</h3>
     <p className="hint">Tes traces et tes cartes hors ligne restent sur le téléphone.</p>
-    <button onClick={onAnnuler}>Annuler</button>
+    <CroixFermer onClick={onAnnuler} />
     <button className="md-rouge" disabled={occupe || !enLigne} onClick={() => void effacer()}>{enLigne ? 'Supprimer définitivement' : 'Pas de réseau'}</button>
   </div></div>;
 }

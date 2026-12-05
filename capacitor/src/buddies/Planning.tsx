@@ -6,6 +6,7 @@ import {
 } from './store';
 import { couleur, lienReutilisable, Natif, PartagerIcon, Visage } from './Buddies';
 import { initialesDe, nomAffiche } from '../compte/auth';
+import { CroixFermer } from '../CroixFermer';
 
 /**
  * Planning de saison (spec/buddies.md §5.5, écrans 16 à 19) : une bande propose des dates sur quelques mois,
@@ -149,7 +150,7 @@ export function ChoisirPlanning({ plannings, onChoisir, onNouveau, onFermer }: {
     {l.map((p) => <button key={p.id} className="bd-ligne bd-choix-planning" onClick={() => onChoisir(p)}>
       <span className="bd-icone"><PlanningIcon /></span><span className="bd-texte"><b>{p.nom}</b><small>{resumePlanning(p)}</small></span></button>)}
     {onNouveau && <button className="bd-ligne bd-choix-planning plus" onClick={onNouveau}><span className="bd-icone">＋</span><span className="bd-texte"><b>Nouveau planning</b></span></button>}
-    <button onClick={onFermer}>Annuler</button>
+    <CroixFermer onClick={onFermer} />
   </div></div>;
 }
 
@@ -208,7 +209,7 @@ function PartagerPlanning({ p, g, sorties, onFermer, onToast }: { p: Planning; g
       void synchroniser().catch(() => undefined);
       onToast(`Envoyé dans « ${c.nom} »`); onFermer();
     }}><span className="bd-texte"><b>{c.nom}</b><small>{c.sous}</small></span></button>)}
-    <button onClick={ou ? () => setOu(false) : onFermer}>Annuler</button>
+    <CroixFermer onClick={ou ? () => setOu(false) : onFermer} />
   </div></div>;
 }
 
@@ -294,7 +295,7 @@ export function MesDispos({ p, g, onRetour, onClose }: { p: Planning; g?: Groupe
           {PHRASES.map((m) => <button key={m} className={texte === m ? 'oui' : ''} onClick={() => setTexte(texte === m ? '' : m)}>{m}</button>)}
           <input value={texte} maxLength={200} placeholder="ou un petit mot…" onChange={(ev) => setTexte(ev.target.value)} />
           <button className="primary" onClick={() => { repondre(p.id, d, r?.etat ?? 'peut', texte); setMot(null); }}>OK</button>
-          <button onClick={() => setMot(null)}>Annuler</button>
+          <CroixFermer onClick={() => setMot(null)} />
         </div>}
       </div>;
     })}

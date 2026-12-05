@@ -43,6 +43,7 @@ import {
   type Buddy, type Canal, type Etat, type Groupe, type Invitation, type NouvelleInvitation, type Planning, type Sortie, type TraceBuddy,
 } from './store';
 import { relireAppareil } from './appareil';
+import { CroixFermer } from '../CroixFermer';
 
 /**
  * Buddies (spec/buddies.md) : la liste façon WhatsApp (écran 2), un groupe (3), nouveau groupe et
@@ -595,7 +596,7 @@ function Inviter({ nomGroupe, liens, onInvite, onToast, sortie = false, membres 
       {form.canal === 'mail' && <p className="hint">Mountain Buddies lui envoie le mail, avec le lien pour rejoindre {sortie ? 'la sortie' : 'le groupe'}. Sans réseau, il part au retour du réseau.</p>}
       <button className="primary" disabled={!form.contact.trim()} onClick={() => void envoyer(form.canal, form.nom, form.contact.trim())}>
         {form.canal === 'mail' ? 'Envoyer l’invitation' : 'Écrire le SMS'}</button>
-      <button onClick={() => setForm(null)}>Annuler</button>
+      <CroixFermer onClick={() => setForm(null)} />
     </div></div>}
     {qr && <div className="bd-voile" onClick={() => setQr(null)}><div className="bd-feuille bd-centre" onClick={(ev) => ev.stopPropagation()}>
       <h3>{nomGroupe}</h3>
@@ -731,7 +732,7 @@ export function FeuilleNom({ titre, nom, onEnregistrer, onFermer, onToast, child
       onChange={(ev) => setTexte(ev.target.value)} onKeyDown={(ev) => { if (ev.key === 'Enter') valider(); }} />
     {children}
     <button className="primary" onClick={valider}>Enregistrer</button>
-    <button onClick={onFermer}>Annuler</button>
+    <CroixFermer onClick={onFermer} />
   </div></div>;
 }
 
@@ -826,7 +827,7 @@ function useChoix(e: Etat, groupes: Groupe[], onToast: (m: string) => void, supp
       <h3>Supprimer « {confirmer.nom} » ?</h3>
       <p>Le groupe et ses sorties disparaissent pour tous ses buddies.</p>
       <button className="stop" onClick={() => { supprimerGroupe(confirmer.id); onToast(`« ${confirmer.nom} » supprimé`); setConfirmer(null); }}>Supprimer le groupe</button>
-      <button onClick={() => setConfirmer(null)}>Annuler</button>
+      <CroixFermer onClick={() => setConfirmer(null)} />
     </div></div>;
   const partage = album && <PartageAlbum x={album.x} nPhotos={(e.photos ?? []).filter((p) => p.sortie === album.x.id && !p.video).length} onToast={onToast}
     onFermer={() => setAlbum(null)} onInviter={() => { void partagerChoix({ sortie: album.x }, album.nomGroupe, onToast); setAlbum(null); }} />;
@@ -1347,7 +1348,7 @@ function InviterUnBuddy({ deja, onChoisi, onFermer }: { deja: Set<string>; onCho
       <Visage b={c.b} /><span className="bd-texte"><b>{c.b.pseudo}</b><small>{c.bandes.join(', ')}</small></span>
     </button>)}
     {!l.length && <p className="hint">{q ? 'Personne avec un pseudo qui commence ainsi.' : 'Tape le pseudo de ton copain : il le voit dans son profil.'}</p>}
-    <button onClick={onFermer}>Annuler</button>
+    <CroixFermer onClick={onFermer} />
   </div></div>;
 }
 
@@ -1412,13 +1413,13 @@ function Membres({ g, onToast, onFermer, onParti }: { g: Groupe; onToast: (m: st
       {superUser() && (e.scan25_ids ?? []).includes(choisi.id)
         ? <button onClick={() => { donnerScan25(choisi.id, false); void synchroniser().catch(() => undefined); setChoisi(null); onToast(`${choisi.pseudo} n'a plus le SCAN 25`); }}>Retirer le SCAN 25</button>
         : superUser() && <button onClick={() => { donnerScan25(choisi.id, true); void synchroniser().catch(() => undefined); setChoisi(null); onToast(`${choisi.pseudo} a le SCAN 25`); }}>Donner le SCAN 25</button>}
-      <button onClick={() => setChoisi(null)}>Annuler</button>
+      <CroixFermer onClick={() => setChoisi(null)} />
     </div>}
     {aRetirer && <div className="bd-voile" onClick={() => setARetirer(null)}><div className="bd-feuille" onClick={(ev) => ev.stopPropagation()}>
       <h3>Retirer {aRetirer.pseudo} du groupe ?</h3>
       <p>{aRetirer.pseudo} ne verra plus « {g.nom} » ni ses sorties.</p>
       <button className="stop" onClick={() => { retirer(g.id, aRetirer.id); onToast(`${aRetirer.pseudo} est retiré du groupe`); setARetirer(null); }}>Retirer du groupe</button>
-      <button onClick={() => setARetirer(null)}>Annuler</button>
+      <CroixFermer onClick={() => setARetirer(null)} />
     </div></div>}
     {aSignaler && <Signaler buddy={aSignaler} onFermer={() => setASignaler(null)} onFait={(t) => { setASignaler(null); onToast(t); }} />}
     <button className="acc-deco" onClick={() => {

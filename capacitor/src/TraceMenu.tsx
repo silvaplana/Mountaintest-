@@ -16,6 +16,7 @@ import type { Pin } from './trails/edit';
 import { useSheet } from './useSheet';
 import { TrashIcon } from './icones';
 import { LigneLien, type NomLien } from './buddies/Associer';
+import { CroixFermer } from './CroixFermer';
 
 function hours(h: number) {
   const m = Math.round(h * 60);
@@ -239,7 +240,7 @@ export function TraceList({ traces, onPick, onDelete, onShare, onRename, onClose
               <TrashIcon />Supprimer le dossier</button>
             <p className="hint">Les traces du dossier ne sont pas effacées : elles reviennent dans Mes traces.</p>
           </>}
-          <button className="annuler" onClick={() => setChoix(null)}>Annuler</button>
+          <CroixFermer onClick={() => setChoix(null)} />
         </div>
       </div>}
     </section>

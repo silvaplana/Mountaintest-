@@ -7,6 +7,7 @@ import { MeteoIcon, ouvrirDansAppli } from './LiensCourse';
 import { chargerDessinBera, chargerZoneBera, type MassifDuJour } from './weather/bera';
 import { jourIso, massifBera, MASSIFS_BERA, meteoblueUrl, meteoFranceUrl, nomRegionBera, regionBera, weekEndSuivant } from './weather/liensCourse';
 import { DAYS, windColor } from './weather/openMeteo';
+import { CroixFermer } from './CroixFermer';
 import {
   aLHeure, ALTI_MASSIF, casesMoment, directionBulletin, echeanceBulletin, familleBulletin, JOURS_TENDANCE, libelleBulletin, libelleMeteoFrance, chargerPrevisions, familleTemps, garderChoix, lireChoix, massifsDeSkitour, MOTS_RISQUE, neigeA, nomMassif,
   rose, type ChoixConditions, type Prevision, type Temps,
@@ -306,7 +307,7 @@ function AjoutPoint({ onAnnuler, onAjouter }: { onAnnuler: () => void; onAjouter
     <div className="cond-ajout">
       <p>Place le point au centre de la carte, puis donne-lui un nom.</p>
       <input value={nom} onChange={(e) => setNom(e.target.value)} placeholder="Nom du point (ex. Col du Lautaret)" />
-      <div className="cond-ajout-btns"><button onClick={onAnnuler}>Annuler</button>
+      <div className="cond-ajout-btns"><CroixFermer onClick={onAnnuler} />
         <button className="primary" disabled={!nom.trim()} onClick={() => onAjouter(nom.trim())}>Ajouter ici</button></div>
     </div>
   </>);
