@@ -13,6 +13,7 @@ interface TraceWakePlugin {
   start(o: { line: number[]; junctions: number[]; wake: boolean; vibrate: boolean }): Promise<void>;
   stop(): Promise<void>;
   journal(): Promise<{ lignes: string[] }>;
+  eteindre(): Promise<{ eteint?: boolean; demande?: boolean }>;
 }
 const Native = registerPlugin<TraceWakePlugin>('TraceWake');
 
@@ -27,6 +28,10 @@ export async function startTraceWake(line: LonLat[], junctions: LonLat[], wake: 
 export async function journalTraceWake() {
   if (!traceWakeAvailable()) return;
   try { for (const l of (await Native.journal()).lignes) noter('⑂', l); } catch { /* appli ancienne */ }
+}
+/** ⑂ Double tap sur la carte pendant une trace : éteint vraiment l'écran (Seb, 5/12). La 1re fois, Android demande le droit. */
+export async function eteindreEcran(): Promise<{ eteint?: boolean; demande?: boolean }> {
+  return traceWakeAvailable() ? Native.eteindre() : {};
 }
 export async function stopTraceWake() {
   if (traceWakeAvailable()) await Native.stop();

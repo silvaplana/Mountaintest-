@@ -43,6 +43,30 @@ public class TraceWakePlugin extends Plugin {
         call.resolve(r);
     }
 
+    /**
+     * ⑂ Double tap pendant une trace : éteint vraiment l'écran (verrouillage, comme le bouton). La première fois,
+     * Android demande d'autoriser « verrouiller l'écran » ; résout { eteint: true } ou { demande: true }.
+     */
+    @PluginMethod
+    public void eteindre(PluginCall call) {
+        android.app.admin.DevicePolicyManager dpm = (android.app.admin.DevicePolicyManager) getContext().getSystemService(android.content.Context.DEVICE_POLICY_SERVICE);
+        android.content.ComponentName admin = new android.content.ComponentName(getContext(), EcranAdmin.class);
+        com.getcapacitor.JSObject r = new com.getcapacitor.JSObject();
+        if (dpm != null && dpm.isAdminActive(admin)) {
+            TraceWake.releaseForLock();
+            dpm.lockNow();
+            r.put("eteint", true);
+        } else {
+            android.content.Intent i = new android.content.Intent(android.app.admin.DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN);
+            i.putExtra(android.app.admin.DevicePolicyManager.EXTRA_DEVICE_ADMIN, admin);
+            i.putExtra(android.app.admin.DevicePolicyManager.EXTRA_ADD_EXPLANATION,
+                "Pendant une trace, un double tap sur la carte éteint l'écran pour économiser la batterie. Mountain Buddies ne fait rien d'autre avec ce droit.");
+            getActivity().startActivity(i);
+            r.put("demande", true);
+        }
+        call.resolve(r);
+    }
+
     @PluginMethod
     public void stop(PluginCall call) {
         getActivity().runOnUiThread(() -> {
