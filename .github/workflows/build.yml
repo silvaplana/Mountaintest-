@@ -15,7 +15,9 @@ permissions:
 
 concurrency:
   group: build-${{ github.ref }}
-  cancel-in-progress: true
+  # main : une compilation commencée va au bout (sinon chaque fusion annulait la précédente et main ne sortait
+  # jamais) ; une seule attend derrière, la plus récente. PR : la nouvelle poussée annule l'ancienne.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   serveur:
