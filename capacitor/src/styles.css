@@ -2812,3 +2812,15 @@ button.croix-fermer.croix-fermer.en-ligne { position: static; }
 }
 .capture-support button { min-height: 48px; padding: 0 14px; border: 0; background: none; color: var(--fg); font-size: 17px; font-weight: 600; white-space: nowrap; }
 .capture-support .capture-support-non { width: 48px; padding: 0; border-radius: 50%; font-size: 20px; font-weight: 400; }
+
+/* Légendes (Seb, 5/12 : « pénibles à enlever ») : la documentation d'une icône (légende des pentes, des drones) et la
+   légende du vent ont leur croix ronde ; celle des pastilles Pentes et Soleil grossit (30 px à l'œil, 48 px sous le doigt). */
+.icon-tip:has(> .croix-fermer) { padding-right: 56px; min-height: 60px; }
+.wx-plus:has(> .croix-fermer) { position: relative; padding-right: 56px; }
+.icon-tip, .wx-plus { cursor: grab; }
+.wx-plus, .icon-tip > b { touch-action: none; }
+.icon-tip > b { display: block; }
+.wx-plus { background: var(--bg); border-radius: 14px; }
+.pentes-legende-x { top: -24px; right: -24px; width: 48px; height: 48px; }
+.pentes-legende-x::before { width: 30px; height: 30px; }
+.pentes-legende-x svg { width: 15px; height: 15px; }
