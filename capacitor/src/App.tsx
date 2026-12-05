@@ -94,6 +94,7 @@ import { defaultTraceName, deleteTrace, importTraces, listTraces, readLien, read
 import { TraceEdit } from './TraceEdit';
 import { PinLayer } from './PinLayer';
 import { BandeauATrier, PointsPhotos, TriPhotos } from './TriPhotos';
+import { envoyerNote, garderNote, NoterParcours } from './trails/NoterParcours';
 import { SommetsCamera } from './sommets/SommetsCamera';
 import { photosDeLaTrace } from './trails/photosPrises';
 import { aTrier, deLaTrace, faconPhoto, jourDeLaTrace, lirePhotos, oublierTrace, PHOTOS_TRACE_CHANGED, rattacher, type PhotoTrace } from './trails/photosTrace';
@@ -441,6 +442,8 @@ export function App() {
   /** ⏹ Trace terminée : ses photos s'y rattachent (ou sont oubliées si on ne la garde pas), puis « n photos à trier ». */
   async function apresTrace(st: SavedTrace | null) {
     await rattacher(st?.id ?? null);
+    // ⭐ Note le parcours (Seb, 5/12) : proposé à l'arrêt ; la croix = plus tard (📂 Mes traces, appui long, ou le carnet).
+    if (st) setParcoursANoter(st);
     // Appareil du téléphone (réglage, ou iPhone) : rien n'est encore sur la trace, le bandeau propose de choisir.
     const choisir = Capacitor.isNativePlatform() && (faconPhoto() === 'telephone' || Capacitor.getPlatform() !== 'android');
     if (st && (choisir || deLaTrace(await lirePhotos(), st.id).length)) setBandeauTri(st);
@@ -562,6 +565,7 @@ export function App() {
   const [menuSuivi, setMenuSuivi] = useState<MenuTrace | null>(null);
   useEffect(() => { if (!traceMenu) { setAssocier(false); setSurvol(false); setModifier(false); setPique(false); setPinEdit(null); } }, [traceMenu]);
   const [traceList, setTraceList] = useState<SavedTrace[] | null>(null);
+  const [parcoursANoter, setParcoursANoter] = useState<SavedTrace | null>(null);
   const [drawnSlopes, setDrawnSlopes] = useState(false);
   const [drawnProfile, setDrawnProfile] = useState(false);
   /** ⛷ ski de rando / 🚵 VTT (appui long sur ⛷ pour basculer), et 🚵 type de chemin le long de la trace choisie. */
@@ -1558,7 +1562,7 @@ export function App() {
       ...('lien' in patch ? { lien: patch.lien ?? null } : {}) };
     setTrails((prev) => prev.map((x) => (x.id === id ? t : x)));
     setSelected((s) => (s?.id === id ? t : s));
-    if (t.savedId != null) void updateTrace(t.savedId, t.segments.flat(), t.pins ?? [], t.lien ?? null).then((st) => { if (st && patch.line) void writeTraceFile(st); });
+    if (t.savedId != null) void updateTrace(t.savedId, t.segments.flat(), t.pins ?? [], t.lien ?? null).then((st) => { if (st && patch.line) void writeTraceFile(st); if (st && 'lien' in patch) envoyerNote(st); });
   }
 
   /** ✏ Renommer une trace enregistrée (📂 Mes traces, ou le panneau « Modifier »). */
@@ -1920,6 +1924,9 @@ export function App() {
         onTrier={() => { setTriTrace(bandeauTri); setBandeauTri(null); }} onPlusTard={() => setBandeauTri(null)} />}
       {sommets && <SommetsCamera position={position} onClose={() => setSommets(false)}
         onShowOnMap={(lon, lat) => { setSommets(false); map?.flyTo({ center: [lon, lat], zoom: Math.max(map.getZoom(), 14) }); }} />}
+      {parcoursANoter && <NoterParcours nom={parcoursANoter.name} sousTitre={new Date(parcoursANoter.id).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })}
+        avant={parcoursANoter.note} onFermer={() => setParcoursANoter(null)} onToast={setToast}
+        onGarder={(n, mot) => { const id = parcoursANoter.id; setParcoursANoter(null); void garderNote(id, n, mot).then(() => { setToast('⭐ Note gardée'); if (traceList) void listTraces().then(setTraceList); }); }} />}
       {triTrace && <TriPhotos trace={triTrace} map={map} onFermer={() => setTriTrace(null)} onToast={setToast} />}
       {map && <PinLayer map={map} trails={trails.filter((t) => isMine(t.id) && t.pins?.length || t.id === selected?.id)}
         pique={pique && traceMenu && !modifier && !survol} targetId={traceMenu && selected && isMine(selected.id) ? selected.id : null}
@@ -1966,7 +1973,7 @@ export function App() {
           offline={null} onOffline={rien} onGo={rien} vtt={vtt} ways={activity !== 'ski'} wayTypes={wayTypesOn} onWayTypes={rien} runs={selRuns} />
       )}
       {traceList && !drawing && (
-        <TraceList traces={traceList} onPick={loadTrace} aTrier={aTrier(photosTraces)} recentes={Capacitor.isNativePlatform() && faconPhoto() === 'telephone'} onTrier={(t) => { setTraceList(null); loadTrace(t); setTriTrace(t); }} onClose={() => setTraceList(null)} onFile={() => void openTraceFile()} onFolder={() => void openTraceFolder()}
+        <TraceList traces={traceList} onPick={loadTrace} aTrier={aTrier(photosTraces)} recentes={Capacitor.isNativePlatform() && faconPhoto() === 'telephone'} onTrier={(t) => { setTraceList(null); loadTrace(t); setTriTrace(t); }} onNoter={setParcoursANoter} onClose={() => setTraceList(null)} onFile={() => void openTraceFile()} onFolder={() => void openTraceFolder()}
           onChanged={() => void listTraces().then(setTraceList)}
           onShare={(t) => setPartage({ nom: t.name, ligne: t.line, ailleurs: () => void shareTrace(t).catch((e) => setToast(`Partage impossible : ${(e as Error).message}`)) })}
           onRename={(t, name) => void renameSaved(t, name).then(listTraces).then(setTraceList)}

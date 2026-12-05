@@ -26,7 +26,7 @@ import logging
 
 import droits
 import mails
-from modeles import (Blocage, BuddyCount, Carnet, Coeur, DemandeEntree, Depense, Dispo, FicheJour, FichierBuddy, Groupe, Hebergement, Invitation, Journal, LectureBuddy, MaTrace, Membre, MessageBuddy, Participant, Photo, Planning,
+from modeles import (Blocage, BuddyCount, Carnet, Coeur, DemandeEntree, Depense, Dispo, FicheJour, FichierBuddy, Groupe, Hebergement, Invitation, Journal, LectureBuddy, MaTrace, Membre, MessageBuddy, NoteParcours, Participant, Photo, Planning,
                      Position, PositionGroupe, ReactionBuddy, Recit, Signalement, Sortie, TracePartagee, VoteBuddy, Utilisateur, Voiture, maintenant)
 
 log = logging.getLogger(__name__)
@@ -856,6 +856,33 @@ def carnet(s: Session, u: Utilisateur, op: dict) -> None:
         s.add(c)
     c.difficulte, c.meteo = propre(op.get("difficulte"), 20), propre(op.get("meteo"), 40)
     c.conditions, c.modifie_le = propre(op.get("conditions"), 300), maintenant()
+    toucher(so)
+
+
+NOTE_CLOSE_APRES = 7  # jours après le dernier jour de la sortie (choix de Seb, 5/12)
+
+
+def note_close(so: Sortie, auj: str | None = None) -> bool:
+    fin = datetime.strptime(so.fin, "%Y-%m-%d").date()
+    auj_ = datetime.strptime(auj, "%Y-%m-%d").date() if auj else datetime.now(timezone.utc).date()
+    return auj_ > fin + timedelta(days=NOTE_CLOSE_APRES)
+
+
+def noter_parcours(s: Session, u: Utilisateur, op: dict) -> None:
+    """Ma note du parcours d'un jour de la sortie (1 à 5) et mon petit mot ; la dernière envoyée gagne."""
+    so = sortie_de(s, u, op["sortie"])
+    if note_close(so):
+        raise Refus("Les notes de cette sortie sont closes")
+    j = jour(op.get("jour"))
+    n = op.get("note")
+    if not isinstance(n, int) or isinstance(n, bool) or not 1 <= n <= 5:
+        raise Refus("La note va de 1 à 5 étoiles")
+    avis = propre(op.get("avis"), 500)
+    x = s.get(NoteParcours, (so.id, u.id, j))
+    if x is None:
+        s.add(NoteParcours(sortie_id=so.id, utilisateur_id=u.id, jour=j, note=n, avis=avis))
+    else:
+        x.note, x.avis, x.modifie_le = n, avis, maintenant()
     toucher(so)
 
 
@@ -1695,7 +1722,7 @@ OPERATIONS = {
     "creer_sortie": creer_sortie, "retirer_sortie": retirer_sortie,
     "supprimer_sortie": supprimer_sortie, "supprimer_groupe": supprimer_groupe, "remettre_sortie": remettre_sortie, "renommer_sortie": renommer_sortie, "activite_sortie": activite_sortie, "partager_trace": partager_trace, "creer_planning": creer_planning, "dispo": dispo,
     "ajouter_photo": ajouter_photo, "etoile": etoile, "placer_photo": placer_photo, "retirer_photo": retirer_photo,
-    "recit": recit, "fiche": fiche, "carnet": carnet, "depense": depense, "retirer_depense": retirer_depense, "paye": paye, "recu": recu, "buddy_count": buddy_count,
+    "recit": recit, "fiche": fiche, "carnet": carnet, "noter_parcours": noter_parcours, "depense": depense, "retirer_depense": retirer_depense, "paye": paye, "recu": recu, "buddy_count": buddy_count,
     "epingle": epingle, "position": position, "voiture": voiture, "proposer_hebergement": proposer_hebergement, "coeur": coeur,
     "retenir_hebergement": retenir_hebergement, "retirer_hebergement": retirer_hebergement,
     "message": message, "retirer_message": retirer_message, "duo": duo, "support": support, "modifier_message": modifier_message, "reagir": reagir, "lu": lu, "voter": voter,
@@ -1916,7 +1943,11 @@ def vue_carnet(s: Session, so: Sortie) -> dict[str, Any]:
     recits = s.execute(select(Recit, Utilisateur).join(Utilisateur, Utilisateur.id == Recit.utilisateur_id)
                        .where(Recit.sortie_id == so.id).order_by(Recit.modifie_le)).all()
     fiches = s.scalars(select(FicheJour).where(FicheJour.sortie_id == so.id).order_by(FicheJour.jour)).all()
+    notes = s.execute(select(NoteParcours, Utilisateur).join(Utilisateur, Utilisateur.id == NoteParcours.utilisateur_id)
+                      .where(NoteParcours.sortie_id == so.id).order_by(NoteParcours.jour, NoteParcours.modifie_le)).all()
     return {
+        "notes": [{"par": personne(x), "jour": n.jour, "note": n.note, "avis": n.avis} for n, x in notes],
+        "notes_closes": note_close(so),
         "difficulte": c.difficulte if c else "", "meteo": c.meteo if c else "", "conditions": c.conditions if c else "",
         "recits": [{"par": personne(x), "texte": r.texte, "modifie_le": iso(r.modifie_le)} for r, x in recits],
         "fiches": [{"jour": f.jour, "nom": f.nom, "depart": f.depart, "duree": f.duree, "distance": f.distance,
