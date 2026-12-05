@@ -6,6 +6,8 @@ on:
   # PR : tests, build web et captures, sans APK ni publication (APK, release et site : main seulement).
   pull_request:
     branches: [main]
+    # « labeled » : poser l'étiquette « captures » relance la PR avec les captures.
+    types: [opened, synchronize, reopened, labeled]
   workflow_dispatch:
 
 permissions:
@@ -54,8 +56,9 @@ jobs:
     # le cloud de Claude non. Rouge si un pays reste sans carte. Images dans l'artefact « captures ».
     name: Captures de la carte
     needs: web
-    # PR seulement (c'est là qu'on regarde les écrans) : sur main, le VPS a mieux à faire.
-    if: github.event_name == 'pull_request'
+    # À la demande seulement (9 min sur le VPS, qui n'a qu'un runner) : étiquette « captures » sur la PR,
+    # ou lancement à la main (workflow_dispatch). Sans ça, une PR ne fait que les tests et le build web.
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'captures')
     runs-on: [self-hosted, vps]
     defaults: { run: { working-directory: capacitor } }
     steps:
