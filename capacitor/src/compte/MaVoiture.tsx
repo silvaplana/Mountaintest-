@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Preferences } from '@capacitor/preferences';
-import { changerVoiture, type Profil } from './auth';
+import { apiFichier, changerVoiture, enleverPhotoVoiture, essayerPhotoVoiture, validerPhotoVoiture, type Profil } from './auth';
 import { DEFAULT_CONSO, ENERGIES, searchCars, unitFor, type Energy } from '../travel/travel';
 import { enEuros, frais100, PRIX_DEFAUT, prixEnergie, type Prix } from '../travel/frais';
 import { IA_MOT_DE_PASSE_INTEGRE } from '../trails/webHikes';
@@ -11,14 +11,40 @@ export function DessinVoiture({ forme, couleur, largeur, contour = false }: { fo
   return <span className="mv-dessin" dangerouslySetInnerHTML={{ __html: dessinVoiture(forme, couleur, largeur, contour) }} />;
 }
 
+/** Réduit une photo du téléphone (souvent 4000 px, 5 Mo) à 1600 px en JPEG avant l'envoi. */
+async function reduire(f: Blob): Promise<Blob> {
+  try {
+    const img = await createImageBitmap(f, { imageOrientation: 'from-image' });
+    const r = Math.min(1, 1600 / Math.max(img.width, img.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.width * r); c.height = Math.round(img.height * r);
+    c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
+    return await new Promise<Blob>((ok, ko) => c.toBlob((b) => (b ? ok(b) : ko(new Error('image'))), 'image/jpeg', 0.9));
+  } catch { return f; }
+}
+
+/** La photo détourée validée de ma voiture, lue au serveur (adresse locale de l'image), ou null. */
+export function usePhotoVoiture(version: number | null | undefined): string | null {
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (!version) { setUrl(null); return; }
+    let u = '';
+    let fini = false;
+    apiFichier('GET', '/moi/voiture/photo').then((b) => { if (!fini) setUrl(u = URL.createObjectURL(b)); }).catch(() => setUrl(null));
+    return () => { fini = true; if (u) URL.revokeObjectURL(u); };
+  }, [version]);
+  return url;
+}
+
 /** Profil › Ma voiture : la ligne du profil (aperçu, marque et modèle) qui ouvre la feuille. */
 export function LigneMaVoiture({ p }: { p: Profil | null | undefined }) {
   const [ouvert, setOuvert] = useState(false);
   const forme = FORMES.includes(p?.voiture_forme as Forme) ? p!.voiture_forme as Forme : null;
+  const photo = usePhotoVoiture(p?.voiture_photo);
   return <>
     <button className="acc-support mv-ligne" onClick={() => setOuvert(true)}>
-      {forme ? <DessinVoiture forme={forme} couleur={(p?.voiture_couleur ?? 'rouge') as Couleur} largeur={64} /> : <span className="mv-vide">🚗</span>}
-      <span><b>{p?.voiture_modele || (forme ? nomForme(forme) : 'Ma voiture')}</b><small>{forme ? 'vue par mes buddies quand je la gare' : 'marque, modèle et couleur, pour que tes buddies la reconnaissent'}</small></span>
+      {photo ? <img className="mv-photo-mini" src={photo} alt="" /> : forme ? <DessinVoiture forme={forme} couleur={(p?.voiture_couleur ?? 'rouge') as Couleur} largeur={64} /> : <span className="mv-vide">🚗</span>}
+      <span><b>{p?.voiture_modele || (forme ? nomForme(forme) : 'Ma voiture')}</b><small>{forme || photo ? 'vue par mes buddies quand je la gare' : 'marque, modèle et couleur, pour que tes buddies la reconnaissent'}</small></span>
       <span aria-hidden="true">›</span>
     </button>
     {ouvert && <FeuilleMaVoiture p={p} onFermer={() => setOuvert(false)} />}
@@ -60,6 +86,36 @@ function FeuilleMaVoiture({ p, onFermer }: { p: Profil | null | undefined; onFer
     const f = formeDuModele(t);
     if (f) setForme(f);
   };
+  // Photo de ma voiture (Seb, 5/12, maquette) : prise ou importée, détourée et plaque floutée par le serveur, validée.
+  const photo = usePhotoVoiture(p?.voiture_photo);
+  const [etape, setEtape] = useState<'' | 'detourage' | 'valider'>('');
+  const [essai, setEssai] = useState<string | null>(null);
+  const [erreurPhoto, setErreurPhoto] = useState('');
+  const prise = useRef<HTMLInputElement>(null);
+  const galerie = useRef<HTMLInputElement>(null);
+  const tour = useRef(0);
+  const envoyer = async (f: File) => {
+    const n = ++tour.current;
+    setErreurPhoto(''); setEtape('detourage');
+    try {
+      const png = await essayerPhotoVoiture(await reduire(f));
+      if (n !== tour.current) return;
+      setEssai((v) => { if (v) URL.revokeObjectURL(v); return URL.createObjectURL(png); });
+      setEtape('valider');
+    } catch (e) {
+      if (n !== tour.current) return;
+      setEtape('');
+      setErreurPhoto(e instanceof TypeError ? 'Pas de réseau : réessaie plus tard' : (e as Error).message);
+    }
+  };
+  const annulerDetourage = () => { tour.current++; setEtape(''); };
+  const validerPhoto = async () => {
+    try { await validerPhotoVoiture(); setEtape(''); } catch (e) { setErreurPhoto((e as Error).message); setEtape(''); }
+  };
+  const garderLeDessin = async () => {
+    setEtape('');
+    try { await enleverPhotoVoiture(); } catch { /* sans réseau : la photo reste, rien de cassé */ }
+  };
   const enregistrer = () => {
     void changerVoiture({ voiture_modele: modele, voiture_forme: forme ?? '', voiture_couleur: forme ? couleur : '',
       voiture_energie: energie ?? '', voiture_conso: energie ? conso : 0, voiture_usure: usure });
@@ -67,6 +123,35 @@ function FeuilleMaVoiture({ p, onFermer }: { p: Profil | null | undefined; onFer
   };
   return <div className="bd-voile" onClick={onFermer}><div className="bd-feuille mv-feuille" onClick={(ev) => ev.stopPropagation()}>
     <h3>Ma voiture</h3>
+    <input ref={prise} type="file" accept="image/*" capture="environment" hidden onChange={(ev) => { const f = ev.target.files?.[0]; ev.target.value = ''; if (f) void envoyer(f); }} />
+    <input ref={galerie} type="file" accept="image/*" hidden onChange={(ev) => { const f = ev.target.files?.[0]; ev.target.value = ''; if (f) void envoyer(f); }} />
+    {etape === 'detourage' && <div className="mv-etape">
+      <div className="mv-attente" aria-hidden="true" />
+      <b>J'enlève le fond et je floute la plaque…</b>
+      <small>Ça prend quelques secondes, sur le serveur de Mountain Buddies. La photo ne part nulle part ailleurs.</small>
+      <button onClick={annulerDetourage}>Annuler</button>
+    </div>}
+    {etape === 'valider' && essai && <div className="mv-etape">
+      <b>C'est bien ta voiture ?</b>
+      <div className="mv-damier"><img src={essai} alt="Ta voiture détourée" /><span>Plaque floutée</span></div>
+      <small>Vue par tes buddies sur la carte quand tu la gares.</small>
+      <button className="primary" onClick={() => void validerPhoto()}>Valider</button>
+      <span className="mv-deux">
+        <button onClick={() => prise.current?.click()}>Reprendre la photo</button>
+        <button onClick={() => void garderLeDessin()}>Garder le dessin</button>
+      </span>
+    </div>}
+    {!etape && <>
+    <div className="mv-titre">Photo de ma voiture</div>
+    {photo
+      ? <div className="mv-damier"><img src={photo} alt="Ma voiture" /></div>
+      : <p className="mv-conseil">Ta vraie voiture, détourée : tes buddies la reconnaissent quand tu la gares. Prends-la de côté, en entier ; la plaque est floutée.</p>}
+    <span className="mv-deux">
+      <button className="primary" onClick={() => prise.current?.click()}>{svgAppareil}{photo ? 'Reprendre' : 'Prendre une photo'}</button>
+      <button onClick={() => galerie.current?.click()}>{svgImage}Importer</button>
+    </span>
+    {photo && <button className="mv-lien" onClick={() => void garderLeDessin()}>Enlever la photo, garder le dessin</button>}
+    {erreurPhoto && <p className="error">{erreurPhoto}</p>}
     <label className="field">Marque et modèle
       <input value={modele} maxLength={60} placeholder="ex. Dacia Duster" onChange={(ev) => taper(ev.target.value)} onBlur={() => setTimeout(() => setListe(false), 200)} />
     </label>
@@ -111,5 +196,9 @@ function FeuilleMaVoiture({ p, onFermer }: { p: Profil | null | undefined; onFer
       <span><b>{modele || nomForme(forme)}</b><small>vue par mes buddies</small></span></div>}
     <button className="primary" onClick={enregistrer}>Enregistrer</button>
     <button onClick={onFermer}>Annuler</button>
+    </>}
   </div></div>;
 }
+
+const svgAppareil = <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>;
+const svgImage = <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="9" cy="10" r="1.8" /><path d="M4 18l6-5 4 3 3-2 4 3" /></svg>;

@@ -2028,6 +2028,21 @@ body:has(.accueil-voile) .quick .arrow { outline: 3px solid var(--accent); outli
 .mv-frais-champs { display: flex; gap: 10px; }
 .mv-frais-champs label { flex: 1; display: flex; flex-direction: column; gap: 4px; font-size: 15px; color: var(--muted); }
 .mv-frais-champs input { min-height: 48px; font-size: 17px; }
+.mv-photo-mini { width: 64px; height: 40px; object-fit: contain; flex: none; }
+.mv-conseil { margin: 0; font-size: 17px; color: var(--muted); }
+.mv-deux { display: flex; gap: 10px; }
+.mv-deux button { flex: 1; min-height: 52px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: 17px; }
+.mv-lien { border: 0; background: none; color: var(--muted); text-decoration: underline; font-size: 15px; min-height: 48px; }
+.mv-damier { position: relative; display: flex; justify-content: center; padding: 12px; border-radius: 16px; border: 1px solid #d0dae3;
+  background-color: #fff; background-image: linear-gradient(45deg, #e6ebf0 25%, transparent 25%, transparent 75%, #e6ebf0 75%), linear-gradient(45deg, #e6ebf0 25%, transparent 25%, transparent 75%, #e6ebf0 75%);
+  background-size: 20px 20px; background-position: 0 0, 10px 10px; }
+.mv-damier img { max-width: 100%; max-height: 200px; }
+.mv-damier span { position: absolute; right: 10px; top: 10px; background: #16222f; color: #fff; font-size: 14px; padding: 4px 10px; border-radius: 12px; }
+.mv-etape { display: flex; flex-direction: column; gap: 12px; font-size: 17px; color: #16222f; }
+.mv-etape > b { font-size: 20px; }
+.mv-etape > small { color: var(--muted); font-size: 15px; }
+.mv-attente { width: 48px; height: 48px; border-radius: 50%; border: 5px solid #d0dae3; border-top-color: #3e5368; align-self: center; animation: mv-tourne 0.9s linear infinite; }
+@keyframes mv-tourne { to { transform: rotate(360deg); } }
 
 /* 🗺 « Sébastien partage sa carte » : fenêtre dans l'appli, par-dessus l'écran en cours (rien ne se ferme). */
 .ap-propose-voile { position: fixed; inset: 0; z-index: 3000; background: #0006; display: flex; align-items: center; justify-content: center; padding: 16px; }

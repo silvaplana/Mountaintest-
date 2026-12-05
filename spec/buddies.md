@@ -1258,6 +1258,11 @@ Pas de message vocal : la messagerie d'AppBase n'en a pas.
   électricité 0,25 €/kWh), d'où « 11,90 € aux 100 km ». On corrige la consommation si la voiture consomme plus, et on
   ajoute un pourcentage d'usure, 0 % par défaut. Énergie, consommation et usure restent dans mon profil (pas chez les
   buddies) ; « Préparer un voyage » les reprend et ajoute l'usure au coût de l'énergie.
+- **Photo de ma voiture** (Seb, 5 décembre, maquette « Photo de ma voiture et Ma voiture garée ») : en haut de la
+  feuille, « Prendre une photo » ou « Importer » (réduite à 1600 px sur le téléphone). Le serveur des comptes floute la
+  plaque (YOLOv9 plaques, open-image-models) et enlève le fond (IS-Net de rembg), dans un processus à part (~1 Go
+  pendant 2 s, une photo à la fois), puis renvoie un PNG recadré : « C'est bien ta voiture ? » Valider / Reprendre la
+  photo / Garder le dessin. Modèles téléchargés une fois dans /data/modeles. Rien ne part ailleurs que sur notre serveur.
 
 ### 7.20 Buddy counts de groupe et de sortie (Seb, 26 novembre 2026)
 

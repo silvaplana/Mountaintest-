@@ -82,6 +82,8 @@ class Utilisateur(Base):
     voiture_energie: Mapped[str | None] = mapped_column(String(12))
     voiture_conso: Mapped[float | None] = mapped_column(Float)
     voiture_usure: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    # Photo détourée de ma voiture (Seb, 5/12) : heure de validation (s), sert aussi de version ; vide = le dessin.
+    voiture_photo: Mapped[int | None] = mapped_column(BigInteger)
     version: Mapped[str | None] = mapped_column(String(20))
 
 

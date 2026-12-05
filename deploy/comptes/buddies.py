@@ -1651,6 +1651,7 @@ def supprimer_compte(s: Session, u: Utilisateur) -> None:
     u.email = u.photo = u.telephone = u.iban = u.wero_numero = None
     u.voiture_modele = u.voiture_forme = u.voiture_couleur = u.voiture_energie = u.voiture_conso = None
     u.voiture_usure = 0
+    u.voiture_photo = None
     u.pseudo, u.prenom, u.nom, u.wero, u.super_user = "Ancien buddy", "", "", False, False
     u.supprime_le = maintenant()
 

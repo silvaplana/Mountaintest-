@@ -37,6 +37,8 @@ export type Profil = {
   voiture_modele?: string | null; voiture_forme?: string | null; voiture_couleur?: string | null;
   /** Frais aux 100 km (Seb, 5/12) : énergie, consommation et pourcentage d'usure, pour moi seul. */
   voiture_energie?: string | null; voiture_conso?: number | null; voiture_usure?: number;
+  /** Photo détourée de ma voiture validée (heure en s, sert de version) ; vide = le dessin. */
+  voiture_photo?: number | null;
 };
 export type MaVoitureInfos = { voiture_modele: string; voiture_forme: string; voiture_couleur: string;
   voiture_energie?: string; voiture_conso?: number; voiture_usure?: number };
@@ -244,13 +246,15 @@ export async function api<T>(methode: string, chemin: string, corps?: unknown): 
 }
 
 /** Fichier envoyé ou lu (photos de l'album) : même jeton que `api`. */
-export async function apiFichier(methode: 'GET' | 'PUT', chemin: string, corps?: Blob): Promise<Blob> {
+export async function apiFichier(methode: 'GET' | 'PUT' | 'POST', chemin: string, corps?: Blob): Promise<Blob> {
   const t = await jetonAcces();
   const r = await requete(`${API_URL}${chemin}`, {
     method: methode, body: corps,
     headers: { Authorization: `Bearer ${t}`, ...(corps ? { 'Content-Type': corps.type || 'image/jpeg' } : {}) },
   }, 5 * 60_000); // une photo ou une vidéo, en 4G : plus long
   if (r.status === 401) { ecrire({ ...lire(), access: undefined }); throw new Refuse('Jeton refusé'); }
+  // 422 : le serveur dit pourquoi (« Je ne trouve pas de voiture… »), en français, à montrer tel quel.
+  if (r.status === 422) throw new Error(String((await r.json().catch(() => ({})) as { detail?: unknown }).detail ?? 'Refusé'));
   if (!r.ok) throw new Error(`Serveur : erreur ${r.status}`);
   return await r.blob();
 }
@@ -363,6 +367,20 @@ export async function changerVoiture(v: MaVoitureInfos): Promise<Etat> {
     ...(propre.voiture_usure !== undefined ? { voiture_usure: propre.voiture_usure } : {}) };
   ecrire({ ...e, profil, attente: { ...e.attente, ...propre } });
   try { return await synchroniser(); } catch { return lire(); }
+}
+
+/** Photo de ma voiture (Seb, 5/12) : le serveur floute la plaque et enlève le fond, puis on valide ou non. */
+export const essayerPhotoVoiture = (photo: Blob) => apiFichier('POST', '/moi/voiture/photo', photo);
+export async function validerPhotoVoiture(): Promise<Etat> {
+  const p = await api<Profil>('POST', '/moi/voiture/photo/valider');
+  ecrire({ ...lire(), profil: { ...lire().profil, ...p } });
+  return lire();
+}
+/** « Garder le dessin » : la photo part, la silhouette revient. */
+export async function enleverPhotoVoiture(): Promise<Etat> {
+  const p = await api<Profil>('DELETE', '/moi/voiture/photo');
+  ecrire({ ...lire(), profil: { ...lire().profil, ...p } });
+  return lire();
 }
 
 /** Nom complet de la fiche (« Sébastien Richard »), sinon le pseudo ; initiales pour la pastille (« SR »). */

@@ -51,6 +51,7 @@ import json
 import os
 import re
 import secrets
+import sys
 import threading
 import time
 import uuid
@@ -158,6 +159,7 @@ COLONNES_AJOUTEES = [
     ("utilisateurs", "voiture_energie", "VARCHAR(12)"),
     ("utilisateurs", "voiture_conso", "DOUBLE PRECISION"),
     ("utilisateurs", "voiture_usure", "INTEGER NOT NULL DEFAULT 0"),
+    ("utilisateurs", "voiture_photo", "BIGINT"),
     ("utilisateurs", "pseudo_choisi", "BOOLEAN NOT NULL DEFAULT FALSE"),
     ("utilisateurs", "nom_dans_groupes", "BOOLEAN NOT NULL DEFAULT TRUE"),
     ("utilisateurs", "telephone_buddies", "BOOLEAN NOT NULL DEFAULT FALSE"),
@@ -283,7 +285,8 @@ def profil(u: Utilisateur) -> dict[str, Any]:
             "prenom": u.prenom, "nom": u.nom, "telephone": u.telephone, "telephone_buddies": u.telephone_buddies, "iban": u.iban,
             "wero": u.wero, "wero_numero": u.wero_numero, "super_user": u.super_user,
             "voiture_modele": u.voiture_modele, "voiture_forme": u.voiture_forme, "voiture_couleur": u.voiture_couleur,
-            "voiture_energie": u.voiture_energie, "voiture_conso": u.voiture_conso, "voiture_usure": u.voiture_usure or 0}
+            "voiture_energie": u.voiture_energie, "voiture_conso": u.voiture_conso, "voiture_usure": u.voiture_usure or 0,
+            "voiture_photo": u.voiture_photo}
 
 
 def normaliser_iban(iban: str | None) -> str | None:
@@ -678,6 +681,83 @@ def photo_visible(s: Session, j: dict, pid: str, taille: str):
         return buddies.photo_de(s, utilisateur(s, j), pid)
     except (buddies.Refus, ValueError) as e:
         raise HTTPException(404, "Photo inconnue") from e
+
+
+# ---------- Photo de ma voiture (Seb, 5/12) ----------
+DOSSIER_VOITURES = os.path.join(os.environ.get("COMPTES_DOSSIER", "/data"), "voitures")
+PHOTO_VOITURE_MAX = 12_000_000
+
+
+async def detourer_voiture(octets: bytes) -> bytes | None:
+    """Plaque floutée et fond enlevé par photo_voiture.py, lancé à part (la mémoire du détourage est rendue
+    juste après). None : pas de voiture au milieu de la photo."""
+    p = await asyncio.create_subprocess_exec(
+        sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "photo_voiture.py"),
+        stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
+        env={**os.environ, "MODELES_DIR": os.path.join(os.environ.get("COMPTES_DOSSIER", "/data"), "modeles")})
+    sortie, erreur = await asyncio.wait_for(p.communicate(octets), timeout=300)  # 1re fois : téléchargement des modèles
+    if p.returncode == 2:
+        return None
+    if p.returncode != 0 or not sortie.startswith(b"\x89PNG"):
+        raise HTTPException(503, f"Détourage impossible : {erreur.decode(errors='replace')[-300:]}")
+    return sortie
+
+
+def _photo_voiture(u: Utilisateur, essai: bool = False) -> str:
+    return os.path.join(DOSSIER_VOITURES, f"{u.id}{'-essai' if essai else ''}.png")
+
+
+_detourages = asyncio.Semaphore(1)  # une photo à la fois : le VPS sert aussi le reste
+
+
+@app.post("/moi/voiture/photo")
+async def essayer_photo_voiture(req: Request, u: Utilisateur = Depends(moi_requis)):
+    """La photo (JPEG ou PNG) → la voiture détourée, plaque floutée, en PNG. Gardée à part jusqu'à Valider."""
+    corps = await req.body()
+    if len(corps) > PHOTO_VOITURE_MAX or not corps.startswith((b"\xff\xd8", b"\x89PNG")):
+        raise HTTPException(422, "Photo JPEG ou PNG attendue")
+    async with _detourages:
+        png = await detourer_voiture(corps)
+    if png is None:
+        raise HTTPException(422, "Je ne trouve pas de voiture au milieu de la photo")
+    os.makedirs(DOSSIER_VOITURES, exist_ok=True)
+    with open(_photo_voiture(u, True) + ".tmp", "wb") as f:
+        f.write(png)
+    os.replace(_photo_voiture(u, True) + ".tmp", _photo_voiture(u, True))
+    return Response(png, media_type="image/png")
+
+
+@app.post("/moi/voiture/photo/valider")
+def valider_photo_voiture(u: Utilisateur = Depends(moi_requis), s: Session = Depends(db)):
+    try:
+        os.replace(_photo_voiture(u, True), _photo_voiture(u))
+    except OSError as e:
+        raise HTTPException(404, "Pas de photo à valider") from e
+    u.voiture_photo = int(time.time())
+    buddies.profil_change(s, u)
+    s.commit()
+    return profil(u)
+
+
+@app.delete("/moi/voiture/photo")
+def enlever_photo_voiture(u: Utilisateur = Depends(moi_requis), s: Session = Depends(db)):
+    """« Garder le dessin » : la photo part, la silhouette dessinée revient."""
+    for essai in (False, True):
+        try:
+            os.remove(_photo_voiture(u, essai))
+        except OSError:
+            pass
+    u.voiture_photo = None
+    buddies.profil_change(s, u)
+    s.commit()
+    return profil(u)
+
+
+@app.get("/moi/voiture/photo")
+def lire_photo_voiture(u: Utilisateur = Depends(moi_requis)):
+    if not u.voiture_photo or not os.path.exists(_photo_voiture(u)):
+        raise HTTPException(404, "Pas de photo")
+    return FileResponse(_photo_voiture(u), media_type="image/png")
 
 
 @app.put("/buddies/photos/{pid}/{taille}")

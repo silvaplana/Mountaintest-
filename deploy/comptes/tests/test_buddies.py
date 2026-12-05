@@ -1495,3 +1495,30 @@ def test_activite_d_une_sortie(client):
     sync(client, sub="julie", ops=[{"id": "b", "type": "activite_sortie", "sortie": so["sortie"], "activite": "parapente"}])
     assert vue() == ""
     assert sync(client, sub="luc", ops=[{"id": "l", "type": "activite_sortie", "sortie": so["sortie"], "activite": "ski"}])["refus"]
+
+
+def test_photo_de_ma_voiture(client, monkeypatch, tmp_path):
+    """Seb, 5/12 : je prends ma voiture en photo, le serveur la détoure (plaque floutée) et me la montre ;
+    Valider la garde, Garder le dessin l'enlève. Pas de voiture au milieu : 422."""
+    import serveur
+    monkeypatch.setattr(serveur, "DOSSIER_VOITURES", str(tmp_path))
+    vus = []
+
+    async def faux_detourage(octets):
+        vus.append(octets)
+        if octets == b"\xff\xd8vide":
+            return None
+        return b"\x89PNG detouree"
+    monkeypatch.setattr(serveur, "detourer_voiture", faux_detourage)
+    client.get("/moi", headers=entete(sub="seb"))
+    assert client.post("/moi/voiture/photo", headers=entete(sub="seb"), content=b"pas une image").status_code == 422
+    assert client.post("/moi/voiture/photo", headers=entete(sub="seb"), content=b"\xff\xd8vide").status_code == 422
+    r = client.post("/moi/voiture/photo", headers=entete(sub="seb"), content=b"\xff\xd8photo")
+    assert r.status_code == 200 and r.content == b"\x89PNG detouree" and r.headers["content-type"] == "image/png"
+    assert client.get("/moi", headers=entete(sub="seb")).json()["voiture_photo"] is None  # pas encore validée
+    p = client.post("/moi/voiture/photo/valider", headers=entete(sub="seb")).json()
+    assert p["voiture_photo"]
+    assert client.get("/moi/voiture/photo", headers=entete(sub="seb")).content == b"\x89PNG detouree"
+    assert client.post("/moi/voiture/photo/valider", headers=entete(sub="seb")).status_code == 404  # plus d'essai
+    assert client.delete("/moi/voiture/photo", headers=entete(sub="seb")).json()["voiture_photo"] is None
+    assert client.get("/moi/voiture/photo", headers=entete(sub="seb")).status_code == 404
