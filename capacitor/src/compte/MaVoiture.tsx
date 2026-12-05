@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Capacitor, registerPlugin, type PermissionState } from '@capacitor/core';
 import { Preferences } from '@capacitor/preferences';
 import { apiFichier, changerVoiture, enleverPhotoVoiture, essayerPhotoVoiture, validerPhotoVoiture, type Profil } from './auth';
 import { DEFAULT_CONSO, ENERGIES, searchCars, unitFor, type Energy } from '../travel/travel';
@@ -6,6 +7,12 @@ import { enEuros, frais100, PRIX_DEFAUT, prixEnergie, type Prix } from '../trave
 import { IA_MOT_DE_PASSE_INTEGRE } from '../trails/webHikes';
 import { chercherModeles, COULEURS, dessinVoiture, FORMES, formeDuModele, nomForme, type Couleur, type Forme } from '../buddies/voitureDessin';
 import { CroixFermer } from '../CroixFermer';
+
+/** Juste pour la permission de l'appareil photo (AppareilPlugin.java la déclare, alias `camera`). */
+const Appareil = registerPlugin<{
+  checkPermissions(): Promise<{ camera: PermissionState }>;
+  requestPermissions(o: { permissions: string[] }): Promise<{ camera: PermissionState }>;
+}>('Appareil');
 
 /** Une voiture dessinée, en ligne dans un écran React. */
 export function DessinVoiture({ forme, couleur, largeur, contour = false }: { forme: Forme; couleur: Couleur; largeur: number; contour?: boolean }) {
@@ -110,6 +117,22 @@ function FeuilleMaVoiture({ p, onFermer }: { p: Profil | null | undefined; onFer
     }
   };
   const annulerDetourage = () => { tour.current++; setEtape(''); };
+  // Sans la permission de l'appareil photo, la WebView ne rend rien et rien ne se passe (Seb, 5/12 : chez un copain,
+  // « prendre » ne marchait pas, « importer » si) : on la demande d'abord et on dit quoi faire si elle est refusée.
+  const prendre = async () => {
+    if (Capacitor.isNativePlatform()) {
+      const p = await Appareil.checkPermissions().catch(() => null);
+      if (p && p.camera !== 'granted') {
+        const r = await Appareil.requestPermissions({ permissions: ['camera'] }).catch(() => null);
+        if (r?.camera !== 'granted') {
+          setErreurPhoto("L'appareil photo est refusé à Mountain Buddies. Autorise-le dans les réglages du téléphone (Applis › Mountain Buddies › Autorisations), ou importe une photo.");
+          return;
+        }
+      }
+    }
+    setErreurPhoto('');
+    prise.current?.click();
+  };
   const validerPhoto = async () => {
     try { await validerPhotoVoiture(); setEtape(''); } catch (e) { setErreurPhoto((e as Error).message); setEtape(''); }
   };
@@ -138,7 +161,7 @@ function FeuilleMaVoiture({ p, onFermer }: { p: Profil | null | undefined; onFer
       <small>Vue par tes buddies sur la carte quand tu la gares.</small>
       <button className="primary" onClick={() => void validerPhoto()}>Valider</button>
       <span className="mv-deux">
-        <button onClick={() => prise.current?.click()}>Reprendre la photo</button>
+        <button onClick={() => void prendre()}>Reprendre la photo</button>
         <button onClick={() => void garderLeDessin()}>Garder le dessin</button>
       </span>
     </div>}
@@ -148,7 +171,7 @@ function FeuilleMaVoiture({ p, onFermer }: { p: Profil | null | undefined; onFer
       ? <div className="mv-damier"><img src={photo} alt="Ma voiture" /></div>
       : <p className="mv-conseil">Ta vraie voiture, détourée : tes buddies la reconnaissent quand tu la gares. Prends-la de côté, en entier ; la plaque est floutée.</p>}
     <span className="mv-deux">
-      <button className="primary" onClick={() => prise.current?.click()}>{svgAppareil}{photo ? 'Reprendre' : 'Prendre une photo'}</button>
+      <button className="primary" onClick={() => void prendre()}>{svgAppareil}{photo ? 'Reprendre' : 'Prendre une photo'}</button>
       <button onClick={() => galerie.current?.click()}>{svgImage}Importer</button>
     </span>
     {photo && <button className="mv-lien" onClick={() => void garderLeDessin()}>Enlever la photo, garder le dessin</button>}
