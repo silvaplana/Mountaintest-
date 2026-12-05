@@ -9,7 +9,7 @@ import { couleur, Natif, useBuddies, Visage } from './Buddies';
 import { maPosition } from './Messages';
 import { voitures3d } from './voitures3d';
 import { COULEURS, dessinVoiture, FORMES, NOMS_COULEURS, type Couleur, type Forme } from './voitureDessin';
-import { detail, etiquette, heureCourte, opacite, reperes, reperesTous, type Repere } from './positions';
+import { detail, etiquette, heureCourte, opacite, reperes, reperesTous, SANS_NOUVELLES_MIN, type Repere } from './positions';
 import {
   aDeux, appliquer, heureServeur, nomDiscussion, enfoncerEpingle, enleverVoiture, envoyerPosition, finEpingle, garerVoiture, maVoiture, mesEpingles, moiBuddy, monEpingle, positions, releverEpingle, synchroniser, voitures, vue,
   type CiblePosition, type Etat, type Groupe, type Sortie,
@@ -35,10 +35,39 @@ export function PositionsSurCarte({ map, x }: { map: MlMap | null; x: Sortie }) 
 }
 
 function VisagesSurCarte({ map, rs }: { map: MlMap | null; rs: Repere[] }) {
-  const cle = rs.map((r) => `${r.b.id}${r.b.pseudo}${r.b.photo}${r.b.initiales}${r.p.lat}${r.p.lon}${etiquette(r)}${r.actif}`).join();
+  const [, setPhotosLues] = useState(0);
+  // 🚗 Il roule (Seb, 5/12 : « mets-moi ma voiture ») : sa voiture à la place de l'épingle, tant que la position
+  // est fraîche (le téléphone ne le dit que sur une vitesse soutenue, enVoiture.ts).
+  const roule = (r: Repere) => !r.moi && r.actif && r.age <= SANS_NOUVELLES_MIN ? r.p.voiture : undefined;
+  useEffect(() => { for (const r of rs) lirePhotoVoiture(r.b.id, roule(r)?.photo, '', () => setPhotosLues((n) => n + 1)); });
+  const photoDe = (r: Repere) => { const v = roule(r); return v?.photo ? PHOTOS_VOITURES.get(`${r.b.id}:${v.photo}`) ?? null : null; };
+  const cle = rs.map((r) => `${r.b.id}${r.b.pseudo}${r.b.photo}${r.b.initiales}${r.p.lat}${r.p.lon}${etiquette(r)}${r.actif}${JSON.stringify(roule(r) ?? '')}${photoDe(r) ?? ''}`).join();
   useEffect(() => {
     if (!map || !rs.length) return;
     const ms = rs.map((r) => {
+      const v = roule(r);
+      if (v) {
+        const el = document.createElement('div');
+        el.className = 'bd-voiture-carte roule';
+        const { auto } = dessinAuto(v, photoDe(r));
+        const badge = document.createElement('i');
+        badge.textContent = r.b.initiales || initialesDe(r.b.pseudo);
+        auto.append(badge);
+        // Comme une voiture garée : un appui montre « Julie · en voiture · 14 h 05 » et le modèle.
+        const info = document.createElement('em');
+        const qui = document.createElement('strong');
+        qui.textContent = `${r.b.pseudo} · en voiture · ${heureCourte(r.p.prise_le)}`;
+        info.append(qui);
+        if (v.modele) info.append(document.createElement('br'), v.modele);
+        auto.addEventListener('click', (ev) => { ev.stopPropagation(); el.classList.toggle('ouvert'); });
+        const pointe = document.createElement('span');
+        pointe.className = 'bd-pointe';
+        el.dataset.lon = String(r.p.lon);
+        el.dataset.lat = String(r.p.lat);
+        el.append(info, auto, pointe);
+        el.style.opacity = String(opacite(r));
+        return new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat([r.p.lon, r.p.lat]).addTo(map);
+      }
       // Une épingle toute simple, et le pseudo en entier avec l'heure (Seb, 27/11).
       const mk = epingleSurCarte(map, r.p.lon, r.p.lat, r.moi ? 'toi' : `${r.b.pseudo} · ${heureCourte(r.p.prise_le)}`,
         r.moi ? 'moi' : r.actif ? '' : 'vieux',
@@ -232,6 +261,27 @@ export async function basculerVoiture(onToast: (m: string) => void) {
 /** Photos détourées des voitures déjà lues (qui:version → adresse locale ; null : en cours). */
 const PHOTOS_VOITURES = new Map<string, string | null>();
 
+/** Lit la photo détourée d'une voiture si elle ne l'est pas encore ; `lue` quand elle arrive. */
+function lirePhotoVoiture(qui: string, photo: number | null | undefined, moi: string, lue: () => void) {
+  if (!photo || PHOTOS_VOITURES.has(`${qui}:${photo}`)) return;
+  PHOTOS_VOITURES.set(`${qui}:${photo}`, null);
+  apiFichier('GET', qui === moi ? '/moi/voiture/photo' : `/buddies/voitures/${qui}/photo`)
+    .then((b) => { PHOTOS_VOITURES.set(`${qui}:${photo}`, URL.createObjectURL(b)); lue(); })
+    .catch(() => PHOTOS_VOITURES.delete(`${qui}:${photo}`));
+}
+
+/** La voiture elle-même : la photo détourée d'abord ; sinon la silhouette ; sans silhouette choisie : la voiture
+ * rouge d'avant. */
+function dessinAuto(v: { forme?: string | null; couleur?: string | null }, photo: string | null) {
+  const auto = document.createElement('span');
+  auto.className = 'bd-auto';
+  const forme = FORMES.includes(v.forme as Forme) ? v.forme as Forme : null;
+  const couleur = (v.couleur && v.couleur in COULEURS ? v.couleur : 'rouge') as Couleur;
+  if (photo) { auto.classList.add('photo'); const img = document.createElement('img'); img.src = photo; img.alt = ''; auto.append(img); }
+  else if (forme) { auto.classList.add('dessin'); auto.innerHTML = dessinVoiture(forme, couleur, 96); } else auto.textContent = '🚗';
+  return { auto, forme, couleur };
+}
+
 /** Les voitures garées sur la carte : chacun sa voiture (silhouette et couleur du profil), badge des initiales, heure
  * au-dessus ; un appui montre à qui elle est, la marque et le modèle (Seb, 27/11, maquette voiture-modele, style A). */
 export function VoituresSurCarte({ map }: { map: MlMap | null }) {
@@ -243,14 +293,7 @@ export function VoituresSurCarte({ map }: { map: MlMap | null }) {
   const vs = voitures(e).map((v) => v.qui === moi && p ? { ...v, modele: p.voiture_modele, forme: p.voiture_forme, couleur: p.voiture_couleur, photo: p.voiture_photo } : v);
   // Les photos détourées (Seb, 5/12) arrivent après coup : la voiture est redessinée quand une photo est lue.
   const [, setPhotosLues] = useState(0);
-  useEffect(() => {
-    for (const v of vs) if (v.photo && !PHOTOS_VOITURES.has(`${v.qui}:${v.photo}`)) {
-      PHOTOS_VOITURES.set(`${v.qui}:${v.photo}`, null);
-      apiFichier('GET', v.qui === moi ? '/moi/voiture/photo' : `/buddies/voitures/${v.qui}/photo`)
-        .then((b) => { PHOTOS_VOITURES.set(`${v.qui}:${v.photo}`, URL.createObjectURL(b)); setPhotosLues((n) => n + 1); })
-        .catch(() => PHOTOS_VOITURES.delete(`${v.qui}:${v.photo}`));
-    }
-  });
+  useEffect(() => { for (const v of vs) lirePhotoVoiture(v.qui, v.photo, moi, () => setPhotosLues((n) => n + 1)); });
   const photoDe = (v: { qui: string; photo?: number | null }) => (v.photo ? PHOTOS_VOITURES.get(`${v.qui}:${v.photo}`) ?? null : null);
   const cle = vs.map((v) => `${v.qui}${v.lat}${v.lon}${v.garee_le}${v.modele}${v.forme}${v.couleur}${photoDe(v) ?? ''}`).join();
   useEffect(() => {
@@ -258,14 +301,7 @@ export function VoituresSurCarte({ map }: { map: MlMap | null }) {
     const ms = vs.map((v) => {
       const el = document.createElement('div');
       el.className = 'bd-voiture-carte';
-      const auto = document.createElement('span');
-      auto.className = 'bd-auto';
-      const forme = FORMES.includes(v.forme as Forme) ? v.forme as Forme : null;
-      const couleur = (v.couleur && v.couleur in COULEURS ? v.couleur : 'rouge') as Couleur;
-      // La photo détourée d'abord ; sinon la silhouette ; sans silhouette choisie : la voiture rouge d'avant.
-      const photo = photoDe(v);
-      if (photo) { auto.classList.add('photo'); const img = document.createElement('img'); img.src = photo; img.alt = ''; auto.append(img); }
-      else if (forme) { auto.classList.add('dessin'); auto.innerHTML = dessinVoiture(forme, couleur, 96); } else auto.textContent = '🚗';
+      const { auto, forme, couleur } = dessinAuto(v, photoDe(v));
       const badge = document.createElement('i');
       if (v.qui === moi) badge.className = 'moi';
       const b = gens.get(v.qui) ?? (v.qui === moi ? moiBuddy(e) : undefined);

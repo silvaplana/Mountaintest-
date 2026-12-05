@@ -1132,6 +1132,7 @@ def position(s: Session, u: Utilisateur, op: dict) -> None:
     alt = op.get("alt")
     p.lat, p.lon, p.alt = round(lat, 6), round(lon, 6), round(float(alt)) if alt is not None else None
     p.prise_le, p.modifie_le = t, maintenant()
+    p.en_voiture = op.get("en_voiture") is True
 
 
 # 🚗 Ma voiture (Seb, 27/11) : les silhouettes dessinées dans l'appli (buddies/voitureDessin.ts) et ses couleurs.
@@ -1824,7 +1825,7 @@ def synchroniser(s: Session, u: Utilisateur, ops: list[dict], depuis: str | None
             "hebergements": [vue_hebergement(s, h) for h in hebergements if neuf(h.modifie_le)],
             "ids_messages": [str(m.id) for m in messages], "messages": [vue_message(m, reactions.get(m.id, []), votes.get(m.id, []), fichiers.get(m.fichier_id)) for m in neufs],
             "lectures": lectures, "ecrivent": ecrivent(u, gids + sids),
-            "positions": [vue_position(x) for x in [*positions, *positions_g]],
+            "positions": [vue_position(x, s) for x in [*positions, *positions_g]],
             "voitures": [vue_voiture(s, v) for v in voitures], "appels": appels_en_cours(s, gids, sids),
             "paiements": paiements(s, u, depenses), "bloques": vue_bloques(s, u), "signalements": vue_signalements(s, u),
             # SCAN 25 de la version Play : le mien ; et pour le Super User, la liste de ceux qui l'ont.
@@ -1984,10 +1985,16 @@ def vue_lectures(s: Session, u: Utilisateur, gids: list, sids: list) -> list[dic
             for x in s.scalars(select(Utilisateur).where(Utilisateur.id.in_(qui)))]
 
 
-def vue_position(x: Position | PositionGroupe) -> dict[str, Any]:
+def vue_position(x: Position | PositionGroupe, s: Session) -> dict[str, Any]:
     dest = {"groupe": str(x.groupe_id)} if isinstance(x, PositionGroupe) else {"sortie": str(x.sortie_id)}
-    return {**dest, "qui": str(x.utilisateur_id), "depuis": x.depuis, "jusqu": x.jusqu,
-            "lon": x.lon, "lat": x.lat, "alt": x.alt, "prise_le": x.prise_le}
+    vue = {**dest, "qui": str(x.utilisateur_id), "depuis": x.depuis, "jusqu": x.jusqu,
+           "lon": x.lon, "lat": x.lat, "alt": x.alt, "prise_le": x.prise_le}
+    if x.en_voiture:
+        # 🚗 Il roule (Seb, 5/12) : sa voiture à la place de son épingle, avec le dessin de son profil.
+        p = s.get(Utilisateur, x.utilisateur_id)
+        vue["voiture"] = {"modele": p.voiture_modele if p else None, "forme": p.voiture_forme if p else None,
+                          "couleur": p.voiture_couleur if p else None, "photo": p.voiture_photo if p else None}
+    return vue
 
 
 def apercu_invitation(s: Session, code: str, planning: str = "") -> dict[str, Any] | None:

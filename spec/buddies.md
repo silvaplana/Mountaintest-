@@ -1124,6 +1124,15 @@ Pas de message vocal : la messagerie d'AppBase n'en a pas.
   tout de suite. Pas pour chaque position (toutes les 5 min). La synchro de 2 minutes reste en filet (et pour
   l'iPhone, sans push).
 
+**En voiture (Seb, 5 décembre 2026)** : « si tu sais que je suis en voiture, mets-moi ma voiture », « il faut être
+vraiment sûr », « il faut lisser ». Le téléphone qui partage garde ses 3 dernières positions envoyées (une toutes les
+5 minutes) ; il dit « en voiture » seulement si les deux derniers trajets entre elles durent chacun de 2 à 15 minutes et
+dépassent chacun 50 km/h de moyenne en ligne droite (`capacitor/src/buddies/enVoiture.ts`), soit au moins 10 minutes
+de route. Le serveur garde ce drapeau avec la position (`en_voiture`) et joint le dessin de sa voiture (modèle,
+silhouette, couleur, photo). Chez les autres, tant que la position est fraîche (20 min), sa voiture remplace son
+épingle ; un appui montre « Julie · en voiture · 14 h 05 » et le modèle. Dans le doute : l'épingle. Un train passe
+aussi pour une voiture.
+
 ### 7.15 👥 Associer une trace à une sortie (Seb, 25 novembre 2026)
 
 - **Demande de Seb** : « il faut pouvoir associer une trace à un buddy group et plutôt même un buddy time » ; proposer
