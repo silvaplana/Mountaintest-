@@ -1397,7 +1397,7 @@ def lire_retours(x_journal_jeton: str = Header(""), depuis: str = "", s: Session
     """Pour Claude (Seb, 5/12 : il traite les retours des testeurs chaque soir), avec le jeton des journaux : les
     messages des discussions de support depuis `depuis` (ISO, 7 jours par défaut), qui écrit et ce qu'il joint."""
     jeton_ok(x_journal_jeton)
-    from modeles import FichierBuddy, MessageBuddy
+    from modeles import FichierBuddy, MessageBuddy, TicketSupport
     try:
         t = datetime.fromisoformat(depuis) if depuis else maintenant() - timedelta(days=7)
     except ValueError:
@@ -1415,7 +1415,9 @@ def lire_retours(x_journal_jeton: str = Header(""), depuis: str = "", s: Session
         if m.fichier_id:
             f = s.get(FichierBuddy, m.fichier_id)
             corps += f" [fichier {f.nom if f else '?'} {f.mime if f else ''} : /retours/fichier/{m.fichier_id}]"
-        lignes.append(f"{m.cree_le:%Y-%m-%d %H:%M} UTC · discussion {g.id} ({g.nom}) · {auteur} :\n{corps}")
+        k = s.get(TicketSupport, m.id)
+        sujet = f" · {k.nature} n° {k.numero} « {k.nom} »" if k and k.numero else ""
+        lignes.append(f"{m.cree_le:%Y-%m-%d %H:%M} UTC · discussion {g.id} ({g.nom}) · message {m.id}{sujet} · {auteur} :\n{corps}")
     return "\n\n".join(lignes) or "(aucun retour)"
 
 
@@ -1427,6 +1429,32 @@ def contenu_a_analyser(jeton: str = "", s: Session = Depends(db)):
     if c is None:
         raise HTTPException(404, "Not Found")
     return c
+
+
+class NoteDeClaude(BaseModel):
+    numero: int
+    etat: str = Field(pattern="^(en_cours|corrige|a_tester|besoin_de_seb)$")
+    texte: str = Field(min_length=1, max_length=4000)
+    pr: str = Field(default="", max_length=200, pattern=r"^(https://github\.com/\S+)?$")
+    pour_la_personne: str = Field(default="", max_length=600)
+
+
+@app.post("/retours/note")
+def noter_un_sujet(n: NoteDeClaude, x_journal_jeton: str = Header(""), s: Session = Depends(db)):
+    """Pour Claude, avec le jeton des journaux (§7.44) : ce qu'il a trouvé ou corrigé sur un sujet numéroté. La note
+    n'est lue que par le Super User ; `pour_la_personne`, s'il est rempli, est dit par Bud à ceux qui l'ont signalé."""
+    jeton_ok(x_journal_jeton)
+    qui = support_tri.noter(s, n.numero, n.etat, n.texte, n.pr, n.pour_la_personne)
+    if qui is None:
+        raise HTTPException(404, "Numéro inconnu")
+    secouer_ceux(qui)
+    return {"ok": True}
+
+
+@app.get("/super/support/sujets")
+def sujets_du_support(groupe: uuid.UUID, _u: Utilisateur = Depends(super_user_requis), s: Session = Depends(db)):
+    """Super User : les messages numérotés d'une discussion de support et leurs notes techniques (§7.44)."""
+    return support_tri.sujets(s, groupe)
 
 
 @app.get("/retours/fichier/{fid}")

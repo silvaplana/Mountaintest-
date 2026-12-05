@@ -700,6 +700,20 @@ class TicketSupport(Base):
     cree_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=maintenant, index=True)
 
 
+class NoteSupport(Base):
+    """Note technique sur un sujet numéroté de « Support Seb » (Seb, 5/12, §7.44) : ce que Claude a trouvé ou corrigé.
+    Elle intéresse Seb, pas la personne : seul le Super User la lit, sous les messages du sujet."""
+
+    __tablename__ = "support_notes"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    numero: Mapped[int] = mapped_column(Integer, index=True, nullable=False)
+    etat: Mapped[str] = mapped_column(String(16), nullable=False)
+    texte: Mapped[str] = mapped_column(Text, nullable=False)
+    pr: Mapped[str] = mapped_column(String(200), default="", nullable=False)
+    cree_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=maintenant, index=True)
+
+
 class NoteItineraire(Base):
     """⭐ Ma note d'un itinéraire (Seb, 4/12) : « Tu la referais ? », de 1 à 5, une par personne et par itinéraire,
     modifiable. On note l'itinéraire, pas la sortie (la météo du jour reste dans la sortie). La moyenne compte tout

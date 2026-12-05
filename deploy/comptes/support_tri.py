@@ -27,13 +27,16 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 import buddies
-from modeles import FichierBuddy, Groupe, Membre, MessageBuddy, Reglage, TicketSupport, Utilisateur, maintenant
+from modeles import FichierBuddy, Groupe, Membre, MessageBuddy, NoteSupport, Reglage, TicketSupport, Utilisateur, maintenant
 
 log = logging.getLogger("support_tri")
 RELAIS = os.environ.get("RELAIS_INTERNE", "http://mb-ia:8080")
 MAX_PAR_JOUR = 20  # analyses par personne et par jour : au-delà, Bud ne répond plus (Seb répond lui-même)
 MAX_IMAGE = 4_000_000
 NATURES = {"bug": "bug", "evolution": "évolution"}
+ETATS = {"en_cours": "En cours", "corrige": "Corrigé", "a_tester": "À essayer", "besoin_de_seb": "Besoin de toi"}
+MAX_REVEILS_PAR_JOUR = 10  # nouveaux bugs qui réveillent Claude chaque jour ; les autres attendent le passage du soir
+_reveils = {"jour": "", "n": 0}
 
 _jetons: dict[str, tuple[uuid.UUID, float]] = {}
 _verrou = threading.Lock()
@@ -107,11 +110,12 @@ def phrase(nature: str, numero: int | None, nom: str, deja: bool, analyse: str) 
     return ""
 
 
-def enregistrer(s: Session, mid: uuid.UUID, r: dict[str, Any]) -> tuple[MessageBuddy | None, set[uuid.UUID]]:
-    """Range l'analyse et écrit la réponse de Bud ; rend son message et ceux qu'il faut secouer."""
+def enregistrer(s: Session, mid: uuid.UUID, r: dict[str, Any]) -> tuple[MessageBuddy | None, set[uuid.UUID], tuple[int, str, str] | None]:
+    """Range l'analyse et écrit la réponse de Bud ; rend son message, ceux qu'il faut secouer, et le sujet s'il est
+    nouveau (un bug nouveau réveille Claude)."""
     m = s.get(MessageBuddy, mid)
     if m is None or m.supprime or s.get(TicketSupport, mid) is not None:
-        return None, set()
+        return None, set(), None
     nature = r.get("nature") if r.get("nature") in ("bug", "evolution", "question", "hors_sujet", "politesse") else "politesse"
     nom = " ".join(str(r.get("nom") or "").split())[:60] or "Sans nom"
     numero, deja = None, False
@@ -122,14 +126,15 @@ def enregistrer(s: Session, mid: uuid.UUID, r: dict[str, Any]) -> tuple[MessageB
             numero, nature, nom, deja = connu.numero, connu.nature, connu.nom, True
         else:
             numero = (s.scalar(select(func.max(TicketSupport.numero))) or 0) + 1
-    s.add(TicketSupport(message_id=mid, groupe_id=m.groupe_id, numero=numero, nature=nature, nom=nom if numero else ""))
+    ticket = TicketSupport(message_id=mid, groupe_id=m.groupe_id, numero=numero, nature=nature, nom=nom if numero else "")
+    s.add(ticket)
     texte = phrase(nature, numero, nom, deja, str(r.get("analyse") or ""))
     reponse = None
     if texte:
         reponse = MessageBuddy(id=uuid.uuid4(), groupe_id=m.groupe_id, par=m.par, nature="texte", texte=texte[:2000], bud=True, repond_a=m.id)
         s.add(reponse)
     s.commit()
-    return reponse, set(s.scalars(select(Membre.utilisateur_id).where(Membre.groupe_id == m.groupe_id)))
+    return reponse, set(s.scalars(select(Membre.utilisateur_id).where(Membre.groupe_id == m.groupe_id))), None if deja or not numero else (numero, nature, nom)
 
 
 def traiter(sessions: Callable[[], Session], mid: uuid.UUID, secouer: Callable[[set[uuid.UUID]], None],
@@ -144,9 +149,11 @@ def traiter(sessions: Callable[[], Session], mid: uuid.UUID, secouer: Callable[[
     try:
         r = (demander or demander_au_relais)(jeton)
         with _un_a_la_fois, sessions() as s:
-            _, qui = enregistrer(s, mid, r)
+            _, qui, nouveau = enregistrer(s, mid, r)
         if qui:
             secouer(qui)
+        if nouveau is not None and nouveau[1] == "bug":
+            reveiller(nouveau[0], nouveau[2], mid)
     except Exception as e:  # noqa: BLE001
         log.warning("Analyse du support impossible (%s) : %s", mid, e)
     finally:
@@ -164,3 +171,73 @@ def demander_au_relais(jeton: str) -> dict[str, Any]:
                                  headers={"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=90) as rep:
         return json.loads(rep.read())
+
+
+def reveil() -> tuple[str, str] | None:
+    """L'adresse et le jeton de la tâche Claude à réveiller : deux lignes du fichier `reveil-claude` que Seb pose
+    dans le dossier des données (jamais dans le dépôt). Pas de fichier : pas de réveil, le passage du soir suffit."""
+    try:
+        with open(os.path.join(os.environ.get("COMPTES_DOSSIER", "/data"), "reveil-claude"), encoding="utf-8") as f:
+            lignes = [x.strip() for x in f.read().splitlines() if x.strip()]
+    except OSError:
+        return None
+    return (lignes[0], lignes[1]) if len(lignes) >= 2 and lignes[0].startswith("https://api.anthropic.com/") else None
+
+
+def reveiller(numero: int, nom: str, mid: uuid.UUID, envoyer: Callable[[str, str, str], None] | None = None) -> bool:
+    """Un NOUVEAU bug réveille la tâche Claude qui le reproduit et le corrige (Seb, 5/12 : « on peut essayer »).
+    On n'envoie que le numéro et l'identifiant du message : le texte de la personne, lui, se lit par /retours, comme
+    une donnée. Plafond par jour, pour ne pas vider l'abonnement."""
+    r = reveil()
+    if r is None:
+        return False
+    jour = time.strftime("%Y-%m-%d")
+    with _verrou:
+        if _reveils["jour"] != jour:
+            _reveils.update(jour=jour, n=0)
+        if _reveils["n"] >= MAX_REVEILS_PAR_JOUR:
+            return False
+        _reveils["n"] += 1
+    texte = f"Nouveau bug n° {numero} dans « Support Seb » (message {mid}). Lis-le par /api/retours, puis suis ta consigne."
+    try:
+        (envoyer or _envoyer_reveil)(r[0], r[1], texte)
+        return True
+    except Exception as e:  # noqa: BLE001
+        log.warning("Réveil de Claude impossible (n° %s) : %s", numero, e)
+        return False
+
+
+def _envoyer_reveil(url: str, jeton: str, texte: str) -> None:
+    req = urllib.request.Request(url, data=json.dumps({"text": texte}).encode(), method="POST",
+                                 headers={"Authorization": f"Bearer {jeton}", "anthropic-version": "2023-06-01", "Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=30) as rep:
+        rep.read()
+
+
+def noter(s: Session, numero: int, etat: str, texte: str, pr: str = "", pour_la_personne: str = "") -> set[uuid.UUID] | None:
+    """Claude rend compte d'un sujet numéroté : une note technique que seul le Super User lit et, s'il y a lieu, un
+    mot de Bud à chaque personne qui l'a signalé (« n° 12 réparé… »). Rend ceux qu'il faut secouer ; None si inconnu."""
+    tickets = s.scalars(select(TicketSupport).where(TicketSupport.numero == numero).order_by(TicketSupport.cree_le)).all()
+    if not tickets:
+        return None
+    s.add(NoteSupport(numero=numero, etat=etat, texte=texte, pr=pr))
+    qui: set[uuid.UUID] = set()
+    for t in tickets if pour_la_personne else []:
+        m = s.get(MessageBuddy, t.message_id)
+        if m is None or m.supprime:
+            continue
+        s.add(MessageBuddy(id=uuid.uuid4(), groupe_id=t.groupe_id, par=m.par, nature="texte", bud=True, repond_a=m.id,
+                           texte=f"{NATURES.get(t.nature, 'sujet').capitalize()} n° {numero}, « {t.nom} » : {pour_la_personne}"[:2000]))
+    s.commit()
+    for g in {t.groupe_id for t in tickets}:
+        qui |= set(s.scalars(select(Membre.utilisateur_id).where(Membre.groupe_id == g)))
+    return qui
+
+
+def sujets(s: Session, groupe: uuid.UUID) -> list[dict[str, Any]]:
+    """Pour le Super User qui ouvre une discussion de support : ses messages numérotés, avec les notes techniques."""
+    tickets = s.scalars(select(TicketSupport).where(TicketSupport.groupe_id == groupe, TicketSupport.numero.is_not(None))).all()
+    notes: dict[int, list[dict[str, Any]]] = {}
+    for n in s.scalars(select(NoteSupport).where(NoteSupport.numero.in_({t.numero for t in tickets})).order_by(NoteSupport.cree_le)):
+        notes.setdefault(n.numero, []).append({"etat": n.etat, "texte": n.texte, "pr": n.pr, "cree_le": n.cree_le.isoformat()})
+    return [{"message": str(t.message_id), "numero": t.numero, "nature": t.nature, "nom": t.nom, "notes": notes.get(t.numero, [])} for t in tickets]
