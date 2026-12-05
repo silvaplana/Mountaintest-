@@ -21,13 +21,17 @@ export function tracesAEnvoyer(traces: Trail[], max = 500): TraceEnvoyee[] {
 }
 
 /**
- * Ce qui part chez ceux qui suivent (Seb, 27/11 : « tout ce qui est dans mon écran ») : toutes mes traces affichées,
- * puis les autres traces (randos…) qui passent dans l'écran ; au plus `max` traces, pour qu'un message reste petit.
+ * Ce qui part chez ceux qui suivent (Seb, 27/11 : « tout ce qui est dans mon écran ») : d'abord la trace choisie
+ * (`devant`), puis mes traces dans l'écran, les autres traces (randos…) dans l'écran, et enfin mes traces hors de
+ * l'écran ; au plus `max` traces, pour qu'un message reste petit. Seb, 5/12 : avec beaucoup de traces à lui, celles
+ * hors de l'écran prenaient toutes les places et ce qu'il regardait n'arrivait pas.
  */
-export function tracesAMontrer(traces: Trail[], ecran: [number, number, number, number], mien: (id: number) => boolean, max = 15): Trail[] {
+export function tracesAMontrer(traces: Trail[], ecran: [number, number, number, number], mien: (id: number) => boolean, max = 15, devant?: number | null): Trail[] {
   const [o, s, e, n] = ecran;
   const dedans = (t: Trail) => t.segments.some((seg) => seg.some((p) => p.lon >= o && p.lon <= e && p.lat >= s && p.lat <= n));
-  return [...traces.filter((t) => mien(t.id)), ...traces.filter((t) => !mien(t.id) && dedans(t))].slice(0, max);
+  const rang = (t: Trail) => (t.id === devant ? 0 : dedans(t) ? (mien(t.id) ? 1 : 2) : mien(t.id) ? 3 : 4);
+  return traces.map((t, i) => ({ t, i, r: rang(t) })).filter((x) => x.r < 4)
+    .sort((a, b) => a.r - b.r || a.i - b.i).slice(0, max).map((x) => x.t);
 }
 
 /** Les traces reçues, affichées comme des randos (identifiants positifs : jamais rangées dans Mes traces). */

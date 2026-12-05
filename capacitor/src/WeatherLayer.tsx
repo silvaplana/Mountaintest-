@@ -1,6 +1,7 @@
 import * as maplibregl from 'maplibre-gl';
 import type { Map as MlMap } from 'maplibre-gl';
 import { useEffect, useRef, useState } from 'react';
+import { noterEcran, useEcranRecu } from './buddies/ecranMontre';
 import { CroixIcone } from './ShadeFilm';
 import { AvalancheIcon, MeteoIcon, ouvrirDansAppli } from './LiensCourse';
 import { jourIso, massifBera, meteoblueUrl, meteoFranceUrl, troisBMeteoUrl } from './weather/liensCourse';
@@ -199,6 +200,16 @@ export function WeatherLayer({ map, hidden, onToast, onClose }: { map: MlMap; hi
   );
   const appuiFin = () => { if (long.current.t) clearTimeout(long.current.t); long.current.t = null; };
   // Les ennuis (sans réseau, rien ici) restent toujours affichés ; la source, seulement avec l'appui long.
+  // 🗺 Montrer ma carte : mes choix partent chez ceux qui suivent ; chez eux, ce sont les miens qui s'affichent
+  // (sans toucher leurs réglages gardés sur le téléphone).
+  const recu = useEcranRecu()?.meteo ?? null;
+  useEffect(() => { noterEcran({ meteo: { day, moment, mode, simple, stations, plus, bulletins } }); }, [day, moment, mode, simple, stations, plus, bulletins]);
+  useEffect(() => () => noterEcran({ meteo: null }), []);
+  useEffect(() => {
+    if (!recu) return;
+    setDay(recu.day); setMoment(recu.moment); setModeState(recu.mode); setSimpleState(recu.simple); setStationsState(recu.stations);
+    setPlus(recu.plus); setBulletins(recu.bulletins);
+  }, [JSON.stringify(recu)]); // eslint-disable-line react-hooks/exhaustive-deps
   const alerte = !!msg && msg !== 'Météo…' && !msg.startsWith('Prévision');
   const alerteStations = stations && /indisponibles|mesures de|rapproche/.test(msgStations);
   // Deux lignes en bas (Seb, 1/12, maquettes/panneaux-discrets) : le jour, la bascule et ✕, puis les moments.

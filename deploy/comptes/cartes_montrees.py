@@ -20,7 +20,7 @@ from typing import Any, Callable
 
 # Sans rien de celui qui montre depuis 60 s, sa carte est tenue pour arrêtée (téléphone éteint, appli tuée).
 SILENCE_S = 60
-NATURES = ("carte", "traces", "trait", "profil", "ecran")
+NATURES = ("carte", "traces", "trait", "profil", "ecran", "edition")
 
 _verrou = threading.Lock()
 _cartes: dict[str, dict[str, Any]] = {}

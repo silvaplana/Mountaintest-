@@ -1,7 +1,7 @@
 import * as maplibregl from 'maplibre-gl';
 import { LigneLien, type NomLien } from './buddies/Associer';
 import type { GeoJSONSource, Map as MlMap } from 'maplibre-gl';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { distanceM } from './gps/adaptive';
 import { cutSpurs, keptAfterSpurs, moveNode, piecesOf, nearestIndex, replaceSlice, snapToWays, splineNodesEvery, wayRunsOf, type Snap } from './trails/edit';
 import { avecDelai, fetchWayLines } from './trails/junctions';
@@ -10,6 +10,7 @@ import { lineLengthM, routeOnPaths, waypoints } from './trails/route';
 import { formatKm } from './track/stats';
 import { useSheet } from './useSheet';
 import { decalage } from './doigt';
+import { alleger, enLonLat, noterEdition, point, type EditionMontree } from './buddies/editionMontree';
 
 type Outil = 'snap' | 'add' | 'spline';
 /** Mode souple : nombre de ronds sur la trace (Peu, Moyen, Beaucoup). */
@@ -106,32 +107,50 @@ function glissable(map: MlMap, mk: maplibregl.Marker, onDrag: (ll: maplibregl.Ln
  * chemins (bornes ▶ ■ posées sur la trace), Prolonger la fin (tout droit ou par les chemins), Souple (ronds
  * qu'on fait glisser). Chaque changement est gardé tout de suite dans la trace.
  */
-export function TraceEdit({ map, trail, onLine, onBack, onToast, lien, onAssocier, onRename }: {
+export function TraceEdit({ map, trail, onLine, onBack, onToast, lien, onAssocier, onRename, vu }: {
   map: MlMap; trail: Trail; onLine: (line: LonLat[]) => void; onBack: () => void; onToast: (t: string) => void;
   /** 👥 Sortie associé : Seb le cherche aussi ici (25/11). */
   lien: NomLien | null; onAssocier: () => void;
   /** Nouveau nom de la trace (maquettes renommer-trace, Seb 3/12). */
   onRename: (name: string) => void;
+  /**
+   * 🗺 Chez celui qui suit une carte montrée (Seb, 5/12) : le panneau de celui qui montre, en lecture seule ; tout ce
+   * qu'il affiche vient de là (editionMontree.ts), rien ne se touche.
+   */
+  vu?: EditionMontree | null;
 }) {
   const sheet = useSheet('modifier');
   const depart = useRef(trail.segments.flat());
   const [hist, setHist] = useState<{ l: LonLat[][]; i: number }>(() => ({ l: [depart.current], i: 0 }));
-  const line = hist.l[hist.i];
-  const [outil, setOutil] = useState<Outil | null>(null);
+  const lineVu = useMemo(() => (vu ? enLonLat(vu.ligne) : null), [vu?.ligne]); // eslint-disable-line react-hooks/exhaustive-deps
+  const line = lineVu ?? hist.l[hist.i];
+  const spectateur = !!vu;
+  const [outilM, setOutil] = useState<Outil | null>(null);
+  const outil = vu ? vu.outil : outilM;
   /** Nom en cours de frappe : ✕ et ✓ n'apparaissent que s'il change. */
   const [nom, setNom] = useState(trail.name);
   useEffect(() => setNom(trail.name), [trail.name]);
   const nomChange = nom.trim() !== '' && nom.trim() !== trail.name;
   const garderNom = () => { if (nomChange) { onRename(nom.trim()); onToast('✓ Trace renommée'); } else setNom(trail.name); };
-  const [A, setA] = useState<number | null>(null);
-  const [B, setB] = useState<number | null>(null);
-  const [apercu, setApercu] = useState<Snap | 'calcul' | 'erreur' | null>(null);
+  const [AM, setA] = useState<number | null>(null);
+  const [BM, setB] = useState<number | null>(null);
+  const borneVu = (p: [number, number] | null | undefined) => (p && line.length ? nearestIndex(line, { lon: p[0], lat: p[1] }).i : null);
+  const A = vu ? borneVu(vu.a) : AM, B = vu ? borneVu(vu.b) : BM;
+  const [apercuM, setApercu] = useState<Snap | 'calcul' | 'erreur' | null>(null);
+  const apercuVu = useMemo((): Snap | 'calcul' | 'erreur' | null => {
+    const a = vu?.apercu;
+    return a && typeof a === 'object' ? { line: enLonLat(a.ligne), onWay: a.sur, share: a.part } : a ?? null;
+  }, [JSON.stringify(vu?.apercu)]); // eslint-disable-line react-hooks/exhaustive-deps
+  const apercu = vu ? apercuVu : apercuM;
   /** Recoller : avancement du suivi des chemins (morceaux faits / à faire) ; `essai` relance après une panne. */
-  const [etape, setEtape] = useState<{ fait: number; total: number } | null>(null);
+  const [etapeM, setEtape] = useState<{ fait: number; total: number } | null>(null);
+  const etape = vu ? vu.etape ?? null : etapeM;
   const [essai, setEssai] = useState(0);
   // Prolonger : tout droit depuis le dernier point par défaut, à chaque ouverture (Seb, 25/11).
-  const [prolonge, setProlonge] = useState<'droit' | 'chemin'>('droit');
-  const [densite, setDensite] = useState(1);
+  const [prolongeM, setProlonge] = useState<'droit' | 'chemin'>('droit');
+  const prolonge = vu?.prolonge ?? prolongeM;
+  const [densiteM, setDensite] = useState(1);
+  const densite = vu?.densite ?? densiteM;
   /** Zoom de la carte (au demi-cran) : les ronds se replacent quand il change. */
   const [zoom, setZoom] = useState(() => Math.round(map.getZoom() * 2) / 2);
   useEffect(() => {
@@ -139,7 +158,9 @@ export function TraceEdit({ map, trail, onLine, onBack, onToast, lien, onAssocie
     map.on('zoomend', z);
     return () => { map.off('zoomend', z); };
   }, [map]);
-  const [live, setLive] = useState<LonLat[] | null>(null);
+  const [liveM, setLive] = useState<LonLat[] | null>(null);
+  const liveVu = useMemo(() => (vu?.live ? enLonLat(vu.live) : null), [vu?.live]); // eslint-disable-line react-hooks/exhaustive-deps
+  const live = vu ? liveVu : liveM;
   const arret = useRef<AbortController | null>(null);
   const ronds = useRef<{ line: LonLat[]; nodes: number[]; zoom: number } | null>(null);
 
@@ -178,12 +199,13 @@ export function TraceEdit({ map, trail, onLine, onBack, onToast, lien, onAssocie
         i = j + 1;
       }
     }
-    if (live) add('live', live);
+    // Chez celui qui suit, la trace en cours est dessinée ici (celle reçue avec les autres traces est retirée).
+    if (live) add('live', live); else if (spectateur) add('live', line);
     (map.getSource(SRC) as GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features: f });
   }, [map, outil, A, B, apercu, live, line]);
 
   // Pendant qu'un rond glisse, la carte ne dessine plus l'ancienne trace : seule la nouvelle se voit.
-  const glisse = live != null;
+  const glisse = !spectateur && live != null;
   useEffect(() => {
     if (!glisse) return;
     for (const l of COUCHES_TRACE) if (map.getLayer(l)) map.setLayoutProperty(l, 'visibility', 'none');
@@ -203,7 +225,7 @@ export function TraceEdit({ map, trail, onLine, onBack, onToast, lien, onAssocie
       const mk = new maplibregl.Marker({ element: rond(cls, txt) }).setLngLat([line[i].lon, line[i].lat]).addTo(map);
       // La borne glisse le long de la trace.
       const sur = (ll: maplibregl.LngLat) => nearestIndex(line, { lon: ll.lng, lat: ll.lat }).i;
-      glissable(map, mk, (ll) => { const k = sur(ll); mk.setLngLat([line[k].lon, line[k].lat]); }, (ll) => set(sur(ll)));
+      if (!spectateur) glissable(map, mk, (ll) => { const k = sur(ll); mk.setLngLat([line[k].lon, line[k].lat]); }, (ll) => set(sur(ll)));
       mks.push(mk);
     });
     return () => mks.forEach((m) => m.remove());
@@ -211,6 +233,7 @@ export function TraceEdit({ map, trail, onLine, onBack, onToast, lien, onAssocie
 
   // Les deux bornes posées : on cherche les chemins autour du morceau et on prépare l'aperçu.
   useEffect(() => {
+    if (spectateur) return; // l'aperçu arrive tout fait
     if (outil !== 'snap' || A == null || B == null || A === B) { setApercu(null); return; }
     const seg = line.slice(Math.min(A, B), Math.max(A, B) + 1);
     arret.current?.abort();
@@ -268,7 +291,7 @@ export function TraceEdit({ map, trail, onLine, onBack, onToast, lien, onAssocie
     const mks = nodes.map((i, k) => {
       const mk = new maplibregl.Marker({ element: rond('souple') }).setLngLat([line[i].lon, line[i].lat]).addTo(map);
       const at = (ll: maplibregl.LngLat) => moveNode(line, nodes, k, { lon: ll.lng, lat: ll.lat });
-      glissable(map, mk, (ll) => setLive(at(ll).line), (ll) => { const r = at(ll); ronds.current = { ...r, zoom }; setLive(null); garder(r.line); });
+      if (!spectateur) glissable(map, mk, (ll) => setLive(at(ll).line), (ll) => { const r = at(ll); ronds.current = { ...r, zoom }; setLive(null); garder(r.line); });
       return mk;
     });
     return () => mks.forEach((m) => m.remove());
@@ -280,6 +303,7 @@ export function TraceEdit({ map, trail, onLine, onBack, onToast, lien, onAssocie
   const etat = useRef({ outil, A, B, line, prolonge });
   etat.current = { outil, A, B, line, prolonge };
   useEffect(() => {
+    if (spectateur) return;
     const click = (e: maplibregl.MapMouseEvent) => {
       const s = etat.current, p = { lon: e.lngLat.lng, lat: e.lngLat.lat };
       if (s.outil === 'snap' && (s.A == null || s.B == null)) {
@@ -321,7 +345,19 @@ export function TraceEdit({ map, trail, onLine, onBack, onToast, lien, onAssocie
     onToast('✓ Morceau recollé');
   }
 
-  const km = lineLengthM(line), dk = (km - lineLengthM(depart.current)) / 1000;
+  // 🗺 Je montre ma carte : où j'en suis part chez ceux qui suivent (CarteSuivie), lignes allégées.
+  useEffect(() => {
+    if (spectateur) return;
+    const ap = apercu && typeof apercu === 'object'
+      ? (() => { const r = alleger(apercu.line, 400); return { ligne: r.ligne, sur: r.gardes.map((i) => apercu.onWay[i]), part: apercu.share }; })()
+      : apercu;
+    noterEdition({ id: trail.id, nom, couleur: trail.color, ligne: alleger(line).ligne, m0: Math.round(lineLengthM(depart.current)), outil,
+      a: A != null ? point(line[A]) : null, b: B != null ? point(line[B]) : null, apercu: ap, etape, prolonge, densite,
+      live: live ? alleger(live, 400).ligne : null });
+  }, [line, nom, outil, A, B, apercu, etape, prolonge, densite, live, trail.id, trail.color]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => { if (!spectateur) noterEdition(null); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const km = lineLengthM(line), dk = (km - (vu ? vu.m0 : lineLengthM(depart.current))) / 1000;
   const choisir = (o: Outil) => { viderBornes(); setOutil(outil === o ? null : o); };
   // ⇄ Inverser (Seb, 25/11) : quand on a tracé à l'envers ; le départ passe à l'autre bout. « Annuler » revient.
   const inverser = () => { viderBornes(); ronds.current = null; garder([...line].reverse()); onToast('⇄ Trace inversée : le départ est à l’autre bout'); };
@@ -362,7 +398,7 @@ export function TraceEdit({ map, trail, onLine, onBack, onToast, lien, onAssocie
       </button>))}</div></>;
 
   return (
-    <section className={`trace-menu survol trace-edit${sheet.classe}`}>
+    <section className={`trace-menu survol trace-edit${sheet.classe}${spectateur ? ' vu' : ''}`} inert={spectateur || undefined}>
       <div {...sheet.prise}><div className="handle" />
       <div className="head">
         <button className="retour" onClick={onBack} aria-label="Retour au menu de la trace">←</button>
