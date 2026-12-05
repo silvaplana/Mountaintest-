@@ -1,3 +1,4 @@
+import { doubleTapEnabled, setDoubleTapEnabled } from './trails/traceWake';
 import { ACTIVITY_ICON, type Activity } from './activity';
 import { BASE_MODES, type BaseMode } from './config';
 import { useEffect, useRef, useState } from 'react';
@@ -248,6 +249,9 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
   useEffect(() => { if (!pair) setSettingsOpen(false); }, [pair]);
   // Bulle du double tap : l'appli ne peut pas activer ce réglage, elle explique et ouvre les réglages du téléphone.
   const [dtBubble, setDtBubble] = useState(false);
+  // Bouton « Double tap » sélectionnable comme ses voisins (Seb, 5/12) : allumé = pendant une trace, double tap sur la
+  // carte éteint l'écran ; le rallumage par double tap reste un réglage du téléphone (bulle).
+  const [dtOn, setDtOn] = useState(doubleTapEnabled);
   const pairRef = useRef<HTMLDivElement>(null);
   const reliefRef = useRef<HTMLDivElement>(null);
   const meteoRef = useRef<HTMLDivElement>(null);
@@ -443,12 +447,16 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
     </div>}
     {dtBubble && <div className="tip-close" onPointerDown={(e) => { if (e.target === e.currentTarget) setDtBubble(false); }} onContextMenu={(e) => e.preventDefault()}>
       <div className="icon-tip dt-bubble">
-        <b>Double tap pour allumer l'écran</b>
-        <p>Dans la page qui s'ouvre, active « Appuyer deux fois pour allumer l'écran ». Sur Samsung : Fonctions avancées › Mouvements et gestes. Ensuite deux petits coups sur l'écran éteint le rallument, pratique avec des gants ou sur le vélo.</p>
-        <button className="dt-open" onClick={() => {
-          setDtBubble(false);
-          if (native) void BatterySettings.open({ what: 'doubletap' }); else onToast('Réglages : seulement dans l’appli');
-        }}>Ouvrir les réglages</button>
+        <b>Double tap activé</b>
+        <p>Pendant une trace, un double tap sur la carte éteint l'écran.</p>
+        <p>Pour le rallumer par un double tap, active dans le téléphone « Appuyer deux fois pour allumer l'écran ». Sur Samsung : Fonctions avancées › Mouvements et gestes.</p>
+        <div className="dt-actions">
+          <button className="dt-off" onClick={() => setDtBubble(false)}>Fermer</button>
+          <button className="dt-open" onClick={() => {
+            setDtBubble(false);
+            if (native) void BatterySettings.open({ what: 'doubletap' }); else onToast('Réglages : seulement dans l’appli');
+          }}>Ouvrir les réglages</button>
+        </div>
       </div>
     </div>}
     {help && <div className="help-close" onClick={() => setHelp(false)}><p className="help-haut">Touche n'importe où pour fermer l'aide</p></div>}
@@ -537,8 +545,12 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
               onToast(on ? 'Vibration hors trace activée : pendant ▶ Commencer la trace, le téléphone vibre si tu t’éloignes de plus de 50 m'
                 : 'Vibration hors trace désactivée');
             }}><OffTrackVibrateIcon /><span className="mot">Vibration hors trace</span></button>
-          <button aria-label="Double tap pour allumer l'écran (réglage du téléphone)" data-help="Double tap pour allumer l'écran" {...lp('doubletap')}
-            onClick={() => setDtBubble(true)}><DoubleTapIcon /><span className="mot">Double tap</span></button>
+          <button className={`ring ${dtOn ? 'on' : 'off'}`} aria-label="Double tap : éteindre et rallumer l'écran pendant une trace" data-help="Double tap" {...lp('doubletap')}
+            onClick={() => {
+              const on = !dtOn;
+              setDtOn(on); setDoubleTapEnabled(on);
+              if (on) setDtBubble(true); else onToast('Double tap désactivé : il zoome la carte, même pendant une trace');
+            }}><DoubleTapIcon /><span className="mot">Double tap</span></button>
         </>}
         </>}
       </div>}

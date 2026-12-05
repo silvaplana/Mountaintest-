@@ -19,7 +19,7 @@ export const ICON_HELP: Record<IconKey, { title: string; text: string }> = {
   reglages: { title: '⚙ Réglages du suivi', text: 'Montre ⑂, la vibration hors trace et le double tap.' },
   carrefours: { title: '⑂ Écran aux carrefours', text: 'Écran rallumé avant les carrefours et hors trace, pendant le suivi.' },
   vibre: { title: 'Vibration hors trace', text: 'Vibre si tu t’éloignes de 50 m de la trace suivie.' },
-  doubletap: { title: 'Double tap', text: 'Ouvre le réglage du téléphone : deux coups sur l’écran éteint le rallument.' },
+  doubletap: { title: 'Double tap', text: 'Allumé : pendant une trace, un double tap sur la carte éteint l’écran, et un double tap le rallume (réglage du téléphone).' },
   draw: { title: '✏ Tracer au doigt', text: 'Dessine un parcours : km et dénivelé.' },
   sommets: { title: 'Sommets', text: 'Ouvre l’appareil photo et nomme les sommets que tu vois : altitude, distance. Les noms se recalent d’un doigt.' },
   layers: { title: 'Calques', text: 'Ouvre la ligne des calques : pentes, 3D, ombres, forêts, drones, hors ligne, fond de carte, sommets. Chacun s’allume à part, on peut les mélanger.' },

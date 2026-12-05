@@ -114,7 +114,7 @@ import { EVENEMENT_ITINERAIRE } from './topos/itineraireBud';
 import { fetchOtherSheet, srcLabel } from './topos/sources';
 import { komootLink } from './topos/balises';
 import { cleItineraire, FenetreNote } from './topos/NotesItineraire';
-import { eteindreEcran, offTrackVibrateEnabled, setOffTrackVibrateEnabled, setTraceWakeEnabled, startTraceWake, stopTraceWake, traceWakeAvailable, traceWakeEnabled } from './trails/traceWake';
+import { DOUBLE_TAP_CHANGE, doubleTapEnabled, eteindreEcran, offTrackVibrateEnabled, setOffTrackVibrateEnabled, setTraceWakeEnabled, startTraceWake, stopTraceWake, traceWakeAvailable, traceWakeEnabled } from './trails/traceWake';
 import { NavBar } from './NavBar';
 import { PhotosRecues } from './buddies/PhotosRecues';
 import type { LonLat } from './trails/osmTrails';
@@ -1761,8 +1761,10 @@ export function App() {
   // ⑂ Double tap sur la carte pendant une trace (suivie ou commencée) : l'écran s'éteint vraiment, pour la batterie
   // (Seb, 5/12) ; un double tap écran éteint le rallume sur l'appli. Le double tap ne zoome donc plus pendant une trace.
   const traceEnCours = (navTrail != null || freeRec) && !navPaused;
+  const [dtOn, setDtOn] = useState(doubleTapEnabled);
+  useEffect(() => { const f = () => setDtOn(doubleTapEnabled()); window.addEventListener(DOUBLE_TAP_CHANGE, f); return () => window.removeEventListener(DOUBLE_TAP_CHANGE, f); }, []);
   useEffect(() => {
-    if (!map || !traceEnCours || !traceWakeAvailable()) return;
+    if (!map || !traceEnCours || !dtOn || !traceWakeAvailable()) return;
     map.doubleClickZoom.disable();
     const zone = map.getCanvasContainer();
     let avant = { t: 0, x: 0, y: 0 }, debut = { t: 0, x: 0, y: 0 }, doigts = 0;
@@ -1790,7 +1792,7 @@ export function App() {
       zone.removeEventListener('pointercancel', annule);
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [map, traceEnCours]);
+  }, [map, traceEnCours, dtOn]);
   // Nouvelle trace (✏ ▶ Commencer) : même service, sans trace prévue, pour passer devant l'écran de verrouillage.
   useEffect(() => {
     if (!freeRec || navPaused) return;

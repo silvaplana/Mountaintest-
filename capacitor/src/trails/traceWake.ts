@@ -33,6 +33,14 @@ export async function journalTraceWake() {
 export async function eteindreEcran(): Promise<{ eteint?: boolean; demande?: boolean }> {
   return traceWakeAvailable() ? Native.eteindre() : {};
 }
+/** Réglage du bouton « Double tap » (activé par défaut) : pendant une trace, double tap sur la carte = écran éteint. */
+const DT_KEY = 'doubleTapEcran';
+export const DOUBLE_TAP_CHANGE = 'double-tap-ecran';
+export function doubleTapEnabled() { try { return localStorage.getItem(DT_KEY) !== 'non'; } catch { return true; } }
+export function setDoubleTapEnabled(on: boolean) {
+  try { localStorage.setItem(DT_KEY, on ? 'oui' : 'non'); } catch { /* stockage indisponible */ }
+  window.dispatchEvent(new Event(DOUBLE_TAP_CHANGE));
+}
 export async function stopTraceWake() {
   if (traceWakeAvailable()) await Native.stop();
 }
