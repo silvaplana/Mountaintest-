@@ -435,11 +435,15 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
   // Geste du pouce (Seb, 5/12) : glisser sur une icône de la colonne vers le milieu de l'écran = une marche de plus,
   // vers le bord = une de moins, comme le joystick (gardé : tout rangé, il n'y a plus rien à glisser). Un glissé ne
   // déclenche ni l'icône ni son appui long ; le joystick et la flèche gardent leur propre geste.
-  const glisse = useRef<{ id: number; x: number; y: number; fait: boolean } | null>(null);
+  // L'activité est exclusive, c'est le seul bouton qui marche autrement (Seb, 5/12 après-midi) : un appui ouvre le menu
+  // de l'activité ; glisser dessus (à la place de l'ancien appui long) sort toutes les activités à côté, on en touche une,
+  // toucher ailleurs ferme. Son appui long affiche sa documentation, comme pour toutes les icônes.
+  const [pick, setPick] = useState<{ top: number; right?: number; left?: number } | null>(null);
+  const glisse = useRef<{ id: number; x: number; y: number; fait: boolean; activite: HTMLElement | null } | null>(null);
   const gesteDebut = (e: React.PointerEvent) => {
     const t = e.target as Element;
     if (help || !t.closest?.('button') || t.closest('.joystick, .toggle')) { glisse.current = null; return; }
-    glisse.current = { id: e.pointerId, x: e.clientX, y: e.clientY, fait: false };
+    glisse.current = { id: e.pointerId, x: e.clientX, y: e.clientY, fait: false, activite: t.closest<HTMLElement>('.qb-activite') };
     // Le doigt reste à l'icône même si la colonne rétrécit sous lui.
     try { (t.closest('button') as HTMLElement).setPointerCapture(e.pointerId); } catch { /* ignoré */ }
   };
@@ -450,6 +454,14 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
     // Plus tolérant (Seb, 5/12, « trop dur ») : 24 px suffisent (avant 40), et le pouce peut partir en biais jusqu'à 45°.
     if (Math.abs(dx) < 24 || Math.abs(dx) < Math.abs(dy)) return;
     if (tipPress.current.timer) { clearTimeout(tipPress.current.timer); tipPress.current.timer = null; }
+    g.fait = true;
+    if (g.activite) {
+      const r = g.activite.getBoundingClientRect();
+      try { navigator.vibrate?.(10); } catch { /* ignoré */ }
+      setPairOpen(null);
+      setPick({ top: r.top + r.height / 2, ...(iconesAGauche() ? { left: r.right + 6 } : { right: window.innerWidth - r.left + 6 }) });
+      return;
+    }
     const vers = (dx < 0) !== iconesAGauche() ? 1 : -1;
     const n = Math.max(0, Math.min(2, niveauIcones() + vers)) as Niveau;
     if (n !== niveauIcones()) { try { navigator.vibrate?.(10); } catch { /* ignoré */ } choisirNiveau(n); }
@@ -467,23 +479,6 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
     if (!glisse.current?.fait) return;
     glisse.current = null; e.stopPropagation(); e.preventDefault();
   };
-  // Règle (Seb, 5/12) : appui long sur une icône = sa documentation. Seule exception, l'activité (il faut aller vite) :
-  // ses variantes s'ouvrent à sa gauche, on en touche une ; toucher ailleurs ferme.
-  const [pick, setPick] = useState<{ kind: 'activity' | 'layer'; top: number; right?: number; left?: number } | null>(null);
-  const lpPick = (kind: 'activity' | 'layer') => ({
-    ...lp(kind === 'activity' ? 'skiText' : 'layer'),
-    onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
-      if (tipPress.current.timer) clearTimeout(tipPress.current.timer);
-      tipPress.current.long = false;
-      const el = e.currentTarget;
-      tipPress.current.timer = setTimeout(() => {
-        tipPress.current.long = true;
-        const r = el.getBoundingClientRect();
-        setPairOpen(null);
-        setPick({ kind, top: r.top + r.height / 2, ...(iconesAGauche() ? { left: r.right + 6 } : { right: window.innerWidth - r.left + 6 }) });
-      }, 550);
-    },
-  });
   return (
     <>
     {tip && <div className="tip-close" onPointerDown={() => setTip(null)} onContextMenu={(e) => e.preventDefault()}>
@@ -662,14 +657,14 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
         </>}
       </div>
       <div className="ligne">
-        {/* Activité : toucher ouvre les sorties ⛷ ou les itinéraires ; appui long : ⛷ 🚵 🚴 🚲 🥾 au choix. */}
-        <button aria-label={`${ACTIVITY_LABEL[activity]} (appui long : changer d'activité)`}
-          className={`aide-long${VELO_MOT[activity] ? ' velo-col' : ''}`} data-help="Choix de l'activité (ski, VTT, randonnée, vélo de route, gravel) : recherche collaborative de sorties (traces, topos)" {...lpPick('activity')}
+        {/* Activité : toucher ouvre les sorties ⛷ ou les itinéraires ; glisser dessus : ⛷ 🚵 🚴 🚲 🥾 au choix (Seb, 5/12). */}
+        <button aria-label={`${ACTIVITY_LABEL[activity]} (glisser : changer d'activité)`}
+          className={`aide-long qb-activite${VELO_MOT[activity] ? ' velo-col' : ''}`} data-help="Choix de l'activité (ski, VTT, randonnée, vélo de route, gravel) : recherche collaborative de sorties (traces, topos)" {...lp('activite')}
           onClick={() => { setPairOpen(null); if (activity === 'ski') onSkiText(); else onTopos(); }}>{activiteIcone(activity)}<span className="mot">{ACTIVITY_MOT[activity]}</span></button>
         {/* Seb, 3/12 : Météo sous l'activité, seulement la colonne totalement dépliée (ou la météo allumée) ;
             elle laisse sa place aux activités pendant leur choix. */}
         {/* Seb, 4/12 : Météo toujours visible sous l'activité. */}
-        {pick?.kind !== 'activity' && <>
+        {!pick && <>
           <div className="pair qb-apparait" ref={meteoRef}>
           <button className={weather ? 'on' : ''} aria-label={meteo ? 'Météo sur la carte' : 'Météo et météo montagne'} data-help="Météo · appui long : Météo-France"
             onPointerDown={() => { wx.current.long = false; wx.current.timer = setTimeout(() => { wx.current.long = true; openWeather(false); }, 550); }}

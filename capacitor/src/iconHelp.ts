@@ -3,7 +3,7 @@
  */
 export type IconKey =
   | 'close' | 'locate' | 'search' | 'photo' | 'layer' | 'avion' | 'poche' | 'carrefours' | 'vibre' | 'doubletap' | 'draw'
-  | 'slopes' | 'view3d' | 'compass' | 'shade' | 'forests' | 'ski' | 'skiText' | 'weatherMountain' | 'travel' | 'lodging' | 'expenses' | 'groups' | 'moi' | 'drones' | 'layers' | 'offline' | 'carte' | 'voiture' | 'epingle' | 'partage' | 'batterie' | 'souci' | 'avis' | 'sommets' | 'position';
+  | 'slopes' | 'view3d' | 'compass' | 'shade' | 'forests' | 'ski' | 'skiText' | 'weatherMountain' | 'travel' | 'lodging' | 'expenses' | 'groups' | 'moi' | 'drones' | 'layers' | 'offline' | 'carte' | 'voiture' | 'epingle' | 'partage' | 'batterie' | 'souci' | 'avis' | 'sommets' | 'position' | 'activite';
 
 export const ICON_HELP: Record<IconKey, { title: string; text: string }> = {
   close: { title: '✕ Quitter', text: 'Ferme l\'appli.' },
@@ -11,6 +11,7 @@ export const ICON_HELP: Record<IconKey, { title: string; text: string }> = {
   search: { title: '🔍 Chercher un lieu', text: 'Cherche une ville, un sommet, un col… Tape ou dis le nom avec 🎤.' },
   batterie: { title: 'Batterie', text: 'Fait sortir à gauche le mode avion, le mode poche et les réglages du suivi. Allumée : mode avion ou mode poche en marche.' },
   partage: { title: 'Partages', text: 'Fait sortir Position et Carte à gauche. Allumée : tu partages ta position ou ta carte.' },
+  activite: { title: 'Ton activité', text: 'Un appui ouvre les sorties et les itinéraires de ton activité. Pour en changer, glisse le doigt sur le bouton : ski, VTT, vélo de route, gravel et rando sortent à côté, touches-en une.' },
   position: { title: 'Signaler ma position à mes buddies', text: 'Un appui demande avec qui la partager. Elle part toutes les 5 minutes, jusqu’à 19 h ; sans réseau, elle part au retour. Allumée : un appui arrête.' },
   epingle: { title: 'Partager une épingle', text: 'Pique une épingle sur la carte, écris son texte et choisis à qui la montrer. Tes buddies la voient sur la carte jusqu’à minuit et dans la discussion. Pendant une trace, elle peut aussi aller sur la trace en cours.' },
   voiture: { title: 'Ma voiture', text: 'Un appui la gare là où tu es, un autre l’enlève. Tes buddies la voient sur la carte, en photo si tu l’as prise dans ton profil, jusqu’à minuit.' },
