@@ -250,8 +250,11 @@ async function film() {
       const p = await page.evaluate(() => {
         const bs = [...document.querySelectorAll('button[aria-label="Fermer"]')].map((b) => b.getBoundingClientRect())
           .filter((r) => r.width > 0 && r.top >= 0 && r.top < 140).sort((x, y) => x.top - y.top);
-        return bs[0] ? { x: bs[0].x + bs[0].width / 2, y: bs[0].y + bs[0].height / 2 } : null;
-      });
+        const tous = [...document.querySelectorAll('button[aria-label="Fermer"]')].map((b) => { const r = b.getBoundingClientRect(); return `${b.className}@${Math.round(r.x)},${Math.round(r.y)},${Math.round(r.width)}`; });
+        const c = bs[0] ? { x: bs[0].x + bs[0].width / 2, y: bs[0].y + bs[0].height / 2 } : null;
+        const sous = c ? document.elementFromPoint(c.x, c.y) : null;
+        return { c, info: `${tous.join(' ')} | sous le doigt : ${sous ? sous.tagName + '.' + sous.className : '-'}` };
+      }).then((r) => { note(`croix ${i} : ${r.info}`); return r.c; });
       if (!p) break;
       await toucher(page, p, 900);
     }
