@@ -1687,6 +1687,10 @@ lisible, clair. Maquette validée (v6) : `/mnt/project-files/captures/profil-the
 
 ### 7.34 « Un souci » et « Un avis » pendant la phase de test (Seb, 1er décembre 2026)
 
+> **Remplacé le 5 décembre 2026 par §7.42** : le bouton « Un souci, un avis », sa fenêtre, la case du Super User et
+> « Ou pour l'équipe » du partage depuis la galerie sont retirés. Restent les gestes (volumes, trois doigts), la capture
+> et la discussion de support.
+
 Pour les 12 testeurs du Play Store : un accès au support très discret, la carte garde la place.
 - Deux boutons sur **une même ligne**, sous la météo (au-dessus de Buddies en mode classique), **seulement avec les
   mots** (3e marche de la flèche ou du joystick) : « Un souci » (insecte au trait) et « Un avis » (bulle au trait).
@@ -1914,3 +1918,24 @@ la sortie n'est demandée qu'au moment d'envoyer les photos.
   pris de la trace, dates allongeables, Seul par défaut) crée la sortie et y met la trace, même sans photos.
 - Les photos à trier : préférence `photosDesTraces` (`trails/photosTrace.ts`), fichiers dans le même stockage que
   l'album (`buddies/album.ts`), sans copie au dépôt.
+
+### 7.42 « Support Seb » : une capture d'écran, puis on discute (Seb, 5 décembre 2026)
+
+Le premier testeur a envoyé ses remarques par WhatsApp : les retours passent donc par la messagerie, sans formulaire.
+Les gens qui essaient l'appli ne sont pas des testeurs de métier : ni numéro, ni fiche à remplir. Pas de « testeurs »
+désignés : tout le monde a la même chose.
+- La discussion avec le Super User (§7.22) s'appelle **« Support Seb »** chez tout le monde (avant : « Mountain
+  Buddies »), dans l'appli et dans ses notifications. Chez le Super User : toujours « Support · Prénom Nom (surnom) ».
+- **Capture d'écran du téléphone** (bouton marche + volume bas ; Android 14 ou plus, `DETECT_SCREEN_CAPTURE`) : l'appli
+  l'apprend et montre en bas, 6 secondes, la pastille **« Écrire au support ? »** avec une croix à droite. Touchée, elle
+  ouvre « Support Seb » ; ignorée, elle s'en va (on capture aussi sa carte pour un copain) et la capture reste dans
+  la galerie comme d'habitude.
+- **Volume + et − ensemble, ou trois doigts posés** : ouvrent « Support Seb » directement (le geste est voulu).
+- Dans les deux cas la **capture est prête au-dessus de la zone de saisie** (vignette, « Capture prête », ✕ pour
+  l'enlever). On tape ou on dicte (micro de la messagerie), puis Envoyer : la capture et le texte partent en un seul
+  message. Rien ne part sans Envoyer. Le journal part au serveur à l'ouverture (`POST /journaux`, raison `souci`).
+- La case du profil « Une capture d'écran ouvre « Support Seb » » (allumée par défaut) coupe ces trois raccourcis.
+- Sans raccourci (iPhone, vieux Android) : « Écrire au support » du profil, puis 📎 pour joindre une photo.
+- Les messages numérotés « Souci n » / « Avis n » ne sont plus produits par l'appli (le serveur numérote encore un
+  texte qui commence par « Souci : » ou « Avis : »). Le réglage serveur `avis_testeurs` n'est plus lu par l'appli.
+- Pour Claude : `GET /retours` (jeton des journaux) lit ces discussions et leurs captures.

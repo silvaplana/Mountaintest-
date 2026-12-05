@@ -9,8 +9,6 @@ import { DRONE_HELP, DRONE_LEGEND, ICON_HELP, SLOPE_LEGEND, SLOPE_TAGS_HELP, typ
 import { choisirNiveau, faconIcones, iconesAGauche, niveauIcones, type Niveau } from './doigt';
 import { Joystick, type Zone } from './Joystick';
 import { useColonneCentree } from './colonneCentree';
-import type { NatureAvis } from './Avis';
-import { SouciIcon } from './icones';
 
 /** Plugins natifs (android/.../PocketMode.java et BatterySettings.java, identiques côté Kotlin). */
 const PocketMode = registerPlugin<{
@@ -70,8 +68,6 @@ export interface QuickProps {
   /** ✕ revient à l'écran d'avant (sortie ouverte sur la carte) au lieu de quitter l'appli (Seb, 26/11). */
   onFermer?: () => void;
   nouveautes: number;
-  /** « Un souci » / « Un avis » (Seb, 1/12, phase de test) : absent quand le Super User les cache ; sinon les réponses non lues. */
-  avis?: number; onAvis?: (n: NatureAvis) => void;
   /** ⛷ 💬 : question en texte sur les sorties skitour. */
   onSkiText: () => void;
   /** ⛷ 🚵 🚴 🚲 🥾 : appui long = choisir l'activité ; toucher ouvre les sorties ou les itinéraires de l'écran. */
@@ -262,7 +258,7 @@ const LocateIcon = () => (
 
 const ACTIVITIES = Object.keys(ACTIVITY_ICON) as Activity[];
 
-export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte, carteOn, positionOn, onPosition, voitureOn, onVoiture, onEpingle, onBaseLayer, fonds, baseLayer, onPickBaseLayer, slopes, onSlopes, shade, onShade, soleil, onSoleil, tilted, onTilt3d, onFlat, forests, onForests, drones, onDrones, onSommets, offline, onOffline, onBuddies, nouveautes, avis, onAvis, onSkiText, activity, onActivity, onTopos, weather, onWeather, junctionWake, onJunctionWake, offVibrate, onOffVibrate, traceState, pays, onPhoto, photosEnCours = 0 }: QuickProps) {
+export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte, carteOn, positionOn, onPosition, voitureOn, onVoiture, onEpingle, onBaseLayer, fonds, baseLayer, onPickBaseLayer, slopes, onSlopes, shade, onShade, soleil, onSoleil, tilted, onTilt3d, onFlat, forests, onForests, drones, onDrones, onSommets, offline, onOffline, onBuddies, nouveautes, onSkiText, activity, onActivity, onTopos, weather, onWeather, junctionWake, onJunctionWake, offVibrate, onOffVibrate, traceState, pays, onPhoto, photosEnCours = 0 }: QuickProps) {
   // Trois marches (Seb, 30/11) : rangé, icônes seules, icônes + mots ; flèche ou joystick, voir doigt.ts. Choix gardé.
   const [niveau, setNiveau] = useState<Niveau>(niveauIcones);
   const [facon, setFacon] = useState(faconIcones);
@@ -702,11 +698,6 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
           </div>
         </>}
       </div>
-      {/* Phase de test (Seb, 3/12) : un seul bouton, seulement avec les mots ; souci ou avis se choisit dans la fenêtre. */}
-      {avis !== undefined && onAvis && (niveau === 2 || help) && <div className="pair qb-avis">
-        <button aria-label="Un souci, un avis" data-help="Signaler un souci ou donner ton avis" {...lp('souci')} onClick={() => onAvis('souci')}><SouciIcon /><span className="mot">Retours</span>
-          {avis > 0 && <span className="nb-dot">{avis}</span>}</button>
-      </div>}
       {/* Buddies tout en bas de la colonne, après la météo : c'est le bouton important (Seb, 26/11). */}
       {/* Avec le joystick, Buddies est en bas du joystick (Seb, 30/11) : un déplacement, pas une copie. */}
       {facon !== 'joystick' && <button aria-label="Buddies" data-help="Mes « buddies »" {...lp('groups')} onClick={onBuddies}><BuddiesIcon /><span className="mot">Buddies</span>

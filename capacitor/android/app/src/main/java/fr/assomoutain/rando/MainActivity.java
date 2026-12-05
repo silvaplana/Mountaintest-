@@ -35,6 +35,31 @@ public class MainActivity extends BridgeActivity {
         return super.dispatchKeyEvent(e);
     }
 
+    // Capture d'écran faite avec les boutons du téléphone (Android 14+, Seb, 5/12) : l'appli l'apprend et ouvre
+    // « Support Seb ». Gardé en Object : la classe n'existe pas avant Android 14.
+    private Object surCapture;
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        if (android.os.Build.VERSION.SDK_INT >= 34) {
+            try {
+                android.app.Activity.ScreenCaptureCallback c = CaptureEcranPlugin::captureSysteme;
+                registerScreenCaptureCallback(getMainExecutor(), c);
+                surCapture = c;
+            } catch (Exception e) { /* permission refusée : pas de détection, les autres gestes restent */ }
+        }
+    }
+
+    @Override
+    public void onStop() {
+        if (android.os.Build.VERSION.SDK_INT >= 34 && surCapture != null) {
+            try { unregisterScreenCaptureCallback((android.app.Activity.ScreenCaptureCallback) surCapture); } catch (Exception e) { /* rien */ }
+            surCapture = null;
+        }
+        super.onStop();
+    }
+
     @Override
     public void onWindowFocusChanged(boolean focus) {
         super.onWindowFocusChanged(focus);

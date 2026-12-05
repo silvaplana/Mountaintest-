@@ -6,8 +6,6 @@ import { useEffect, useRef, useState } from 'react';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { deposer } from './Album';
 import { exif, lireFichiers } from './album';
-import type { NatureAvis } from '../Avis';
-import { AvisIcon, SouciIcon } from '../icones';
 import { aujourdhui, lire, retirerPhoto, type Sortie } from './store';
 import { listTraces, type SavedTrace } from '../trails/savedTraces';
 import { ajouterFichiers } from '../trails/photosPrises';
@@ -18,10 +16,8 @@ import { CroixFermer } from '../CroixFermer';
 const Recues = registerPlugin<{ addListener(e: 'recues', cb: (r: { chemins: string[] }) => void): Promise<{ remove: () => void }> }>('PhotosRecues');
 type Ici = { lon: number; lat: number } | null;
 
-/** `onAvis` : pendant la phase de test, les photos peuvent aussi partir dans « Un souci » ou « Un avis » (Seb, 2/12). */
 /** `onTrace` : les photos partagées vont sur une de mes traces récentes, à trier comme celles de l'appareil (§7.41). */
-export function PhotosRecues({ ici, onToast, onAlbum, onAvis, onTrace }: { ici: Ici; onToast: (m: string) => void; onAlbum: (x: Sortie) => void;
-  onAvis?: (n: NatureAvis, photos: File[]) => void; onTrace?: (t: SavedTrace) => void }) {
+export function PhotosRecues({ ici, onToast, onAlbum, onTrace }: { ici: Ici; onToast: (m: string) => void; onAlbum: (x: Sortie) => void; onTrace?: (t: SavedTrace) => void }) {
   const [lot, setLot] = useState<{ chemins: string[]; prises: boolean } | null>(null);
   const [occupe, setOccupe] = useState(false);
   const [fait, setFait] = useState<{ x: Sortie; ids: string[] } | null>(null);
@@ -40,13 +36,6 @@ export function PhotosRecues({ ici, onToast, onAlbum, onAvis, onTrace }: { ici: 
       if (!ids.length) onToast('Photos illisibles');
       else if (l.prises) setFait({ x, ids });
       else onAlbum(x);
-    } finally { setOccupe(false); setLot(null); }
-  };
-  const versAvis = async (n: NatureAvis, l: { chemins: string[] }) => {
-    setOccupe(true);
-    try {
-      const files = await lireFichiers(l.chemins);
-      if (files.length) onAvis?.(n, files); else onToast('Photos illisibles');
     } finally { setOccupe(false); setLot(null); }
   };
   // Mes traces des 7 derniers jours (la plus récente d'abord) : « Sur ma trace, à trier ».
@@ -107,9 +96,6 @@ export function PhotosRecues({ ici, onToast, onAlbum, onAvis, onTrace }: { ici: 
       {occupe ? <p>🕓 Préparation…</p> : albums.length
         ? <div className="bd-recues-liste">{albums.map((x) => <button key={x.id} onClick={() => void ranger(x, lot)}>📸 {x.nom}</button>)}</div>
         : <p>Crée d'abord une sortie : son album recevra les photos.</p>}
-      {!occupe && onAvis && !lot.prises && <div className="bd-recues-avis"><span>Ou pour l'équipe :</span>
-        <button onClick={() => void versAvis('souci', lot)}><SouciIcon />Un souci</button>
-        <button onClick={() => void versAvis('avis', lot)}><AvisIcon />Un avis</button></div>}
       {!occupe && (lot.prises ? <button onClick={() => setLot(null)}>Ne pas ranger</button> : <CroixFermer onClick={() => setLot(null)} />)}
     </div>
   </div>;

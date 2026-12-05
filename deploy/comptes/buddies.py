@@ -1408,7 +1408,7 @@ def a_prevenir(s: Session, u: Utilisateur, mids: list[uuid.UUID]) -> list[tuple[
             g = s.get(Groupe, m.groupe_id)
             qui = set(s.scalars(select(Membre.utilisateur_id).where(Membre.groupe_id == g.id)))
             a_deux = g.nature in ("duo", "support")
-            titre = ("Mountain Buddies" if u.super_user else f"Support · {fiche_support(u)}") if g.nature == "support" \
+            titre = ("Support Seb" if u.super_user else f"Support · {fiche_support(u)}") if g.nature == "support" \
                 else personne(u)["pseudo"] if a_deux else g.nom
         de = "🐻 Bud" if m.bud else personne(u)["pseudo"]
         texte = resume_message(m, s.get(FichierBuddy, m.fichier_id) if m.fichier_id else None)
