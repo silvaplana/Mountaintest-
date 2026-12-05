@@ -3,7 +3,7 @@ import { SLOPE_LEGEND } from './iconHelp';
 
 /**
  * Légende des pentes, à l'écran tant que le calque Pentes est allumé (Seb, 5/12) : petite pastille aux 4 plages,
- * croix en haut à droite pour la masquer (elle revient au prochain allumage de Pentes), et on la glisse du doigt
+ * croix en haut à droite qui éteint le calque Pentes (Seb, 5/12 soir), et on la glisse du doigt
  * pour la poser n'importe où (place gardée). Par défaut : milieu du bord opposé à la colonne d'icônes (CSS).
  */
 const CLE = 'pentes:legende';
@@ -73,7 +73,7 @@ export function SlopeLegend({ onClose }: { onClose: () => void }) {
       <ul>
         {SLOPE_LEGEND.map((l) => <li key={l.court}><i style={{ background: l.color }} />{l.court}</li>)}
       </ul>
-      <CroixPastille label="Masquer la légende des pentes" onClose={onClose} />
+      <CroixPastille label="Éteindre le calque Pentes" onClose={onClose} />
     </div>
   );
 }

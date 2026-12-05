@@ -32,8 +32,8 @@ export const GaugeIcon = ({ size = 26 }: { size?: number }) => (
 );
 
 /** squares : tuiles téléchargées ; squaresBytes : leur poids, pour la moyenne. */
-export function PhoneSpacePanel({ cartes, squares, squaresBytes, ouvert, onOuvrir, onFermer, zoneOuverte }: {
-  cartes: number; squares: number; squaresBytes: number; ouvert: boolean; onOuvrir: () => void; onFermer: () => void; zoneOuverte: boolean;
+export function PhoneSpacePanel({ cartes, squares, squaresBytes, ouvert, onOuvrir, onFermer, zoneOuverte, onEteindre }: {
+  cartes: number; squares: number; squaresBytes: number; ouvert: boolean; onOuvrir: () => void; onFermer: () => void; zoneOuverte: boolean; onEteindre: () => void;
 }) {
   const [space, setSpace] = useState<PhoneSpace | null>(null);
   const [srv, setSrv] = useState<ServerSpace | null>(null);
@@ -44,15 +44,14 @@ export function PhoneSpacePanel({ cartes, squares, squaresBytes, ouvert, onOuvri
   // Super User (Seb, 2/12) : la base des chemins OSM du serveur compte aussi dans la place prise.
   useEffect(() => { if (srv?.tous) void cheminsInfo().then(setChemins); }, [srv?.tous]);
   const total = (x: { photos: number; fichiers: number; donnees: number }) => x.photos + x.fichiers + x.donnees;
-  // Légende : croix ronde pour la masquer (elle revient au prochain allumage du calque) et glisser pour la déplacer (Seb, 5/12).
-  const [cachee, setCachee] = useState(false);
+  // Légende : sa croix ronde éteint le calque Hors ligne (Seb, 5/12), on la glisse pour la déplacer.
   const deplace = useDeplacer();
 
   // Fermé : la consigne et le compteur, tant que le sélectionneur n'est pas ouvert (il a son propre compteur).
-  if (!ouvert) return zoneOuverte || cachee ? null : (
+  if (!ouvert) return zoneOuverte ? null : (
     // Une légende sur deux lignes (Seb, 30/11) : l'icône de chaque geste, puis ce qu'il fait.
     <div className="hl-consigne" {...deplace.props} style={deplace.style}>
-      <CroixFermer onClick={() => setCachee(true)} />
+      <CroixFermer label="Éteindre le calque Hors ligne" onClick={onEteindre} />
       <div className="hl-ligne"><HandIcon /><span>Appui court sur la carte pour faire apparaître le sélectionneur de tuiles</span></div>
       <button className="hl-ligne" onClick={onOuvrir}><GaugeIcon /><span>Stockage téléphone</span></button>
       {/* Ce que sont les traits de couleur (Seb, 03/12) : mes traces enregistrées. */}

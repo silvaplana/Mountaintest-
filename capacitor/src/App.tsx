@@ -2173,7 +2173,7 @@ export function App() {
       </div>}
       {showOffline && !open && !drawing && !framing && (
         <PhoneSpacePanel cartes={stored.scan25Bytes + stored.planignBytes + stored.mntBytes} squares={owned.size} squaresBytes={ownedBytes}
-          ouvert={placeOuverte} onOuvrir={() => setPlaceOuverte(true)} onFermer={() => setPlaceOuverte(false)} zoneOuverte={!!selection} />
+          ouvert={placeOuverte} onOuvrir={() => setPlaceOuverte(true)} onFermer={() => setPlaceOuverte(false)} zoneOuverte={!!selection} onEteindre={() => toggleOffline(false)} />
       )}
       {/* Nouvelle version : fenêtre au centre, bien lisible (Seb 25/11), cachée pendant un suivi de trace, une sortie enregistrée ou un survol. */}
       {maj.build && navId == null && !recording && !survol && !filmTrail && (
@@ -2209,8 +2209,8 @@ export function App() {
       {showWeather && map && <BarresBas>
         <WeatherLayer key={meteoCle} map={map} hidden={framing || drawing} onToast={setToast} onClose={() => setShowWeather(false)} />
       </BarresBas>}
-      {/* Légende des pentes tant que le calque est allumé, en France (Seb, 5/12) : croix = masquer, glisser = déplacer. */}
-      {showSlopes && legendePentes && !pays && !framing && !drawing && <SlopeLegend onClose={() => setLegendePentes(false)} />}
+      {/* Légende des pentes tant que le calque est allumé, en France (Seb, 5/12) : croix = éteindre le calque, glisser = déplacer. */}
+      {showSlopes && legendePentes && !pays && !framing && !drawing && <SlopeLegend onClose={() => setShowSlopes(false)} />}
       {/* Carte Soleil : légende avec le mois et Énergie / Durée tant que le calque est allumé ; sa croix l'éteint (Seb, 5/12). */}
       {showSoleil && map && !pays && !framing && !drawing && <SoleilLegend map={map} mois={moisSoleil} onMois={setMoisSoleil} mesure={mesureSoleil} onMesure={setMesureSoleil} onClose={() => setShowSoleil(false)} />}
       {/* Ombres : panneau en haut, en face du joystick, plus petit (Seb, 4/12, maquette A). */}
