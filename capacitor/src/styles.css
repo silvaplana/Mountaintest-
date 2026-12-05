@@ -2632,3 +2632,7 @@ small > .bd-periode { margin: 0 4px 0 0; font-size: 15px; }
   background: #fff3d6; border: 1px solid #e8c56a; color: #5c4300; }
 .acc-bandeau svg { flex: none; }
 @media (prefers-color-scheme: dark) { .acc-bandeau { background: #3a2f12; border-color: #8a6a1f; color: #f3dfa6; } }
+/* Croix pour fermer les filtres (Seb, 5/12). */
+.bd-filtres { position: relative; }
+.bd-filtres-fermer { position: absolute; top: 6px; right: 6px; width: 48px; height: 48px; min-height: 48px; padding: 0; border-radius: 50%; display: grid; place-items: center; font-size: 20px; color: var(--accent); background: var(--card); border: 1px solid var(--glass-line); box-shadow: 0 2px 8px #3e536818; }
+.bd-filtres-rang { padding-right: 56px; }
