@@ -2033,3 +2033,9 @@ de Claude, ça intéresse moins le testeur, mais ça m'intéresse moi ».
     blanche » : c'est réparé dans la nouvelle version, tu me dis ? ». Corrigé : ce mot. Détail manquant : une seule
     question simple. Évolution ou bug non trouvé : rien à la personne, seulement la note pour Seb.
 - `GET /retours` donne pour chaque message son identifiant et son numéro.
+- Choix de Seb le soir même, après essai : l'appel direct d'une tâche du projet est refusé, et une tâche hors projet
+  n'a pas la mémoire du projet. Les bugs sont donc corrigés **dans le projet, par un passage toutes les heures** (7 h à
+  23 h, un seul fil), qui lit `GET /retours/sujets` : chaque sujet numéroté, son état (« À TRAITER » sans note,
+  « À REVOIR » s'il a été précisé depuis sa dernière note) et ses messages. Toute note posée sort le bug de la liste :
+  pour le corriger à la main, Seb dit « je prends le bug n° X » et une note « en cours » le réserve. Le réveil par
+  fichier `reveil-claude` reste dans le code, éteint tant que le fichier est absent.
