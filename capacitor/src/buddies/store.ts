@@ -198,6 +198,8 @@ export type Etat = {
   /** SCAN 25 débloqué pour moi dans la version du Play Store ; et, pour le Super User, qui l'a. */
   scan25?: boolean;
   scan25_ids?: string[];
+  /** 👤 Super User seulement (Seb, 5/12) : « Prénom Nom (surnom) » de chacun, pour savoir qui est qui. */
+  vrais_noms?: Record<string, string>;
 };
 
 export type Motif = 'insulte' | 'choquant' | 'pub' | 'autre';
@@ -306,6 +308,12 @@ export function nouveauCode(): string {
 }
 export const lien = (code: string) => LIEN_INVITATION + code;
 
+/** Le Super User voit le vrai nom à côté du surnom (Seb, 5/12) : seul son téléphone reçoit `vrais_noms`. */
+export function avecVraisNoms<T extends { id: string; pseudo: string }>(l: T[], e: Etat): T[] {
+  const v = e.vrais_noms;
+  return v ? l.map((b) => (v[b.id] ? { ...b, pseudo: v[b.id] } : b)) : l;
+}
+
 export function moiBuddy(e: Etat): Buddy {
   const c = lireCompte();
   return { id: e.moi ?? 'moi', pseudo: nomAffiche(c), photo: c.profil?.photo || null, initiales: initiales(c), role: 'admin_principal' };
@@ -318,7 +326,7 @@ export function vue(e: Etat): {
 } {
   const groupes = appliquer(e);
 
-  const sorties: Sortie[] = e.sorties.map((x) => ({ ...x, invitations: [...x.invitations] }));
+  const sorties: Sortie[] = e.sorties.map((x) => ({ ...x, participants: avecVraisNoms(x.participants, e), invitations: [...x.invitations] }));
   const traces: TraceBuddy[] = [...e.traces];
   const plannings: Planning[] = (e.plannings ?? []).map((p) => ({ ...p, dispos: [...p.dispos] }));
   const moi = e.moi ?? 'moi';
@@ -635,7 +643,7 @@ export function appliquer(e: Etat): Groupe[] {
     }
   }
   // Façon WhatsApp : le plus récemment actif en haut.
-  return gs.sort((a, b) => b.modifie_le.localeCompare(a.modifie_le));
+  return gs.map((g) => ({ ...g, membres: avecVraisNoms(g.membres, e) })).sort((a, b) => b.modifie_le.localeCompare(a.modifie_le));
 }
 
 /** Invitations reçues (liens ouverts) qui attendent le réseau pour faire entrer dans le groupe. */
@@ -1149,7 +1157,7 @@ type Reponse = {
   paiements?: Etat['paiements'];
   bloques?: Buddy[];
   signalements?: Signalement[];
-  scan25?: boolean; scan25_ids?: string[];
+  scan25?: boolean; scan25_ids?: string[]; vrais_noms?: Record<string, string>;
   demandes?: Etat['demandes'];
   invitations_recues?: InvitationRecue[];
 };
@@ -1226,7 +1234,7 @@ export function synchroniser(): Promise<string[]> {
         counts: r.counts ?? e.counts, positions: r.positions ?? e.positions, voitures: r.voitures ?? e.voitures, hebergements: hb.liste, messages: mg.liste, appels: r.appels ?? [], paiements: r.paiements ?? e.paiements,
         lectures: r.lectures ?? e.lectures, ecrivent: r.ecrivent ?? [],
         bloques: r.bloques ?? e.bloques, signalements: r.signalements ?? e.signalements,
-        scan25: r.scan25 ?? e.scan25, scan25_ids: r.scan25_ids ?? e.scan25_ids, demandes: r.demandes ?? e.demandes, invitations_recues: r.invitations_recues ?? e.invitations_recues,
+        scan25: r.scan25 ?? e.scan25, scan25_ids: r.scan25_ids ?? e.scan25_ids, vrais_noms: r.vrais_noms, demandes: r.demandes ?? e.demandes, invitations_recues: r.invitations_recues ?? e.invitations_recues,
         attente: e.attente.filter((o) => !envoyees.has(o.id)),
       });
       if (premiere) {

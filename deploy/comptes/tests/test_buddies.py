@@ -174,6 +174,21 @@ def test_les_initiales_viennent_du_prenom_et_du_nom(client):
     assert client.put("/moi", headers=entete(sub="seb"), json={"photo": ""}).json()["photo"] == ""
 
 
+def test_le_super_user_voit_les_vrais_noms(client):
+    """Seb, 5/12 : dans la messagerie, le Super User voit « Prénom Nom (surnom) » de chacun ; les autres, rien de plus."""
+    from test_roles import rendre_super_user
+    op = nouveau_groupe()
+    sync(client, ops=[op, invitation(op["groupe"], canal="qr")])
+    for qui in ("julie", "luc"):
+        sync(client, sub=qui, ops=[{"id": qui, "type": "rejoindre", "code": "CodeSecret0123456789"}])
+    client.put("/moi", headers=entete(sub="julie"), json={"pseudo": "jujul", "prenom": "Julie", "nom": "Martin"})
+    rendre_super_user("seb")
+    r = sync(client)
+    julie = sync(client, sub="julie")
+    assert r["vrais_noms"] == {julie["moi"]: "Julie Martin (jujul)"}  # Luc n'a donné ni prénom ni nom ; pas moi
+    assert "vrais_noms" not in julie and "vrais_noms" not in sync(client, sub="luc")
+
+
 def test_colonnes_ajoutees_a_une_base_existante(monkeypatch):
     """Base créée par la version précédente (sans nature, photo, canal…) : les colonnes s'ajoutent au démarrage."""
     import serveur

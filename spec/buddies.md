@@ -1758,6 +1758,9 @@ Pour les 12 testeurs du Play Store : un accès au support très discret, la cart
 - **Numéros et nom** (Seb, 3/12) : le serveur numérote « Souci 1 », « Avis 2 », « Souci 3 »… un compteur par personne,
   le même pour les soucis et les avis. Chez le Super User, la discussion et sa notification s'appellent
   « Support · Prénom Nom (surnom) ». Chaque personne a sa discussion de support, seule avec le Super User.
+- **Qui est qui** (Seb, 5/12) : partout où Buddies montre un buddy (messagerie, liste des discussions, membres,
+  participants), le Super User voit « Prénom Nom (surnom) » quand la personne a donné son prénom ou son nom. Le
+  serveur ne l'envoie qu'à lui (`vrais_noms` de la synchro) ; les autres ne voient rien de plus.
 
 ### 7.35 Pseudo unique et obligatoire, vrai nom dans les groupes (Seb, 1er décembre 2026)
 
