@@ -142,6 +142,17 @@ async function appuiLong(page, sel, ms = 900, attente = 1200) {
   await page.mouse.down(); await page.waitForTimeout(ms); await page.mouse.up();
   await page.waitForTimeout(attente);
 }
+async function glisser(page, sel, dx, dy = 0, attente = 1200) {
+  const p = typeof sel === 'object' && 'x' in sel ? sel : await centre(page, sel);
+  await va(page, p);
+  await page.waitForTimeout(200);
+  await page.mouse.down();
+  await page.mouse.move(p.x + dx, p.y + dy, { steps: 18 });
+  await page.waitForTimeout(150);
+  await page.mouse.up();
+  ici = { x: p.x + dx, y: p.y + dy };
+  await page.waitForTimeout(attente);
+}
 const texte = (page, s, attente = 0) => page.evaluate((x) => window.__film.texte(x), s).then(() => page.waitForTimeout(attente));
 const main = (page, on) => page.evaluate((x) => window.__film.main(x), on);
 
@@ -170,13 +181,15 @@ async function film() {
   const cam = await camera(page, brut);
   try {
     await page.waitForTimeout(600);
-    // Scène 1 : l'activité.
-    await texte(page, 'Samedi, on part en ski de rando avec Léa. D\'abord, l\'activité : appui long sur son icône.', 1800);
+    // Scène 1 : l'activité. Appui long = l'icône s'explique ; glisser = changer d'activité.
+    await texte(page, 'Samedi, ski de rando avec Léa. Un doute sur une icône ? Appui long : elle s\'explique.', 1600);
     await main(page, true);
-    await appuiLong(page, 'button[aria-label*="changer d\'activité"]', 900, 1400);
-    await texte(page, 'Ski, VTT, vélo, rando… On touche le ski.', 900);
+    await appuiLong(page, 'button[aria-label*="changer d\'activité"]', 900, 3500);
+    await texte(page, 'Un toucher sur la carte referme l\'explication.', 600);
+    await toucher(page, { x: 150, y: 470 }, 900);
+    await texte(page, 'Pour changer d\'activité : glisser le doigt sur le bouton. On touche le ski.', 900);
+    await glisser(page, 'button[aria-label*="changer d\'activité"]', -60, 0, 1200);
     await toucher(page, page.getByRole('button', { name: 'Sorties ski', exact: true }).first(), 1500);
-    // Le ski ouvre parfois les sorties Skitour : on referme ce qui s'est ouvert.
     await page.keyboard.press('Escape').catch(() => {});
 
     // Scène 2 : la météo en plan large, jusqu'à la tendance.
