@@ -488,7 +488,7 @@ export function App() {
     try {
       const id = await ouvrirSupport(await infosAppareil());
       const journal = nature === 'souci' ? await envoyerAuServeur('souci', true).then(() => ' · journal envoyé', () => ' · journal pas envoyé') : '';
-      envoyerMessage({ groupe: id }, { texte: `${nature === 'souci' ? 'Souci' : 'Avis'} : ${texte.trim()}\n(${faconIcones() === 'joystick' ? 'joystick' : 'classique'}${journal})` });
+      envoyerMessage({ groupe: id }, { texte: `${nature === 'souci' ? 'Souci' : 'Avis'} : ${texte.trim()}\n(${faconIcones() === 'fleche' ? 'classique' : faconIcones()}${journal})` });
       // Les photos suivent, comme des photos jointes dans la messagerie (réduites, envoyées au retour du réseau).
       for (const f of photos) envoyerMessage({ groupe: id }, { nature: 'fichier', fichier: await preparer(f) });
       if (photos.length) void synchroniser().catch(() => undefined);

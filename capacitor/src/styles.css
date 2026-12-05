@@ -2770,3 +2770,34 @@ button.croix-fermer.croix-fermer.en-ligne { position: static; }
 .soleil-ici { margin-top: 8px; padding-top: 7px; border-top: 1px solid #0002; font-weight: 400; font-size: 13px; line-height: 1.35; white-space: normal; }
 .soleil-ici b { font-weight: 700; }
 .soleil-calcul { color: var(--muted); }
+
+/* Façons au glissé, sans bouton (Seb, 5/12) : « pastille » = un rappel des quatre gestes en haut de la colonne ;
+   « rose » = des languettes soudées aux icônes (même matière, elles partent avec le bloc des icônes). Pendant le
+   geste, le repère concerné passe au vert du joystick et dit son nom. */
+.quick button.toggle.gl-pastille { position: relative; width: 44px; height: 44px; border-radius: 50%; color: var(--fg); touch-action: none; }
+.gl-pastille .gl-r { position: absolute; display: flex; font-size: 11px; line-height: 1; opacity: .7; }
+.gl-pastille .gl-r svg { width: 12px; height: 12px; }
+.gl-pastille .gl-r.haut { top: 4px; left: 50%; transform: translateX(-50%); }
+.gl-pastille .gl-r.bas { bottom: 3px; left: 50%; transform: translateX(-50%); }
+.gl-pastille .gl-r.gauche { left: 3px; top: 50%; transform: translateY(-50%); }
+.gl-pastille .gl-r.droite { right: 3px; top: 50%; transform: translateY(-50%); }
+.quick button.toggle.gl-pastille.actif { background: #3a9a63; border-color: #fff; color: #fff; font-size: 20px; font-weight: 700; }
+.gl-pastille .gl-choix { display: flex; }
+.gl-pastille .gl-choix svg { width: 24px; height: 24px; }
+.gl-mot { position: absolute; right: calc(100% + 10px); top: 50%; transform: translateY(-50%); padding: 6px 12px; border-radius: 18px;
+  background: rgba(29, 36, 33, 0.94); color: #fff; font: 600 17px/1.2 system-ui, sans-serif; white-space: nowrap; pointer-events: none; }
+.icones-gauche .gl-mot { right: auto; left: calc(100% + 10px); }
+.quick.glisse-rose .quick-reste { position: relative; }
+.gl-soudure { position: absolute; z-index: -1; display: flex; align-items: center; justify-content: center; box-sizing: border-box; pointer-events: none;
+  background: var(--card); color: var(--fg); border: 1px solid var(--glass-line); box-shadow: 0 1px 6px #0004; font-size: 12px; line-height: 1;
+  transition: background .15s ease, color .15s ease; }
+.gl-soudure svg { width: 14px; height: 14px; flex: none; }
+.gl-soudure b { font-weight: 700; }
+/* Dix pixels de chaque languette passent sous l'icône : pas de jour entre les deux. */
+.gl-soudure.haut { width: 30px; height: 40px; border-radius: 15px 15px 0 0; flex-direction: column; padding-bottom: 12px; transform: translate(-50%, calc(-100% + 10px)); }
+.gl-soudure.bas { width: 30px; height: 42px; border-radius: 0 0 15px 15px; flex-direction: column; padding-top: 12px; transform: translate(-50%, -10px); }
+.gl-soudure.cote { width: 36px; height: 30px; border-radius: 15px 0 0 15px; padding-right: 12px; transform: translate(calc(-100% + 10px), -50%); }
+.icones-gauche .gl-soudure.cote { border-radius: 0 15px 15px 0; padding: 0 0 0 12px; transform: translate(-10px, -50%); }
+.gl-soudure.on { background: #3a9a63; border-color: #fff; color: #fff; }
+.account .acc-main-choix.quatre, .su-reglages .acc-main-choix.quatre { flex-wrap: wrap; }
+.account .acc-main-choix.quatre button, .su-reglages .acc-main-choix.quatre button { flex: 1 1 40%; }

@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { api } from '../compte/auth';
-import { faconParDefaut, type Facon } from '../doigt';
+import { faconParDefaut, FACONS, type Facon } from '../doigt';
 import { RELAIS_URL } from '../trails/webHikes';
 import { choisirTransportCarte, retenirAppelsImposes, transportCarte, type AppelsImposes } from './appel';
 
@@ -83,9 +83,9 @@ export function SuperReglages({ onToast }: { onToast: (t: string) => void }) {
       <p className="su-aide">Imposé, le choix est grisé dans le profil de chacun, avec un cadenas.</p>
     </Partie>
 
-    <Partie titre="Bouton des icônes" resume={r.facon_icones === 'joystick' ? 'Joystick' : 'Flèche'} aide="Flèche ou joystick par défaut pour tout le monde">
-      <div className="acc-main-choix">
-        {([['fleche', 'Flèche'], ['joystick', 'Joystick']] as [Facon, string][]).map(([v, t]) => (
+    <Partie titre="Bouton des icônes" resume={FACONS.find(([f]) => f === r.facon_icones)?.[1] ?? 'Flèche'} aide="Flèche, joystick, pastille ou rose par défaut pour tout le monde">
+      <div className="acc-main-choix quatre">
+        {FACONS.map(([v, t]) => (
           <button key={v} className={r.facon_icones === v ? 'on' : ''} data-help={`${t} pour tout le monde`}
             onClick={() => void changer({ facon_icones: v }, `${t} pour tout le monde`)}>{t}</button>))}
       </div>

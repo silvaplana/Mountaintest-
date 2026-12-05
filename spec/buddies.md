@@ -1096,6 +1096,19 @@ Pas de message vocal : la messagerie d'AppBase n'en a pas.
   On centre ce qui est réellement affiché (Seb, 5/12 16 h 17, colonne trop basse sur son téléphone) : du haut du
   premier bouton visible (le joystick) au bas du dernier (la météo), mesurés à l'écran, entre la barre d'état et la
   barre du bas du téléphone. Icônes rangées, le joystick garde sa place. Jamais plus haut que l'ancienne place (petit écran). En aide, la colonne de la carte reprend toute la hauteur.
+- **Façons « Pastille » et « Rose », sans bouton (Seb, 5/12 17 h)** : deux façons de plus à côté de Flèche et Joystick,
+  au choix dans le profil, avec le défaut pour tous dans Super User > Réglages. Plus de bouton en haut : on glisse le
+  doigt depuis n'importe quelle icône de la colonne de la carte. Vers le haut : la croix (48 px, plus long que les
+  autres pour ne pas fermer par accident). Vers le bas : Buddies (36 px). Vers le milieu de l'écran : une marche de plus ;
+  vers le bord : une de moins (24 px). Le bouton d'activité garde son glissé de côté (toutes les activités). Un geste
+  commencé puis abandonné ne déclenche pas l'icône. **Pastille** : une pastille en haut de la colonne rappelle les quatre
+  gestes ; pendant le geste elle passe au vert et dit ce qui va se passer (« Fermer », « Buddies », « Les mots »,
+  « Ranger »…) ; elle reste quand tout est rangé, appui long = l'aide. **Rose** : les repères sont éparpillés en
+  languettes soudées aux icônes, de la même matière, qui partent avec elles dans l'animation : croix au-dessus de la
+  première icône, Buddies sous la dernière (avec la pastille des nouveautés), flèche sur le côté d'une icône du milieu
+  tant qu'il reste une marche à déplier ; rien vers le bord. Tout rangé, il ne reste que la languette du bord. Dans
+  Buddies, ces deux façons gardent pour l'instant la flèche. À voir à l'usage : faire disparaître les repères une fois
+  les gestes acquis.
 - **Calques : le sous-menu se referme après un choix (Seb, 5/12 16 h 51 : « une fois qu'on a cliqué sur un calque, il
   faut que ça disparaisse les boutons »)** : toucher un calque l'allume ou l'éteint et referme le sous-menu. Un appui
   long (documentation) le laisse ouvert.
