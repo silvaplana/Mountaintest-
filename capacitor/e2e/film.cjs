@@ -163,19 +163,19 @@ async function film() {
     await texte(page, 'On prend du recul : toutes les Alpes du Sud.', 600);
     await main(page, false);
     await va(page, { x: 170, y: 420 }, 300);
-    for (let i = 0; i < 8; i++) { await page.mouse.wheel(0, 150); await page.waitForTimeout(90); }
-    await page.waitForTimeout(3000);
+    for (let i = 0; i < 12; i++) { await page.mouse.wheel(0, 160); await page.waitForTimeout(60); }
+    await page.waitForTimeout(2500);
     await main(page, true);
-    await texte(page, 'Les jours suivants… jusqu\'à 14 jours de tendance Météo-France.', 800);
-    for (let i = 0; i < 6; i++) await toucher(page, 'button[aria-label="Jour suivant"]', 800);
-    await page.waitForTimeout(1500);
+    await texte(page, 'Les jours suivants : Météo-France pour 4 jours, puis la tendance jusqu\'à 14 jours.', 800);
+    for (let i = 0; i < 6; i++) await toucher(page, 'button[aria-label="Jour suivant"]', 500);
+    await page.waitForTimeout(1200);
 
     // Scène 3 : affiner sur un endroit, avec Meteoblue.
     await texte(page, 'On revient sur le Col Claire, sous la mire au centre…', 600);
     await main(page, false);
     await va(page, { x: 170, y: 420 }, 300);
-    for (let i = 0; i < 8; i++) { await page.mouse.wheel(0, -150); await page.waitForTimeout(90); }
-    await page.waitForTimeout(3000);
+    for (let i = 0; i < 12; i++) { await page.mouse.wheel(0, -160); await page.waitForTimeout(60); }
+    await page.waitForTimeout(2500);
     await main(page, true);
     await texte(page, '… et Meteoblue donne la météo détaillée de cet endroit.', 900);
     const popup = ctx.waitForEvent('page', { timeout: 15_000 }).catch(() => null);
@@ -183,7 +183,9 @@ async function film() {
     const mb = await popup;
     if (mb) {
       await mb.waitForLoadState('load', { timeout: 20_000 }).catch(() => {});
-      await mb.waitForTimeout(4000);
+      // Le bandeau de consentement de Meteoblue : on accepte, comme le ferait quelqu'un.
+      await mb.getByRole('button', { name: /^(OK|Accepter|J'accepte)/ }).first().click({ timeout: 8000 }).catch(() => note('Meteoblue : pas de bandeau'));
+      await mb.waitForTimeout(3000);
       const img = await mb.screenshot({ type: 'jpeg', quality: 85 });
       note(`Meteoblue : ${mb.url().slice(0, 120)}`);
       await mb.close();
