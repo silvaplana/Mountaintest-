@@ -741,11 +741,19 @@ export function memeTrace(a: { nom: string; ligne: [number, number][] }, b: { no
 /** Partager une trace dans des sorties et des groupes (un envoi par destination), sauf là où je l'ai déjà mise
  * (Seb, 3/12 : « aiguille lauze » deux fois dans Ristolas). */
 /** Rend l'identifiant de la trace dans chaque sortie (celle déjà partagée, ou la nouvelle). */
-export function partagerTrace(nom: string, ligne: [number, number][], mot: string, dest: { sorties: string[]; groupes: string[] }): Record<string, string> {
-  const pts = ligne.map(([x, y]) => [+x.toFixed(5), +y.toFixed(5)] as [number, number]);
-  const e = lire();
+const arrondi = (ligne: [number, number][]) => ligne.map(([x, y]) => [+x.toFixed(5), +y.toFixed(5)] as [number, number]);
+function miennesPareilles(nom: string, pts: [number, number][], e: Etat = lire()) {
   const moi = e.moi ?? 'moi';
-  const miennes = vue(e).traces.filter((t) => (t.par.id === moi || t.par.id === 'moi') && memeTrace(t, { nom, ligne: pts }));
+  return vue(e).traces.filter((t) => (t.par.id === moi || t.par.id === 'moi') && memeTrace(t, { nom, ligne: pts }));
+}
+/** Les sorties et les groupes (discussions à deux comprises) où cette trace est déjà de moi : la renvoyer n'y ajoute
+ * rien, le panneau de partage le dit (Seb, 5/12 : « elle n'apparaît pas dans le chat »). */
+export function dejaPartagee(nom: string, ligne: [number, number][], e: Etat = lire()): Set<string> {
+  return new Set(miennesPareilles(nom, arrondi(ligne), e).map((t) => t.sortie ?? t.groupe ?? ''));
+}
+export function partagerTrace(nom: string, ligne: [number, number][], mot: string, dest: { sorties: string[]; groupes: string[] }): Record<string, string> {
+  const pts = arrondi(ligne);
+  const miennes = miennesPareilles(nom, pts);
   const sorties = dest.sorties.filter((sortie) => !miennes.some((t) => t.sortie === sortie));
   const groupes = dest.groupes.filter((groupe) => !miennes.some((t) => !t.sortie && t.groupe === groupe));
   const ids: Record<string, string> = {};

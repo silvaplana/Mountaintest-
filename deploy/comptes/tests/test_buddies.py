@@ -292,6 +292,19 @@ def test_trace_pas_en_double(client):
     assert len(sync(client, sub="julie", ops=[t()])["ids_traces"]) == 4
 
 
+def test_partager_une_trace_a_une_personne(client):
+    """Seb, 5/12 : une trace se partage aussi à une seule personne, dans notre discussion à deux."""
+    gid, julie = bande_avec_julie(client)
+    r = sync(client, ops=[{"id": "d", "type": "duo", "buddy": julie}])
+    duo = next(g["id"] for g in r["groupes"] if g["nature"] == "duo")
+    t = {"id": "t", "type": "partager_trace", "trace": str(uuid.uuid4()), "groupe": duo, "nom": "Tour du lac",
+         "ligne": [[6.7, 44.65], [6.71, 44.66]]}
+    assert sync(client, ops=[t])["refus"] == []
+    rj = sync(client, sub="julie")
+    assert [(x["groupe"], x["nom"]) for x in rj["traces"]] == [(duo, "Tour du lac")]
+    assert sync(client, sub="luc")["ids_traces"] == []
+
+
 def test_dedoublonner_traces(client, capsys):
     import dedoublonner_traces
     import serveur
