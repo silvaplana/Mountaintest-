@@ -116,6 +116,9 @@ function monter(images, dir, sortie) {
 async function centre(page, sel) {
   const loc = typeof sel === 'string' ? page.locator(sel).first() : sel;
   await loc.waitFor({ state: 'visible', timeout: 10_000 });
+  // Un bouton plus bas dans une page qui défile (ex. « Sur la carte » au bout du topo) : on l'amène à l'écran.
+  await loc.scrollIntoViewIfNeeded().catch(() => {});
+  await page.waitForTimeout(300);
   const b = await loc.boundingBox();
   if (!b) throw new Error(`introuvable : ${sel}`);
   return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
@@ -275,7 +278,7 @@ async function film() {
     await toucher(page, topo, 6000);
     await page.mouse.wheel(0, 600); await page.waitForTimeout(2000);
     await texte(page, 'Sur la carte : le départ et l\'itinéraire.', 500);
-    await toucher(page, page.locator('button').filter({ hasText: /sur la carte/i }).first(), 5000);
+    await toucher(page, page.getByRole('button', { name: /Sur la carte/ }).first(), 5000);
 
     // Scène 7 : pentes et ombres, par le sous-menu Calques.
     await texte(page, 'Un toucher sur Calques : le sous-menu sort.', 700);
