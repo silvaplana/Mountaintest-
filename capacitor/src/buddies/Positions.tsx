@@ -155,40 +155,6 @@ export function PositionIcon({ on, size = 30 }: { on: boolean; size?: number }) 
   </svg>;
 }
 
-/**
- * L'appui long sur Ma position (spec §7.14, simplifié avec Seb le 26/11) : ma position partagée ou non, un seul
- * bouton pour l'allumer ou l'éteindre (comme l'icône), et les buddies qui me montrent la leur.
- */
-export function MaPosition({ ici, onVoir, onRetour, onClose, onToast }: {
-  ici: { cibles: CiblePosition[]; nom: string }; onVoir: (r: Repere) => void; onRetour: () => void; onClose: () => void; onToast: (m: string) => void;
-}) {
-  const e = useBuddies();
-  const rs = useTous();
-  const moi = rs.find((r) => r.moi);
-  const autres = rs.filter((r) => !r.moi && r.actif);
-  const mes = mesEpingles(e);
-  const noms = mes.map((p) => appliquer(e).find((g) => g.id === p.groupe)?.nom ?? vue(e).sorties.find((x) => x.id === p.sortie)?.nom).filter(Boolean);
-  return <div className="bd-corps">
-    <div className="xp-head"><button onClick={onRetour} aria-label="Retour">‹</button><h2>Ma position</h2><button onClick={onClose} aria-label="Fermer">✕</button></div>
-    <div className={`bd-epingle${mes.length ? ' oui' : ''}`}>
-      <span className="bd-epingle-icone"><PositionIcon on={!!mes.length} /></span>
-      <span className="bd-texte">{mes.length
-        ? <><b>Ta position est partagée</b><small>{noms.join(', ')} · jusqu'à {heureRonde(mes[0].jusqu)}, s'il y a du réseau</small></>
-        : <><b>Ta position n'est pas partagée</b><small>Personne ne te voit</small></>}</span>
-    </div>
-    <h3 className="bd-section">Qui me montre sa position</h3>
-    {autres.map((r) => <button key={r.b.id} className="bd-ligne bd-pos-ligne" onClick={() => onVoir(r)}>
-      <Visage b={r.b} taille={44} />
-      <span className="bd-texte"><b>{r.b.pseudo}</b><small>{detail(r, moi) || ' '}</small></span>
-      <b>{etiquette(r)}</b>
-    </button>)}
-    {!autres.length && <p className="hint">Personne pour l'instant.</p>}
-    <span style={{ flex: 1 }} />
-    <button className="primary bd-grand" onClick={() => void basculerPosition(e, ici, onToast)}>{mes.length ? 'Arrêter de partager' : 'Partager ma position'}</button>
-    <p className="hint">Un appui sur l'icône fait pareil. Ta position part toutes les 5 minutes, jusqu'à 19 h ; sans réseau, elle part au retour.</p>
-  </div>;
-}
-
 /** Sur la carte, après un toucher dans la liste : tous les visages visibles, centrée sur celui choisi. */
 export function PositionsBuddiesSurCarte({ map, centre }: { map: MlMap | null; centre: string }) {
   const rs = useTous();

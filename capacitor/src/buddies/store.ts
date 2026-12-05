@@ -103,7 +103,7 @@ export type Hebergement = {
 };
 /** 💬 Message d'un groupe ou d'une sortie (§5.6) : texte, « je suis ici » (point) ou photo de l'album. */
 export type MessageBuddy = {
-  id: string; groupe: string | null; sortie: string | null; par: string; nature: 'texte' | 'point' | 'photo' | 'fichier' | 'sondage' | 'planning' | 'carte' | 'carte_fin' | 'album' | 'sortie'; texte: string;
+  id: string; groupe: string | null; sortie: string | null; par: string; nature: 'texte' | 'point' | 'epingle' | 'photo' | 'fichier' | 'sondage' | 'planning' | 'carte' | 'carte_fin' | 'album' | 'sortie'; texte: string;
   lon: number | null; lat: number | null; photo: string | null; cree_le: string; attente?: boolean;
   /** 🐻 Réponse de Bud (§5.12), demandée par `par`. */
   bud?: boolean;
@@ -945,7 +945,7 @@ export const voter = (message: string, options: number[]) => ajouter({ type: 'vo
 export function transferer(ms: MessageBuddy[], dests: { groupe?: string; sortie?: string }[]) {
   for (const d of dests) for (const m of ms) {
     if (m.supprime || m.sondage || m.nature === 'photo') continue;
-    envoyerMessage(d, { nature: m.nature, texte: m.texte, transfere: true, ...(m.nature === 'point' ? { lon: m.lon!, lat: m.lat! } : {}),
+    envoyerMessage(d, { nature: m.nature, texte: m.texte, transfere: true, ...(m.nature === 'point' || m.nature === 'epingle' ? { lon: m.lon!, lat: m.lat! } : {}),
       ...(m.fichier ? { fichier: m.fichier } : {}) });
   }
 }

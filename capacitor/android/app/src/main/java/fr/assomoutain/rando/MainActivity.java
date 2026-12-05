@@ -68,6 +68,18 @@ public class MainActivity extends BridgeActivity {
         getBridge().getWebView().setWebChromeClient(new PleinEcranVideo(getBridge(), this));
         // APK : mise à jour par GitHub ; Play Store : rien (Saveur.java de chaque build).
         Saveur.demarrer(this);
+        // Languette des icônes au milieu des bords (Seb, 5/12) : le geste « retour » d'Android n'y est pas pris (160 dp
+        // de haut, sous la limite de 200 dp par bord) ; il marche toujours au-dessus et en dessous.
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            final android.view.View vue = getBridge().getWebView();
+            vue.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+                float dp = v.getResources().getDisplayMetrics().density;
+                int h = (int) (160 * dp), w = (int) (48 * dp), mid = (b - t) / 2;
+                v.setSystemGestureExclusionRects(java.util.Arrays.asList(
+                    new android.graphics.Rect(0, mid - h / 2, w, mid + h / 2),
+                    new android.graphics.Rect(r - l - w, mid - h / 2, r - l, mid + h / 2)));
+            });
+        }
         // Mode poche : écran noir dans la poche, rallumage à plat ou par deux secousses.
         PocketMode.init(this);
         // 📞 Ouverte par un appel qui sonne (AppelService) : par-dessus l'écran verrouillé, écran allumé.

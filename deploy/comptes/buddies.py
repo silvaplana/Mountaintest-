@@ -1231,7 +1231,7 @@ def retirer_hebergement(s: Session, u: Utilisateur, op: dict) -> None:
     toucher(so)
 
 
-NATURES_MESSAGE = {"texte", "point", "photo", "fichier", "sondage", "planning", "carte", "carte_fin", "album", "sortie"}
+NATURES_MESSAGE = {"texte", "point", "epingle", "photo", "fichier", "sondage", "planning", "carte", "carte_fin", "album", "sortie"}
 # Comme AppBase (§7.13) : 25 Mo par fichier ou photo, 100 Mo par vidéo ; un sondage a 2 à 10 réponses.
 MAX_FICHIER, MAX_VIDEO = 25 * 1024 * 1024, 100 * 1024 * 1024
 MAX_REPONSES = 10
@@ -1286,7 +1286,7 @@ def message(s: Session, u: Utilisateur, op: dict) -> None:
     lon = lat = photo = None
     if nature == "texte" and not texte:
         raise Refus("Message vide")
-    if nature == "point":
+    if nature in ("point", "epingle"):  # epingle : un endroit nommé partagé depuis Partages (Seb, 5/12)
         lat, lon = float(op["lat"]), float(op["lon"])
         if not (-90 <= lat <= 90 and -180 <= lon <= 180):
             raise ValueError("position")
@@ -1365,6 +1365,8 @@ def resume_message(m: MessageBuddy, f: FichierBuddy | None) -> str:
     """Le texte d'une notification (§7.13, étape 4)."""
     if m.nature == "point":
         return "📍 est ici"
+    if m.nature == "epingle":
+        return f"📍 {m.texte or 'Épingle'}"
     if m.nature == "photo":
         return "📷 Photo"
     if m.nature == "fichier":

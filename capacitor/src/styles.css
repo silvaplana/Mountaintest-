@@ -185,6 +185,13 @@ button.micro { border: 0; border-radius: 50%; background: var(--micro-bg); color
    était perdu) : seuls les boutons le prennent, et pas ceux des icônes rangées. */
 .quick:not(.help), .quick:not(.help) .pair, .quick:not(.help) .ligne, .quick:not(.help) .quick-reste { pointer-events: none; }
 .quick:not(.help) button { pointer-events: auto; }
+/* Le pouce glisse sur les icônes pour plier ou déplier la colonne (Seb, 5/12) : le navigateur ne prend pas le geste. */
+.quick button { touch-action: none; }
+/* Seb, 5/12 après essai au téléphone (« trop dur, il faut élargir la zone ») : chaque icône de la colonne se prend aussi
+   16 px à côté d'elle et dans l'espace qui la sépare de ses voisines ; la colonne devient une bande continue pour le pouce. */
+.quick:not(.help) .quick-reste > button::after, .quick:not(.help) .quick-reste > .pair > button::after,
+.quick:not(.help) .quick-reste > .ligne > button::after, .quick:not(.help) .quick-reste > .ligne > .pair > button::after {
+  content: ''; position: absolute; top: -4px; bottom: -4px; left: -16px; right: -16px; }
 .quick:not(.help) .quick-reste:not(.ouverte) button { pointer-events: none; }
 .quick button {
   width: 44px; height: 44px; min-height: 0; padding: 0; border-radius: 50%;
@@ -209,6 +216,29 @@ button.micro { border: 0; border-radius: 50%; background: var(--micro-bg); color
   gap: 8px; align-items: flex-end; pointer-events: none; }
 .icones-gauche .quick:not(.help) .pair > .sous { right: auto; left: calc(100% + 10px); align-items: flex-start; }
 .quick.help .pair > .sous { display: contents; }
+/* Seb, 5/12 (version A) : les sous-menus sortaient trop près, d'un coup, ça surprenait. Plus loin de la colonne (24 px,
+   comptés depuis le bouton le plus large : --sous-ecart, posé par QuickButtons), le bouton touché entouré, le reste de la
+   colonne pâli, et les boutons sortent du bouton un par un en montant. */
+.quick:not(.help) .pair > .sous { right: calc(100% + 24px + var(--sous-ecart, 0px)); }
+.icones-gauche .quick:not(.help) .pair > .sous { right: auto; left: calc(100% + 24px + var(--sous-ecart, 0px)); }
+.quick:not(.help) .pair:has(> .sous) > button { box-shadow: 0 0 0 3px var(--accent), 0 1px 6px #0004; }
+.quick-reste > button, .quick-reste > .pair > button, .quick-reste > .ligne > button, .quick-reste > .ligne > .pair > button { transition: opacity .2s ease; }
+.quick:not(.help):has(.pair > .sous) .quick-reste > button, .quick:not(.help):has(.pair > .sous) .quick-reste > .pair:not(:has(> .sous)) > button,
+.quick:not(.help):has(.pair > .sous) .quick-reste > .ligne > button, .quick:not(.help):has(.pair > .sous) .quick-reste > .ligne > .pair:not(:has(> .sous)) > button { opacity: .38; }
+.quick:not(.help) .pair > .sous > button { animation: sous-sort .22s ease-out backwards; }
+.quick:not(.help) .pair > .sous > button:nth-child(2) { animation-delay: 30ms; }
+.quick:not(.help) .pair > .sous > button:nth-child(3) { animation-delay: 60ms; }
+.quick:not(.help) .pair > .sous > button:nth-child(4) { animation-delay: 90ms; }
+.quick:not(.help) .pair > .sous > button:nth-child(5) { animation-delay: 120ms; }
+.quick:not(.help) .pair > .sous > button:nth-child(6) { animation-delay: 150ms; }
+.quick:not(.help) .pair > .sous > button:nth-child(7) { animation-delay: 180ms; }
+.quick:not(.help) .pair > .sous > button:nth-child(n+8) { animation-delay: 210ms; }
+@keyframes sous-sort { from { opacity: 0; transform: translate(24px, 0) scale(.6); } }
+.icones-gauche .quick:not(.help) .pair > .sous > button { animation-name: sous-sort-gauche; }
+@keyframes sous-sort-gauche { from { opacity: 0; transform: translate(-24px, 0) scale(.6); } }
+/* Seb, 5/12 midi : le sous-menu est centré en hauteur sur son bouton (autant au-dessus qu'en dessous) au lieu de ne faire que
+   monter ; à 24 px de la colonne il ne cache plus les boutons du dessous. QuickButtons le garde dans l'écran. */
+.quick:not(.help) .pair > .sous { bottom: auto; top: 50%; transform: translateY(-50%); }
 /* Noms complets, sur deux lignes s'ils sont longs, pour tenir dans un écran de 360 px. */
 .apprentissage .quick:not(.help) .sous .mot { max-width: 150px; white-space: normal; line-height: 1.05; text-align: left; }
 .icon-tip.dt-bubble { position: fixed; top: 20%; left: 16px; right: 16px; width: auto; max-width: 420px; max-height: 70vh; overflow-y: auto; margin: 0 auto; pointer-events: auto; font-size: 17px; }
@@ -222,6 +252,17 @@ button.micro { border: 0; border-radius: 50%; background: var(--micro-bg); color
    par-dessus la carte (qui ne bouge pas). */
 .quick-reste { display: flex; flex-direction: column; gap: inherit; align-items: flex-end; transition: transform .35s ease, opacity .25s ease; }
 .quick-reste:not(.ouverte) { transform: translateX(80px); opacity: 0; pointer-events: none; }
+/* Languette du bord quand tout est rangé (Seb, 5/12 : « un tout petit peu » plus grosse, on a des gants) : on voit
+   30 × 110 px, mais le doigt la prend sur 52 × 140 px ; on la tire ou on la touche. */
+.languette { position: absolute; right: 0; top: calc(50% - 70px); z-index: 2; width: 52px; height: 140px;
+  min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; touch-action: none;
+  display: flex; align-items: center; justify-content: flex-end; animation: qb-apparait .3s ease-out both; }
+.languette span { width: 30px; height: 110px; box-sizing: border-box; border-radius: 15px 0 0 15px; background: var(--card);
+  border: 1px solid var(--glass-line); border-right: 0; box-shadow: 0 1px 6px #0005;
+  display: flex; align-items: center; justify-content: center; gap: 3px; }
+.languette i { display: block; width: 4px; height: 52px; border-radius: 2px; background: var(--muted); }
+.icones-gauche .languette { right: auto; left: 0; justify-content: flex-start; }
+.icones-gauche .languette span { border-radius: 0 15px 15px 0; border-right: 1px solid var(--glass-line); border-left: 0; }
 .icones-gauche .quick-reste { align-items: flex-start; }
 .icones-gauche .quick-reste:not(.ouverte) { transform: translateX(-80px); }
 /* Rangées hors de l'écran, elles élargissaient la page : la carte glissait et laissait une bande vide à droite, et la
@@ -1460,6 +1501,11 @@ html:not(.apprentissage) .quick button.velo-col .mot { position: absolute; }
   min-height: 48px; padding: 0 18px; border-radius: 24px; border: 2px solid transparent; font-size: 17px; font-weight: 600;
   background: #ffffffcc; color: #111; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); box-shadow: 0 2px 8px #0003; }
 .search-here.alone { top: calc(env(safe-area-inset-top) + 56px); }
+/* Seb, 5/12 : elle ne recouvre jamais une icône ; HorsIcones la glisse à la place libre la plus proche. */
+.search-here.alone { transition: translate .25s ease; }
+/* Déplaçable au doigt (Seb, 5/12) : pas de geste du navigateur dessus ; pendant le glissé elle suit le doigt sans retard. */
+.search-here.alone { touch-action: none; }
+.search-here.alone.glisse { transition: none; box-shadow: 0 6px 18px #0006; }
 /* Bouton seul sur la carte avec sa croix à droite (Seb, 4/12) : une pastille, deux touches. */
 .search-here.avec-croix { display: flex; align-items: center; padding: 0 0 0 4px; }
 .search-here.avec-croix > button { border: 0; background: none; box-shadow: none; color: inherit; font: inherit; min-height: 48px; padding: 0 10px; }
@@ -2632,6 +2678,35 @@ small > .bd-periode { margin: 0 4px 0 0; font-size: 15px; }
   background: #fff3d6; border: 1px solid #e8c56a; color: #5c4300; }
 .acc-bandeau svg { flex: none; }
 @media (prefers-color-scheme: dark) { .acc-bandeau { background: #3a2f12; border-color: #8a6a1f; color: #f3dfa6; } }
+
+/* Légende des pentes à l'écran (Seb, 5/12) : petite pastille, croix en haut à droite, glissée au doigt où l'on veut.
+   Par défaut au milieu du bord opposé à la colonne d'icônes ; une fois glissée, sa place est en left/top. */
+.pentes-legende { position: absolute; z-index: 3; left: 10px; top: 50%; transform: translateY(-50%); touch-action: none; user-select: none;
+  background: color-mix(in srgb, var(--bg) 88%, transparent); border-radius: 12px; padding: 7px 10px 7px 8px; box-shadow: 0 1px 6px #0003;
+  font-size: 14px; font-weight: 700; line-height: 1; color: var(--fg); cursor: grab; }
+.icones-gauche .pentes-legende:not(.placee) { left: auto; right: 10px; }
+.pentes-legende.placee { transform: none; }
+.pentes-legende ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.pentes-legende li { display: flex; align-items: center; gap: 6px; height: 18px; white-space: nowrap; }
+.pentes-legende li i { width: 14px; height: 14px; border-radius: 3px; border: 1px solid #fff9; flex: none; }
+/* Croix : 22 px à l'œil, 40 px sous le doigt. */
+.pentes-legende-x { position: absolute; top: -19px; right: -19px; width: 40px; height: 40px; min-height: 0; padding: 0; border: 0;
+  background: none; display: flex; align-items: center; justify-content: center; color: var(--muted); }
+.pentes-legende-x::before { content: ''; position: absolute; width: 22px; height: 22px; border-radius: 50%; background: var(--bg); box-shadow: 0 1px 4px #0004; }
+.pentes-legende-x svg { position: relative; }
+
+/* 📍 Partages › Épingle (Seb, 5/12, maquette « Partager une épingle ») */
+.ep-feuille { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1500; display: flex; flex-direction: column; gap: 12px; padding: 16px 20px calc(20px + env(safe-area-inset-bottom));
+  background: #fff; color: #16222f; border-radius: 22px 22px 0 0; box-shadow: 0 -4px 14px #0003; font-size: 17px; }
+.ep-tete { display: flex; align-items: center; gap: 10px; font-size: 20px; }
+.ep-aide { margin: 0; color: var(--muted); font-size: 16px; }
+.ep-mots { display: flex; flex-wrap: wrap; gap: 8px; }
+.ep-mots button { min-height: 44px; padding: 0 14px; border-radius: 22px; border: 1px solid #d0dae3; background: #f3f6f9; font-size: 16px; color: #16222f; }
+.ep-feuille > button { min-height: 52px; font-size: 17px; }
+.ep-trace { display: flex; align-items: center; gap: 12px; margin: 10px 0; padding: 12px 14px; border-radius: 14px; background: #e7f3ec; color: #16222f; }
+.ep-trace input { width: 28px; height: 28px; flex: none; }
+.ep-trace span { display: flex; flex-direction: column; font-size: 17px; }
+.ep-trace small { color: #2f5e43; font-size: 14px; }
 /* Croix pour fermer les filtres (Seb, 5/12). */
 .bd-filtres { position: relative; }
 .bd-filtres-fermer { position: absolute; top: 6px; right: 6px; width: 48px; height: 48px; min-height: 48px; padding: 0; border-radius: 50%; display: grid; place-items: center; font-size: 20px; color: var(--accent); background: var(--card); border: 1px solid var(--glass-line); box-shadow: 0 2px 8px #3e536818; }

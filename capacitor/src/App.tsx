@@ -15,6 +15,7 @@ import type { GpsFix, GpsMode, GpsSettings } from './gps/types';
 import { COUNTRY_MAP_FROM, MapView } from './MapView';
 import { paysCarte } from './paysCarte';
 import { QuickButtons } from './QuickButtons';
+import { HorsIcones } from './HorsIcones';
 import { ScaleBar } from './map/ScaleBar';
 import { TravelPanel } from './TravelPanel';
 import { Expenses } from './Expenses';
@@ -28,6 +29,7 @@ import { API_URL } from './compte/auth';
 import { connecte } from './compte/auth';
 import { BandeauSortie, Buddies, ecouterBuddies, PartagePanel, useBuddies, type CarteBuddies, type DepartBuddies } from './buddies/Buddies';
 import { PointSurCarte } from './buddies/Messages';
+import { EpinglesPartageesSurCarte, PoserEpingle } from './buddies/EpinglePartagee';
 import { basculerPosition, basculerVoiture, BuddiesVisiblesSurCarte, PositionIcon, PositionsBuddiesSurCarte, useEpingle, VoituresSurCarte } from './buddies/Positions';
 import { BarreAppel, DoigtsSurCarte, EcranSonnerie, PropositionCarteAppli, useAppel, useSonnerie } from './buddies/Appel';
 import { CarteSuivie, envoyerTrait } from './buddies/CarteSuivie';
@@ -121,6 +123,7 @@ import type { LonLat } from './trails/osmTrails';
 import { Versions } from './Versions';
 import { Usage } from './Usage';
 import { ShadeFilm } from './ShadeFilm';
+import { SlopeLegend } from './SlopeLegend';
 import { BarresBas } from './BarresBas';
 import { Survol } from './Survol';
 import { WeatherLayer } from './WeatherLayer';
@@ -189,6 +192,8 @@ export function App() {
   const setOpen = (v: boolean) => { if (v) setBandeau(true); sheet.setCran((c) => (!v ? 0 : c === 0 ? 1 : c)); };
   const [baseLayer, setBaseLayer] = useState<BaseMode>(PLAY ? 'planign' : 'auto');
   const [showSlopes, setShowSlopes] = useState(false);
+  /** Légende des pentes masquée par sa croix ; revient au prochain allumage de Pentes (Seb, 5/12). */
+  const [legendePentes, setLegendePentes] = useState(true);
   const [showDrones, setShowDrones] = useState(false);
   /** Calque « Hors ligne » (Seb, 26/11) : voile sur ce qui n'est pas gardé, traces gardées en vert, place prise en bas. */
   const [showOffline, setShowOffline] = useState(false);
@@ -710,6 +715,10 @@ export function App() {
    */
   const [partageQui, setPartageQui] = useState(false);
   const [positionQui, setPositionQui] = useState(false);
+  // 📍 Partages › Épingle (Seb, 5/12) ; celles mises « aussi sur ma trace en cours » attendent la fin de la trace.
+  const [poserEpingle, setPoserEpingle] = useState(false);
+  const epinglesTrace = useRef<Pin[]>((() => { try { return JSON.parse(localStorage.getItem('epingles-trace-en-cours') ?? '[]') as Pin[]; } catch { return []; } })());
+  const garderEpinglesTrace = (l: Pin[]) => { epinglesTrace.current = l; try { localStorage.setItem('epingles-trace-en-cours', JSON.stringify(l)); } catch { /* sans mémoire */ } };
   /** Sommets dans la caméra (Seb, 5/12, spec/sommets-camera.md). */
   const [sommets, setSommets] = useState(false);
   const partagerCarte = () => {
@@ -1044,6 +1053,7 @@ export function App() {
 
   /** Le parcours enregistré est devenu une de mes traces (ou n'est pas gardé) : on efface le trait orange et le fichier. */
   async function clearRecorded() {
+    garderEpinglesTrace([]);
     recorder.current.reset();
     await recorder.current.save();
     setRecorded([]);
@@ -1629,19 +1639,19 @@ export function App() {
         const st = await offerSave(pts, name);
         await clearRecorded();
         await apresTrace(st);
-        if (st) showMine(pts, { onPaths: false, name: st.name, savedId: st.id, kind: 'Parcours enregistré au GPS' });
+        if (st) showMine(pts, { onPaths: false, name: st.name, savedId: st.id, kind: 'Parcours enregistré au GPS', pins: readPins(st.pins) });
       });
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [navId]);
 
   /** ⏹ Fin d'une trace commencée : « Sauvegarder la trace ? » avec un nom proposé, modifiable (Annuler : pas gardée). */
-  async function offerSave(line: LonLat[], name: string): Promise<SavedTrace | null> {
+  async function offerSave(line: LonLat[], name: string, pins: Pin[] = epinglesTrace.current): Promise<SavedTrace | null> {
     if (line.length < 2) { setToast('Trace trop courte : rien à garder.'); return null; }
     const n = window.prompt('⏹ Trace terminée. La sauvegarder ? Nom :', name)?.trim();
     if (n == null) { setToast('Trace non sauvegardée'); return null; }
     try {
-      const st = await saveTrace(n || name, line, false);
+      const st = await saveTrace(n || name, line, false, pins);
       const path = await writeTraceFile(st);
       setToast(`💾 Trace « ${st.name} » sauvegardée (📂 Mes traces${path ? ` et ${path}` : ''})`);
       return st;
@@ -1664,14 +1674,15 @@ export function App() {
   /** ⏹ : le parcours enregistré devient une de mes traces (💾 pour la garder). */
   async function stopFree() {
     setFreeRec(false); recByTrace.current = false;
+    const pins = epinglesTrace.current;
     const pts = [...recorder.current.points];
     await stopRecording();
     await clearRecorded();
     if (pts.length < 2) { setToast('Trace trop courte : rien à garder.'); return; }
     const line = pts.map((p) => ({ lon: p.lon, lat: p.lat }));
     const name = defaultTraceName().replace('Tracé', 'Trace');
-    const st = await offerSave(line, name);
-    showMine(line, { onPaths: false, name: st?.name ?? name, savedId: st?.id ?? null, kind: 'Parcours enregistré au GPS' });
+    const st = await offerSave(line, name, pins);
+    showMine(line, { onPaths: false, name: st?.name ?? name, savedId: st?.id ?? null, kind: 'Parcours enregistré au GPS', pins });
     await apresTrace(st);
   }
 
@@ -1939,15 +1950,15 @@ export function App() {
         // Ma position sous la loupe (Seb, 28/11) : allumée, un appui l'éteint ; éteinte, on choisit à qui la montrer.
         positionOn={mesEpingles(buddiesEtat).length > 0}
         onPosition={() => (mesEpingles(buddiesEtat).length ? void basculerPosition(buddiesEtat, { cibles: [], nom: '' }, setToast) : setPositionQui(true))}
-        onPositionLong={() => { setBuddiesDepart({ ecran: 'position', sortie: carteSortie?.sortie.id, groupe: carteSortie?.sortie.groupe }); setCarteSortie(null); setBuddies(true); }}
         voitureOn={!!maVoiture(buddiesEtat)} onVoiture={() => void basculerVoiture(setToast)}
+        onEpingle={() => setPoserEpingle(true)}
         onBaseLayer={() => {
           // Fond de carte : Carte auto → SCAN 25 → Plan IGN → …
           const next = fonds[(fonds.indexOf(baseLayer) + 1) % fonds.length];
           setBaseLayer(next); setToast(`Fond de carte : ${BASE_MODES[next]}`);
         }}
         pays={pays} fonds={fonds} baseLayer={baseLayer} onPickBaseLayer={(m) => { setBaseLayer(m); setToast(`Fond de carte : ${BASE_MODES[m]}`); }}
-        slopes={showSlopes} onSlopes={setShowSlopes} drones={showDrones} onDrones={setShowDrones} onSommets={() => setSommets(true)} offline={showOffline} onOffline={toggleOffline} shade={showShade} onShade={setShowShade}
+        slopes={showSlopes} onSlopes={(on) => { setShowSlopes(on); if (on) setLegendePentes(true); }} drones={showDrones} onDrones={setShowDrones} onSommets={() => setSommets(true)} offline={showOffline} onOffline={toggleOffline} shade={showShade} onShade={setShowShade}
         tilted={tilted} onTilt3d={() => map?.easeTo({ pitch: 60, duration: 900 })} onFlat={() => map?.easeTo({ pitch: 0, bearing: 0, duration: 700 })}
         forests={forests.length > 0 || forestsLoading} onForests={() => {
           // 🌲 : forêts de la zone affichée sans ouvrir le menu ; un 2e appui les efface.
@@ -2012,7 +2023,7 @@ export function App() {
       {/* ⛷ En ski de rando (Seb, 4/12) : le même bouton, pour les itinéraires balisés seulement, quand Skitour n'est pas ouvert. */}
       {!c2c && (activity !== 'ski' || (!skiOn && !skiText && !skiSheet && !topoText && !topoMapOn && !conditions)) && !open && !travel && !lodging && !searching && !framing && map && !traceMenu && navId == null && !freeRec
         && (!c2cDone || (!!c2cView && !isCovered(c2cDone, c2cView))) && !rechercheEnlevee
-        && <div className="search-here alone avec-croix">
+        && <HorsIcones className="search-here alone avec-croix" cle="rechercheItineraires">
           <button onClick={() => openC2c(isBike(activity) ? 'mountain_biking' : 'hiking', isBike(activity) ? activity as Bike : undefined, true, activity === 'ski')}>
             ↻ Rechercher des itinéraires</button>
           {/* ✕ (Seb, 4/12) : « si on l'enlève, il ne revient pas » (gardé sur le téléphone). Pour chercher ensuite :
@@ -2022,7 +2033,7 @@ export function App() {
             try { localStorage.setItem('rechercheItinerairesEnlevee', '1'); } catch { /* ignoré */ }
             setToast('Bouton enlevé. Pour chercher des itinéraires : touche le bouton de ton activité.');
           }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
-        </div>}
+        </HorsIcones>}
       {skiOn && map && !framing && <SkiPanel map={map} password={[IA_MOT_DE_PASSE_INTEGRE, iaPassword].filter(Boolean).join('\n')}
         outings={skiOutings} selected={skiSel} onOutings={setSkiOutings} onSelect={setSkiSel} hidden={!!skiSheet}
         onSheet={(o) => setSkiSheet(rowOf(o))} onMode={skiMode}
@@ -2056,6 +2067,9 @@ export function App() {
         onBandeau={() => { setBuddies(false); setBuddiesDepart(undefined); setNature(false); setBandeau(true); }} />}
       {pointBuddy && (!buddies || !!pointBuddy.cache) && <PointSurCarte map={map} p={pointBuddy} />}
       <VoituresSurCarte map={map} />
+      <EpinglesPartageesSurCarte map={map} />
+      {poserEpingle && <PoserEpingle map={map} onClose={() => setPoserEpingle(false)} onToast={setToast} traceEnCours={recording}
+        onTrace={(p) => garderEpinglesTrace([...epinglesTrace.current, { ...p, vu: true }])} />}
       {positionsBuddy && !buddies && <PositionsBuddiesSurCarte key={positionsBuddy} map={map} centre={positionsBuddy} />}
       {!positionsBuddy && !carteSortie && <BuddiesVisiblesSurCarte map={map} />}
       {carteSortie && !buddies && !drawing && <BandeauSortie key={`${carteSortie.sortie.id}${carteSortie.parler}`} x={carteSortie.sortie} traces={carteSortie.traces} parler={carteSortie.parler}
@@ -2149,6 +2163,8 @@ export function App() {
       {showWeather && map && <BarresBas>
         <WeatherLayer key={meteoCle} map={map} hidden={framing || drawing} onToast={setToast} onClose={() => setShowWeather(false)} />
       </BarresBas>}
+      {/* Légende des pentes tant que le calque est allumé, en France (Seb, 5/12) : croix = masquer, glisser = déplacer. */}
+      {showSlopes && legendePentes && !pays && !framing && !drawing && <SlopeLegend onClose={() => setLegendePentes(false)} />}
       {/* Ombres : panneau en haut, en face du joystick, plus petit (Seb, 4/12, maquette A). */}
       {showShade && map && <div className="barre-haut">
         <ShadeFilm map={map} hidden={framing || drawing} onClose={() => setShowShade(false)} />

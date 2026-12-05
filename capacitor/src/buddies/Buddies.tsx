@@ -25,7 +25,7 @@ import { adresse as adresseAlbum } from './album';
 import { euros } from './count';
 import { HebergementsSurCarte, OuOnDort, prixHebergement, proposer } from './Hebergements';
 import type { Lodging } from '../Lodging';
-import { BandePositions, MaPosition, nombreVisibles, ciblesIci, PositionsSurCarte, useReperes, VoitureIcon } from './Positions';
+import { BandePositions, nombreVisibles, PositionsSurCarte, useReperes, VoitureIcon } from './Positions';
 import { Utilisateurs } from './Utilisateurs';
 import { SuperActus } from './SuperActus';
 import { SuperReglages } from './SuperReglages';
@@ -849,10 +849,9 @@ type Vue = { ecran: 'liste' } | { ecran: 'groupe'; id: string } | { ecran: 'nouv
   | { ecran: 'carnet'; id: string; groupe?: string } | { ecran: 'ecrire'; id: string; groupe?: string }
   | { ecran: 'comptes'; groupe?: string } | { ecran: 'count'; id: string; groupe?: string } | { ecran: 'depense'; id: string; depense?: string; groupe?: string }
   | { ecran: 'dodo'; id: string; groupe?: string } | { ecran: 'messages'; groupe?: string } | { ecran: 'conv'; id: string; retour?: 'superUser' } | { ecran: 'nouvelleConv' } | { ecran: 'superUser' } | { ecran: 'bud' }
-  | { ecran: 'position'; groupe?: string; sortie?: string } | { ecran: 'nvCount'; groupe: string } | { ecran: 'nvCountSortie'; groupe: string };
+  | { ecran: 'nvCount'; groupe: string } | { ecran: 'nvCountSortie'; groupe: string };
 /** Ouvrir Buddies ailleurs que sur la liste : un groupe (‹ depuis la carte), l'album ou le carnet d'une sortie. */
 export type DepartBuddies = string | { ecran: 'album' | 'carnet' | 'count' | 'dodo'; sortie: string; groupe: string } | { ecran: 'conv'; id: string }
-  | { ecran: 'position'; sortie?: string; groupe?: string }
   /** 📅 Un planning du fil d'une sortie, ou d'un lien reçu ; un nouveau planning à poster dans le fil d'une sortie (§7.28). */
   | { ecran: 'planning' | 'dispos'; id: string; groupe?: string } | { ecran: 'nvPlanning'; groupe: string; poster: { sortie: string } };
 
@@ -882,7 +881,7 @@ export function Buddies({ onClose, onToast, onAccount, onExpenses, onLodging, on
   useEffect(() => { if (carteMuette) cl.descendre(); }, [carteMuette]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => siCarteAbsente(() => onToast('Sa carte n’est plus montrée')), [onToast]);
   const [vue, setVue] = useState<Vue>(typeof depart === 'string' ? { ecran: 'groupe', id: depart }
-    : depart && depart.ecran !== 'position' && 'sortie' in depart ? { ecran: depart.ecran, id: depart.sortie, groupe: depart.groupe } : depart ?? { ecran: 'liste' });
+    : depart && 'sortie' in depart ? { ecran: depart.ecran, id: depart.sortie, groupe: depart.groupe } : depart ?? { ecran: 'liste' });
   // Plus de ‹ à l'écran (Seb, 26/11) : le retour du téléphone, comme ✕, revient à l'écran d'avant.
   const fermer = useRef(onClose);
   fermer.current = onClose;
@@ -983,10 +982,7 @@ export function Buddies({ onClose, onToast, onAccount, onExpenses, onLodging, on
     {appelerQui && <AppelerQui onClose={() => setAppelerQui(false)} onToast={onToast} parTelephone={faconAppel() === 'telephone'}
       ici={appelerQui === true ? undefined : appelerQui} />}
     {fiche && <FicheBuddy b={fiche} onToast={onToast} onFermer={() => setFiche(null)} />}
-    {vue.ecran === 'position' ? <MaPosition onToast={onToast} onClose={onClose} ici={ciblesIci(e, groupes, sorties, vue.sortie, vue.groupe)}
-      onVoir={(r) => onCarte({ traces: [], positions: r.b.id })}
-      onRetour={() => setVue(vue.groupe ? { ecran: 'groupe', id: vue.groupe } : { ecran: 'liste' })} />
-      : vue.ecran === 'albums' ? <AlbumsChoix sorties={sorties.filter((x) => !vue.groupe || x.groupe === vue.groupe)} photos={photos} onClose={onClose} onToast={onToast}
+    {vue.ecran === 'albums' ? <AlbumsChoix sorties={sorties.filter((x) => !vue.groupe || x.groupe === vue.groupe)} photos={photos} onClose={onClose} onToast={onToast}
       onOuvrir={(x) => setVue({ ecran: 'album', id: x.id, groupe: vue.groupe })}
       onRetour={() => setVue(vue.groupe ? { ecran: 'groupe', id: vue.groupe } : { ecran: 'liste' })} />
       : vue.ecran === 'comptes' ? (() => {
