@@ -14,10 +14,16 @@ par moyenne. Zoom 13 plutôt que 14 (Seb, 5/12 : VPS à 2 cœurs, 29 Go libres) 
 (≈ 240 Ko par tuile pour 12 mois × 2 mesures, ≈ 1,5 Go pour les Alpes et les Pyrénées) ; les heures exactes d'un
 point sont calculées sur le téléphone. Le calcul des ombres reprend celui du téléphone (capacitor/src/shade/shadow.ts) : garder les deux pareils.
 
-    docker exec mb-api nice -n 19 python soleil.py ecrins          # un massif pour essayer (≈ 30 min)
-    docker exec mb-api nice -n 19 python soleil.py alpes pyrenees  # tout (≈ 12 h ; reprend où il s'est arrêté)
-    docker exec mb-api python soleil.py --bbox 6.0,44.8,6.5,45.1
-    docker exec mb-api python soleil.py --zones              # liste des zones
+Dans un conteneur à part, pas dans mb-api : mb-api redémarre à chaque nouvelle version du serveur (maj-comptes.sh),
+ce qui couperait un calcul de plusieurs heures. Un cœur, 2 Go, priorité basse (VPS à 2 cœurs, runner à côté) :
+
+    M=~/mountainbuddies; docker run -d --rm --name mb-soleil --cpus 1 --memory 2g \
+      -v $M/www/comptes:/app:ro -v $M/comptes-data:/data -w /app python:3.12-slim \
+      sh -c "pip install -q numpy pillow && nice -n 19 python -u soleil.py ecrins"   # ou : alpes pyrenees
+    docker logs -f mb-soleil      # avancement (Ctrl+C pour quitter l'affichage, le calcul continue)
+
+Zones : ecrins (≈ 30 min pour essayer), alpes pyrenees (≈ 12 h) ; --bbox ouest,sud,est,nord ; --zones pour la liste.
+Relancer la même commande reprend où le calcul s'est arrêté.
 
 Le relief téléchargé est gardé dans /data/soleil-relief (effacé à la fin si --menage).
 """
