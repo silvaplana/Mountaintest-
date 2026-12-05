@@ -25,6 +25,9 @@ export function useDictee(ajouter: (t: string) => void, onToast: (m: string) => 
   const sr = useRef<SR | null>(null);
   const ajout = useRef(ajouter);
   ajout.current = ajouter;
+  // Bug n° 3 (5/12) : onToast change à chaque rendu de l'appli ; s'il relançait l'effet, son nettoyage coupait la dictée.
+  const toast = useRef(onToast);
+  toast.current = onToast;
 
   // Android : les phrases et le niveau du son arrivent en événements.
   useEffect(() => {
@@ -37,12 +40,12 @@ export function useDictee(ajouter: (t: string) => void, onToast: (m: string) => 
       Natif.addListener('dicteeNiveau', (x) => setNiveau(Math.max(0, Math.min(1, (x.niveau + 2) / 12)))),
       Natif.addListener('dicteeFin', (x) => {
         setEcoute(false); setPartiel(''); setNiveau(0);
-        if (x.erreur === 9) onToast('Autorise le micro pour dicter');
-        else if (x.erreur != null) onToast('Dictée indisponible : touche 🎤 sur le clavier');
+        if (x.erreur === 9) toast.current('Autorise le micro pour dicter');
+        else if (x.erreur != null) toast.current('Dictée indisponible : touche 🎤 sur le clavier');
       }),
     ];
     return () => { hs.forEach((h) => void h.then((x) => x.remove())); void Natif.arreterEcoute().catch(() => undefined); };
-  }, [onToast]);
+  }, []);
 
   const basculer = async () => {
     if (ecoute) {
