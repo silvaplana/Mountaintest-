@@ -647,7 +647,8 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
         {/* Aide : une seule bulle pour tous les calques (Seb, 26/11). */}
         <button className="aide-long" aria-label="Calques de la carte" data-help="Calques : pentes, vue 3D, ombres, forêts, zones drones, hors ligne, fond de carte, sommets" {...lp('layers')}
           onClick={() => { if (!help) setPairOpen(relief ? null : 'relief'); }}><LayersIcon /><span className="mot">Calques</span></button>
-        {relief && !help && <div className="sous">
+        {/* Seb, 5/12 : un calque touché, le sous-menu se referme (« on ne veut plus les voir après ») ; pas après un appui long (documentation). */}
+        {relief && !help && <div className="sous" onClick={() => { if (!tipPress.current.long) setPairOpen(null); }}>
         {traceState === 'none' && <button disabled={!onDraw} aria-label="Tracer un parcours au doigt" data-help="Trace : tracer au doigt, suivi et vidéo 3D" {...lp('draw')}
           onClick={() => { setPairOpen(null); onDraw?.(); }}><TracesIcon /><span className="mot">Traces</span></button>}
         <button className={pays ? 'gris' : slopes ? 'on' : ''} aria-label="Pentes" data-help="Pentes" {...lp('slopes')} onClick={() => (pays ? franceSeule('Pentes') : onSlopes(!slopes))}><SlopeIcon /><span className="mot">Pentes</span></button>

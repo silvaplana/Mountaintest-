@@ -1096,6 +1096,9 @@ Pas de message vocal : la messagerie d'AppBase n'en a pas.
   On centre ce qui est réellement affiché (Seb, 5/12 16 h 17, colonne trop basse sur son téléphone) : du haut du
   premier bouton visible (le joystick) au bas du dernier (la météo), mesurés à l'écran, entre la barre d'état et la
   barre du bas du téléphone. Icônes rangées, le joystick garde sa place. Jamais plus haut que l'ancienne place (petit écran). En aide, la colonne de la carte reprend toute la hauteur.
+- **Calques : le sous-menu se referme après un choix (Seb, 5/12 16 h 51 : « une fois qu'on a cliqué sur un calque, il
+  faut que ça disparaisse les boutons »)** : toucher un calque l'allume ou l'éteint et referme le sous-menu. Un appui
+  long (documentation) le laisse ouvert.
 - **Sous-menus centrés (Seb, 5/12 midi)** : le sous-menu ne fait plus que monter, il est centré en hauteur sur le
   bouton touché (autant au-dessus qu'en dessous) ; à 24 px de la colonne il ne cache plus les boutons du dessous. S'il
   dépasse en haut ou en bas de l'écran, il se décale juste ce qu'il faut. L'ordre ne change pas (le premier en bas).
