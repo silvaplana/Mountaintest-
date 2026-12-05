@@ -89,16 +89,39 @@ const ShareIcon = () => (
 );
 
 /** Partage une photo (ou un film) de l'album avec l'appli choisie : WhatsApp, mail… (Seb, 25/11). */
+/** La photo ou le film en fichier : sa grande image (ou le film), son type et un nom lisible. */
+async function fichierPhoto(p: PhotoBuddy) {
+  const u = await adresse(p.id, p.video ? 'video' : 'grande', p.envoyee);
+  if (!u) throw new Error('pas encore arrivée');
+  const b = await (await fetch(u)).blob(), mime = b.type || (p.video ? 'video/mp4' : 'image/jpeg');
+  const nom = `mountain-buddies-${p.prise_le.slice(0, 10)}-${p.id.slice(0, 6)}.${p.video ? (mime.includes('webm') ? 'webm' : 'mp4') : 'jpg'}`;
+  return { u, b, mime, nom };
+}
+/** Copie du fichier dans le cache de l'appli, pour la feuille de partage ou la galerie. */
+async function dansLeCache(b: Blob, nom: string) {
+  const data = await new Promise<string>((ok) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1] ?? ''); fr.readAsDataURL(b); });
+  await Filesystem.writeFile({ path: `partage/${nom}`, data, directory: Directory.Cache, recursive: true });
+  return `partage/${nom}`;
+}
+/** ⬇ Enregistrer sur le téléphone (Seb, 5/12) : dans la galerie, album « Mountain Buddies ». */
+export async function enregistrerPhoto(p: PhotoBuddy, onToast?: (m: string) => void) {
+  try {
+    onToast?.(p.video ? 'Film en cours d\'enregistrement…' : 'Photo en cours d\'enregistrement…');
+    const { u, b, mime, nom } = await fichierPhoto(p);
+    if (Capacitor.isNativePlatform()) {
+      const { dossier } = await Natif.enregistrerFilm({ chemin: await dansLeCache(b, nom), nom, mime });
+      onToast?.(`${p.video ? 'Film enregistré' : 'Photo enregistrée'} : ${dossier}`);
+    } else { const a = document.createElement('a'); a.href = u; a.download = nom; a.click(); }
+  } catch (e) {
+    onToast?.(`Enregistrement impossible : ${(e as Error).message}`);
+  }
+}
+/** Partager vers l'extérieur (WhatsApp, mail…) : le fichier lui-même, par la feuille de partage du téléphone. */
 export async function partagerPhoto(p: PhotoBuddy, onToast?: (m: string) => void) {
   try {
-    const u = await adresse(p.id, p.video ? 'video' : 'grande', p.envoyee);
-    if (!u) throw new Error('pas encore arrivée');
-    const b = await (await fetch(u)).blob(), mime = b.type || (p.video ? 'video/mp4' : 'image/jpeg');
-    const nom = `mountain-buddies-${p.prise_le.slice(0, 10)}-${p.id.slice(0, 6)}.${p.video ? (mime.includes('webm') ? 'webm' : 'mp4') : 'jpg'}`;
+    const { u, b, mime, nom } = await fichierPhoto(p);
     if (Capacitor.isNativePlatform()) {
-      const data = await new Promise<string>((ok) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1] ?? ''); fr.readAsDataURL(b); });
-      await Filesystem.writeFile({ path: `partage/${nom}`, data, directory: Directory.Cache, recursive: true });
-      await Natif.partagerFichier({ chemin: `partage/${nom}`, mime, titre: 'Partager' });
+      await Natif.partagerFichier({ chemin: await dansLeCache(b, nom), mime, titre: 'Partager' });
     } else {
       const f = new File([b], nom, { type: mime });
       if (navigator.canShare?.({ files: [f] })) await navigator.share({ files: [f] });
@@ -154,7 +177,11 @@ export function UnAlbum({ x, photos, carnet = false, onCarte, onRetour, onClose,
 }) {
   const [vue, setVue] = useState<'toutes' | 'carnet'>(carnet ? 'carnet' : 'toutes');
   const [ouverte, setOuverte] = useState<number | null>(null);
-  const [menu, setMenu] = useState<PhotoBuddy | null>(null);
+  const [menu, setMenuEtat] = useState<PhotoBuddy | null>(null);
+  // Le doigt qui se lève après l'appui long ne doit pas refermer le menu tout juste ouvert : seul un nouveau toucher
+  // sur le fond le ferme (-1 = touché depuis l'ouverture).
+  const menuLe = useRef(0);
+  const setMenu = (p: PhotoBuddy | null) => { menuLe.current = Date.now(); setMenuEtat(p); };
   const l = vue === 'carnet' ? photos.filter((p) => p.etoile) : photos;
   // Course par course (§7.41) : chaque trace de la sortie avec sa couleur, comme sur la carte du carnet.
   const traces = vue_(lire()).traces.filter((t) => t.sortie === x.id);
@@ -215,9 +242,10 @@ export function UnAlbum({ x, photos, carnet = false, onCarte, onRetour, onClose,
     </div>}
     <BoutonDeposer x={x} onToast={onToast} texte="📷 Déposer mes photos" />
     {ouverte != null && l[ouverte] && <Visionneuse l={l} i={ouverte} onI={setOuverte} onFermer={() => setOuverte(null)} />}
-    {menu && <div className="bd-recues-fond" onClick={() => setMenu(null)}>
+    {menu && <div className="bd-recues-fond" onPointerDown={() => { menuLe.current = -1; }} onClick={() => { if (menuLe.current === -1) setMenu(null); }}>
       <div className="bd-recues" onClick={(ev) => ev.stopPropagation()}>
-        <button onClick={() => { void partagerPhoto(menu, onToast); setMenu(null); }}>Partager</button>
+        <button onClick={() => { void partagerPhoto(menu, onToast); setMenu(null); }}>Partager (WhatsApp, mail…)</button>
+        <button onClick={() => { void enregistrerPhoto(menu, onToast); setMenu(null); }}>Enregistrer sur le téléphone</button>
         <button onClick={() => { mettreEtoile(menu.id, !menu.etoile); setMenu(null); }}>{menu.etoile ? 'Retirer du carnet' : '⭐ Garder pour le carnet'}</button>
         {peutRetirer(menu.par.id, menu.sortie) && <button onClick={() => { retirerPhoto(menu.id); setMenu(null); }}>Retirer de l'album</button>}
         <button onClick={() => setMenu(null)}>Annuler</button>
@@ -333,6 +361,7 @@ export function Visionneuse({ l, i, onI, onFermer, onPlacer }: { l: PhotoBuddy[]
       {/* Partager : la photo en carte dans Mountain Buddies, ou son fichier ailleurs (Seb, 3/12). */}
       <button aria-label="Partager" className="bd-vis-icone" onClick={() => { const so = vue(lire()).sorties.find((y) => y.id === p.sortie); if (so && !p.video) setPartage(so); else void partagerPhoto(p); }}><ShareIcon /></button>
       <button className={p.etoile ? 'oui' : ''} onClick={() => mettreEtoile(p.id, !p.etoile)}>{p.etoile ? '⭐ Dans le carnet' : '☆ Pour le carnet'}</button>
+      <button aria-label="Enregistrer sur le téléphone" className="bd-vis-icone" onClick={() => void enregistrerPhoto(p, setMot)}><EnregistrerIcon /></button>
       {onPlacer && !p.video && <button onClick={() => onPlacer(p)}>📍 Déplacer</button>}
       {moi && <button onClick={() => { retirerPhoto(p.id); onFermer(); }}>Retirer</button>}
     </div>
@@ -342,9 +371,18 @@ export function Visionneuse({ l, i, onI, onFermer, onPlacer }: { l: PhotoBuddy[]
   </div>, document.body);
 }
 
+/** ⬇ au trait : enregistrer sur le téléphone. */
+function EnregistrerIcon() {
+  return <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" /></svg>;
+}
+
 /** Une photo de la liste : sa petite image tout de suite, la grande quand elle approche de l'écran. */
-function PhotoDefile({ p, onClick }: { p: PhotoBuddy; onClick: () => void }) {
+function PhotoDefile({ p, onClick, onLong }: { p: PhotoBuddy; onClick: () => void; onLong: () => void }) {
   const el = useRef<HTMLButtonElement>(null);
+  // Appui long : Partager / Enregistrer (Seb, 5/12) ; le doigt qui bouge (défilement) l'annule.
+  const appui = useRef<{ t: number; long: boolean; y: number }>({ t: 0, long: false, y: 0 });
+  const lacher = () => window.clearTimeout(appui.current.t);
   const [proche, setProche] = useState(false);
   const [t, setT] = useState(tailles.get(p.id) ?? null);
   useEffect(() => { let vivant = true; if (!t) void mesurer(p).then((x) => { if (vivant) setT(x); }); return () => { vivant = false; }; }, [p.id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -355,8 +393,11 @@ function PhotoDefile({ p, onClick }: { p: PhotoBuddy; onClick: () => void }) {
     return () => o.disconnect();
   }, []);
   // Deux doigts posés sur la photo : elle s'ouvre en plein écran, où l'on zoome (Seb, 3/12 : « avec les doigts, on peut pas zoomer »).
-  return <button ref={el} className="bd-defile-photo" style={{ aspectRatio: t ? `${t.w} / ${t.h}` : '3 / 4' }} onClick={onClick}
-    onTouchStart={(ev) => { if (ev.touches.length >= 2) { ev.preventDefault(); onClick(); } }}>
+  return <button ref={el} className="bd-defile-photo" style={{ aspectRatio: t ? `${t.w} / ${t.h}` : '3 / 4' }} onClick={() => { if (!appui.current.long) onClick(); }}
+    onContextMenu={(ev) => ev.preventDefault()} onPointerUp={lacher} onPointerLeave={lacher} onPointerCancel={lacher}
+    onPointerMove={(ev) => { if (Math.abs(ev.clientY - appui.current.y) > 10) lacher(); }}
+    onPointerDown={(ev) => { appui.current.long = false; appui.current.y = ev.clientY; lacher(); appui.current.t = window.setTimeout(() => { appui.current.long = true; navigator.vibrate?.(20); onLong(); }, 550); }}
+    onTouchStart={(ev) => { if (ev.touches.length >= 2) { ev.preventDefault(); lacher(); onClick(); } }}>
     <Image p={p} taille={proche && !p.video ? 'grande' : 'petite'} />
     {p.video && <i className="bd-film">▶</i>}
     <small>{heure(p)}</small>
@@ -369,6 +410,13 @@ function PhotoDefile({ p, onClick }: { p: PhotoBuddy; onClick: () => void }) {
  */
 export function Defile({ titre, l, i, onFermer }: { titre: string; l: PhotoBuddy[]; i: number; onFermer: () => void }) {
   const [ouverte, setOuverte] = useState<number | null>(null);
+  const [menu, setMenuEtat] = useState<PhotoBuddy | null>(null);
+  // Le doigt qui se lève après l'appui long ne doit pas refermer le menu tout juste ouvert : seul un nouveau toucher
+  // sur le fond le ferme (-1 = touché depuis l'ouverture).
+  const menuLe = useRef(0);
+  const setMenu = (p: PhotoBuddy | null) => { menuLe.current = Date.now(); setMenuEtat(p); };
+  const [mot, setMot] = useState('');
+  useEffect(() => { if (!mot) return; const t = setTimeout(() => setMot(''), 3000); return () => clearTimeout(t); }, [mot]);
   const liste = useRef<HTMLDivElement>(null);
   // La liste s'ouvre sur la photo touchée, une fois les hauteurs connues (sinon elle glisserait pendant le chargement).
   useEffect(() => {
@@ -386,9 +434,17 @@ export function Defile({ titre, l, i, onFermer }: { titre: string; l: PhotoBuddy
         <small>{nPhotos} photo{nPhotos > 1 ? 's' : ''}{nFilms ? ` · ${nFilms} film${nFilms > 1 ? 's' : ''}` : ''}{jours.length ? ` · ${jourLong(jours[0])}` : ''}</small></span>
     </div>
     <div className="bd-defile-liste" ref={liste}>
-      {l.map((p, k) => <PhotoDefile key={p.id} p={p} onClick={() => setOuverte(k)} />)}
+      {l.map((p, k) => <PhotoDefile key={p.id} p={p} onClick={() => setOuverte(k)} onLong={() => setMenu(p)} />)}
     </div>
     {ouverte != null && l[ouverte] && <Visionneuse l={l} i={ouverte} onI={setOuverte} onFermer={() => setOuverte(null)} />}
+    {menu && <div className="bd-recues-fond" onPointerDown={() => { menuLe.current = -1; }} onClick={() => { if (menuLe.current === -1) setMenu(null); }}>
+      <div className="bd-recues" onClick={(ev) => ev.stopPropagation()}>
+        <button onClick={() => { void partagerPhoto(menu, setMot); setMenu(null); }}>Partager (WhatsApp, mail…)</button>
+        <button onClick={() => { void enregistrerPhoto(menu, setMot); setMenu(null); }}>Enregistrer sur le téléphone</button>
+        <button onClick={() => setMenu(null)}>Annuler</button>
+      </div>
+    </div>}
+    {mot && <div className="pa-mot bd-defile-mot">{mot}</div>}
   </div>;
 }
 

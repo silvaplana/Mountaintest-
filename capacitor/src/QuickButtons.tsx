@@ -20,8 +20,8 @@ const PocketMode = registerPlugin<{
 import { Photo } from './buddies/photoPrise';
 import { CameraIcon } from './TriPhotos';
 import { IconeSuisCarte } from './buddies/IconeSuisCarte';
-import { PositionIcon, VoitureIcon } from './buddies/Positions';
-import { EpingleOndesIcon } from './buddies/EpinglePartagee';
+import { PositionIcon } from './buddies/Positions';
+import { EpingleOndesIcon, VoitureOndesIcon } from './buddies/EpinglePartagee';
 /** Plugin natif (shared/Weather.java) : ouvre l'appli Météo-France, ou sa page Météo montagne. */
 const Weather = registerPlugin<{ open(o: { mountain: boolean }): Promise<void> }>('Weather');
 const BatterySettings = registerPlugin<{ open(o: { what: string }): Promise<void>; airplane(): Promise<{ on: boolean }> }>('BatterySettings');
@@ -569,7 +569,7 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
         {...lp('carte')} onClick={() => { setPairOpen(null); onCarte(); }}><IconeSuisCarte /><span className="mot">Carte</span></button>}
       {onVoiture && <button className={`qb-voiture${voitureOn ? ' on' : ''}`} aria-pressed={!!voitureOn}
         aria-label={voitureOn ? 'Enlever ma voiture de la carte' : 'Garer ma voiture ici'} data-help="Ma voiture : un appui la gare là où tu es, un autre l'enlève"
-        {...lp('voiture')} onClick={() => { setPairOpen(null); onVoiture(); }}><VoitureIcon garee={!!voitureOn} /><span className="mot">Voiture</span></button>}
+        {...lp('voiture')} onClick={() => { setPairOpen(null); onVoiture(); }}><VoitureOndesIcon /><span className="mot">Voiture</span></button>}
       {onEpingle && <button className="qb-epingle" aria-label="Partager une épingle" data-help="Piquer une épingle avec un texte et la partager"
         {...lp('epingle')} onClick={() => { setPairOpen(null); onEpingle(); }}><EpingleOndesIcon /><span className="mot">Épingle</span></button>}
       </div>}
