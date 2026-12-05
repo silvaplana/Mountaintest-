@@ -1234,6 +1234,7 @@ function FiltreSorties({ groupes, sorties, f, onF }: { groupes: Groupe[]; sortie
         {n > 0 && !ouvert && <i>{n}</i>}
       </button></div>
     {ouvert && <div className="bd-filtres">
+      <button className="bd-filtres-fermer" aria-label="Fermer les filtres" onClick={() => setOuvert(false)}>✕</button>
       <div className="bd-filtres-rang">
         <button className={`bd-fpast${n === 0 ? ' on' : ''}`} onClick={() => onF({ g: [], a: [] })}>Toutes</button>
         {avec.map((x) => <button key={x.id} className={`bd-fpast${g.includes(x.id) ? ' on' : ''}`} onClick={() => onF({ ...f, g: bascule(g, x.id) })}>
