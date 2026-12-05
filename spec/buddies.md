@@ -1082,6 +1082,15 @@ Pas de message vocal : la messagerie d'AppBase n'en a pas.
   tient à 24 px du bouton le plus large de la colonne (icônes seules comme avec les mots), le bouton touché est
   entouré, le reste de la colonne pâlit, et les boutons sortent du bouton un par un en montant (environ un quart de
   seconde). Pas de plateau derrière : la carte reste dégagée.
+- **Batterie sans « Réglages du suivi » (Seb, 5/12 après-midi)** : l'entrée ⚙ « Réglages du suivi » disparaît ; ses
+  réglages sortent tout de suite dans le sous-menu, après Avion et Poche : Écran aux carrefours, Vibration hors trace,
+  Double tap. En ski, « Écran aux carrefours » n'est pas montré (il n'y sert à rien) ; le réglage garde sa valeur pour
+  les autres activités.
+- **Colonne centrée à mi-hauteur (Seb, 5/12 après-midi : « je passe de plus en plus vers un mode de glissage »)** : la
+  colonne d'icônes, joystick compris, est centrée en hauteur sur l'écran, sous le pouce, sur la carte comme dans
+  Buddies. Les deux colonnes partent de la même hauteur : le joystick ne bouge pas quand on passe de la carte à Buddies.
+  On centre sur la colonne la plus longue vue jusque-là, pour que les icônes ne sautent pas d'une marche à l'autre ;
+  jamais plus haut que l'ancienne place (petit écran). En aide, la colonne de la carte reprend toute la hauteur.
 - **Sous-menus centrés (Seb, 5/12 midi)** : le sous-menu ne fait plus que monter, il est centré en hauteur sur le
   bouton touché (autant au-dessus qu'en dessous) ; à 24 px de la colonne il ne cache plus les boutons du dessous. S'il
   dépasse en haut ou en bas de l'écran, il se décale juste ce qu'il faut. L'ordre ne change pas (le premier en bas).
