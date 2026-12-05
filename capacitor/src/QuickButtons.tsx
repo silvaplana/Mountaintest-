@@ -259,9 +259,6 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
   // Ensuite chaque icône bascule son mode ; toucher ailleurs replie. La colonne ne bouge pas (alignée à droite).
   const [pairOpen, setPairOpen] = useState<'avion' | 'relief' | 'meteo' | 'partage' | null>(null);
   const pair = pairOpen === 'avion', relief = pairOpen === 'relief', meteo = pairOpen === 'meteo', partage = pairOpen === 'partage';
-  // ⚙ réglages du suivi (à gauche de 👖) : un appui déplie ⑂, la vibration hors trace et le double tap ; replié avec le duo.
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  useEffect(() => { if (!pair) setSettingsOpen(false); }, [pair]);
   // Bulle du double tap : l'appli ne peut pas activer ce réglage, elle explique et ouvre les réglages du téléphone.
   const [dtBubble, setDtBubble] = useState(false);
   // Bouton « Double tap » sélectionnable comme ses voisins (Seb, 5/12) : allumé = pendant une trace, double tap sur la
@@ -393,7 +390,7 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
     const id = requestAnimationFrame(placer);
     const apres = setTimeout(placer, 400);
     return () => { cancelAnimationFrame(id); clearTimeout(apres); };
-  }, [pairOpen, settingsOpen, niveau]);
+  }, [pairOpen, niveau, activity]);
   const fermer = () => { if (onFermer) onFermer(); else if (native) void CapApp.exitApp(); else onToast('Quitter : seulement dans l’appli'); };
   const press = useRef<{ timer: ReturnType<typeof setTimeout> | null; long: boolean }>({ timer: null, long: false });
   const all = help || wide;
@@ -594,16 +591,16 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
           }}>👖<span className="mot">Poche</span></button>
         {/* Pas d'aide pour les 4 réglages du suivi (Seb, 26/11) : cachés pendant l'aide. */}
         {!help && <>
-        <button className={`ring ${settingsOpen || junctionWake || offVibrate ? 'on' : 'off'}`} aria-label="Réglages du suivi de trace" data-help="Réglages du suivi de trace" {...lp('reglages')}
-          onClick={() => setSettingsOpen(!settingsOpen)}><span className="gear">⚙</span><span className="mot">Réglages du suivi</span></button>
-        {settingsOpen && <>
-          <button className={`ring ${junctionWake ? 'on' : 'off'}`} aria-label="Écran rallumé avant les carrefours pendant le suivi de trace" data-help="Écran aux carrefours" {...lp('carrefours')}
+        {/* Seb, 5/12 : plus d'entrée « Réglages du suivi », ses 3 réglages sortent tout de suite avec Avion et Poche ;
+            en ski, pas d'« Écran aux carrefours » (ça n'y sert à rien). */}
+        <>
+          {activity !== 'ski' && <button className={`ring ${junctionWake ? 'on' : 'off'}`} aria-label="Écran rallumé avant les carrefours pendant le suivi de trace" data-help="Écran aux carrefours" {...lp('carrefours')}
             onClick={() => {
               const on = !junctionWake;
               onJunctionWake(on);
               onToast(on ? 'Écran aux carrefours activé : pendant ▶ Commencer la trace, l’écran se rallume avant chaque carrefour et si tu quittes la trace'
                 : 'Écran aux carrefours désactivé');
-            }}><JunctionWakeIcon /><span className="mot">Écran aux carrefours</span></button>
+            }}><JunctionWakeIcon /><span className="mot">Écran aux carrefours</span></button>}
           <button className={`ring ${offVibrate ? 'on' : 'off'}`} aria-label="Vibration quand je quitte la trace suivie" data-help="Vibration hors trace" {...lp('vibre')}
             onClick={() => {
               const on = !offVibrate;
@@ -617,7 +614,7 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
               setDtOn(on); setDoubleTapEnabled(on);
               if (on) setDtBubble(true); else onToast('Double tap désactivé : il zoome la carte, même pendant une trace');
             }}><DoubleTapIcon /><span className="mot">Double tap</span></button>
-        </>}
+        </>
         </>}
       </div>}
       </div>
