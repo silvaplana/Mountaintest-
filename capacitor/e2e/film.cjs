@@ -361,6 +361,9 @@ async function film() {
         const prof = page.getByLabel('Afficher le profil');
         if (await prof.isVisible().catch(() => false)) await toucher(page, prof, 5000);
         else note('profil : case introuvable');
+        // Le menu de la trace cache le sous-menu Calques : on le referme (la trace reste sur la carte).
+        const fm = page.locator('button[aria-label="Fermer le menu de la trace"]');
+        if (await fm.isVisible().catch(() => false)) await toucher(page, fm, 1200);
       }
     } catch (e) { note(`trace : ${e.message.split('\n')[0]}`); }
 
