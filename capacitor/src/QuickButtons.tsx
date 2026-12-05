@@ -1,7 +1,7 @@
 import { doubleTapEnabled, setDoubleTapEnabled } from './trails/traceWake';
 import { ACTIVITY_ICON, type Activity } from './activity';
 import type { BaseMode } from './config';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { GeolocateControl } from 'maplibre-gl';
 import { App as CapApp } from '@capacitor/app';
 import { Capacitor, registerPlugin } from '@capacitor/core';
@@ -542,27 +542,35 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
   // la première icône visible (la croix), la dernière (Buddies) et une du milieu (déplier), où qu'elles soient.
   const resteRef = useRef<HTMLDivElement>(null);
   const [soudures, setSoudures] = useState<{ haut: [number, number]; bas: [number, number]; cote: [number, number] } | null>(null);
-  useLayoutEffect(() => {
+  // Jamais de mesure à chaque rendu (Seb, 5/12 : écran noir en passant à Buddies en « rose », la mesure relançait un
+  // rendu qui relançait la mesure) : on mesure à l'arrivée, puis seulement quand le bloc change de taille ou de contenu,
+  // au pixel près, et jamais quand il est caché.
+  useEffect(() => {
     const bloc = resteRef.current;
     if (facon !== 'rose' || !bloc) return;
+    let id = 0;
     const caler = () => {
       const c = bloc.getBoundingClientRect();
       const bs = [...bloc.querySelectorAll<HTMLElement>('button')].filter((b) => !b.closest('.sous')).map((b) => b.getBoundingClientRect()).filter((r) => r.height > 0);
-      if (!bs.length) { setSoudures(null); return; }
+      if (!c.height || !bs.length) return;
       const premier = bs.reduce((a, b) => (b.top < a.top ? b : a)), dernier = bs.reduce((a, b) => (b.bottom > a.bottom ? b : a));
       const milieu = (premier.top + dernier.bottom) / 2;
       const m = bs.reduce((a, b) => (Math.abs((b.top + b.bottom) / 2 - milieu) < Math.abs((a.top + a.bottom) / 2 - milieu) ? b : a));
-      const n = { haut: [premier.left + premier.width / 2 - c.left, premier.top - c.top] as [number, number],
-        bas: [dernier.left + dernier.width / 2 - c.left, dernier.bottom - c.top] as [number, number],
-        cote: [(iconesAGauche() ? m.right : m.left) - c.left, m.top + m.height / 2 - c.top] as [number, number] };
+      const p = (x: number, y: number): [number, number] => [Math.round(x - c.left), Math.round(y - c.top)];
+      const n = { haut: p(premier.left + premier.width / 2, premier.top), bas: p(dernier.left + dernier.width / 2, dernier.bottom),
+        cote: p(iconesAGauche() ? m.right : m.left, m.top + m.height / 2) };
       setSoudures((a) => (a && JSON.stringify(a) === JSON.stringify(n) ? a : n));
     };
-    caler();
-    const o = new ResizeObserver(caler);
-    o.observe(bloc); bloc.querySelectorAll('button').forEach((b) => o.observe(b));
-    bloc.addEventListener('animationend', caler);
-    return () => { o.disconnect(); bloc.removeEventListener('animationend', caler); };
-  });
+    const plusTard = () => { cancelAnimationFrame(id); id = requestAnimationFrame(caler); };
+    plusTard();
+    const taille = new ResizeObserver(plusTard);
+    taille.observe(bloc);
+    const contenu = new MutationObserver(plusTard);
+    contenu.observe(bloc, { childList: true, subtree: true });
+    bloc.addEventListener('animationend', plusTard);
+    bloc.addEventListener('transitionend', plusTard);
+    return () => { cancelAnimationFrame(id); taille.disconnect(); contenu.disconnect(); bloc.removeEventListener('animationend', plusTard); bloc.removeEventListener('transitionend', plusTard); };
+  }, [facon]);
   const gesteClic = (e: React.MouseEvent) => {
     if (!glisse.current?.fait) return;
     glisse.current = null; e.stopPropagation(); e.preventDefault();
