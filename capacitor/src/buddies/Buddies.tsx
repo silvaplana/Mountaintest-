@@ -1220,7 +1220,8 @@ function lireFiltre(): Filtre {
 }
 function FiltreSorties({ groupes, sorties, f, onF }: { groupes: Groupe[]; sorties: Sortie[]; f: Filtre; onF: (f: Filtre) => void }) {
   const [ouvert, setOuvert] = useState(false);
-  const avec = groupes.filter((g) => sorties.some((x) => x.groupe === g.id));
+  // Tous les groupes, même sans sortie encore (Seb, 5/12 : « il ne montre pas tous les groupes »).
+  const avec = groupes;
   const g = f.g.filter((id) => avec.some((x) => x.id === id));
   const n = g.length + f.a.length;
   const bascule = (l: string[], v: string) => (l.includes(v) ? l.filter((y) => y !== v) : [...l, v]);
