@@ -169,6 +169,14 @@ def test_claude_laisse_une_note_que_seul_le_super_user_lit(client, relais):
     assert su["message"] == mid and su["numero"] == 1 and [n["etat"] for n in su["notes"]] == ["corrige", "en_cours"]
     t = client.get("/retours", headers=j).text
     assert f"message {mid} · bug n° 1 « Carte blanche »" in t
+    assert client.get("/retours/sujets").status_code == 404
+    assert client.get("/retours/sujets", headers=j).text.startswith("bug n° 1 « Carte blanche » · en_cours (")
+    relais["r"] = {"nature": "bug", "numero_connu": 1, "nom": "x", "analyse": "Précision."}
+    ecrire(client, relais, gid, "C'est sur la carte IGN")
+    assert "· À REVOIR (précisé depuis la note « en_cours »" in client.get("/retours/sujets", headers=j).text
+    relais["r"] = {"nature": "bug", "numero_connu": None, "nom": "Photo à l'envers", "analyse": "Vu."}
+    ecrire(client, relais, gid, "La photo est à l'envers")
+    assert "bug n° 2 « Photo à l'envers » · À TRAITER (aucune note)" in client.get("/retours/sujets", headers=j).text
 
 
 def test_le_super_user_essaie_lui_meme_le_circuit(client, relais):

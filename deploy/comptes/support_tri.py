@@ -243,6 +243,25 @@ def noter(s: Session, numero: int, etat: str, texte: str, pr: str = "", pour_la_
     return qui
 
 
+def a_traiter(s: Session) -> str:
+    """Pour Claude (passage horaire, §7.44) : les sujets numérotés, leur dernière note et les messages qui en parlent.
+    Un bug sans note, ou précisé depuis sa dernière note, attend d'être traité."""
+    lignes = []
+    tickets = s.scalars(select(TicketSupport).where(TicketSupport.numero.is_not(None)).order_by(TicketSupport.numero, TicketSupport.cree_le)).all()
+    for numero in sorted({t.numero for t in tickets}):
+        les = [t for t in tickets if t.numero == numero]
+        note = s.scalar(select(NoteSupport).where(NoteSupport.numero == numero).order_by(NoteSupport.cree_le.desc()).limit(1))
+        dernier = max(t.cree_le for t in les)
+        if note is None:
+            etat = "À TRAITER (aucune note)" if les[0].nature == "bug" else "aucune note"
+        elif dernier > note.cree_le and note.etat != "corrige":
+            etat = f"À REVOIR (précisé depuis la note « {note.etat} » du {note.cree_le:%Y-%m-%d %H:%M} UTC)"
+        else:
+            etat = f"{note.etat} ({note.cree_le:%Y-%m-%d %H:%M} UTC)"
+        lignes.append(f"{les[0].nature} n° {numero} « {les[0].nom} » · {etat} · messages : {', '.join(str(t.message_id) for t in les)}")
+    return "\n".join(lignes) or "(aucun sujet)"
+
+
 def sujets(s: Session, groupe: uuid.UUID) -> list[dict[str, Any]]:
     """Pour le Super User qui ouvre une discussion de support : ses messages numérotés, avec les notes techniques."""
     tickets = s.scalars(select(TicketSupport).where(TicketSupport.groupe_id == groupe, TicketSupport.numero.is_not(None))).all()
