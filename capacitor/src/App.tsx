@@ -15,6 +15,7 @@ import type { GpsFix, GpsMode, GpsSettings } from './gps/types';
 import { COUNTRY_MAP_FROM, MapView } from './MapView';
 import { paysCarte } from './paysCarte';
 import { QuickButtons } from './QuickButtons';
+import { HorsIcones } from './HorsIcones';
 import { ScaleBar } from './map/ScaleBar';
 import { TravelPanel } from './TravelPanel';
 import { Expenses } from './Expenses';
@@ -2022,7 +2023,7 @@ export function App() {
       {/* ⛷ En ski de rando (Seb, 4/12) : le même bouton, pour les itinéraires balisés seulement, quand Skitour n'est pas ouvert. */}
       {!c2c && (activity !== 'ski' || (!skiOn && !skiText && !skiSheet && !topoText && !topoMapOn && !conditions)) && !open && !travel && !lodging && !searching && !framing && map && !traceMenu && navId == null && !freeRec
         && (!c2cDone || (!!c2cView && !isCovered(c2cDone, c2cView))) && !rechercheEnlevee
-        && <div className="search-here alone avec-croix">
+        && <HorsIcones className="search-here alone avec-croix">
           <button onClick={() => openC2c(isBike(activity) ? 'mountain_biking' : 'hiking', isBike(activity) ? activity as Bike : undefined, true, activity === 'ski')}>
             ↻ Rechercher des itinéraires</button>
           {/* ✕ (Seb, 4/12) : « si on l'enlève, il ne revient pas » (gardé sur le téléphone). Pour chercher ensuite :
@@ -2032,7 +2033,7 @@ export function App() {
             try { localStorage.setItem('rechercheItinerairesEnlevee', '1'); } catch { /* ignoré */ }
             setToast('Bouton enlevé. Pour chercher des itinéraires : touche le bouton de ton activité.');
           }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
-        </div>}
+        </HorsIcones>}
       {skiOn && map && !framing && <SkiPanel map={map} password={[IA_MOT_DE_PASSE_INTEGRE, iaPassword].filter(Boolean).join('\n')}
         outings={skiOutings} selected={skiSel} onOutings={setSkiOutings} onSelect={setSkiSel} hidden={!!skiSheet}
         onSheet={(o) => setSkiSheet(rowOf(o))} onMode={skiMode}
