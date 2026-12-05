@@ -9,6 +9,7 @@ import { AppelerQui } from './AppelerQui';
 import { useBuddies } from './Buddies';
 import { heureCourte } from './positions';
 import { appliquer, envoyerMessage, moiBuddy, synchroniser, vue, type MessageBuddy } from './store';
+import { CroixFermer } from '../CroixFermer';
 
 const MOTS = ['Rendez-vous', 'Parking', 'Source', 'Attention'];
 
@@ -68,7 +69,7 @@ export function PoserEpingle({ map, onClose, onToast, traceEnCours, onTrace }: {
         <p className="ep-aide">Touche ailleurs sur la carte pour la déplacer.</p>
       </>}
       <button className="primary" disabled={!point} onClick={() => setQui(true)}>Partager avec…</button>
-      <button onClick={onClose}>Annuler</button>
+      <CroixFermer onClick={onClose} />
     </div>}
     {qui && point && <AppelerQui titre="Partager l'épingle avec qui ?" verbe="Partager l'épingle avec" memoire="positions-recentes"
       icone={<EpingleOndesIcon size={28} />}

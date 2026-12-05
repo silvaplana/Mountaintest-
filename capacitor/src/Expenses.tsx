@@ -131,7 +131,7 @@ function GroupForm({ initial, onSave, onCancel, onDelete, onInvite }: {
   const used = new Set(g.expenses.flatMap((e) => [e.paidBy, ...e.forIds]));
   return (
     <div className="expenses">
-      <div className="xp-head"><button onClick={onCancel}>Annuler</button><b>{initial ? 'Modifier le groupe' : 'Nouveau groupe'}</b><span /></div>
+      <div className="xp-head"><span /><b>{initial ? 'Modifier le groupe' : 'Nouveau groupe'}</b><button onClick={onCancel} aria-label="Fermer">✕</button></div>
       <label className="field">Titre<input value={g.name} onChange={(e) => setG({ ...g, name: e.target.value })} placeholder="ex. Ski 2026" /></label>
       <h3>Participants</h3>
       <p className="hint">Pour l'instant juste un nom. L'e-mail sert à inviter la personne (lien pour installer l'appli). « Moi » : coche-toi.</p>
@@ -185,7 +185,7 @@ function ExpenseForm({ g, initial, onSave, onCancel, onDelete, password }: {
   }
   return (
     <div className="expenses">
-      <div className="xp-head"><button onClick={onCancel}>Annuler</button><b>{initial ? 'Modifier la dépense' : 'Nouvelle dépense'}</b><span /></div>
+      <div className="xp-head"><span /><b>{initial ? 'Modifier la dépense' : 'Nouvelle dépense'}</b><button onClick={onCancel} aria-label="Fermer">✕</button></div>
       <input ref={file} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void readBill(f); }} />
       <button disabled={reading || !password} onClick={() => file.current?.click()}>{reading ? 'Je lis la facture…' : '📷 Photo de la facture (remplit titre et montant)'}</button>
       <label className="field">Titre<input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="ex. Courses, essence, gîte…" /></label>

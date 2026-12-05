@@ -13,6 +13,7 @@ import { listTraces, type SavedTrace } from '../trails/savedTraces';
 import { ajouterFichiers } from '../trails/photosPrises';
 import { traceAuMoment } from '../trails/photosTrace';
 import { heurePhoto, lireHistorique, ouEtaisJe } from '../track/historique';
+import { CroixFermer } from '../CroixFermer';
 
 const Recues = registerPlugin<{ addListener(e: 'recues', cb: (r: { chemins: string[] }) => void): Promise<{ remove: () => void }> }>('PhotosRecues');
 type Ici = { lon: number; lat: number } | null;
@@ -109,7 +110,7 @@ export function PhotosRecues({ ici, onToast, onAlbum, onAvis, onTrace }: { ici: 
       {!occupe && onAvis && !lot.prises && <div className="bd-recues-avis"><span>Ou pour l'équipe :</span>
         <button onClick={() => void versAvis('souci', lot)}><SouciIcon />Un souci</button>
         <button onClick={() => void versAvis('avis', lot)}><AvisIcon />Un avis</button></div>}
-      {!occupe && <button onClick={() => setLot(null)}>{lot.prises ? 'Ne pas ranger' : 'Annuler'}</button>}
+      {!occupe && (lot.prises ? <button onClick={() => setLot(null)}>Ne pas ranger</button> : <CroixFermer onClick={() => setLot(null)} />)}
     </div>
   </div>;
 }

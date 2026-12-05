@@ -17,10 +17,14 @@ Maquette validée par Seb (« c'est très bien comme ça ») : `/mnt/project-fil
   « Annuler » et « Voir sur la carte ».
 
 ## Données
-- Sommets à moins de 30 km : OpenStreetMap (`natural=peak`, avec `ele`) s'il y a du réseau, puis les noms gardés
+- Sommets à moins de 50 km (Seb, 5/12 : à 30 km ceux du fond manquaient) : OpenStreetMap (`natural=peak`, avec `ele`,
+  20 s au plus : Overpass est souvent saturé) et la BD TOPO de l'IGN (sommet, pic, montagne, en 3 × 3 demandes) s'il y a du
+  réseau, puis les noms gardés
   sur le téléphone (natures sommet, pic, montagne : BD TOPO + OSM, `places/placeNames.ts`), sans doublons (même nom à
   moins de 300 m). Altitude = celle d'OSM, sinon le point le plus haut du relief à 100 m autour.
-- Relief : RGE ALTI de l'IGN au zoom 11 (≈ 50 m), lu sur le téléphone d'abord (zone hors ligne), comme les ombres.
+- Relief : RGE ALTI de l'IGN (zoom 10, ≈ 100 m, sur 50 km ; zoom 14 pour mon altitude), lu sur le téléphone d'abord
+  (zone hors ligne), comme les ombres.
+- Journal : d'où viennent les sommets, mon altitude, tuiles de relief manquantes, sommets vus et cachés, boussole, recalage.
   Hors de France, pas de relief : tous les sommets passent pour visibles.
 - Visible = aucun point du relief entre moi et le sommet ne monte plus haut dans le ciel (rotondité de la Terre et
   réfraction comprises, marge de 15 m, 250 m d'épaules du sommet ignorés). Yeux à 1,7 m au-dessus du relief.
