@@ -2113,7 +2113,8 @@ def fiche_topo(id_: int) -> dict:
         "difficulte": _texte(x.get("difficulte")), "expo": _texte(x.get("expo")),
         "depart": _point(x.get("depart")) if x.get("depart") else None,
         "sommets": _points(x.get("sommets") or x.get("sommet")),
-        **{k: _texte(x.get(k)) for k in ("presentation", "itineraire", "variantes", "remarques", "materiel", "biblio")},
+        **{k: _texte(x.get(k)) for k in ("presentation", "itineraire", "remarques", "materiel", "biblio")},
+        "variantes": _variantes(x.get("variantes")),
         "auteur": _pseudo(x.get("auteur")), "gpx": gpx, "trace": _trace(gpx),
     }
     # Photos du topo : celles de l'API, sinon celles de sa page skitour.fr.
@@ -2567,6 +2568,23 @@ def _nombre(v):
 def _entier(v):
     n = _nombre(v)
     return int(n) if n is not None else None
+
+
+def _variantes(v) -> str:
+    """Variantes d'un topo skitour : l'API donne une liste de fiches (nom, dénivelé, ski, orientation, description),
+    pas du texte ; on en fait un paragraphe lisible par variante."""
+    if not isinstance(v, list):
+        return _texte(v)
+    blocs = []
+    for x in v:
+        if not isinstance(x, dict):
+            blocs.append(_texte(x))
+            continue
+        infos = [f"{_entier(x.get('denivele'))} m D+" if _entier(x.get("denivele")) else "",
+                 f"ski {_texte(x.get('ski'))}" if x.get("ski") else "", _texte(x.get("orientation"))]
+        tete = _texte(x.get("nom")) + (f" ({', '.join(i for i in infos if i)})" if any(infos) else "")
+        blocs.append("\n".join(p for p in (tete, _texte(x.get("description")).replace("\r\n", "\n")) if p))
+    return "\n\n".join(b for b in blocs if b)
 
 
 def _texte(v) -> str:
