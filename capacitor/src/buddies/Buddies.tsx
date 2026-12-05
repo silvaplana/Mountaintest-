@@ -40,7 +40,7 @@ import { pendant } from './positions';
 import { ARemplir, MesDispos, NouveauPlanning, Plannings, UnPlanning } from './Planning';
 import {
   aDeux, visageEquipe, accepterDemande, annulerInvitation, renvoyerMail, appliquer, aujourdhui, autreDuDuo, demandesSupport, nomDiscussion, superUser, changerCount, creerCount, mesCounts, creerGroupe, creerSortie, estAdmin, estAdminPrincipal, inviter, joursAvant, lien, lire, marquerVu, nommerAdmin, retirerAdmin, transmettre, nonLus, messagesNonLus,
-  inviterSortie, invitationsRecues, refuserInvitation, contacts, supprimerGroupe, bloquer, debloquer, donnerScan25, estBloque, nouveauCode, ouvrirDuo, partagerTrace, prochaine, quitter, rejoindre, rejointsEnAttente, remettreSortie, renommerGroupe, renommerSortie, changerActiviteSortie, retirer, supprimerSortie, suivre, synchroniser, envoyerAttente, envoyerMessage, vue as vueSorties,
+  inviterSortie, invitationsRecues, refuserInvitation, contacts, supprimerGroupe, bloquer, debloquer, dejaPartagee, donnerScan25, estBloque, nouveauCode, ouvrirDuo, partagerTrace, prochaine, quitter, rejoindre, rejointsEnAttente, remettreSortie, renommerGroupe, renommerSortie, changerActiviteSortie, retirer, supprimerSortie, suivre, synchroniser, envoyerAttente, envoyerMessage, vue as vueSorties,
   type Buddy, type Canal, type Etat, type Groupe, type Invitation, type NouvelleInvitation, type Planning, type Sortie, type TraceBuddy,
 } from './store';
 import { relireAppareil } from './appareil';
@@ -1736,9 +1736,10 @@ function longueur(l: [number, number][]) {
 // ------------------------------------------------------------------ panneau de partage (écran 22, spec §3.4)
 
 /**
- * Le même panneau partout : « Dans une sortie » (les plus actifs), « Ou à mes buddies » (mes groupes),
- * un petit mot, un seul bouton Partager, puis « Ou ailleurs » (les autres applis du téléphone).
- * Les copains un par un arriveront avec la messagerie : aujourd'hui une trace se range dans une sortie ou un groupe.
+ * Le même panneau partout. Une trace part dans une discussion (Seb, 5/12 : « ça vise bien le chat ») : celle d'un
+ * groupe, d'une personne (discussion à deux, créée au besoin) ou d'une sortie, puis un petit mot, un seul bouton
+ * Partager, puis « Ou ailleurs » (les autres applis du téléphone). Là où la même trace est déjà, la tuile le dit.
+ * Un hébergement, lui, se propose seulement dans mes sorties à venir.
  */
 export function PartagePanel({ nom, ligne, hebergement, onAilleurs, onFermer, onToast }: {
   nom: string; ligne: [number, number][]; onAilleurs: () => void; onFermer: () => void; onToast: (m: string) => void;
@@ -1749,6 +1750,8 @@ export function PartagePanel({ nom, ligne, hebergement, onAilleurs, onFermer, on
   const compte = useCompte();
   const [choix, setChoix] = useState<Set<string>>(new Set());
   const [tous, setTous] = useState(false);
+  const [tousBuddies, setTousBuddies] = useState(false);
+  const deja = hebergement ? new Set<string>() : dejaPartagee(nom, ligne, e);
   const [mot, setMot] = useState('');
   const auj = aujourdhui();
   const { sorties } = vueSorties(e);
@@ -1757,8 +1760,11 @@ export function PartagePanel({ nom, ligne, hebergement, onAilleurs, onFermer, on
   const actives = [...sorties].filter((x) => !hebergement || (x.fin >= auj && x.participants.some((p) => p.id === moi || p.id === 'moi')))
     .sort((a, b) => Number(b.fin >= auj) - Number(a.fin >= auj) || b.modifie_le.localeCompare(a.modifie_le)).slice(0, 6);
   const groupes = hebergement ? [] : appliquer(e).filter((g) => g.nature === 'bande');
+  // Une personne : ses buddies de mes groupes ; la trace va dans notre discussion à deux.
+  const buddies = hebergement ? [] : contacts(e).map((c) => c.b);
+  const duo = (b: Buddy) => appliquer(e).find((g) => g.nature === 'duo' && g.membres.some((m) => m.id === b.id));
   const basculer = (id: string) => setChoix((c) => { const n = new Set(c); if (n.has(id)) n.delete(id); else n.add(id); return n; });
-  const partager = () => {
+  const partager = async () => {
     const ids = [...choix];
     if (hebergement) {
       void proposer(ids, hebergement);
@@ -1766,25 +1772,39 @@ export function PartagePanel({ nom, ligne, hebergement, onAilleurs, onFermer, on
       onFermer();
       return;
     }
-    partagerTrace(nom, ligne, mot.trim(), { sorties: ids.filter((id) => sorties.some((x) => x.id === id)), groupes: ids.filter((id) => groupes.some((g) => g.id === id)) });
-    onToast(navigator.onLine ? `« ${nom} » partagée` : `« ${nom} » partira au retour du réseau 🕓`);
-    onFermer();
+    try {
+      const duos: string[] = [];
+      for (const b of buddies) if (choix.has(b.id)) duos.push(await ouvrirDuo(b));
+      partagerTrace(nom, ligne, mot.trim(), { sorties: ids.filter((id) => sorties.some((x) => x.id === id)),
+        groupes: [...ids.filter((id) => groupes.some((g) => g.id === id)), ...duos] });
+      void synchroniser().catch(() => undefined);
+      const n = ids.length;
+      onToast(navigator.onLine ? `« ${nom} » envoyée dans ${n > 1 ? `${n} discussions` : 'la discussion'}` : `« ${nom} » partira au retour du réseau 🕓`);
+      onFermer();
+    } catch (err) { onToast((err as Error).message); }
   };
   return <div className="bd-voile" onClick={onFermer}><div className="bd-feuille bd-partage" onClick={(ev) => ev.stopPropagation()}>
     <div className="xp-head"><h3>Partager « {nom} »</h3><small className="bd-quand">{hebergement ? prixHebergement(hebergement)
       : `${(longueur(ligne) / 1000).toFixed(1)} km`}</small></div>
     {connecte(compte) ? <>
-      {actives.length > 0 && <><h3 className="bd-section">Dans une sortie <small>les plus actives</small></h3>
-        <div className="bd-defile">{actives.map((x) => <button key={x.id} className={`bd-tuile${choix.has(x.id) ? ' oui' : ''}`} onClick={() => basculer(x.id)}>
-          <Carre x={x} taille={88} /><small>{x.nom}</small></button>)}</div></>}
-      {groupes.length > 0 && <><h3 className="bd-section">Ou à mes buddies</h3>
-        <div className="bd-defile">{(tous ? groupes : groupes.slice(0, 5)).map((g) => <button key={g.id} className={`bd-tuile rond${choix.has(g.id) ? ' oui' : ''}`} onClick={() => basculer(g.id)}>
-          <Visage b={{ id: g.id, nom: g.nom, photo: g.photo }} taille={56} /><small>{g.nom}</small></button>)}
+      {groupes.length > 0 && <><h3 className="bd-section">Dans la discussion d'un groupe</h3>
+        <div className="bd-defile">{(tous ? groupes : groupes.slice(0, 5)).map((g) => <button key={g.id} className={`bd-tuile rond${choix.has(g.id) ? ' oui' : ''}`} disabled={deja.has(g.id)} onClick={() => basculer(g.id)}>
+          <Visage b={{ id: g.id, nom: g.nom, photo: g.photo }} taille={56} /><small>{deja.has(g.id) ? 'déjà dedans' : g.nom}</small></button>)}
           {!tous && groupes.length > 5 && <button className="bd-tuile rond" onClick={() => setTous(true)}><span className="bd-ajout">⋯</span><small>Tous</small></button>}</div></>}
+      {buddies.length > 0 && <><h3 className="bd-section">À une personne</h3>
+        <div className="bd-defile">{(tousBuddies ? buddies : buddies.slice(0, 5)).map((b) => {
+          const dedans = !!duo(b) && deja.has(duo(b)!.id);
+          return <button key={b.id} className={`bd-tuile rond${choix.has(b.id) ? ' oui' : ''}`} disabled={dedans} onClick={() => basculer(b.id)}>
+            <Visage b={b} taille={56} /><small>{dedans ? 'déjà dedans' : b.pseudo}</small></button>;
+        })}
+          {!tousBuddies && buddies.length > 5 && <button className="bd-tuile rond" onClick={() => setTousBuddies(true)}><span className="bd-ajout">⋯</span><small>Tous</small></button>}</div></>}
+      {actives.length > 0 && <><h3 className="bd-section">{hebergement ? 'Dans une sortie' : 'Dans la discussion d\'une sortie'} <small>les plus actives</small></h3>
+        <div className="bd-defile">{actives.map((x) => <button key={x.id} className={`bd-tuile${choix.has(x.id) ? ' oui' : ''}`} disabled={deja.has(x.id)} onClick={() => basculer(x.id)}>
+          <Carre x={x} taille={88} /><small>{deja.has(x.id) ? 'déjà dedans' : x.nom}</small></button>)}</div></>}
       {!actives.length && !groupes.length && <p className="hint">{hebergement ? 'Crée une sortie (👥) pour y proposer un hébergement à tes buddies.'
         : 'Crée un groupe ou une sortie (👥) pour y partager tes traces.'}</p>}
       <input value={mot} maxLength={300} placeholder="Un petit mot (facultatif)…" onChange={(ev) => setMot(ev.target.value)} />
-      <button className="primary bd-grand" disabled={!choix.size} onClick={partager}>Partager</button>
+      <button className="primary bd-grand" disabled={!choix.size} onClick={() => void partager()}>Partager</button>
     </> : <p className="hint">Connecte-toi (👤) pour partager tes traces avec tes buddies.</p>}
     <h3 className="bd-section">Ou ailleurs</h3>
     <button className="bd-ligne petite" onClick={() => { onFermer(); onAilleurs(); }}><span className="bd-ajout">⋯</span>

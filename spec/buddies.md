@@ -143,6 +143,13 @@ le partage ouvre toujours les mêmes rangées, dans cet ordre (écrans 22, 23) :
 
 On peut cocher plusieurs destinataires. Un seul bouton « Partager ».
 
+**Une trace vise la discussion (Seb, 5/12)** : après un essai à deux téléphones (« la trace partagée dans un groupe
+n'apparaît pas dans le chat du groupe »), le panneau d'une trace dit où elle arrive : « Dans la discussion d'un
+groupe », « À une personne » (la discussion à deux, créée au besoin, avec mes buddies de groupes), puis « Dans la
+discussion d'une sortie ». Là où la même trace de moi est déjà (même règle anti-doublon que §7, PR #510), la tuile
+affiche « déjà dedans » et ne se coche pas : avant, l'envoi était ignoré sans rien dire. L'hébergement garde
+« Dans une sortie » seulement.
+
 ### 3.5 Vie privée
 
 - On n'invite que des gens qu'on connaît (contacts, mail, téléphone, QR code). Pas
