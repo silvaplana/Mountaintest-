@@ -52,6 +52,8 @@ export interface QuickProps {
   forests: boolean; onForests: () => void;
   /** Drone à gauche de 🌲 : zones interdites ou limitées aux drones de loisir (carte DGAC). */
   drones: boolean; onDrones: (on: boolean) => void;
+  /** Sommets (Seb, 5/12) : la caméra nomme les sommets visibles (spec/sommets-camera.md). */
+  onSommets?: () => void;
   /** Calque « Hors ligne » : zones gardées sur le téléphone et toutes les traces (Seb, 26/11). */
   offline: boolean; onOffline: (on: boolean) => void;
   /** 👥 Buddies (spec/buddies.md §5.1) ; pastille = nombre de groupes qui ont bougé. */
@@ -173,6 +175,13 @@ const LayersIcon = () => (
   </svg>
 );
 
+/** Icône « Sommets » (maquette sommets-camera, Seb 5/12) : un sommet au trait et un fanion planté dessus. */
+const SommetsIcon = () => (
+  <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M2 20 9 9l3 4 3-5 7 12Z" /><path d="M15 8V3" /><path d="M15 3h4l-1 1.5 1 1.5h-4" />
+  </svg>
+);
+
 /** Icône vue 3D : un sommet au trait et « 3D » écrit dessous (maquette « 3D A », Seb 26/11). */
 const View3dIcon = () => (
   <svg viewBox="0 0 48 48" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round">
@@ -216,7 +225,7 @@ const LocateIcon = () => (
 const ACTIVITIES = Object.keys(ACTIVITY_ICON) as Activity[];
 const LAYER_SHORT: Record<BaseMode, string> = { auto: 'Auto', scan25: 'SCAN 25', planign: 'Plan IGN' };
 
-export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte, carteOn, positionOn, onPosition, onPositionLong, onBaseLayer, fonds, baseLayer, onPickBaseLayer, slopes, onSlopes, shade, onShade, tilted, onTilt3d, onFlat, forests, onForests, drones, onDrones, offline, onOffline, onBuddies, nouveautes, avis, onAvis, onSkiText, activity, onActivity, onTopos, weather, onWeather, junctionWake, onJunctionWake, offVibrate, onOffVibrate, traceState, pays, onPhoto, photosEnCours = 0 }: QuickProps) {
+export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte, carteOn, positionOn, onPosition, onPositionLong, onBaseLayer, fonds, baseLayer, onPickBaseLayer, slopes, onSlopes, shade, onShade, tilted, onTilt3d, onFlat, forests, onForests, drones, onDrones, onSommets, offline, onOffline, onBuddies, nouveautes, avis, onAvis, onSkiText, activity, onActivity, onTopos, weather, onWeather, junctionWake, onJunctionWake, offVibrate, onOffVibrate, traceState, pays, onPhoto, photosEnCours = 0 }: QuickProps) {
   // Trois marches (Seb, 30/11) : rangé, icônes seules, icônes + mots ; flèche ou joystick, voir doigt.ts. Choix gardé.
   const [niveau, setNiveau] = useState<Niveau>(niveauIcones);
   const [facon, setFacon] = useState(faconIcones);
@@ -540,7 +549,7 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
         <div className={`pair calques${relief ? ' ouverte' : ''}`} ref={reliefRef}>
         {/* Calques (Seb, 26/11) : ouvre ou referme la ligne des calques ; chacun s'allume à part, on peut les mélanger. */}
         {/* Aide : une seule bulle pour tous les calques (Seb, 26/11). */}
-        <button className="aide-long" aria-label="Calques de la carte" data-help="Calques : pentes, vue 3D, ombres, forêts, zones drones, hors ligne, fond de carte" {...lp('layers')}
+        <button className="aide-long" aria-label="Calques de la carte" data-help="Calques : pentes, vue 3D, ombres, forêts, zones drones, hors ligne, fond de carte, sommets" {...lp('layers')}
           onClick={() => { if (!help) setPairOpen(relief ? null : 'relief'); }}><LayersIcon /><span className="mot">Calques</span></button>
         {relief && !help && <div className="sous">
         {traceState === 'none' && <button disabled={!onDraw} aria-label="Tracer un parcours au doigt" data-help="Trace : tracer au doigt, suivi et vidéo 3D" {...lp('draw')}
@@ -561,6 +570,8 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
             onDrones(!drones);
             if (!drones) onToast('Drones : rouge = interdit, orange = hauteur limitée, sans couleur = 120 m max. Appui long : légende');
           }}><DroneIcon /><span className="mot">Zones drones</span></button>
+        {onSommets && <button aria-label="Nommer les sommets dans la caméra" data-help="Sommets : la caméra nomme les sommets que tu vois" {...lp('sommets')}
+          onClick={() => { setPairOpen(null); onSommets(); }}><SommetsIcon /><span className="mot">Sommets</span></button>}
         </div>}
         </div>
         {/* Seb, 4/12 : Traces est le premier sous-menu de Calques ; il reste dans la colonne pendant une trace commencée. */}
