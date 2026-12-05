@@ -222,7 +222,7 @@ async function film() {
     await page.waitForTimeout(2500);
     try {
       await toucher(page, 'button[aria-label="Calques de la carte"]', 800);
-      await toucher(page, 'button[aria-label="Vue 3D du relief"]', 5000);
+      await toucher(page, 'button[aria-label="Vue 3D du relief"]', 3000);
       await toucher(page, 'button[aria-label="Calques de la carte"]', 800);
       await toucher(page, 'button[aria-label="Vue 3D du relief"]', 1500);
     } catch (e) { note(`3D : ${e.message.split('\n')[0]}`); }
@@ -344,15 +344,22 @@ async function film() {
     try {
       const chemin = await itineraireAEcran(page);
       note(`itinéraire du topo : ${chemin.length} points`);
-      const fermerSki = page.locator('button.ski-tabs-close:visible').first();
-      if (await fermerSki.isVisible().catch(() => false)) await toucher(page, fermerSki, 900);
+      // Le panneau des topos (en bas) prendrait le doigt : on le ferme par sa croix la plus basse.
+      const bas = await page.evaluate(() => {
+        const r = [...document.querySelectorAll('button[aria-label="Fermer"], button[aria-label^="Fermer"]')].map((b) => b.getBoundingClientRect())
+          .filter((x) => x.width > 0 && x.top > innerHeight - 260 && x.bottom <= innerHeight).sort((a, b) => b.top - a.top)[0];
+        return r ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null;
+      });
+      note(`croix du bas : ${JSON.stringify(bas)}`);
+      if (bas) await toucher(page, bas, 1200);
       if (chemin.length >= 4) {
         await texte(page, 'Sa propre trace : Calques › Traces, puis appui long et on glisse le doigt sur l\'itinéraire.', 600);
         await toucher(page, 'button[aria-label="Calques de la carte"]', 900);
         await toucher(page, 'button[aria-label="Tracer un parcours au doigt"]', 1200);
+        if (!(await page.locator('.draw-banner').isVisible().catch(() => false))) throw new Error('mode tracé pas ouvert');
         await va(page, chemin[0], 500);
         await page.mouse.down(); await page.waitForTimeout(700);
-        for (const q of chemin.slice(1)) { await page.mouse.move(q.x, q.y, { steps: 6 }); await page.waitForTimeout(30); }
+        for (const q of chemin.slice(1)) await page.mouse.move(q.x, q.y, { steps: 2 });
         await page.mouse.up(); ici = chemin[chemin.length - 1];
         await page.waitForTimeout(2500);
         await texte(page, 'Le profil : dénivelé, et la pente à chaque pas.', 500);
