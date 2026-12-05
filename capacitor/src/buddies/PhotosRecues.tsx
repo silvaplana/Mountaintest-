@@ -17,7 +17,9 @@ const Recues = registerPlugin<{ addListener(e: 'recues', cb: (r: { chemins: stri
 type Ici = { lon: number; lat: number } | null;
 
 /** `onTrace` : les photos partagées vont sur une de mes traces récentes, à trier comme celles de l'appareil (§7.41). */
-export function PhotosRecues({ ici, onToast, onAlbum, onTrace }: { ici: Ici; onToast: (m: string) => void; onAlbum: (x: Sortie) => void; onTrace?: (t: SavedTrace) => void }) {
+/** `onSupport` : les images partagées s'ouvrent dans « Support Seb », prêtes à envoyer avec un message (Seb, 5/12, §7.42). */
+export function PhotosRecues({ ici, onToast, onAlbum, onTrace, onSupport }: { ici: Ici; onToast: (m: string) => void; onAlbum: (x: Sortie) => void; onTrace?: (t: SavedTrace) => void;
+  onSupport?: (images: File[]) => void }) {
   const [lot, setLot] = useState<{ chemins: string[]; prises: boolean } | null>(null);
   const [occupe, setOccupe] = useState(false);
   const [fait, setFait] = useState<{ x: Sortie; ids: string[] } | null>(null);
@@ -75,6 +77,13 @@ export function PhotosRecues({ ici, onToast, onAlbum, onTrace }: { ici: Ici; onT
   useEffect(() => { if (!fait) return; const t = window.setTimeout(() => setFait(null), 8000); return () => window.clearTimeout(t); }, [fait]);
 
   const n = (k: number) => `${k} photo${k > 1 ? 's' : ''}`;
+  const versSupport = async (l: { chemins: string[] }) => {
+    setOccupe(true);
+    try {
+      const files = (await lireFichiers(l.chemins)).slice(0, 4);
+      if (files.length) onSupport?.(files); else onToast('Images illisibles');
+    } finally { setOccupe(false); setLot(null); }
+  };
   if (fait && !lot) return <div className="bd-prises">
     <button onClick={() => { onAlbum(fait.x); setFait(null); }}>📸 {n(fait.ids.length)} dans « {fait.x.nom} »</button>
     <button onClick={() => { fait.ids.forEach(retirerPhoto); setFait(null); }}>Annuler</button>
@@ -84,6 +93,8 @@ export function PhotosRecues({ ici, onToast, onAlbum, onTrace }: { ici: Ici; onT
   const albums = [...lire().sorties].sort((a, b) => Number(b.debut <= j && j <= b.fin) - Number(a.debut <= j && j <= a.fin) || b.debut.localeCompare(a.debut));
   return <div className="bd-recues-fond">
     <div className="bd-recues">
+      {/* En tête de liste (Seb, 5/12) : montrer une image au support, avec un message. */}
+      {!occupe && onSupport && !lot.prises && <button className="bd-recues-support" onClick={() => void versSupport(lot)}>Écrire au support avec {lot.chemins.length > 1 ? 'ces images' : 'cette image'}</button>}
       {!occupe && onTrace && !lot.prises && auMoment && <>
         <b>{n(lot.chemins.length)} prise{lot.chemins.length > 1 ? 's' : ''} pendant « {auMoment.name} »</b>
         <button className="primary bd-grand" onClick={() => void surTrace(auMoment, lot)}>Les mettre sur cette trace, à trier</button>
