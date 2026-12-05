@@ -251,6 +251,12 @@ un appui passe au fond suivant. Position suit aussi la règle (§7.14).
 **Place de la documentation (Seb, 5/12)** : elle ne va que sur la carte, jamais sur une icône. L'appli mesure les icônes
 à l'écran (colonne et sous-menu ouvert) : la bulle se met à côté d'elles s'il reste au moins 160 px de large, sinon
 dessous, sur toute la largeur ; elle défile si elle est plus haute que la place.
+**Deux étages sur la carte (Seb, 5/12)** : en bas, ce qui est attaché à la carte et bouge avec elle (traces, épingles,
+voitures, bulle d'un lieu) ; au-dessus, les éléments du menu (icônes, sous-menus, documentation, pastilles, barres), qui
+sont « solides » : aucun ne passe sur un autre. Les icônes et leurs sous-menus ne bougent pas ; les autres cherchent la
+place libre la plus proche. Premier cas : la pastille « Rechercher des itinéraires » ne recouvre jamais une icône ; elle
+glisse sur sa ligne s'il y a la place, sinon plus bas, et revient quand le sous-menu se referme (`HorsIcones.tsx`,
+déplacement animé). Les autres éléments flottants sont à passer un par un.
 
 ### 5.2 La liste Buddies (écran 2)
 

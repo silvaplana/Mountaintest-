@@ -1480,6 +1480,8 @@ html:not(.apprentissage) .quick button.velo-col .mot { position: absolute; }
   min-height: 48px; padding: 0 18px; border-radius: 24px; border: 2px solid transparent; font-size: 17px; font-weight: 600;
   background: #ffffffcc; color: #111; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); box-shadow: 0 2px 8px #0003; }
 .search-here.alone { top: calc(env(safe-area-inset-top) + 56px); }
+/* Seb, 5/12 : elle ne recouvre jamais une icône ; HorsIcones la glisse à la place libre la plus proche. */
+.search-here.alone { transition: translate .25s ease; }
 /* Bouton seul sur la carte avec sa croix à droite (Seb, 4/12) : une pastille, deux touches. */
 .search-here.avec-croix { display: flex; align-items: center; padding: 0 0 0 4px; }
 .search-here.avec-croix > button { border: 0; background: none; box-shadow: none; color: inherit; font: inherit; min-height: 48px; padding: 0 10px; }
