@@ -8,6 +8,7 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
 import { DRONE_HELP, DRONE_LEGEND, ICON_HELP, SLOPE_LEGEND, SLOPE_TAGS_HELP, type IconKey } from './iconHelp';
 import { choisirNiveau, faconIcones, iconesAGauche, niveauIcones, type Niveau } from './doigt';
 import { Joystick, type Zone } from './Joystick';
+import { useColonneCentree } from './colonneCentree';
 import type { NatureAvis } from './Avis';
 import { SouciIcon } from './icones';
 
@@ -264,6 +265,8 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
   // Bouton « Double tap » sélectionnable comme ses voisins (Seb, 5/12) : allumé = pendant une trace, double tap sur la
   // carte éteint l'écran ; le rallumage par double tap reste un réglage du téléphone (bulle).
   const [dtOn, setDtOn] = useState(doubleTapEnabled);
+  const colonneRef = useRef<HTMLDivElement>(null);
+  useColonneCentree(colonneRef);
   const pairRef = useRef<HTMLDivElement>(null);
   const reliefRef = useRef<HTMLDivElement>(null);
   const meteoRef = useRef<HTMLDivElement>(null);
@@ -520,7 +523,7 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
       </div>
     </div>}
     {help && <div className="help-close" onClick={() => setHelp(false)}><p className="help-haut">Touche n'importe où pour fermer l'aide</p></div>}
-    <div className={`quick${help ? ' help' : ''}${facon === 'joystick' ? ' joy' : ''}`} onContextMenu={(e) => e.preventDefault()}
+    <div ref={colonneRef} className={`quick${help ? ' help' : ''}${facon === 'joystick' ? ' joy' : ''}`} onContextMenu={(e) => e.preventDefault()}
       onPointerDown={gesteDebut} onPointerMove={gesteBouge} onClickCapture={gesteClic}>
       {facon === 'joystick' ? <Joystick nomBas="Buddies" help={help} onFermerAide={() => setHelp(false)} onAide={() => setHelp(true)}
         bas={<><BuddiesIcon />{nouveautes > 0 && <span className="nb-dot">{nouveautes}</span>}</>} onZone={(z: Zone) => {

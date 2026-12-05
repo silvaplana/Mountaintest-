@@ -1,5 +1,6 @@
 import { ouvrirFluxEvenements } from './evenements';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useColonneCentree } from '../colonneCentree';
 import { choisirNiveau, faconIcones, iconesAGauche, niveauIcones, nouvellesIcones, type Niveau } from '../doigt';
 import { Joystick, type Zone } from '../Joystick';
 import type { Map as MlMap } from 'maplibre-gl';
@@ -333,11 +334,14 @@ function Colonne({ onClose, onToast, onExpenses, onLodging, onTravel, onAccount,
   });
   // Aide (Seb, 26/11) : appui long sur la flèche, une bulle à côté de chaque icône, comme sur la carte.
   const [aide, setAide] = useState(false);
+  // Centrée à mi-hauteur, à la même hauteur que la colonne de la carte (Seb, 5/12).
+  const colonneRef = useRef<HTMLDivElement>(null);
+  useColonneCentree(colonneRef);
   // Rangée : ✕ et la flèche en haut, l’un au-dessus de l’autre, et l'écran prend toute la largeur ; ouverte, la colonne
   // glisse et l'écran se resserre à côté d'elle (Seb, 26/11).
   return <>
   {aide && <div className="bd-aide-voile" onClick={() => setAide(false)}><p>Touche n'importe où pour fermer l'aide</p></div>}
-  <div className={`bd-colonne${ouverte || aide ? '' : ' rangee'}${aide ? ' aide' : ''}${joy ? ' joy' : ''}`}>
+  <div ref={colonneRef} className={`bd-colonne${ouverte || aide ? '' : ' rangee'}${aide ? ' aide' : ''}${joy ? ' joy' : ''}`}>
     <div className="bd-col-haut">
     {joy ? <Joystick nomBas="Messages" help={aide} onAide={() => setAide(true)} onFermerAide={() => setAide(false)} onZone={pousser}
       bas={<>{ic(BULLE, '💬')}{messagesNonLus(e) > 0 && <span className="nb-dot">{messagesNonLus(e)}</span>}</>} /> : <>

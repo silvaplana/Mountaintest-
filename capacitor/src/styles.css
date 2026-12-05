@@ -171,6 +171,9 @@ button.micro { border: 0; border-radius: 50%; background: var(--micro-bg); color
   position: absolute; right: 10px; top: calc(env(safe-area-inset-top) + 10px); z-index: 2;
   display: flex; flex-direction: column; gap: 8px; align-items: flex-end;
 }
+/* Seb, 5/12 : la colonne est centrée à mi-hauteur de l'écran, sous le pouce (colonneCentree.ts pose --colonne-haut) ;
+   jamais plus haut que sa place d'avant. En aide (une étiquette par icône), elle reprend toute la hauteur. */
+.quick:not(.help) { top: max(calc(env(safe-area-inset-top) + 10px), var(--colonne-haut, 0px)); transition: top .25s ease; }
 /* Colonne alignée à droite (les icônes de 44 px centrées sous la flèche de 56 px) : un duo qui se déplie
    vers la gauche ne la fait pas bouger. */
 .quick > button:not(.arrow), .quick > .pair, .quick-reste > button, .quick-reste > .pair, .quick-reste > .ligne { margin-right: 6px; }
@@ -779,6 +782,8 @@ body:has(.sel-barre, .sel-panneau) .draw-banner { display: none; }
 .bd-colonne { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 0 10px 0 2px; overflow: visible;
   position: absolute; z-index: 1; right: 0; top: calc(env(safe-area-inset-top) + 10px); bottom: calc(env(safe-area-inset-bottom) + 16px);
   width: 68px; box-sizing: border-box; background: none; pointer-events: none; transition: transform .35s ease; }
+/* Même hauteur que la colonne de la carte (Seb, 5/12) : le joystick reste au même endroit dans les deux. */
+.bd-colonne { top: max(calc(env(safe-area-inset-top) + 10px), var(--colonne-haut, 0px)); }
 .bd-colonne button { pointer-events: auto; }
 .bd-colonne.rangee { transform: translateX(68px); }
 /* ✕ au-dessus de la flèche, tout en haut (Seb 26/11) : rangée, le haut de la colonne est ramené à l'écran. */
