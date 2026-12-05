@@ -174,6 +174,63 @@ async function skiItalie(navigateur) {
   await ctx.close();
 }
 
+/**
+ * Relief 3D hors de France (Seb, 5/12) : vue 3D aux Écrins (IGN, référence), à Zermatt (swissALTI3D), au Stubai
+ * (relief mondial), à la frontière franco-italienne ; puis les ombres à Zermatt. Compte les tuiles de relief reçues
+ * de chaque source. Ne fait pas échouer le test.
+ */
+async function relief3d(navigateur) {
+  const lieux = [
+    { nom: 'ecrins', lon: 6.3576, lat: 44.9232, zoom: 13 },
+    { nom: 'zermatt', lon: 7.70, lat: 46.0, zoom: 13 },
+    { nom: 'stubai', lon: 11.18, lat: 47.03, zoom: 13 },
+    { nom: 'montgenevre', lon: 6.735, lat: 44.935, zoom: 12.5 },
+  ];
+  for (const l of lieux) await relief3dLieu(navigateur, l).catch((e) => console.log(`Relief 3D ${l.nom} : ${e.message.split('\n')[0]}`));
+}
+
+async function relief3dLieu(navigateur, l) {
+  {
+    const ctx = await navigateur.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'fr-FR' });
+    await ctx.addInitScript((v) => localStorage.setItem('derniereVue', JSON.stringify(v)), { lon: l.lon, lat: l.lat, zoom: l.zoom });
+    // Relief IGN : dans un navigateur, l'IGN refuse les requêtes d'une autre origine (CORS), comme dans panneaux().
+    await ctx.route(/data\.geopf\.fr\/wms-r/, async (r) => {
+      const rep = await r.fetch().catch(() => null);
+      if (!rep) return r.abort();
+      await r.fulfill({ response: rep, headers: { ...rep.headers(), 'access-control-allow-origin': '*' } });
+    });
+    const recu = {};
+    const page = await ctx.newPage();
+    page.on('response', (r) => {
+      const u = r.url();
+      const src = /data\.geopf\.fr\/wms-r/.test(u) ? 'IGN' : /3d\.geo\.admin\.ch/.test(u) ? 'swisstopo' : /elevation-tiles-prod/.test(u) ? 'mondial' : null;
+      if (src) recu[`${src} ${r.status()}`] = (recu[`${src} ${r.status()}`] || 0) + 1;
+    });
+    page.on('requestfailed', (r) => { if (/3d\.geo\.admin\.ch|elevation-tiles-prod/.test(r.url())) recu[`échec ${r.failure()?.errorText}`] = (recu[`échec ${r.failure()?.errorText}`] || 0) + 1; });
+    page.on('console', (m) => { if (m.type() === 'error') console.log(`Relief 3D ${l.nom}, console : ${m.text().slice(0, 200)}`); });
+    const appui = async (label, ms = 700) => { await page.click(`button[aria-label="${label}"]`); await page.waitForTimeout(ms); };
+    await page.goto(URL, { waitUntil: 'load' });
+    await page.locator('button.acc-plus-tard').click({ timeout: 10_000 }).catch(() => {});
+    await page.addStyleTag({ content: '.accueil-voile{display:none!important}' });
+    await page.waitForTimeout(5000);
+    await appui('Toutes les icônes');
+    await appui('Calques de la carte');
+    await appui('Vue 3D du relief', 12000);
+    await page.screenshot({ path: path.join(DIR, `relief3d-${l.nom}.png`) });
+    if (l.nom === 'zermatt') {
+      // À plat, puis les ombres calculées sur le relief suisse.
+      await appui('Vue 3D du relief', 1500);
+      await page.locator('button[aria-label="Ombres du relief"]').evaluate((el) => el.click());
+      await page.waitForTimeout(1500);
+      await page.waitForSelector('.shade-bar .rond-barre.calcul', { state: 'detached', timeout: 90_000 }).catch(() => {});
+      await page.waitForTimeout(2000);
+      await page.screenshot({ path: path.join(DIR, 'relief3d-zermatt-ombres.png') });
+    }
+    console.log(`Relief 3D ${l.nom} : ${JSON.stringify(recu)}`);
+    await ctx.close();
+  }
+}
+
 (async () => {
   fs.mkdirSync(DIR, { recursive: true });
   const navigateur = await chromium.launch();
@@ -185,6 +242,7 @@ async function skiItalie(navigateur) {
   }
   await panneaux(navigateur).catch((e) => console.log(`Panneaux : ${e.message.split('\n')[0]}`));
   await skiItalie(navigateur).catch((e) => console.log(`Ski Italie : ${e.message.split('\n')[0]}`));
+  await relief3d(navigateur).catch((e) => console.log(`Relief 3D : ${e.message.split('\n')[0]}`));
   await navigateur.close();
   if (vides.length) {
     console.error(`Carte vide : ${vides.join(', ')}`);

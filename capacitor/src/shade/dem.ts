@@ -5,6 +5,11 @@
 import type { Bbox, LayerDef } from '../config';
 import { getTileStore } from '../tiles/offlineStore';
 import { latToTileY, lonToTileX, type TileCoord } from '../tiles/tileMath';
+import { inFullFrance, inIgnZone } from '../relief/france';
+import { loadSwissDemTile } from '../relief/suisse';
+import { loadWorldDemTile } from '../relief/monde';
+import { swissPart } from '../suisse/swisstopo';
+import { spainPart } from '../espagne/ignEspana';
 
 export const MNT_LAYER: LayerDef = {
   id: 'mnt',
@@ -84,23 +89,53 @@ export function decodeBil(buf: ArrayBuffer): Float32Array | null {
   return v;
 }
 
-/** Une tuile de relief : disque d'abord, réseau ensuite (et gardée pour la prochaine fois). */
-export async function loadMntTile(t: TileCoord, signal?: AbortSignal): Promise<Float32Array | null> {
+/** Lit une tuile BIL float32 en gardant les trous (pas de donnée : hors de France, mer) en NaN. */
+export function decodeBilRaw(buf: ArrayBuffer): Float32Array | null {
+  if (buf.byteLength !== TILE_BYTES) return null;
+  const v = new Float32Array(buf.slice(0));
+  for (let i = 0; i < v.length; i++) if (!(v[i] > -1000) || v[i] > 9000) v[i] = NaN;
+  return v;
+}
+
+/** Une tuile de relief IGN brute : disque d'abord, réseau ensuite (et gardée pour la prochaine fois). */
+async function loadIgnTile<T>(t: TileCoord, decode: (buf: ArrayBuffer) => T | null, signal?: AbortSignal): Promise<T | null> {
   const store = await getTileStore(MNT_LAYER);
   const local = await store.read(t).catch(() => null);
-  const fromDisk = local ? decodeBil(local) : null;
+  const fromDisk = local ? decode(local) : null;
   if (fromDisk) return fromDisk;
   try {
     const res = await fetch(mntTileUrl(t), { signal });
     if (!res.ok) return null;
     const buf = await res.arrayBuffer();
-    const v = decodeBil(buf);
+    const v = decode(buf);
     if (v) await store.put(t, buf).catch(() => {});
     return v;
   } catch (e) {
     if (signal?.aborted) throw e;
     return null;
   }
+}
+
+/**
+ * Une tuile de relief. En pleine France : le RGE ALTI de l'IGN, exactement comme avant.
+ * Ailleurs (frontière, Suisse, autres pays) : l'IGN là où il a des données, sinon swissALTI3D
+ * dans la frontière suisse, sinon le relief mondial ; ce qui manque encore (hors ligne) vaut 0.
+ */
+export async function loadMntTile(t: TileCoord, signal?: AbortSignal): Promise<Float32Array | null> {
+  if (inFullFrance(t)) return loadIgnTile(t, decodeBil, signal);
+  const ch = swissPart(t);
+  const ign = inIgnZone(t) && ch !== 'in' && spainPart(t) !== 'in' ? await loadIgnTile(t, decodeBilRaw, signal) : null;
+  const hole = (v: Float32Array | null, i: number) => !v || Number.isNaN(v[i]);
+  const holes = (layers: (Float32Array | null)[]) => { for (let i = 0; i < TILE * TILE; i++) if (layers.every((v) => hole(v, i))) return true; return false; };
+  if (ign && !holes([ign])) return ign;
+  const swiss = ch !== 'out' ? await loadSwissDemTile(t, signal) : null;
+  const world = holes([ign, swiss]) ? await loadWorldDemTile(t, signal) : null;
+  if (!ign && !swiss && !world) return null;
+  const out = new Float32Array(TILE * TILE);
+  for (let i = 0; i < out.length; i++) {
+    out[i] = !hole(ign, i) ? ign![i] : !hole(swiss, i) ? swiss![i] : world ? world[i] : 0;
+  }
+  return out;
 }
 
 export interface DemGrid { spec: GridSpec; w: number; h: number; dem: Float32Array; missing: number }

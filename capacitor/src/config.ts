@@ -50,8 +50,8 @@ export interface LayerDef {
   id: string;
   label: string;
   wmtsLayer: string;
-  format: 'image/jpeg' | 'image/png' | 'image/x-bil;bits=32';
-  ext: 'jpg' | 'png' | 'bil';
+  format: 'image/jpeg' | 'image/png' | 'image/x-bil;bits=32' | 'application/vnd.quantized-mesh';
+  ext: 'jpg' | 'png' | 'bil' | 'terrain';
   /** true : flux privé data.geopf.fr/private/wmts, clé obligatoire. */
   needsKey: boolean;
   maxNativeZoom: number;

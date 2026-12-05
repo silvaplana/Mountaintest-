@@ -125,6 +125,9 @@ import { BarresBas } from './BarresBas';
 import { Survol } from './Survol';
 import { WeatherLayer } from './WeatherLayer';
 import { MNT_LAYER, mntTileUrl, mntTilesForZone } from './shade/dem';
+import { inFullFrance, inIgnZone } from './relief/france';
+import { SWISS_DEM_LAYER, swissDemTilesFor, swissDemUrl } from './relief/suisse';
+import { WORLD_DEM_LAYER, worldDemUrl } from './relief/monde';
 import { BatteryShortcuts } from './BatteryShortcuts';
 import { elevate, trailToGpx, type ElevatedTrail } from './trails/elevation';
 import { costLine, fetchWebHikes, hikeDetail, IA_MOT_DE_PASSE_INTEGRE, type WebHike } from './trails/webHikes';
@@ -1109,7 +1112,20 @@ export function App() {
       }),
       ...(swiss.length ? [{ layer: SWISS_LAYER, label: `${SWISS_LAYER.label}, zooms ${OFFLINE_MIN_ZOOM} à ${OFFLINE_MAX_ZOOM}`, tiles: swiss, url: swissTileUrl }] : []),
       ...(spain.length ? [{ layer: SPAIN_LAYER, label: `${SPAIN_LAYER.label}, zooms ${OFFLINE_MIN_ZOOM} à ${OFFLINE_MAX_ZOOM}`, tiles: spain, url: spainTileUrl }] : []),
-      { layer: MNT_LAYER, label: `${MNT_LAYER.label}, pour les ombres`, tiles: mntTilesForZone(reliefBbox).filter((t) => swissPart(t) !== 'in' && spainPart(t) !== 'in'), url: mntTileUrl },
+      { layer: MNT_LAYER, label: `${MNT_LAYER.label}, pour les ombres`, tiles: mntTilesForZone(reliefBbox).filter((t) => swissPart(t) !== 'in' && spainPart(t) !== 'in' && inIgnZone(t)), url: mntTileUrl },
+      ...reliefAilleurs(reliefBbox),
+    ];
+  }
+
+  /** Relief hors de France (aucune tuile pour une zone en pleine France) : swissALTI3D en Suisse, mondial ailleurs. */
+  function reliefAilleurs(reliefBbox: Bbox) {
+    const hors = mntTilesForZone(reliefBbox).filter((t) => !inFullFrance(t));
+    const swiss = new Map<string, TileCoord>();
+    for (const t of hors) if (swissPart(t) !== 'out') for (const g of swissDemTilesFor(t)) swiss.set(`${g.z}/${g.x}/${g.y}`, g);
+    const world = hors.filter((t) => swissPart(t) !== 'in');
+    return [
+      ...(swiss.size ? [{ layer: SWISS_DEM_LAYER, label: `${SWISS_DEM_LAYER.label}, pour la 3D et les ombres`, tiles: [...swiss.values()], url: swissDemUrl }] : []),
+      ...(world.length ? [{ layer: WORLD_DEM_LAYER, label: `${WORLD_DEM_LAYER.label}, pour la 3D et les ombres`, tiles: world, url: worldDemUrl }] : []),
     ];
   }
 
@@ -1185,7 +1201,7 @@ export function App() {
   }
 
   async function clearZone() {
-    for (const l of [LAYERS.scan25, LAYERS.planign, MNT_LAYER, SWISS_LAYER, SPAIN_LAYER]) await (await getTileStore(l)).clear();
+    for (const l of [LAYERS.scan25, LAYERS.planign, MNT_LAYER, SWISS_DEM_LAYER, WORLD_DEM_LAYER, SWISS_LAYER, SPAIN_LAYER]) await (await getTileStore(l)).clear();
     await clearPlaceNames();
     await clearDroneZones();
     setDroneZones({ type: 'FeatureCollection', features: [] });
