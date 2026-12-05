@@ -111,6 +111,8 @@ que le Super User a mise pour tout le monde (onglet Actus, GET /reglages, PUT /s
 - **Geste du pouce (Seb, 5 décembre)** : sur la carte, glisser le pouce sur une icône de la colonne vers le milieu de
   l'écran = une marche de plus, vers le bord = une de moins (une marche par glissé). Le glissé ne déclenche pas l'icône.
   Le joystick reste : tout rangé, il n'y a plus d'icône à glisser et c'est lui qui les fait revenir.
+  Tout rangé, une languette reste au milieu du bord (30 × 110 px visibles, prise sur 52 × 140 px pour les gants) : la
+  tirer vers le milieu ou la toucher ressort les icônes. Sur Android, le geste « retour » n'est pas pris sur ces 160 dp.
 
 **Anciennes ou nouvelles icônes (Seb, 26 novembre)** : case « Nouvelles icônes dans Buddies » dans 👤 Mon compte
 (Paramètres), gardée sur le téléphone. Décochée (par défaut) : les anciennes, émojis en couleur 📞 💬 📅 📸 🚗 👤
