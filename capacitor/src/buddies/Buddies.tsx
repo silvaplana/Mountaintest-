@@ -1156,6 +1156,8 @@ function Liste({ e, groupes, sorties, plannings, onRemplir, onOuvrir, onSortie, 
 }) {
   const enAttente = e.attente.length;
   const haut = prochaine(sorties);
+  const [groupesOuverts, setGroupesOuverts] = useState(() => { try { return localStorage.getItem('groupesOuverts') !== '0'; } catch { return true; } });
+  const plierGroupes = (o: boolean) => { setGroupesOuverts(o); try { localStorage.setItem('groupesOuverts', o ? '1' : '0'); } catch { /* ignoré */ } };
   const suppression = useSuppression();
   const nomGroupe = (x: Sortie) => groupes.find((g) => g.id === x.groupe)?.nom ?? '';
   const ch = useChoix(e, groupes, onToast, suppression.supprimer);
@@ -1176,8 +1178,10 @@ function Liste({ e, groupes, sorties, plannings, onRemplir, onOuvrir, onSortie, 
     {(e.demandes ?? []).map((d) => <div key={d.groupe} className="acc-bandeau orange"><span>🕓</span><span>Demande envoyée pour « {d.nom} » : un admin doit l'accepter.</span></div>)}
     {plannings.map((p) => <ARemplir key={p.id} p={p} avecNom onRemplir={() => onRemplir(p)} />)}
     {haut && <Affiche x={haut} onClick={() => onSortie(haut)} />}
-    <h3 className="bd-section">Groupes</h3>
-    {groupes.map((g) => <button key={g.id} className={`bd-ligne${ch.choisi({ groupe: g }) ? ' choisi' : ''}`} onClick={() => onOuvrir(g.id)}
+    {/* Groupes repliables (Seb, 5/12) : replié, seul le groupe de la sortie en cours ou à venir reste ; choix gardé. */}
+    <button className="bd-section bd-section-pli" aria-expanded={groupesOuverts} onClick={() => plierGroupes(!groupesOuverts)}>
+      <span><span className="bd-annee-fleche">{groupesOuverts ? '▾' : '▸'}</span>Groupes</span>{!groupesOuverts && <small>{groupes.length}</small>}</button>
+    {(groupesOuverts ? groupes : groupes.filter((g) => g.id === haut?.groupe)).map((g) => <button key={g.id} className={`bd-ligne${ch.choisi({ groupe: g }) ? ' choisi' : ''}`} onClick={() => onOuvrir(g.id)}
       {...(g.nature === 'bande' ? ch.appui({ groupe: g }) : {})}>
       {g.nature === 'me_time' ? <Visage b={{ id: g.id, pseudo: nomAffiche(), photo: lireCompte().profil?.photo ?? null }} taille={56} />
         : <Visage b={{ id: g.id, nom: g.nom, photo: g.photo }} taille={56} />}
