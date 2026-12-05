@@ -247,7 +247,10 @@ messages), pas celle des autres. Le Super User voit en plus, pour chacun, sa pla
 **Règle de l'appui long (Seb, 5 décembre)** : un appui long sur une icône affiche sa documentation ; on l'enlève en
 touchant la carte. Seule exception, l'activité (⛷ 🚵 🚴 🚲 🥾), où il faut aller vite : ses variantes s'ouvrent à sa
 gauche, on en choisit une. Le fond de carte suit la règle depuis le 5 décembre (avant : appui long = choisir le fond) :
-un appui passe au fond suivant.
+un appui passe au fond suivant. Position suit aussi la règle (§7.14).
+**Place de la documentation (Seb, 5/12)** : elle ne va que sur la carte, jamais sur une icône. L'appli mesure les icônes
+à l'écran (colonne et sous-menu ouvert) : la bulle se met à côté d'elles s'il reste au moins 160 px de large, sinon
+dessous, sur toute la largeur ; elle défile si elle est plus haute que la place.
 
 ### 5.2 La liste Buddies (écran 2)
 
@@ -1070,10 +1073,9 @@ Pas de message vocal : la messagerie d'AppBase n'en a pas.
   toujours montré.
 - **☰ du Super User (Seb, 28/11)** : le bouton qui ouvre le bandeau du bas quitte la carte pour le bas de la colonne
   de Buddies, sous la clé 🔑 ; il ferme Buddies et ouvre le bandeau. Toujours visible du Super User seul.
-- **Appui long : écran « Ma position »** (simplifié le 26/11, Seb ne comprenait pas l'écran de choix) : en haut, ma
-  position partagée ou non (avec qui, jusqu'à quelle heure) ; « Qui me montre sa position » : les buddies visibles,
-  un toucher montre la carte centrée sur lui ; un seul bouton « Partager ma position » / « Arrêter de partager »,
-  qui fait comme l'icône. Plus de choix des groupes un par un.
+- **Appui long sur Position : sa documentation** (Seb, 5/12, comme toutes les icônes). L'écran « Ma position »
+  (ma position partagée ou non, « Qui me montre sa position ») est retiré : il ne s'ouvrait que par cet appui long.
+  Les buddies qui montrent leur position restent visibles sur la carte.
 - **Même mécanique** que §7.7 : toutes les 5 minutes, écran éteint compris, jusqu'à 19 h, sans réseau la dernière
   attend. Toujours une seule épingle : l'enfoncer ici relève celle d'une sortie, et inversement ; une même
   position part vers chaque groupe choisi.
