@@ -1146,7 +1146,7 @@ Pas de message vocal : la messagerie d'AppBase n'en a pas.
   point tiré du relief chargé (jusqu'à 25 km), course du soleil toutes les 2 min, pente du point comptée ; « plein
   soleil » = énergie reçue, soleil de face et haut (atténuation de l'air pour le soleil bas). Un 2e toucher enlève le
   point (pastille d'info). « Rechercher des itinéraires » évite la barre agrandie.
-- **Carte Soleil (Seb, 5/12)** : icône « Soleil » (montagne à face hachurée + soleil) à côté d'« Ombres » (montagne +
+- **Carte Ensoleillement (Seb, 5/12 ; « Soleil » renommé « Ensoleillement » le 5/12 au soir)** : icône « Ensoleillement » (montagne à face hachurée + soleil) à côté d'« Ombres » (montagne +
   soleil-horloge, remplace 🌗) dans Calques, grisée hors de France. Soleil direct reçu par jour, ombres du relief
   comprises, **mois par mois** (le 15 ; Seb : « l'ensoleillement est pas mal différent selon les mois »), en deux
   mesures comme la case « intensité » de CalTopo : **Énergie** (« heures de plein soleil » : cos de l'incidence ×
