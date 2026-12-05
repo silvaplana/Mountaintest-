@@ -1106,7 +1106,9 @@ Pas de message vocal : la messagerie d'AppBase n'en a pas.
   « Ranger »…) ; elle reste quand tout est rangé, appui long = l'aide. **Rose** : les repères sont éparpillés en
   languettes soudées aux icônes, de la même matière, qui partent avec elles dans l'animation : croix au-dessus de la
   première icône, Buddies sous la dernière (avec la pastille des nouveautés), flèche sur le côté d'une icône du milieu
-  tant qu'il reste une marche à déplier ; rien vers le bord. Tout rangé, il ne reste que la languette du bord. Dans
+  tant qu'il reste une marche à déplier ; rien vers le bord. Tout rangé, il ne reste que la languette du bord. **Le choix du Super User s'impose à tout le monde (Seb, 5/12 17 h 44 : « c'est le
+  Super User qui décide »)** : le choix du profil est alors grisé, avec un cadenas ; il ne compte que si le Super User
+  a réglé « Au choix de chacun ». Dans
   Buddies, ces deux façons gardent pour l'instant la flèche. À voir à l'usage : faire disparaître les repères une fois
   les gestes acquis.
 - **Calques : le sous-menu se referme après un choix (Seb, 5/12 16 h 51 : « une fois qu'on a cliqué sur un calque, il

@@ -23,14 +23,16 @@ describe('Icônes en trois marches', () => {
 });
 
 describe('Flèche ou joystick', () => {
-  it('flèche par défaut, puis celle du Super User, puis celle du profil', () => {
+  it('flèche par défaut ; le choix du Super User s’impose ; le profil ne compte que « au choix de chacun »', () => {
     expect(faconIcones()).toBe('fleche');
-    faconParDefaut('joystick');
-    expect(faconIcones()).toBe('joystick');
-    choisirFacon('fleche');
-    expect(faconIcones()).toBe('fleche');
+    faconParDefaut('rose');
+    expect(faconIcones()).toBe('rose');
+    choisirFacon('joystick');
+    expect(faconIcones()).toBe('rose');
     faconParDefaut('n’importe quoi');
-    expect(faconIcones()).toBe('fleche');
+    expect(faconIcones()).toBe('rose');
+    faconParDefaut('chacun');
+    expect(faconIcones()).toBe('joystick');
   });
   it('trouve la zone : haut, bas, gauche, droite, rien au centre', () => {
     expect(zoneDe(0, -20)).toBe('haut');

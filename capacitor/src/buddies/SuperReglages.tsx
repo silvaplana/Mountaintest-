@@ -5,7 +5,7 @@ import { RELAIS_URL } from '../trails/webHikes';
 import { choisirTransportCarte, retenirAppelsImposes, transportCarte, type AppelsImposes } from './appel';
 
 type Modele = 'sonnet' | 'opus' | 'haiku';
-type Reglages = { facon_icones: Facon; appels: AppelsImposes; bud_modele?: Modele };
+type Reglages = { facon_icones: Facon | 'chacun'; appels: AppelsImposes; bud_modele?: Modele };
 type BudMois = { questions: number; cout_usd: number };
 
 const usd = (n: number) => `${n.toFixed(2).replace('.', ',')} $`;
@@ -83,13 +83,14 @@ export function SuperReglages({ onToast }: { onToast: (t: string) => void }) {
       <p className="su-aide">Imposé, le choix est grisé dans le profil de chacun, avec un cadenas.</p>
     </Partie>
 
-    <Partie titre="Bouton des icônes" resume={FACONS.find(([f]) => f === r.facon_icones)?.[1] ?? 'Flèche'} aide="Flèche, joystick, pastille ou rose par défaut pour tout le monde">
+    <Partie titre="Bouton des icônes" resume={FACONS.find(([f]) => f === r.facon_icones)?.[1] ?? 'Chacun choisit'} aide="Imposer la flèche, le joystick, la pastille ou la rose à tout le monde">
       <div className="acc-main-choix quatre">
-        {FACONS.map(([v, t]) => (
-          <button key={v} className={r.facon_icones === v ? 'on' : ''} data-help={`${t} pour tout le monde`}
-            onClick={() => void changer({ facon_icones: v }, `${t} pour tout le monde`)}>{t}</button>))}
+        {/* Seb, 5/12 : « quand le Super User choisit, ça s'impose à tout le monde » ; sinon, au choix de chacun. */}
+        {([...FACONS, ['chacun', 'Au choix de chacun']] as [Facon | 'chacun', string][]).map(([v, t]) => (
+          <button key={v} className={r.facon_icones === v ? 'on' : ''} data-help={v === 'chacun' ? t : `${t} pour tout le monde`}
+            onClick={() => void changer({ facon_icones: v }, v === 'chacun' ? 'Chacun choisit dans son profil' : `${t} pour tout le monde`)}>{t}</button>))}
       </div>
-      <p className="su-aide">Par défaut pour tout le monde ; chacun peut changer dans son profil.</p>
+      <p className="su-aide">Imposé à tout le monde : le choix est grisé dans le profil de chacun, avec un cadenas.</p>
     </Partie>
 
 
