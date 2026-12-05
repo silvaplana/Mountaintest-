@@ -38,3 +38,15 @@ def test_appels_imposes_a_tout_le_monde_par_le_super_user(client):
     assert client.get("/reglages").json()["appels"] == "telephone"
     client.put("/super/reglages", json={"appels": "chacun"}, headers=entete())
     assert client.get("/reglages").json()["appels"] == "chacun"
+
+
+def test_modele_de_bud_choisi_par_le_super_user_pour_tout_le_monde(client):
+    """Cerveau de Bud (Seb, 5/12) : Sonnet par défaut ; seul le Super User le change, et ça vaut pour tous."""
+    assert client.get("/reglages").json()["bud_modele"] == "sonnet"
+    client.get("/moi", headers=entete())
+    assert client.put("/super/reglages", json={"bud_modele": "opus"}, headers=entete()).status_code == 403
+    rendre_super_user("u1")
+    assert client.put("/super/reglages", json={"bud_modele": "gpt"}, headers=entete()).status_code == 422
+    assert client.put("/super/reglages", json={"bud_modele": "opus"}, headers=entete()).json()["bud_modele"] == "opus"
+    client.put("/super/reglages", json={"appels": "telephone"}, headers=entete())
+    assert client.get("/reglages").json().items() >= {"bud_modele": "opus", "appels": "telephone"}.items()
