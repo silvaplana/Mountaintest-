@@ -197,20 +197,12 @@ async function acte2(page, ctx, trace, t0) {
   await texte(page, 'Pour tenir toute la journée : Batterie, puis Mode poche.', 600);
   await toucher(page, 'button[aria-label^="Batterie"]', 2500);
   // Le mode poche est grisé dans le navigateur (téléphone seulement) : la main le montre sans le toucher,
-  // puis un fondu au noir figure l'écran qui s'éteint dans la poche.
+  // la légende dit le reste (Seb, 5/12 : « on n'est pas obligé de le démontrer »).
   const poche = page.locator('button[aria-label^="Mode poche"]');
   if (await poche.isVisible().catch(() => false)) await va(page, await centre(page, poche), 2500);
   else note('acte 2 : bouton Mode poche absent');
   await texte(page, 'Téléphone dans la poche : l\'écran s\'éteint, la trace continue. On le ressort : il se rallume.', 600);
-  await page.evaluate(() => {
-    const n = document.createElement('div'); n.id = 'film-noir';
-    n.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;transition:opacity .6s;z-index:99998';
-    document.body.appendChild(n); requestAnimationFrame(() => { n.style.opacity = '1'; });
-  });
-  await page.waitForTimeout(3000);
-  await page.evaluate(() => { document.getElementById('film-noir').style.opacity = '0'; });
-  await page.waitForTimeout(1500);
-  await page.evaluate(() => document.getElementById('film-noir')?.remove());
+  await page.waitForTimeout(3500);
   await toucher(page, 'button[aria-label^="Batterie"]', 1200);
   await texte(page, '', 800);
 }
