@@ -765,7 +765,7 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
         <button className={pays ? 'gris' : slopes ? 'on' : ''} aria-label="Pentes" data-help="Pentes" {...lp('slopes')} onClick={() => (pays ? franceSeule('Pentes') : onSlopes(!slopes))}><SlopeIcon /><span className="mot">Pentes</span></button>
         <button className={tilted ? 'on' : ''} aria-label="Vue 3D du relief" data-help="Vue 3D" {...lp('view3d')} onClick={() => (tilted ? onFlat() : onTilt3d())}><View3dIcon /><span className="mot">Vue 3D</span></button>
         <button className={shade ? 'on' : ''} aria-label="Ombres du relief" data-help="Ombres" {...lp('shade')} onClick={() => onShade(!shade)}><OmbresIcon /><span className="mot">Ombres</span></button>
-        <button className={pays ? 'gris' : soleil ? 'on' : ''} aria-label="Carte Soleil, hiver ou été" data-help="Soleil" {...lp('soleil')} onClick={() => (pays ? franceSeule('Soleil') : onSoleil(!soleil))}><SoleilIcon /><span className="mot">Soleil</span></button>
+        <button className={pays ? 'gris' : soleil ? 'on' : ''} aria-label="Ensoleillement, mois par mois" data-help="Ensoleillement" {...lp('soleil')} onClick={() => (pays ? franceSeule('Ensoleillement') : onSoleil(!soleil))}><SoleilIcon /><span className="mot">Ensoleillement</span></button>
         <button className={offline ? 'on' : ''} aria-label="Hors ligne : ce qui est gardé sur le téléphone" data-help="Hors ligne" {...lp('offline')}
           onClick={() => onOffline(!offline)}><OfflineLayerIcon /><span className="mot">Hors ligne</span></button>
         {/* 🗺 avec ⛰ : tout ce qui touche à la vue de la carte au même endroit (Seb, 24/11). */}

@@ -1140,7 +1140,7 @@ export function App() {
       ...reliefAilleurs(reliefBbox),
       // Carte Soleil (calculée sur le VPS, France) : ce mois-ci et le suivant, énergie et durée (≈ 1 Mo par zone).
       ...[moisDuJour(), moisDuJour() % 12 + 1].flatMap((mois) => (['energie', 'duree'] as Mesure[]).map((m) => ({
-        layer: soleilLayer(m, mois), label: `Carte Soleil, ${MOIS[mois - 1]}${m === 'duree' ? ' (durée)' : ''}`,
+        layer: soleilLayer(m, mois), label: `Ensoleillement, ${MOIS[mois - 1]}${m === 'duree' ? ' (durée)' : ''}`,
         tiles: mntTilesForZone(reliefBbox).filter((t) => t.z <= SOLEIL_MAX_ZOOM && inIgnZone(t)), url: soleilUrl(m, mois) }))),
     ];
   }

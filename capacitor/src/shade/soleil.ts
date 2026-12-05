@@ -30,8 +30,8 @@ export function soleilLayer(m: Mesure, mois: number): LayerDef {
   const id = `soleil-${m}-${String(mois).padStart(2, '0')}`;
   let l = layers.get(id);
   if (!l) {
-    l = { id, label: `Carte Soleil, ${MOIS[mois - 1]} (${m === 'energie' ? 'énergie' : 'durée'})`, wmtsLayer: id, format: 'image/png', ext: 'png',
-      needsKey: false, maxNativeZoom: SOLEIL_MAX_ZOOM, attribution: 'Soleil : calcul Mountain Buddies sur relief IGN' };
+    l = { id, label: `Ensoleillement, ${MOIS[mois - 1]} (${m === 'energie' ? 'énergie' : 'durée'})`, wmtsLayer: id, format: 'image/png', ext: 'png',
+      needsKey: false, maxNativeZoom: SOLEIL_MAX_ZOOM, attribution: 'Ensoleillement : calcul Mountain Buddies sur relief IGN' };
     layers.set(id, l);
   }
   return l;
@@ -159,5 +159,5 @@ export function registerSoleilProtocol() {
 export const soleilTiles = (m: Mesure, mois: number) => [`soleil://${m}/${mois}/{z}/{x}/{y}`];
 export const SOLEIL_SOURCE: maplibregl.RasterSourceSpecification = {
   type: 'raster', tiles: soleilTiles('energie', 1), tileSize: TILE, minzoom: SOLEIL_MIN_ZOOM, maxzoom: SOLEIL_MAX_ZOOM,
-  attribution: 'Soleil : calcul Mountain Buddies sur relief IGN',
+  attribution: 'Ensoleillement : calcul Mountain Buddies sur relief IGN',
 };
