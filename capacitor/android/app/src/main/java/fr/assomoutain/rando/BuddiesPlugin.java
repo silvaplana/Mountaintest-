@@ -373,7 +373,8 @@ public class BuddiesPlugin extends Plugin {
     }
 
     /**
-     * ⬇ Enregistre un film du cache dans la galerie : Movies/Mountain Buddies (un album de la galerie).
+     * ⬇ Enregistre un film (ou une photo, mime image/…) du cache dans la galerie : Movies/Mountain Buddies, ou
+     * Pictures/Mountain Buddies pour une photo (un album de la galerie).
      * Avant Android 10, écrire là demande une permission : le film va dans le dossier Movies de l'appli.
      */
     @PluginMethod
@@ -386,10 +387,11 @@ public class BuddiesPlugin extends Plugin {
                 android.content.ContentValues v = new android.content.ContentValues();
                 v.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, nom);
                 v.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, mime);
-                v.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_MOVIES + "/Mountain Buddies/");
+                boolean image = mime.startsWith("image/");
+                v.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, (image ? android.os.Environment.DIRECTORY_PICTURES : android.os.Environment.DIRECTORY_MOVIES) + "/Mountain Buddies/");
                 v.put(android.provider.MediaStore.MediaColumns.IS_PENDING, 1);
                 android.content.ContentResolver cr = getContext().getContentResolver();
-                Uri uri = cr.insert(android.provider.MediaStore.Video.Media.EXTERNAL_CONTENT_URI, v);
+                Uri uri = cr.insert(image ? android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI : android.provider.MediaStore.Video.Media.EXTERNAL_CONTENT_URI, v);
                 if (uri == null) throw new IllegalStateException("galerie inaccessible");
                 try (java.io.OutputStream o = cr.openOutputStream(uri)) { copier(in, o); }
                 v.clear();
@@ -397,10 +399,11 @@ public class BuddiesPlugin extends Plugin {
                 cr.update(uri, v, null, null);
                 r.put("dossier", "Galerie › Mountain Buddies");
             } else {
-                java.io.File dir = new java.io.File(getContext().getExternalFilesDir(android.os.Environment.DIRECTORY_MOVIES), "Mountain Buddies");
+                boolean image = mime.startsWith("image/");
+                java.io.File dir = new java.io.File(getContext().getExternalFilesDir(image ? android.os.Environment.DIRECTORY_PICTURES : android.os.Environment.DIRECTORY_MOVIES), "Mountain Buddies");
                 if (!dir.exists() && !dir.mkdirs()) throw new IllegalStateException("dossier impossible à créer");
                 try (java.io.OutputStream o = new java.io.FileOutputStream(new java.io.File(dir, nom))) { copier(in, o); }
-                r.put("dossier", "Movies › Mountain Buddies (dossier de l'appli)");
+                r.put("dossier", (image ? "Pictures" : "Movies") + " › Mountain Buddies (dossier de l'appli)");
             }
             call.resolve(r);
         } catch (Exception e) {
