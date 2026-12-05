@@ -448,6 +448,12 @@ button.micro { border: 0; border-radius: 50%; background: var(--micro-bg); color
 .expenses .hint { font-size: 13px; color: var(--muted); margin: 0; }
 .xp-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .xp-head > span { width: 44px; }
+/* Croix toujours visible (Seb, 5/12) : dans les pages plein écran qui défilent, l'en-tête (titre + ✕) reste collé en haut.
+   Il remonte dans la marge du haut (encoche comprise) et prend le fond de la page pour cacher ce qui défile dessous. */
+:is(.expenses, .ski-page, .ski-picker, .bera-liste) > :is(.xp-head, .travel-head):first-child {
+  position: sticky; z-index: 3; top: calc(-1 * (env(safe-area-inset-top) + 10px));
+  margin-top: calc(-1 * (env(safe-area-inset-top) + 10px)); padding-top: calc(env(safe-area-inset-top) + 10px);
+  padding-bottom: 6px; background: inherit; flex: none; }
 .xp-title { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; }
 .xp-title small { color: var(--muted); }
 .xp-emoji { font-size: 34px; }
