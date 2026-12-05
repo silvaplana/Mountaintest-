@@ -2,13 +2,13 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
 import { noter } from './buddies/journal';
 
 /**
- * Signaler un souci pendant la phase de test (Seb, 3/12) : appuyer en même temps sur les deux boutons de volume, ou
- * laisser trois doigts posés sur l'écran, ouvre « Un souci » avec la capture de l'écran. La secousse d'abord essayée
- * était « super fatigante ».
+ * Écrire au support avec la capture de l'écran, pour tout le monde (Seb, 5/12) : une capture d'écran faite avec les
+ * boutons du téléphone (Android 14+), les deux boutons de volume ensemble ou trois doigts posés ouvrent « Support Seb »
+ * avec la capture prête à envoyer. La secousse d'abord essayée (3/12) était « super fatigante ».
  */
 const Capture = registerPlugin<{
   prendre(): Promise<{ donnees: string }>;
-  addListener(e: 'deuxVolumes', f: () => void): Promise<{ remove: () => Promise<void> }>;
+  addListener(e: 'deuxVolumes' | 'captureSysteme', f: () => void): Promise<{ remove: () => Promise<void> }>;
 }>('CaptureEcran');
 
 /** Case du profil, allumée par défaut. */
@@ -25,6 +25,16 @@ export function ecouterVolumes(cb: () => void): () => void {
   const h = Capture.addListener('deuxVolumes', () => {
     noter('signaler : volume + et −', volumesActifs() ? '' : '(coupé dans le profil)');
     if (volumesActifs()) { navigator.vibrate?.(60); cb(); }
+  });
+  return () => { void h.then((x) => x.remove()); };
+}
+
+/** Une capture d'écran faite avec les boutons du téléphone, appli à l'écran (Android 14+, MainActivity). */
+export function ecouterCaptureSysteme(cb: () => void): () => void {
+  if (Capacitor.getPlatform() !== 'android') return () => {};
+  const h = Capture.addListener('captureSysteme', () => {
+    noter('signaler : capture du téléphone', volumesActifs() ? '' : '(coupé dans le profil)');
+    if (volumesActifs()) cb();
   });
   return () => { void h.then((x) => x.remove()); };
 }

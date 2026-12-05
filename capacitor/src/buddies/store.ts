@@ -123,6 +123,8 @@ export type Lecture = { qui: string; vu_le: string | null; lus: Record<string, s
 export type Voiture = { qui: string; lat: number; lon: number; garee_le: number; jusqu: number;
   /** Ma voiture du profil (Seb, 27/11) : marque et modèle, silhouette, couleur ; absentes = la voiture rouge. */
   modele?: string | null; forme?: string | null; couleur?: string | null;
+  /** Avec qui (Seb, 5/12) et son mot : « Parking du haut ». */
+  groupe?: string | null; sortie?: string | null; texte?: string | null;
   /** Photo détourée de la voiture (version), lue par GET /buddies/voitures/{qui}/photo (Seb, 5/12). */
   photo?: number | null };
 /** 📍 Position d'un buddy dans une sortie (§5.9) ou, hors sortie, dans un groupe (§7.14) : son épingle (ms)
@@ -739,11 +741,19 @@ export function memeTrace(a: { nom: string; ligne: [number, number][] }, b: { no
 /** Partager une trace dans des sorties et des groupes (un envoi par destination), sauf là où je l'ai déjà mise
  * (Seb, 3/12 : « aiguille lauze » deux fois dans Ristolas). */
 /** Rend l'identifiant de la trace dans chaque sortie (celle déjà partagée, ou la nouvelle). */
-export function partagerTrace(nom: string, ligne: [number, number][], mot: string, dest: { sorties: string[]; groupes: string[] }): Record<string, string> {
-  const pts = ligne.map(([x, y]) => [+x.toFixed(5), +y.toFixed(5)] as [number, number]);
-  const e = lire();
+const arrondi = (ligne: [number, number][]) => ligne.map(([x, y]) => [+x.toFixed(5), +y.toFixed(5)] as [number, number]);
+function miennesPareilles(nom: string, pts: [number, number][], e: Etat = lire()) {
   const moi = e.moi ?? 'moi';
-  const miennes = vue(e).traces.filter((t) => (t.par.id === moi || t.par.id === 'moi') && memeTrace(t, { nom, ligne: pts }));
+  return vue(e).traces.filter((t) => (t.par.id === moi || t.par.id === 'moi') && memeTrace(t, { nom, ligne: pts }));
+}
+/** Les sorties et les groupes (discussions à deux comprises) où cette trace est déjà de moi : la renvoyer n'y ajoute
+ * rien, le panneau de partage le dit (Seb, 5/12 : « elle n'apparaît pas dans le chat »). */
+export function dejaPartagee(nom: string, ligne: [number, number][], e: Etat = lire()): Set<string> {
+  return new Set(miennesPareilles(nom, arrondi(ligne), e).map((t) => t.sortie ?? t.groupe ?? ''));
+}
+export function partagerTrace(nom: string, ligne: [number, number][], mot: string, dest: { sorties: string[]; groupes: string[] }): Record<string, string> {
+  const pts = arrondi(ligne);
+  const miennes = miennesPareilles(nom, pts);
   const sorties = dest.sorties.filter((sortie) => !miennes.some((t) => t.sortie === sortie));
   const groupes = dest.groupes.filter((groupe) => !miennes.some((t) => !t.sortie && t.groupe === groupe));
   const ids: Record<string, string> = {};
@@ -863,8 +873,10 @@ export const maVoiture = (e: Etat = lire(), t = heureServeur(e)) => voitures(e, 
 /** Minuit ce soir : la voiture ne dure qu'une journée (Seb, 26/11). */
 const minuit = (t: number) => { const d = new Date(t); d.setHours(24, 0, 0, 0); return d.getTime(); };
 /** 🚗 Garer ma voiture ici (appui long) ; vue par mes buddies jusqu'à minuit. */
-export function garerVoiture(p: { lat: number; lon: number }, t = heureServeur()) {
-  ajouter({ type: 'voiture', garee: true, lat: Math.round(p.lat * 1e6) / 1e6, lon: Math.round(p.lon * 1e6) / 1e6, garee_le: t, jusqu: minuit(t) });
+/** `dest` : avec qui (Seb, 5/12), sinon tous mes groupes ; `texte` : « Parking du haut ». */
+export function garerVoiture(p: { lat: number; lon: number }, t = heureServeur(), dest: { groupe?: string; sortie?: string } = {}, texte = '') {
+  ajouter({ type: 'voiture', garee: true, lat: Math.round(p.lat * 1e6) / 1e6, lon: Math.round(p.lon * 1e6) / 1e6, garee_le: t, jusqu: minuit(t),
+    ...dest, ...(texte ? { texte } : {}) });
 }
 export function enleverVoiture(t = heureServeur()) { ajouter({ type: 'voiture', garee: false, quand: t }); }
 /** 📍 Enfoncer l'épingle dans cette sortie ou ces groupes (et la relever ailleurs : une seule épingle à la fois). */
@@ -881,7 +893,7 @@ export function releverEpingle(c?: CiblePosition, t = heureServeur()) {
 }
 /** Une position du GPS pendant que l'épingle est enfoncée : seule la dernière attend le réseau, vers chaque cible. */
 /** Mes dernières positions envoyées, pour savoir si je roule. */
-const CLE_FIXES = 'positions-recentes';
+const CLE_FIXES = 'mes-positions-envoyees';
 export function envoyerPosition(f: { lat: number; lon: number; alt?: number | null; t: number }) {
   const ps = mesEpingles(lire(), f.t);
   if (!ps.length) return;
@@ -1040,9 +1052,9 @@ export const superUser = () => !!lireCompte().profil?.super_user;
 export function demandesSupport(e: Etat = lire()): Groupe[] {
   return superUser() ? appliquer(e).filter((g) => g.nature === 'support') : [];
 }
-/** Le nom d'une discussion à deux : l'autre buddy ; « Mountain Buddies » pour la discussion avec le Super User
- * (support, et ses messages à tous ou à une personne, Seb 30/11). */
-export const NOM_EQUIPE = 'Mountain Buddies';
+/** Le nom d'une discussion à deux : l'autre buddy ; « Support Seb » pour la discussion avec le Super User
+ * (support, et ses messages à tous ou à une personne, Seb 30/11 ; nom choisi par Seb le 5/12). */
+export const NOM_EQUIPE = 'Support Seb';
 /** Le visage de cette discussion : le logo de l'appli. */
 export const visageEquipe = (g: Groupe) => ({ id: g.id, nom: NOM_EQUIPE, photo: 'logo.svg' });
 export function nomDiscussion(g: Groupe, e: Etat = lire()): string {

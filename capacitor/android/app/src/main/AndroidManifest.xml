@@ -8,6 +8,9 @@
         <intent><action android:name="android.intent.action.PICK" /><data android:mimeType="vnd.android.cursor.dir/phone_v2" /></intent>
         <!-- 🎤 Dictée dans l'appli (SpeechRecognizer). -->
         <intent><action android:name="android.speech.RecognitionService" /></intent>
+        <!-- 📷 « Prendre une photo » (Ma voiture, frais) : sans cette ligne, Android 11+ cache l'appareil photo à
+             l'appli sur certains téléphones, et la WebView ouvre la galerie à la place (Seb, 5/12 : chez un copain). -->
+        <intent><action android:name="android.media.action.IMAGE_CAPTURE" /></intent>
     </queries>
 
     <application
@@ -163,6 +166,8 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Savoir qu'une capture d'écran vient d'être faite (Android 14+) : ouvre « Support Seb » (Seb, 5/12). -->
+    <uses-permission android:name="android.permission.DETECT_SCREEN_CAPTURE" />
     <!-- 📞 Appeler un buddy par le vrai téléphone sans passer par le composeur (Seb, 3/12). -->
     <uses-permission android:name="android.permission.CALL_PHONE" />
     <!-- Rester devant pendant un appel par le téléphone (Seb, 3/12) : se remettre devant depuis l'arrière-plan. -->

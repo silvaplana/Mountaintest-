@@ -143,6 +143,13 @@ le partage ouvre toujours les mêmes rangées, dans cet ordre (écrans 22, 23) :
 
 On peut cocher plusieurs destinataires. Un seul bouton « Partager ».
 
+**Une trace vise la discussion (Seb, 5/12)** : après un essai à deux téléphones (« la trace partagée dans un groupe
+n'apparaît pas dans le chat du groupe »), le panneau d'une trace dit où elle arrive : « Dans la discussion d'un
+groupe », « À une personne » (la discussion à deux, créée au besoin, avec mes buddies de groupes), puis « Dans la
+discussion d'une sortie ». Là où la même trace de moi est déjà (même règle anti-doublon que §7, PR #510), la tuile
+affiche « déjà dedans » et ne se coche pas : avant, l'envoi était ignoré sans rien dire. L'hébergement garde
+« Dans une sortie » seulement.
+
 ### 3.5 Vie privée
 
 - On n'invite que des gens qu'on connaît (contacts, mail, téléphone, QR code). Pas
@@ -256,7 +263,11 @@ messages), pas celle des autres. Le Super User voit en plus, pour chacun, sa pla
 **Règle de l'appui long (Seb, 5 décembre)** : un appui long sur une icône affiche sa documentation ; on l'enlève en
 touchant la carte. Seule exception, l'activité (⛷ 🚵 🚴 🚲 🥾), où il faut aller vite : ses variantes s'ouvrent à sa
 gauche, on en choisit une. Le fond de carte suit la règle depuis le 5 décembre (avant : appui long = choisir le fond) :
-un appui passe au fond suivant. Position suit aussi la règle (§7.14).
+un appui passe au fond suivant.
+**Le bouton d'activité (Seb, 5 décembre après-midi)** : l'activité est exclusive, c'est le seul bouton qui marche
+autrement. Un appui ouvre le menu de l'activité. Glisser le doigt dessus (dès 24 px, d'un côté ou de l'autre) sort toutes
+les activités à côté de lui, on en touche une ; ce glissé ne change donc pas la marche des icônes. Son appui long
+affiche sa documentation, comme pour toutes les icônes : il n'y a plus d'exception à la règle de l'appui long. Position suit aussi la règle (§7.14).
 **Place de la documentation (Seb, 5/12)** : elle ne va que sur la carte, jamais sur une icône. L'appli mesure les icônes
 à l'écran (colonne et sous-menu ouvert) : la bulle se met à côté d'elles s'il reste au moins 160 px de large, sinon
 dessous, sur toute la largeur ; elle défile si elle est plus haute que la place.
@@ -1082,6 +1093,37 @@ Pas de message vocal : la messagerie d'AppBase n'en a pas.
   tient à 24 px du bouton le plus large de la colonne (icônes seules comme avec les mots), le bouton touché est
   entouré, le reste de la colonne pâlit, et les boutons sortent du bouton un par un en montant (environ un quart de
   seconde). Pas de plateau derrière : la carte reste dégagée.
+- **Batterie sans « Réglages du suivi » (Seb, 5/12 après-midi)** : l'entrée ⚙ « Réglages du suivi » disparaît ; ses
+  réglages sortent tout de suite dans le sous-menu, après Avion et Poche : Écran aux carrefours, Vibration hors trace,
+  Double tap. En ski, « Écran aux carrefours » n'est pas montré (il n'y sert à rien) ; le réglage garde sa valeur pour
+  les autres activités.
+- **Colonne centrée à mi-hauteur (Seb, 5/12 après-midi : « je passe de plus en plus vers un mode de glissage »)** : la
+  colonne d'icônes, joystick compris, est centrée en hauteur sur l'écran, sous le pouce, sur la carte comme dans
+  Buddies. Les deux colonnes partent de la même hauteur : le joystick ne bouge pas quand on passe de la carte à Buddies.
+  On centre ce qui est réellement affiché (Seb, 5/12 16 h 17, colonne trop basse sur son téléphone) : du haut du
+  premier bouton visible (le joystick) au bas du dernier (la météo), mesurés à l'écran, entre la barre d'état et la
+  barre du bas du téléphone. Icônes rangées, le joystick garde sa place. Jamais plus haut que l'ancienne place (petit écran). En aide, la colonne de la carte reprend toute la hauteur.
+- **Façons « Pastille » et « Rose », sans bouton (Seb, 5/12 17 h)** : deux façons de plus à côté de Flèche et Joystick,
+  au choix dans le profil, avec le défaut pour tous dans Super User > Réglages. Plus de bouton en haut : on glisse le
+  doigt depuis n'importe quelle icône de la colonne de la carte. Vers le haut : la croix (48 px, plus long que les
+  autres pour ne pas fermer par accident). Vers le bas : Buddies (36 px). Vers le milieu de l'écran : une marche de plus ;
+  vers le bord : une de moins (24 px). Le bouton d'activité garde son glissé de côté (toutes les activités). Un geste
+  commencé puis abandonné ne déclenche pas l'icône. **Pastille** : une pastille en haut de la colonne rappelle les quatre
+  gestes ; pendant le geste elle passe au vert et dit ce qui va se passer (« Fermer », « Buddies », « Les mots »,
+  « Ranger »…) ; elle reste quand tout est rangé, appui long = l'aide. **Rose** : les repères sont éparpillés en
+  languettes soudées aux icônes, de la même matière, qui partent avec elles dans l'animation : croix au-dessus de la
+  première icône, Buddies sous la dernière (avec la pastille des nouveautés), flèche sur le côté d'une icône du milieu
+  tant qu'il reste une marche à déplier ; rien vers le bord. Tout rangé, il ne reste que la languette du bord. **Le choix du Super User s'impose à tout le monde (Seb, 5/12 17 h 44 : « c'est le
+  Super User qui décide »)** : le choix du profil est alors grisé, avec un cadenas ; il ne compte que si le Super User
+  a réglé « Au choix de chacun ». Dans
+  Buddies, ces deux façons gardent pour l'instant la flèche. À voir à l'usage : faire disparaître les repères une fois
+  les gestes acquis.
+- **Joystick : glisser sur les icônes vers le haut ou le bas (Seb, 5/12 18 h 15)** : en façon Joystick, glisser sur une
+  icône vers le haut fait la croix et vers le bas ouvre Buddies, comme pousser le joystick ; mêmes distances que les
+  façons au glissé (48 px vers le haut, 36 px vers le bas). Le joystick reste.
+- **Calques : le sous-menu se referme après un choix (Seb, 5/12 16 h 51 : « une fois qu'on a cliqué sur un calque, il
+  faut que ça disparaisse les boutons »)** : toucher un calque l'allume ou l'éteint et referme le sous-menu. Un appui
+  long (documentation) le laisse ouvert.
 - **Sous-menus centrés (Seb, 5/12 midi)** : le sous-menu ne fait plus que monter, il est centré en hauteur sur le
   bouton touché (autant au-dessus qu'en dessous) ; à 24 px de la colonne il ne cache plus les boutons du dessous. S'il
   dépasse en haut ou en bas de l'écran, il se décale juste ce qu'il faut. L'ordre ne change pas (le premier en bas).
@@ -1096,6 +1138,19 @@ Pas de message vocal : la messagerie d'AppBase n'en a pas.
   point tiré du relief chargé (jusqu'à 25 km), course du soleil toutes les 2 min, pente du point comptée ; « plein
   soleil » = énergie reçue, soleil de face et haut (atténuation de l'air pour le soleil bas). Un 2e toucher enlève le
   point (pastille d'info). « Rechercher des itinéraires » évite la barre agrandie.
+- **Carte Soleil (Seb, 5/12)** : icône « Soleil » (montagne à face hachurée + soleil) à côté d'« Ombres » (montagne +
+  soleil-horloge, remplace 🌗) dans Calques, grisée hors de France. Soleil direct reçu par jour, ombres du relief
+  comprises, **mois par mois** (le 15 ; Seb : « l'ensoleillement est pas mal différent selon les mois »), en deux
+  mesures comme la case « intensité » de CalTopo : **Énergie** (« heures de plein soleil » : cos de l'incidence ×
+  atténuation de l'air ; ce qui transforme la neige, préférée par Seb) et **Durée** (temps au soleil). Légende façon
+  pentes (croix = éteindre, glisser = déplacer) : « ‹ décembre › » (départ = mois en cours), Énergie / Durée (gardé),
+  5 plages bleu foncé → orange en parts du maximum du mois à 45° N (durée du jour ; énergie d'une face tournée vers le
+  soleil de midi). Toucher la carte : « Ici : vaut 50 min de plein soleil » (tuile) et « le 15 : soleil de … à … »
+  (horizon calculé sur le téléphone) ; 2e toucher = l'enlever. Calcul une fois sur le VPS (deploy/comptes/soleil.py :
+  7 journées de déclinaison −23,4° à +23,4°, pas de 10 min, chaque mois interpolé ; zoom 13 ≈ 13 m, quart d'heure),
+  lancé dans un conteneur à part (mb-soleil, 1 cœur, 2 Go ; commande en tête de soleil.py) : `ecrins`, puis
+  `alpes pyrenees` (≈ 1,5 Go). Servi par
+  /api/soleil/<energie|duree>/<mois>/z/x/y.png (zooms 10-13) ; une zone hors ligne garde ce mois-ci et le suivant.
 - **Arrêter la recherche d'itinéraires (Seb, 4/12)** : pendant la recherche, le bouton devient « ■ Arrêter la
   recherche » (pointillé + 3 points qui sautent, plus de clignotement) ; un appui l'arrête et garde les tracés déjà
   dessinés. Toucher la carte n'arrête rien. Le bouton est sous le bandeau (Liste, Komoot, ✕), jamais dessus, et ne
@@ -1331,6 +1386,21 @@ aussi pour une voiture.
   trace en cours » en fait un point de la trace, gardé avec elle à la fin. Elle part en message de nature `epingle`
   (texte + point) dans la discussion choisie ; chez tous, elle reste sur la carte jusqu'à minuit, étiquette
   « texte · pseudo heure ».
+- **Icône Voiture de la colonne Buddies** (Seb, 5 décembre, choix A) : elle ouvre le voyage en voiture ; c'est une
+  voiture sur la route au trait (🛣️ en anciennes icônes), sans épingle, et elle ne s'allume plus quand la voiture est
+  garée (ça se fait dans Partages).
+- **Avec qui d'abord, puis la pose** (Seb, 5 décembre, maquette « Partager une épingle ou ma voiture », options
+  « Épingle A, voiture C ») : Épingle et Voiture commencent comme Carte et Position, par la feuille « avec qui ? ».
+  - Épingle : un bandeau en haut « Pose ton doigt où tu veux l'épingle » (croix ronde). Le doigt posé fait apparaître
+    l'épingle 70 px au-dessus du doigt, reliée par un pointillé ; elle suit tant qu'on glisse ; doigt levé, elle est
+    piquée. Un nouvel appui la repose. À deux doigts, la carte bouge comme d'habitude.
+  - Voiture : déjà garée à ma position (la carte s'y centre) ; on la glisse du doigt si ce n'est pas là. Garée, un
+    appui sur Voiture l'enlève. Seuls le groupe, la sortie (ses participants) ou le buddy choisis la voient
+    (`voitures.groupe_id` / `sortie_id` ; sans rien, tous mes groupes, pour les anciens téléphones).
+  - Puis le petit panneau du nom, en bas, qui ne cache pas la carte : titre, « pour Les Écrins », champ facultatif,
+    mots tout prêts (épingle : Rendez-vous, Parking, Départ, Attention ; voiture : Parking du haut, Clés sous la roue,
+    Au départ), un seul bouton « Partager », croix ronde, plus d'Annuler. Le mot de la voiture (`voitures.texte`)
+    s'affiche à l'appui sur elle.
 
 ### 7.20 Buddy counts de groupe et de sortie (Seb, 26 novembre 2026)
 
@@ -1645,6 +1715,10 @@ lisible, clair. Maquette validée (v6) : `/mnt/project-files/captures/profil-the
 
 ### 7.34 « Un souci » et « Un avis » pendant la phase de test (Seb, 1er décembre 2026)
 
+> **Remplacé le 5 décembre 2026 par §7.42** : le bouton « Un souci, un avis », sa fenêtre, la case du Super User et
+> « Ou pour l'équipe » du partage depuis la galerie sont retirés. Restent les gestes (volumes, trois doigts), la capture
+> et la discussion de support.
+
 Pour les 12 testeurs du Play Store : un accès au support très discret, la carte garde la place.
 - Deux boutons sur **une même ligne**, sous la météo (au-dessus de Buddies en mode classique), **seulement avec les
   mots** (3e marche de la flèche ou du joystick) : « Un souci » (insecte au trait) et « Un avis » (bulle au trait).
@@ -1872,3 +1946,24 @@ la sortie n'est demandée qu'au moment d'envoyer les photos.
   pris de la trace, dates allongeables, Seul par défaut) crée la sortie et y met la trace, même sans photos.
 - Les photos à trier : préférence `photosDesTraces` (`trails/photosTrace.ts`), fichiers dans le même stockage que
   l'album (`buddies/album.ts`), sans copie au dépôt.
+
+### 7.42 « Support Seb » : une capture d'écran, puis on discute (Seb, 5 décembre 2026)
+
+Le premier testeur a envoyé ses remarques par WhatsApp : les retours passent donc par la messagerie, sans formulaire.
+Les gens qui essaient l'appli ne sont pas des testeurs de métier : ni numéro, ni fiche à remplir. Pas de « testeurs »
+désignés : tout le monde a la même chose.
+- La discussion avec le Super User (§7.22) s'appelle **« Support Seb »** chez tout le monde (avant : « Mountain
+  Buddies »), dans l'appli et dans ses notifications. Chez le Super User : toujours « Support · Prénom Nom (surnom) ».
+- **Capture d'écran du téléphone** (bouton marche + volume bas ; Android 14 ou plus, `DETECT_SCREEN_CAPTURE`) : l'appli
+  l'apprend et montre tout en haut de l'écran (Seb, 5/12 au soir : en bas elle gênait), 6 secondes, la pastille **« Écrire au support ? »** avec une croix à droite. Touchée, elle
+  ouvre « Support Seb » ; ignorée, elle s'en va (on capture aussi sa carte pour un copain) et la capture reste dans
+  la galerie comme d'habitude.
+- **Volume + et − ensemble, ou trois doigts posés** : ouvrent « Support Seb » directement (le geste est voulu).
+- Dans les deux cas la **capture est prête au-dessus de la zone de saisie** (vignette, « Capture prête », ✕ pour
+  l'enlever). On tape ou on dicte (micro de la messagerie), puis Envoyer : la capture et le texte partent en un seul
+  message. Rien ne part sans Envoyer. Le journal part au serveur à l'ouverture (`POST /journaux`, raison `souci`).
+- La case du profil « Une capture d'écran ouvre « Support Seb » » (allumée par défaut) coupe ces trois raccourcis.
+- Sans raccourci (iPhone, vieux Android) : « Écrire au support » du profil, puis 📎 pour joindre une photo.
+- Les messages numérotés « Souci n » / « Avis n » ne sont plus produits par l'appli (le serveur numérote encore un
+  texte qui commence par « Souci : » ou « Avis : »). Le réglage serveur `avis_testeurs` n'est plus lu par l'appli.
+- Pour Claude : `GET /retours` (jeton des journaux) lit ces discussions et leurs captures.

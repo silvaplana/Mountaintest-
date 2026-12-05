@@ -221,7 +221,7 @@ def test_super_user_ecrit_a_tous_ou_a_un(client, monkeypatch):
     rendre_super_user("seb")
     r = client.post("/super/message", json={"texte": "Nouvelle version demain"}, headers=entete(sub="seb"))
     assert r.json() == {"envoyes": 2}
-    assert sorted(q for qui, _ in sonne for q in qui) == sorted([julie, luc]) and {t for _, t in sonne} == {"Mountain Buddies"}
+    assert sorted(q for qui, _ in sonne for q in qui) == sorted([julie, luc]) and {t for _, t in sonne} == {"Support Seb"}
     gj = str(uuid.uuid5(buddies.ESPACE_DUO, f"support:{julie}"))
     rj = sync(client, sub="julie")
     assert [m["texte"] for m in rj["messages"] if m["groupe"] == gj] == ["Nouvelle version demain"]
@@ -261,3 +261,22 @@ def test_soucis_et_avis_numerotes_par_personne_et_nom_pour_le_super_user(client,
     g = next(x for x in seb["groupes"] if x["id"] == ids["julie"])
     assert g["fiche"] == "Julie Martin (juju)"
     assert sonne[-1] == "Support · Julie Martin (juju)"
+
+
+def test_claude_lit_les_retours_avec_le_jeton(client, tmp_path, monkeypatch):
+    """Seb, 5/12 : une tâche du soir lit les retours des testeurs (discussions de support) avec le jeton des journaux."""
+    import buddies
+    sync(client, sub="seb")
+    rendre_super_user("seb")
+    r = sync(client, sub="julie", ops=[{"id": str(uuid.uuid4()), "type": "support", "infos": "Pixel 7"}])
+    gid = str(uuid.uuid5(buddies.ESPACE_DUO, f"support:{r['moi']}"))
+    sync(client, sub="julie", ops=[nouveau_message(groupe=gid, texte="Souci : la carte reste blanche")])
+    fid = str(uuid.uuid4())
+    sync(client, sub="julie", ops=[nouveau_message(groupe=gid, texte="", nature="fichier",
+                                                   fichier={"id": fid, "nom": "capture.jpg", "mime": "image/jpeg", "taille": 3})])
+    assert client.get("/retours").status_code == 404
+    assert client.get("/retours", headers={"X-Journal-Jeton": "faux"}).status_code == 404
+    import serveur
+    t = client.get("/retours", headers={"X-Journal-Jeton": serveur.jeton_journaux()})
+    assert t.status_code == 200 and "Souci 1 : la carte reste blanche" in t.text and f"/retours/fichier/{fid}" in t.text
+    assert client.get(f"/retours/fichier/{uuid.uuid4()}", headers={"X-Journal-Jeton": serveur.jeton_journaux()}).status_code == 404

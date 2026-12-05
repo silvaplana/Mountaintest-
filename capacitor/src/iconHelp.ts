@@ -2,8 +2,8 @@
  * Aide en ligne des icônes de la carte : un appui long sur une icône affiche sa bulle.
  */
 export type IconKey =
-  | 'close' | 'locate' | 'search' | 'photo' | 'layer' | 'avion' | 'poche' | 'reglages' | 'carrefours' | 'vibre' | 'doubletap' | 'draw'
-  | 'slopes' | 'view3d' | 'compass' | 'shade' | 'forests' | 'ski' | 'skiText' | 'weatherMountain' | 'travel' | 'lodging' | 'expenses' | 'groups' | 'moi' | 'drones' | 'layers' | 'offline' | 'carte' | 'voiture' | 'epingle' | 'partage' | 'batterie' | 'souci' | 'avis' | 'sommets' | 'position';
+  | 'close' | 'locate' | 'search' | 'photo' | 'layer' | 'avion' | 'poche' | 'carrefours' | 'vibre' | 'doubletap' | 'draw'
+  | 'slopes' | 'view3d' | 'compass' | 'shade' | 'soleil' | 'forests' | 'ski' | 'skiText' | 'weatherMountain' | 'travel' | 'lodging' | 'expenses' | 'groups' | 'moi' | 'drones' | 'layers' | 'offline' | 'carte' | 'voiture' | 'epingle' | 'partage' | 'batterie' | 'souci' | 'avis' | 'sommets' | 'position' | 'activite';
 
 export const ICON_HELP: Record<IconKey, { title: string; text: string }> = {
   close: { title: '✕ Quitter', text: 'Ferme l\'appli.' },
@@ -11,6 +11,7 @@ export const ICON_HELP: Record<IconKey, { title: string; text: string }> = {
   search: { title: '🔍 Chercher un lieu', text: 'Cherche une ville, un sommet, un col… Tape ou dis le nom avec 🎤.' },
   batterie: { title: 'Batterie', text: 'Fait sortir à gauche le mode avion, le mode poche et les réglages du suivi. Allumée : mode avion ou mode poche en marche.' },
   partage: { title: 'Partages', text: 'Fait sortir Position et Carte à gauche. Allumée : tu partages ta position ou ta carte.' },
+  activite: { title: 'Ton activité', text: 'Un appui ouvre les sorties et les itinéraires de ton activité. Pour en changer, glisse le doigt sur le bouton : ski, VTT, vélo de route, gravel et rando sortent à côté, touches-en une.' },
   position: { title: 'Signaler ma position à mes buddies', text: 'Un appui demande avec qui la partager. Elle part toutes les 5 minutes, jusqu’à 19 h ; sans réseau, elle part au retour. Allumée : un appui arrête.' },
   epingle: { title: 'Partager une épingle', text: 'Pique une épingle sur la carte, écris son texte et choisis à qui la montrer. Tes buddies la voient sur la carte jusqu’à minuit et dans la discussion. Pendant une trace, elle peut aussi aller sur la trace en cours.' },
   voiture: { title: 'Ma voiture', text: 'Un appui la gare là où tu es, un autre l’enlève. Tes buddies la voient sur la carte, en photo si tu l’as prise dans ton profil, jusqu’à minuit.' },
@@ -19,17 +20,17 @@ export const ICON_HELP: Record<IconKey, { title: string; text: string }> = {
   layer: { title: '🗺 Fond de carte', text: 'SCAN 25, Plan IGN ou auto. Un appui passe au fond suivant.' },
   avion: { title: '✈ Mode avion', text: 'Ouvre le réglage. Le GPS marche toujours.' },
   poche: { title: '👖 Mode poche', text: 'Vertical 3 s = écran noir.' },
-  reglages: { title: '⚙ Réglages du suivi', text: 'Montre ⑂, la vibration hors trace et le double tap.' },
   carrefours: { title: '⑂ Écran aux carrefours', text: 'Écran rallumé avant les carrefours et hors trace, pendant le suivi.' },
   vibre: { title: 'Vibration hors trace', text: 'Vibre si tu t’éloignes de 50 m de la trace suivie.' },
   doubletap: { title: 'Double tap', text: 'Allumé : pendant une trace, un double tap sur la carte éteint l’écran, et un double tap le rallume (réglage du téléphone).' },
   draw: { title: '✏ Tracer au doigt', text: 'Dessine un parcours : km et dénivelé.' },
   sommets: { title: 'Sommets', text: 'Ouvre l’appareil photo et nomme les sommets que tu vois : altitude, distance. Les noms se recalent d’un doigt.' },
-  layers: { title: 'Calques', text: 'Ouvre la ligne des calques : pentes, 3D, ombres, forêts, drones, hors ligne, fond de carte, sommets. Chacun s’allume à part, on peut les mélanger.' },
+  layers: { title: 'Calques', text: 'Ouvre la ligne des calques : pentes, 3D, ombres, soleil, forêts, drones, hors ligne, fond de carte, sommets. Chacun s’allume à part, on peut les mélanger.' },
   slopes: { title: 'Pentes', text: 'Carte IGN des pentes :' },
   view3d: { title: 'Vue 3D', text: 'Incline la carte sur le relief. Aussi : deux doigts vers le haut. Inclinée, elle tourne à deux doigts.' },
   compass: { title: '🧭 À plat', text: 'Remet la carte à plat, nord en haut.' },
-  shade: { title: '🌗 Ombres', text: 'Ombres du soleil heure par heure. Touche un point : à quelle heure le soleil y arrive et repart ce jour-là, et ce que ça vaut en plein soleil.' },
+  soleil: { title: 'Soleil', text: 'Carte du soleil reçu par jour, mois par mois, ombres du relief comprises : bleu = face qui reste à l’ombre, orange = face très ensoleillée. Énergie : ce que le soleil chauffe (un soleil rasant compte peu) ; Durée : le temps au soleil. Touche un point : ce qu’il reçoit et à quelles heures le soleil y passe.' },
+  shade: { title: 'Ombres', text: 'Ombres du soleil heure par heure. Touche un point : à quelle heure le soleil y arrive et repart ce jour-là, et ce que ça vaut en plein soleil.' },
   forests: { title: '🌲 Forêts', text: 'Forêts par essence de la zone affichée (carte forestière IGN). Encore : les efface.' },
   ski: { title: '⛷🗺 Sorties ski', text: 'Sorties skitour.fr sur la carte.' },
   skiText: { title: '⛷ Sorties ski', text: 'Sorties skitour.fr ; 🗺 : sur la carte.' },

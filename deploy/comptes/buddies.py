@@ -660,7 +660,8 @@ def partager_trace(s: Session, u: Utilisateur, op: dict) -> None:
                         mot=propre(op.get("mot"), 300), par=u.id))
     toucher(so or g)
     qui = participants(s, so) if so else set(s.scalars(select(Membre.utilisateur_id).where(Membre.groupe_id == g.id)))
-    prevenir(s, u, list(qui), so or g, (so or g).nom, f"a partagé la trace « {propre(op.get('nom'), 80) or 'Trace'} »")
+    # Discussion à deux (Seb, 5/12 : partager à une personne) : elle n'a pas de nom, la notification porte le mien.
+    prevenir(s, u, list(qui), so or g, (so or g).nom or personne(u)["pseudo"], f"a partagé la trace « {propre(op.get('nom'), 80) or 'Trace'} »")
 
 
 def longueur_m(points: list[list[float]]) -> float:
@@ -1144,6 +1145,7 @@ def vue_voiture(s: Session, v: Voiture) -> dict:
     """Une voiture garée, avec la marque, le modèle, la silhouette et la couleur de son propriétaire."""
     p = s.get(Utilisateur, v.utilisateur_id)
     return {"qui": str(v.utilisateur_id), "lat": v.lat, "lon": v.lon, "garee_le": v.garee_le, "jusqu": v.jusqu,
+            "texte": v.texte, "groupe": str(v.groupe_id) if v.groupe_id else None, "sortie": str(v.sortie_id) if v.sortie_id else None,
             "modele": p.voiture_modele if p else None, "forme": p.voiture_forme if p else None,
             "couleur": p.voiture_couleur if p else None, "photo": p.voiture_photo if p else None}
 
@@ -1166,10 +1168,15 @@ def voiture(s: Session, u: Utilisateur, op: dict) -> None:
     jusqu = min(ms(op["jusqu"]), t + JOUR_MS)
     if jusqu <= t:
         raise Refus("Heure de fin avant le début")
+    # Avec qui (Seb, 5/12) : le groupe ou la sortie choisis ; sans rien, tous mes groupes (anciens téléphones).
+    gid = groupe_de(s, u, op["groupe"]).id if op.get("groupe") else None
+    sid = sortie_de(s, u, op["sortie"]).id if op.get("sortie") and not gid else None
+    texte = " ".join(str(op.get("texte") or "").split())[:80] or None
     if v is None:
-        s.add(Voiture(utilisateur_id=u.id, lat=round(lat, 6), lon=round(lon, 6), garee_le=t, jusqu=jusqu))
+        s.add(Voiture(utilisateur_id=u.id, lat=round(lat, 6), lon=round(lon, 6), garee_le=t, jusqu=jusqu, groupe_id=gid, sortie_id=sid, texte=texte))
     else:
         v.lat, v.lon, v.garee_le, v.jusqu, v.modifie_le = round(lat, 6), round(lon, 6), t, jusqu, maintenant()
+        v.groupe_id, v.sortie_id, v.texte = gid, sid, texte
     secouer(s)
 
 
@@ -1402,7 +1409,7 @@ def a_prevenir(s: Session, u: Utilisateur, mids: list[uuid.UUID]) -> list[tuple[
             g = s.get(Groupe, m.groupe_id)
             qui = set(s.scalars(select(Membre.utilisateur_id).where(Membre.groupe_id == g.id)))
             a_deux = g.nature in ("duo", "support")
-            titre = ("Mountain Buddies" if u.super_user else f"Support · {fiche_support(u)}") if g.nature == "support" \
+            titre = ("Support Seb" if u.super_user else f"Support · {fiche_support(u)}") if g.nature == "support" \
                 else personne(u)["pseudo"] if a_deux else g.nom
         de = "🐻 Bud" if m.bud else personne(u)["pseudo"]
         texte = resume_message(m, s.get(FichierBuddy, m.fichier_id) if m.fichier_id else None)
@@ -1623,6 +1630,9 @@ def voit_ma_voiture(s: Session, u: Utilisateur, qui: uuid.UUID) -> bool:
         return True
     mes = select(Membre.groupe_id).join(Groupe, Groupe.id == Membre.groupe_id).where(Membre.utilisateur_id == u.id, Groupe.supprime_le.is_(None))
     commun = s.scalar(select(Membre.utilisateur_id).where(Membre.utilisateur_id == qui, Membre.groupe_id.in_(mes)).limit(1))
+    if commun is None:  # garée pour une sortie dont je suis (5/12)
+        mes_sorties = select(Participant.sortie_id).where(Participant.utilisateur_id == u.id)
+        commun = s.scalar(select(Voiture.utilisateur_id).where(Voiture.utilisateur_id == qui, Voiture.sortie_id.in_(mes_sorties)).limit(1))
     bloque = s.scalar(select(Blocage.utilisateur_id).where(Blocage.utilisateur_id == qui, Blocage.bloque_id == u.id).limit(1))
     return commun is not None and bloque is None
 
@@ -1809,7 +1819,10 @@ def synchroniser(s: Session, u: Utilisateur, ops: list[dict], depuis: str | None
                                    PositionGroupe.utilisateur_id.not_in(bloques_par(s, u)))).all()
     # 🚗 Voitures garées : la mienne et celles des membres de mes groupes, tant qu'elles sont là.
     copains = select(Membre.utilisateur_id).where(Membre.groupe_id.in_(gids))
-    voitures = s.scalars(select(Voiture).where(or_(Voiture.utilisateur_id == u.id, Voiture.utilisateur_id.in_(copains)),
+    # Garée « avec qui » (5/12) : seulement le groupe ou la sortie choisis ; sans choix, tous ses groupes.
+    voitures = s.scalars(select(Voiture).where(or_(Voiture.utilisateur_id == u.id, Voiture.groupe_id.in_(gids),
+                                                   Voiture.sortie_id.in_(select(Participant.sortie_id).where(Participant.utilisateur_id == u.id)),
+                                                   Voiture.utilisateur_id.in_(copains) & Voiture.groupe_id.is_(None) & Voiture.sortie_id.is_(None)),
                                                Voiture.modifie_le > debut - GARDE_POSITIONS, Voiture.utilisateur_id.not_in(bloques_par(s, u)))).all()
     # `maintenant` (ms) : le téléphone en déduit son décalage d'horloge, pour comparer les heures des voitures et des
     # épingles à l'heure du serveur et non à la sienne.

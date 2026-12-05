@@ -20,16 +20,14 @@ import { ScaleBar } from './map/ScaleBar';
 import { TravelPanel } from './TravelPanel';
 import { Expenses } from './Expenses';
 import { Account, ChoisirPseudo, ecouterCompte, suppressionDemandee } from './Account';
-import { appliquerIcones, appliquerNiveau, faconIcones, faconParDefaut } from './doigt';
-import { Avis, type NatureAvis } from './Avis';
-import { captureEcran, ecouterTroisDoigts, ecouterVolumes } from './signaler';
+import { appliquerIcones, appliquerNiveau, faconParDefaut } from './doigt';
+import { captureEcran, ecouterCaptureSysteme, ecouterTroisDoigts, ecouterVolumes } from './signaler';
 import { envoyerAuServeur, noter } from './buddies/journal';
-import { preparer } from './buddies/fichiers';
 import { API_URL } from './compte/auth';
 import { connecte } from './compte/auth';
 import { BandeauSortie, Buddies, ecouterBuddies, PartagePanel, useBuddies, type CarteBuddies, type DepartBuddies } from './buddies/Buddies';
 import { PointSurCarte } from './buddies/Messages';
-import { EpinglesPartageesSurCarte, PoserEpingle } from './buddies/EpinglePartagee';
+import { EpinglesPartageesSurCarte, GarerVoiture, PoserEpingle } from './buddies/EpinglePartagee';
 import { basculerPosition, basculerVoiture, BuddiesVisiblesSurCarte, PositionIcon, PositionsBuddiesSurCarte, useEpingle, VoituresSurCarte } from './buddies/Positions';
 import { BarreAppel, DoigtsSurCarte, EcranSonnerie, PropositionCarteAppli, useAppel, useSonnerie } from './buddies/Appel';
 import { CarteSuivie, envoyerTrait } from './buddies/CarteSuivie';
@@ -41,7 +39,7 @@ import { partagerMaCarteAvec } from './buddies/Buddies';
 import { IconeSuisCarte } from './buddies/IconeSuisCarte';
 import { EcranSuivi } from './buddies/EcranSuivi';
 import { noterEcran, useEcranRecu } from './buddies/ecranMontre';
-import { appliquer as groupesBuddies, aujourdhui, lire as lireBuddies, envoyerMessage, maVoiture, mesEpingles, synchroniser, nouveautes, ouvrirSupport, reponsesSupport, partagerTrace, vue as vueBuddies, type Sortie, type TraceBuddy } from './buddies/store';
+import { appliquer as groupesBuddies, aujourdhui, lire as lireBuddies, maVoiture, mesEpingles, nouveautes, ouvrirSupport, partagerTrace, vue as vueBuddies, type Sortie, type TraceBuddy } from './buddies/store';
 import { AssocierPanel } from './buddies/Associer';
 import { jourIso, meteoblueUrl, setJourSortie } from './weather/liensCourse';
 import { MeteoIcon, ouvrirDansAppli } from './LiensCourse';
@@ -67,6 +65,8 @@ import { checkLayer } from './tiles/capabilities';
 import { downloadTiles, getTileStore, type DownloadProgress } from './tiles/offlineStore';
 import { registerIgnProtocol } from './tiles/protocol';
 import { registerReliefProtocol } from './shade/terrain';
+import { MOIS, moisDuJour, registerSoleilProtocol, SOLEIL_MAX_ZOOM, soleilLayer, soleilUrl, type Mesure } from './shade/soleil';
+import { SoleilLegend } from './SoleilLegend';
 import { registerSwissProtocol, SWISS_LAYER, swissPart, swissTileUrl, swissTiles } from './suisse/swisstopo';
 import { registerSpainProtocol, SPAIN_LAYER, spainPart, spainTileUrl, spainTiles } from './espagne/ignEspana';
 import { registerItalyProtocol } from './italie/osmTopo';
@@ -148,6 +148,7 @@ type SourceKind = 'gps' | 'sim10' | 'sim60';
 const prefs = { apiKey: DEFAULT_SCAN_KEY, cacheViewed: true };
 registerIgnProtocol({ getApiKey: () => prefs.apiKey, cacheViewedTiles: () => prefs.cacheViewed });
 registerReliefProtocol();
+registerSoleilProtocol();
 registerSwissProtocol({ cacheViewedTiles: () => prefs.cacheViewed });
 registerSpainProtocol({ cacheViewedTiles: () => prefs.cacheViewed });
 registerItalyProtocol();
@@ -292,6 +293,15 @@ export function App() {
   const saveDrones = (b: Bbox) => saveDroneZones(b).then(async (n) => { if (n) setDroneZones(await localDroneZones()); }).catch(() => {});
   /** Film des ombres du relief (8 h → midi). */
   const [showShade, setShowShade] = useState(false);
+  // Carte Soleil (Seb, 5/12) : chaque allumage part du mois en cours ; énergie ou durée, gardé d'une fois à l'autre.
+  const [showSoleil, setShowSoleilBrut] = useState(false);
+  const [moisSoleil, setMoisSoleil] = useState(moisDuJour);
+  const setShowSoleil = (on: boolean) => { setShowSoleilBrut(on); if (on) setMoisSoleil(moisDuJour()); };
+  const [mesureSoleil, setMesureBrute] = useState<Mesure>(() => {
+    try { if (localStorage.getItem('soleil:mesure') === 'duree') return 'duree'; } catch { /* ignoré */ }
+    return 'energie';
+  });
+  const setMesureSoleil = (v: Mesure) => { setMesureBrute(v); try { localStorage.setItem('soleil:mesure', v); } catch { /* ignoré */ } };
   // 🌦 Météo posée sur la carte (Météo-France via Open-Meteo).
   const [showWeather, setShowWeather] = useState(false);
   const [searching, setSearching] = useState(false);
@@ -445,44 +455,40 @@ export function App() {
   const ecrireAuSupport = async () => {
     try {
       const id = await ouvrirSupport(await infosAppareil());
-      setAccount(false); setAvisOuvert(null); setBuddiesDepart({ ecran: 'conv', id }); setBuddies(true);
+      setAccount(false); setBuddiesDepart({ ecran: 'conv', id }); setBuddies(true);
     } catch (err) { setToast((err as Error).message); }
   };
-  // « Un souci » / « Un avis » (Seb, 1/12, phase de test) : visibles tant que le Super User ne les cache pas.
-  const [avisTesteurs, setAvisTesteurs] = useState(() => { try { return localStorage.getItem('avisTesteurs') !== '0'; } catch { return true; } });
-  const [avisOuvert, setAvisOuvert] = useState<NatureAvis | null>(null);
-  // Photos partagées depuis la galerie vers « Un souci / Un avis » (Seb, 2/12) : la fenêtre s'ouvre avec elles.
-  const [avisPhotos, setAvisPhotos] = useState<File[]>([]);
-  // Seb, 3/12 : un seul bouton « Un souci, un avis », les deux boutons de volume ensemble, ou trois doigts
-  // posés sur l'écran ; chaque fois la capture
-  // de l'écran est prise juste avant la fenêtre (on choisit souci ou avis dedans).
-  const avisOuvertRef = useRef(avisOuvert);
-  avisOuvertRef.current = avisOuvert;
-  const ouvrirAvis = () => {
-    noter('signaler : demandé');
-    if (avisOuvertRef.current) { noter('signaler : fenêtre déjà ouverte'); return; }
-    void captureEcran().then((f) => { noter('signaler : capture', f ? 'ok' : 'aucune'); setAvisPhotos(f ? [f] : []); setAvisOuvert('souci'); });
-  };
-  const ouvrirAvisRef = useRef(ouvrirAvis);
-  ouvrirAvisRef.current = ouvrirAvis;
+  // Seb, 5/12 : les deux boutons de volume ensemble ou trois doigts posés ouvrent « Support Seb » avec la capture de
+  // l'écran prête à envoyer ; on y tape ou on y dicte, et on discute là. Le journal part au serveur pour aider à
+  // comprendre. Plus de fenêtre « Un souci, un avis ».
+  // Après une capture d'écran faite avec les boutons du téléphone (Android 14+), on laisse le choix : une pastille
+  // « Écrire au support ? » pendant 6 s, avec la capture prise à ce moment-là ; ignorée, elle s'en va (on capture
+  // aussi sa carte pour un copain).
+  const [captureProposee, setCaptureProposee] = useState<{ f: File | null } | null>(null);
   useEffect(() => {
-    if (!avisTesteurs) return;
-    const fins = [ecouterVolumes(() => ouvrirAvisRef.current()), ecouterTroisDoigts(() => ouvrirAvisRef.current())];
-    return () => fins.forEach((f) => f());
-  }, [avisTesteurs]);
-  // Le message part dans la discussion avec le support, avec la façon d'ouvrir les icônes ; un souci emporte le journal.
-  const envoyerAvis = async (nature: NatureAvis, texte: string, photos: File[]) => {
-    setAvisOuvert(null); setAvisPhotos([]);
+    if (!captureProposee) return;
+    const t = setTimeout(() => setCaptureProposee(null), 6000);
+    return () => clearTimeout(t);
+  }, [captureProposee]);
+  const captureEnCours = useRef(false);
+  const captureVersSupport = async (prise?: { f: File | null }) => {
+    if (captureEnCours.current) return;
+    captureEnCours.current = true;
     try {
+      const f = prise ? prise.f : await captureEcran();
+      noter('support : capture', f ? 'ok' : 'aucune');
       const id = await ouvrirSupport(await infosAppareil());
-      const journal = nature === 'souci' ? await envoyerAuServeur('souci', true).then(() => ' · journal envoyé', () => ' · journal pas envoyé') : '';
-      envoyerMessage({ groupe: id }, { texte: `${nature === 'souci' ? 'Souci' : 'Avis'} : ${texte.trim()}\n(${faconIcones() === 'joystick' ? 'joystick' : 'classique'}${journal})` });
-      // Les photos suivent, comme des photos jointes dans la messagerie (réduites, envoyées au retour du réseau).
-      for (const f of photos) envoyerMessage({ groupe: id }, { nature: 'fichier', fichier: await preparer(f) });
-      if (photos.length) void synchroniser().catch(() => undefined);
-      setToast('Envoyé, merci !');
-    } catch (err) { setToast((err as Error).message); }
+      void envoyerAuServeur('souci', true).catch(() => undefined);
+      setAccount(false); setBuddiesDepart({ ecran: 'conv', id, joint: f ?? undefined }); setBuddies(true);
+    } catch (err) { setToast((err as Error).message); } finally { captureEnCours.current = false; }
   };
+  const captureVersSupportRef = useRef(captureVersSupport);
+  captureVersSupportRef.current = captureVersSupport;
+  useEffect(() => {
+    const cb = () => void captureVersSupportRef.current();
+    const fins = [ecouterCaptureSysteme(() => void captureEcran().then((f) => setCaptureProposee({ f }))), ecouterVolumes(cb), ecouterTroisDoigts(cb)];
+    return () => fins.forEach((f) => f());
+  }, []);
   const toastMs = useRef(3500);
   const toastDuree = (m: string, ms?: number) => { toastMs.current = ms ?? 3500; setToast(m); };
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(''), toastMs.current); toastMs.current = 3500; return () => clearTimeout(t); }, [toast]);
@@ -681,7 +687,6 @@ export function App() {
       if (!r) return;
       faconParDefaut(r.facon_icones);
       retenirAppelsImposes(r.appels);
-      if (typeof r.avis_testeurs === 'boolean') { setAvisTesteurs(r.avis_testeurs); try { localStorage.setItem('avisTesteurs', r.avis_testeurs ? '1' : '0'); } catch { /* rien */ } }
     }).catch(() => undefined);
   }, []);
   // 👥 Liens d'invitation (fr.assomoutain.rando://rejoindre?c=…) et synchro des Buddies.
@@ -717,6 +722,7 @@ export function App() {
   const [positionQui, setPositionQui] = useState(false);
   // 📍 Partages › Épingle (Seb, 5/12) ; celles mises « aussi sur ma trace en cours » attendent la fin de la trace.
   const [poserEpingle, setPoserEpingle] = useState(false);
+  const [garer, setGarer] = useState(false);
   const epinglesTrace = useRef<Pin[]>((() => { try { return JSON.parse(localStorage.getItem('epingles-trace-en-cours') ?? '[]') as Pin[]; } catch { return []; } })());
   const garderEpinglesTrace = (l: Pin[]) => { epinglesTrace.current = l; try { localStorage.setItem('epingles-trace-en-cours', JSON.stringify(l)); } catch { /* sans mémoire */ } };
   /** Sommets dans la caméra (Seb, 5/12, spec/sommets-camera.md). */
@@ -1125,6 +1131,10 @@ export function App() {
       ...(spain.length ? [{ layer: SPAIN_LAYER, label: `${SPAIN_LAYER.label}, zooms ${OFFLINE_MIN_ZOOM} à ${OFFLINE_MAX_ZOOM}`, tiles: spain, url: spainTileUrl }] : []),
       { layer: MNT_LAYER, label: `${MNT_LAYER.label}, pour les ombres`, tiles: mntTilesForZone(reliefBbox).filter((t) => swissPart(t) !== 'in' && spainPart(t) !== 'in' && inIgnZone(t)), url: mntTileUrl },
       ...reliefAilleurs(reliefBbox),
+      // Carte Soleil (calculée sur le VPS, France) : ce mois-ci et le suivant, énergie et durée (≈ 1 Mo par zone).
+      ...[moisDuJour(), moisDuJour() % 12 + 1].flatMap((mois) => (['energie', 'duree'] as Mesure[]).map((m) => ({
+        layer: soleilLayer(m, mois), label: `Carte Soleil, ${MOIS[mois - 1]}${m === 'duree' ? ' (durée)' : ''}`,
+        tiles: mntTilesForZone(reliefBbox).filter((t) => t.z <= SOLEIL_MAX_ZOOM && inIgnZone(t)), url: soleilUrl(m, mois) }))),
     ];
   }
 
@@ -1212,7 +1222,7 @@ export function App() {
   }
 
   async function clearZone() {
-    for (const l of [LAYERS.scan25, LAYERS.planign, MNT_LAYER, SWISS_DEM_LAYER, WORLD_DEM_LAYER, SWISS_LAYER, SPAIN_LAYER]) await (await getTileStore(l)).clear();
+    for (const l of [LAYERS.scan25, LAYERS.planign, MNT_LAYER, ...MOIS.flatMap((_, i) => [soleilLayer('energie', i + 1), soleilLayer('duree', i + 1)]), SWISS_DEM_LAYER, WORLD_DEM_LAYER, SWISS_LAYER, SPAIN_LAYER]) await (await getTileStore(l)).clear();
     await clearPlaceNames();
     await clearDroneZones();
     setDroneZones({ type: 'FeatureCollection', features: [] });
@@ -1827,7 +1837,7 @@ export function App() {
 
   return (
     <div className={`app ${nature ? 'nature' : ''}`}>
-      <MapView baseLayer={baseLayer} showSlopes={showSlopes} showDrones={showDrones} droneZones={droneZones} onDroneZone={setToast}
+      <MapView baseLayer={baseLayer} showSlopes={showSlopes} soleil={showSoleil && !pays ? { mesure: mesureSoleil, mois: moisSoleil } : null} showDrones={showDrones} droneZones={droneZones} onDroneZone={setToast}
         offlineCover={(open && tab === 'horsligne') || (framing && framingFor === 'horsligne') ? cover : null}
         offlineLayer={offlineLayer} recorded={recorded} imported={imported}
         position={position} follow={follow && camBench !== 'running'} visible={visible}
@@ -1950,7 +1960,7 @@ export function App() {
         // Ma position sous la loupe (Seb, 28/11) : allumée, un appui l'éteint ; éteinte, on choisit à qui la montrer.
         positionOn={mesEpingles(buddiesEtat).length > 0}
         onPosition={() => (mesEpingles(buddiesEtat).length ? void basculerPosition(buddiesEtat, { cibles: [], nom: '' }, setToast) : setPositionQui(true))}
-        voitureOn={!!maVoiture(buddiesEtat)} onVoiture={() => void basculerVoiture(setToast)}
+        voitureOn={!!maVoiture(buddiesEtat)} onVoiture={() => { if (maVoiture(buddiesEtat)) void basculerVoiture(setToast); else setGarer(true); }}
         onEpingle={() => setPoserEpingle(true)}
         onBaseLayer={() => {
           // Fond de carte : Carte auto → SCAN 25 → Plan IGN → …
@@ -1958,7 +1968,7 @@ export function App() {
           setBaseLayer(next); setToast(`Fond de carte : ${BASE_MODES[next]}`);
         }}
         pays={pays} fonds={fonds} baseLayer={baseLayer} onPickBaseLayer={(m) => { setBaseLayer(m); setToast(`Fond de carte : ${BASE_MODES[m]}`); }}
-        slopes={showSlopes} onSlopes={(on) => { setShowSlopes(on); if (on) setLegendePentes(true); }} drones={showDrones} onDrones={setShowDrones} onSommets={() => setSommets(true)} offline={showOffline} onOffline={toggleOffline} shade={showShade} onShade={setShowShade}
+        slopes={showSlopes} onSlopes={(on) => { setShowSlopes(on); if (on) setLegendePentes(true); }} drones={showDrones} onDrones={setShowDrones} onSommets={() => setSommets(true)} offline={showOffline} onOffline={toggleOffline} shade={showShade} onShade={setShowShade} soleil={showSoleil} onSoleil={setShowSoleil}
         tilted={tilted} onTilt3d={() => map?.easeTo({ pitch: 60, duration: 900 })} onFlat={() => map?.easeTo({ pitch: 0, bearing: 0, duration: 700 })}
         forests={forests.length > 0 || forestsLoading} onForests={() => {
           // 🌲 : forêts de la zone affichée sans ouvrir le menu ; un 2e appui les efface.
@@ -1973,7 +1983,6 @@ export function App() {
         offVibrate={offVibrate} onOffVibrate={(on) => { setOffVibrate(on); void setOffTrackVibrateEnabled(on); }}
         onBuddies={() => { setBuddies(true); setOpen(false); setSearching(false); }}
         nouveautes={nouveautes(buddiesEtat)}
-        avis={avisTesteurs ? reponsesSupport(buddiesEtat) : undefined} onAvis={ouvrirAvis}
         onSkiText={() => skiMode('sorties')}
         activity={activity} onActivity={(a) => {
           setActivity(a); closeC2c();
@@ -2060,7 +2069,7 @@ export function App() {
         onProposer={proposerHebergementTrouve}
         onShowOnMap={(p) => { setLodging(false); setLodgingPins(p); }} />}
       {lodgingPins.length > 0 && !lodging && <LodgingsOnMap map={map} items={lodgingPins} onProposer={proposerHebergementTrouve} onList={() => setLodging(true)} onClose={() => setLodgingPins([])} />}
-      {buddies && <Buddies key={JSON.stringify(buddiesDepart ?? '')} onToast={toastDuree} onClose={() => { setBuddies(false); setBuddiesDepart(undefined); }} onAccount={() => setAccount(true)}
+      {buddies && <Buddies key={JSON.stringify(buddiesDepart ?? '') + (typeof buddiesDepart === 'object' && 'joint' in buddiesDepart ? buddiesDepart.joint?.lastModified ?? '' : '')} onToast={toastDuree} onClose={() => { setBuddies(false); setBuddiesDepart(undefined); }} onAccount={() => setAccount(true)}
         onExpenses={() => setExpenses(true)} onLodging={() => { setBuddies(false); setLodging(true); }} depart={buddiesDepart}
         onTravel={() => { setBuddies(false); setLodging(false); setTravel(true); setOpen(false); setSearching(false); }}
         onCarte={montrerBuddies}
@@ -2068,6 +2077,7 @@ export function App() {
       {pointBuddy && (!buddies || !!pointBuddy.cache) && <PointSurCarte map={map} p={pointBuddy} />}
       <VoituresSurCarte map={map} />
       <EpinglesPartageesSurCarte map={map} />
+      {garer && <GarerVoiture map={map} onClose={() => setGarer(false)} onToast={setToast} />}
       {poserEpingle && <PoserEpingle map={map} onClose={() => setPoserEpingle(false)} onToast={setToast} traceEnCours={recording}
         onTrace={(p) => garderEpinglesTrace([...epinglesTrace.current, { ...p, vu: true }])} />}
       {positionsBuddy && !buddies && <PositionsBuddiesSurCarte key={positionsBuddy} map={map} centre={positionsBuddy} />}
@@ -2093,8 +2103,6 @@ export function App() {
           setToast(navigator.onLine ? `✓ « ${selected.name} » est dans « ${n.titre} »` : `« ${selected.name} » ira dans « ${n.titre} » au retour du réseau 🕓`);
         }} />}
       {partage && <PartagePanel nom={partage.nom} ligne={partage.ligne} hebergement={partage.hebergement} onAilleurs={partage.ailleurs} onFermer={() => setPartage(null)} onToast={setToast} />}
-      {avisOuvert && <Avis nature={avisOuvert} reponses={reponsesSupport(buddiesEtat)} photosDepart={avisPhotos} onLire={() => void ecrireAuSupport()}
-        onEnvoyer={(n, t, p) => void envoyerAvis(n, t, p)} onToast={setToast} onClose={() => { setAvisOuvert(null); setAvisPhotos([]); }} />}
       {account && <Account onToast={setToast} onClose={() => setAccount(false)} onSupport={() => void ecrireAuSupport()}
         onGroupe={(id) => { setAccount(false); setBuddiesDepart(id); setBuddies(true); }} />}
       {/* Pseudo unique et obligatoire (Seb, 1/12) : demandé à l'ouverture tant que le compte ne l'a pas choisi. */}
@@ -2121,10 +2129,13 @@ export function App() {
         onCalques={(c) => { setShowSlopes(c.pente); setShowShade(c.ombres); setShowDrones(c.drones); setShowWeather(c.meteo); }}
         profil={selected} onProfil={(t) => void selectTrail(t)} />
       <EcranSonnerie onToast={setToast} />
-      <PhotosRecues onTrace={(t) => { setTriTrace(t); setBandeauTri(null); }} ici={position ? { lon: position.lon, lat: position.lat } : null} onToast={setToast} onAlbum={(x) => { setCarteSortie(null); setBuddiesDepart({ ecran: 'album', sortie: x.id, groupe: x.groupe }); setBuddies(true); }}
-        onAvis={avisTesteurs ? (n, f) => { setAvisPhotos(f); setAvisOuvert(n); } : undefined} />
+      <PhotosRecues onTrace={(t) => { setTriTrace(t); setBandeauTri(null); }} ici={position ? { lon: position.lon, lat: position.lat } : null} onToast={setToast} onAlbum={(x) => { setCarteSortie(null); setBuddiesDepart({ ecran: 'album', sortie: x.id, groupe: x.groupe }); setBuddies(true); }} />
       <Restauration cache={account || accueilOuvert} />
       {toast && <div className="toast">{toast}</div>}
+      {captureProposee && <div className="capture-support">
+        <button onClick={() => { const p = captureProposee; setCaptureProposee(null); void captureVersSupport(p); }}>Écrire au support ?</button>
+        <button className="capture-support-non" aria-label="Fermer" onClick={() => setCaptureProposee(null)}>✕</button>
+      </div>}
       {showOffline && !open && !drawing && !framing && (
         <PhoneSpacePanel cartes={stored.scan25Bytes + stored.planignBytes + stored.mntBytes} squares={owned.size} squaresBytes={ownedBytes}
           ouvert={placeOuverte} onOuvrir={() => setPlaceOuverte(true)} onFermer={() => setPlaceOuverte(false)} zoneOuverte={!!selection} />
@@ -2165,6 +2176,8 @@ export function App() {
       </BarresBas>}
       {/* Légende des pentes tant que le calque est allumé, en France (Seb, 5/12) : croix = masquer, glisser = déplacer. */}
       {showSlopes && legendePentes && !pays && !framing && !drawing && <SlopeLegend onClose={() => setLegendePentes(false)} />}
+      {/* Carte Soleil : légende avec le mois et Énergie / Durée tant que le calque est allumé ; sa croix l'éteint (Seb, 5/12). */}
+      {showSoleil && map && !pays && !framing && !drawing && <SoleilLegend map={map} mois={moisSoleil} onMois={setMoisSoleil} mesure={mesureSoleil} onMesure={setMesureSoleil} onClose={() => setShowSoleil(false)} />}
       {/* Ombres : panneau en haut, en face du joystick, plus petit (Seb, 4/12, maquette A). */}
       {showShade && map && <div className="barre-haut">
         <ShadeFilm map={map} hidden={framing || drawing} onClose={() => setShowShade(false)} />

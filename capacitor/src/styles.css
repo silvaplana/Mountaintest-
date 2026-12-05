@@ -171,6 +171,9 @@ button.micro { border: 0; border-radius: 50%; background: var(--micro-bg); color
   position: absolute; right: 10px; top: calc(env(safe-area-inset-top) + 10px); z-index: 2;
   display: flex; flex-direction: column; gap: 8px; align-items: flex-end;
 }
+/* Seb, 5/12 : la colonne est centrée à mi-hauteur de l'écran, sous le pouce (colonneCentree.ts pose --colonne-haut) ;
+   jamais plus haut que sa place d'avant. En aide (une étiquette par icône), elle reprend toute la hauteur. */
+.quick:not(.help) { top: max(calc(env(safe-area-inset-top) + 10px), var(--colonne-haut, 0px)); transition: top .25s ease; }
 /* Colonne alignée à droite (les icônes de 44 px centrées sous la flèche de 56 px) : un duo qui se déplie
    vers la gauche ne la fait pas bouger. */
 .quick > button:not(.arrow), .quick > .pair, .quick-reste > button, .quick-reste > .pair, .quick-reste > .ligne { margin-right: 6px; }
@@ -209,7 +212,6 @@ button.micro { border: 0; border-radius: 50%; background: var(--micro-bg); color
 /* Duos ✈ / 👖 et Calques / pente : se déplient vers la gauche (✈ et Calques restent à leur place) ; en aide, l'un sous l'autre. */
 .quick button.ring.on { background: var(--bg); color: var(--fg); box-shadow: 0 0 0 3px var(--accent), 0 1px 6px #0004; }
 .quick button.ring.off svg { opacity: .45; filter: grayscale(1); }
-.quick button .gear { font-size: 26px; line-height: 1; color: #37474f; }
 /* Seb, 3/12 : les sous-menus (Partages, Batterie, Calques) commencent à côté du bouton puis montent en colonne, là où
    l'écran est vide (en descendant, ils cachaient Traces, Ski, Météo et Retours). */
 .quick:not(.help) .pair:has(> .sous) { position: relative; z-index: 3; }
@@ -780,6 +782,8 @@ body:has(.sel-barre, .sel-panneau) .draw-banner { display: none; }
 .bd-colonne { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 0 10px 0 2px; overflow: visible;
   position: absolute; z-index: 1; right: 0; top: calc(env(safe-area-inset-top) + 10px); bottom: calc(env(safe-area-inset-bottom) + 16px);
   width: 68px; box-sizing: border-box; background: none; pointer-events: none; transition: transform .35s ease; }
+/* Même hauteur que la colonne de la carte (Seb, 5/12) : le joystick reste au même endroit dans les deux. */
+.bd-colonne { top: max(calc(env(safe-area-inset-top) + 10px), var(--colonne-haut, 0px)); }
 .bd-colonne button { pointer-events: auto; }
 .bd-colonne.rangee { transform: translateX(68px); }
 /* ✕ au-dessus de la flèche, tout en haut (Seb 26/11) : rangée, le haut de la colonne est ramené à l'écran. */
@@ -945,7 +949,6 @@ body:has(.sel-barre, .sel-panneau) .draw-banner { display: none; }
 .bd-qui-noms button { width: 104px; }
 .bd-qui-noms small { font-size: 15px; text-align: center; line-height: 1.2; overflow-wrap: anywhere; }
 .bd-colonne .bd-col-pin { display: flex; align-items: center; justify-content: center; color: var(--fg); }
-.bd-colonne .bd-col-voiture.actif { background: var(--accent); color: var(--on-accent); }
 .bd-colonne .bd-col-pin.actif { color: var(--fg); }
 /* Nouvelles icônes : pastilles de couleur, dessin blanc (Seb, 26/11). */
 /* 🔑 Super User (Seb, 26/11) et sa pastille de demandes non lues. */
@@ -961,8 +964,6 @@ body:has(.sel-barre, .sel-panneau) .draw-banner { display: none; }
 .acc-support-rond { width: 40px; height: 40px; flex: none; border-radius: 50%; background: #3a78c9; color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 20px; }
 .bd-colonne .bd-col-icones.pastilles button { background: var(--c); color: #fff; }
 /* Anciennes icônes : la voiture garée porte une petite épingle. */
-.bd-col-auto { position: relative; line-height: 1; }
-.bd-col-auto i { position: absolute; top: -12px; right: -10px; font-style: normal; font-size: 15px; }
 .bd-carte-haut { position: absolute; z-index: 4; top: calc(env(safe-area-inset-top) + 10px); left: 10px; right: 72px; display: flex; align-items: center; gap: 8px;
   background: var(--bg); border-radius: 26px; padding: 4px 14px 4px 16px; box-shadow: 0 1px 8px #0003; font-size: 17px; }
 /* Le premier bouton de la bande (✕ du renommage) garde son bord à 4px. */
@@ -2702,14 +2703,27 @@ small > .bd-periode { margin: 0 4px 0 0; font-size: 15px; }
 .pentes-legende-x::before { content: ''; position: absolute; width: 22px; height: 22px; border-radius: 50%; background: var(--bg); box-shadow: 0 1px 4px #0004; }
 .pentes-legende-x svg { position: relative; }
 
-/* 📍 Partages › Épingle (Seb, 5/12, maquette « Partager une épingle ») */
-.ep-feuille { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1500; display: flex; flex-direction: column; gap: 12px; padding: 16px 20px calc(20px + env(safe-area-inset-bottom));
-  background: #fff; color: #16222f; border-radius: 22px 22px 0 0; box-shadow: 0 -4px 14px #0003; font-size: 17px; }
-.ep-tete { display: flex; align-items: center; gap: 10px; font-size: 20px; }
-.ep-aide { margin: 0; color: var(--muted); font-size: 16px; }
+/* 📍 Partages › Épingle et Voiture (Seb, 5/12, maquette « Partager une épingle ou ma voiture ») : avec qui, puis la
+   pose, puis ce petit panneau en bas qui ne cache pas la carte. */
+.ep-panneau { position: fixed; left: 10px; right: 10px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 1500; max-width: 440px; margin: 0 auto;
+  display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 16px; background: #fff; color: #16222f; border-radius: 20px; box-shadow: 0 3px 14px #0004; font-size: 17px; }
+.ep-titre { display: flex; flex-direction: column; padding-right: 52px; }
+.ep-titre b { font-size: 19px; }
+.ep-titre small { color: var(--muted); font-size: 15px; }
+input.ep-champ.ep-champ { height: 48px; width: 100%; box-sizing: border-box; border-radius: 24px; border: 0; background: #eef2f6; padding: 0 18px; font-size: 17px; color: #16222f; }
+button.ep-go.ep-go { min-height: 52px; border-radius: 26px; font-size: 17px; font-weight: 700; background: var(--accent); color: #fff; border: 0; }
+.ep-bandeau { position: fixed; top: calc(12px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 1500; display: flex; align-items: center; gap: 10px;
+  padding: 0 4px 0 18px; min-height: 52px; border-radius: 26px; background: #16222fe6; color: #fff; font-size: 17px; white-space: nowrap; }
+.ep-bandeau button.croix-fermer.croix-fermer { position: static; }
+/* L'épingle qui suit le doigt, 70 px au-dessus, reliée par un pointillé. */
+.ep-flotte { display: flex; flex-direction: column; pointer-events: none; }
+.ep-flotte svg { display: block; filter: drop-shadow(0 3px 4px #0007); }
+.ep-flotte svg circle:first-of-type { fill: #d32f2f; }
+.ep-flotte span { margin-left: 1px; border-left: 2px dashed #16222f99; }
+.bd-voiture-carte.ep-auto { pointer-events: auto; cursor: grab; }
+.ep-aide { margin: 0; color: var(--muted); font-size: 15px; }
 .ep-mots { display: flex; flex-wrap: wrap; gap: 8px; }
 .ep-mots button { min-height: 44px; padding: 0 14px; border-radius: 22px; border: 1px solid #d0dae3; background: #f3f6f9; font-size: 16px; color: #16222f; }
-.ep-feuille > button { min-height: 52px; font-size: 17px; }
 .ep-trace { display: flex; align-items: center; gap: 12px; margin: 10px 0; padding: 12px 14px; border-radius: 14px; background: #e7f3ec; color: #16222f; }
 .ep-trace input { width: 28px; height: 28px; flex: none; }
 .ep-trace span { display: flex; flex-direction: column; font-size: 17px; }
@@ -2739,8 +2753,74 @@ button.croix-fermer.croix-fermer { position: absolute; top: 8px; right: 8px; z-i
   margin: 0; padding: 0; flex: none; display: grid; place-items: center; border-radius: 50%; font-size: 20px; line-height: 1; font-weight: 400;
   color: var(--fg); background: var(--card); border: 1px solid var(--glass-line); box-shadow: 0 1px 6px #0003; }
 button.croix-fermer.croix-fermer.en-ligne { position: static; }
-:has(> .croix-fermer) > :is(h2, h3, b, p, .ep-tete):first-child { padding-right: 52px; }
+:has(> .croix-fermer) > :is(h2, h3, b, p):first-child { padding-right: 52px; }
 .bd-recues:has(> .croix-fermer) { padding-top: 60px; }
 :is(.bd-mot-choix, .bd-placer, .sommets-bandeau):has(> .croix-fermer) { padding-right: 60px; }
 .sommets-fiche:has(> .croix-fermer) .sommets-fiche-nom { padding-right: 52px; }
 .tri-tete:has(> .croix-fermer) { min-height: 48px; align-items: center; }
+/* Carte Soleil (Seb, 5/12) : même pastille que les pentes, avec le mois, Énergie / Durée et ce que reçoit le point touché. */
+.soleil-legende { max-width: 230px; }
+.soleil-mois { display: flex; align-items: center; justify-content: space-between; margin: 0 14px 6px 0; font-size: 16px; }
+.soleil-mois b::first-letter { text-transform: uppercase; }
+.soleil-mois button { width: 40px; min-height: 40px; padding: 0; border: 0; border-radius: 10px; font-size: 24px; line-height: 1; background: color-mix(in srgb, var(--fg) 10%, transparent); color: var(--fg); }
+.soleil-mesures { display: flex; gap: 4px; margin-bottom: 6px; }
+.soleil-mesures button { flex: 1; min-height: 40px; padding: 0 8px; border: 0; border-radius: 10px; font: inherit; font-size: 15px; background: color-mix(in srgb, var(--fg) 10%, transparent); color: var(--fg); }
+.soleil-mesures button.on { background: var(--accent); color: #fff; }
+.soleil-titre { font-weight: 400; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+.soleil-ici { margin-top: 8px; padding-top: 7px; border-top: 1px solid #0002; font-weight: 400; font-size: 13px; line-height: 1.35; white-space: normal; }
+.soleil-ici b { font-weight: 700; }
+.soleil-calcul { color: var(--muted); }
+
+/* Façons au glissé, sans bouton (Seb, 5/12) : « pastille » = un rappel des quatre gestes en haut de la colonne ;
+   « rose » = des languettes soudées aux icônes (même matière, elles partent avec le bloc des icônes). Pendant le
+   geste, le repère concerné passe au vert du joystick et dit son nom. */
+.quick button.toggle.gl-pastille { position: relative; width: 44px; height: 44px; border-radius: 50%; color: var(--fg); touch-action: none; }
+.gl-pastille .gl-r { position: absolute; display: flex; font-size: 11px; line-height: 1; opacity: .7; }
+.gl-pastille .gl-r svg { width: 12px; height: 12px; }
+.gl-pastille .gl-r.haut { top: 4px; left: 50%; transform: translateX(-50%); }
+.gl-pastille .gl-r.bas { bottom: 3px; left: 50%; transform: translateX(-50%); }
+.gl-pastille .gl-r.gauche { left: 3px; top: 50%; transform: translateY(-50%); }
+.gl-pastille .gl-r.droite { right: 3px; top: 50%; transform: translateY(-50%); }
+.quick button.toggle.gl-pastille.actif { background: #3a9a63; border-color: #fff; color: #fff; font-size: 20px; font-weight: 700; }
+.gl-pastille .gl-choix { display: flex; }
+.gl-pastille .gl-choix svg { width: 24px; height: 24px; }
+.gl-mot { position: absolute; right: calc(100% + 10px); top: 50%; transform: translateY(-50%); padding: 6px 12px; border-radius: 18px;
+  background: rgba(29, 36, 33, 0.94); color: #fff; font: 600 17px/1.2 system-ui, sans-serif; white-space: nowrap; pointer-events: none; }
+.icones-gauche .gl-mot { right: auto; left: calc(100% + 10px); }
+.quick.glisse-rose .quick-reste { position: relative; }
+.gl-soudure { position: absolute; z-index: -1; display: flex; align-items: center; justify-content: center; box-sizing: border-box; pointer-events: none;
+  background: var(--card); color: var(--fg); border: 1px solid var(--glass-line); box-shadow: 0 1px 6px #0004; font-size: 12px; line-height: 1;
+  transition: background .15s ease, color .15s ease; }
+.gl-soudure svg { width: 14px; height: 14px; flex: none; }
+.gl-soudure b { font-weight: 700; }
+/* Dix pixels de chaque languette passent sous l'icône : pas de jour entre les deux. */
+.gl-soudure.haut { width: 30px; height: 40px; border-radius: 15px 15px 0 0; flex-direction: column; padding-bottom: 12px; transform: translate(-50%, calc(-100% + 10px)); }
+.gl-soudure.bas { width: 30px; height: 42px; border-radius: 0 0 15px 15px; flex-direction: column; padding-top: 12px; transform: translate(-50%, -10px); }
+.gl-soudure.cote { width: 36px; height: 30px; border-radius: 15px 0 0 15px; padding-right: 12px; transform: translate(calc(-100% + 10px), -50%); }
+.icones-gauche .gl-soudure.cote { border-radius: 0 15px 15px 0; padding: 0 0 0 12px; transform: translate(-10px, -50%); }
+.gl-soudure.on { background: #3a9a63; border-color: #fff; color: #fff; }
+.account .acc-main-choix.quatre, .su-reglages .acc-main-choix.quatre { flex-wrap: wrap; }
+.account .acc-main-choix.quatre button, .su-reglages .acc-main-choix.quatre button { flex: 1 1 40%; }
+/* Capture d'écran prête à envoyer dans « Support Seb » (Seb, 5/12). */
+.bd-pret { width: 44px; height: 60px; object-fit: cover; border-radius: 8px; flex: none; }
+/* Après une capture d'écran du téléphone : « Écrire au support ? », 6 s, croix à droite (Seb, 5/12). Tout en haut :
+   en bas elle gênait (aperçu de la capture du téléphone, barres du bas). */
+.capture-support {
+  position: absolute; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top) + 10px); z-index: 5000;
+  display: flex; align-items: center; gap: 4px; padding: 4px 4px 4px 8px; border-radius: 999px;
+  background: var(--card); border: 1px solid var(--glass-line); box-shadow: 0 4px 16px #0003;
+}
+.capture-support button { min-height: 48px; padding: 0 14px; border: 0; background: none; color: var(--fg); font-size: 17px; font-weight: 600; white-space: nowrap; }
+.capture-support .capture-support-non { width: 48px; padding: 0; border-radius: 50%; font-size: 20px; font-weight: 400; }
+
+/* Légendes (Seb, 5/12 : « pénibles à enlever ») : la documentation d'une icône (légende des pentes, des drones) et la
+   légende du vent ont leur croix ronde ; celle des pastilles Pentes et Soleil grossit (30 px à l'œil, 48 px sous le doigt). */
+.icon-tip:has(> .croix-fermer) { padding-right: 56px; min-height: 60px; }
+.wx-plus:has(> .croix-fermer) { position: relative; padding-right: 56px; }
+.icon-tip, .wx-plus { cursor: grab; }
+.wx-plus, .icon-tip > b { touch-action: none; }
+.icon-tip > b { display: block; }
+.wx-plus { background: var(--bg); border-radius: 14px; }
+.pentes-legende-x { top: -24px; right: -24px; width: 48px; height: 48px; }
+.pentes-legende-x::before { width: 30px; height: 30px; }
+.pentes-legende-x svg { width: 15px; height: 15px; }

@@ -9,6 +9,8 @@ import { BulletinsAvalanche } from './BulletinsAvalanche';
 import { StationIcone, StationsMeteo } from './weather/StationsMeteo';
 import type { Bbox } from './config';
 import { CITIES, CITY_MIN_ZOOM } from './weather/cities';
+import { CroixFermer } from './CroixFermer';
+import { useDeplacer } from './deplacer';
 import {
   ATTRIBUTION_TENDANCE, DAYS_CARTE, attributionDe, MOMENTS, dayLabel, forecastFor, gridPoints, hourIndex, hourLabel, momentAvailable, momentTime, pointKey, weatherIcon, weatherText, windArrow, windColor, windRotation,
   type PointForecast,
@@ -186,6 +188,7 @@ export function WeatherLayer({ map, hidden, onToast, onClose }: { map: MlMap; hi
   };
   // Bascule Temps / Vent : un appui bascule ; un appui long ouvre « Carte simple » et la légende du vent.
   const [plus, setPlus] = useState(false);
+  const deplacePlus = useDeplacer(plus);
   // Centre de la carte en Italie (relu à chaque rendu : les points se rechargent après chaque déplacement).
   const italie = (() => { const c = map.getCenter(); return inItaly(c.lng, c.lat); })();
   const long = useRef<{ t: ReturnType<typeof setTimeout> | null; fait: boolean }>({ t: null, fait: false });
@@ -202,7 +205,8 @@ export function WeatherLayer({ map, hidden, onToast, onClose }: { map: MlMap; hi
   return (
     <div className="shade-bar wx-bar" hidden={hidden}>
       {stations && <StationsMeteo map={map} hidden={hidden} onToast={onToast} onMessage={setMsgStations} />}
-      {plus && <div className="wx-plus">
+      {plus && <div className="wx-plus" {...deplacePlus.props} style={deplacePlus.style}>
+        <CroixFermer onClick={() => setPlus(false)} />
         <label className="wx-simple"><input type="checkbox" checked={simple} onChange={(e) => setSimple(e.target.checked)} /> Carte simple</label>
         {mode === 'vent' && <p className="hint">Flèche : où va le vent · vent moyen (rafales) en km/h · vert &lt; 20, orange, rouge ≥ 40, violet ≥ 60</p>}
         {msg && !alerte && <p className="hint">{msg}</p>}

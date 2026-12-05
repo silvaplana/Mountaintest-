@@ -161,14 +161,12 @@ function useTous() {
  * Ma position (choix P1 de Seb, 26/11) : un point et des ondes de chaque côté, immobiles (Seb) ; éteinte, les ondes
  * sont grisées ; allumée, en gras bien marqué.
  */
-/** Voiture au trait ; garée, une épingle posée dessus (choix de Seb, 26/11). */
-export function VoitureIcon({ garee = false }: { garee?: boolean }) {
-  return <svg width="30" height="30" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-    <g transform={garee ? 'translate(0 8)' : 'translate(0 3)'}>
-      <path d="M8 33v-7l4-9a4 4 0 0 1 3.7-2.5h16.6A4 4 0 0 1 36 17l4 9v7a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2v-1H14v1a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2zM11 26h26" />
-      <circle cx="15" cy="29.5" r="1.4" fill="currentColor" /><circle cx="33" cy="29.5" r="1.4" fill="currentColor" />
-    </g>
-    {garee && <path d="M24 22s-6-5.5-6-10a6 6 0 0 1 12 0c0 4.5-6 10-6 10zM24 10.2a1.8 1.8 0 1 0 0 3.6a1.8 1.8 0 1 0 0-3.6" fill="currentColor" fillRule="evenodd" stroke="none" />}
+/** Le voyage en voiture, au trait : une voiture sur la route (choix A de Seb, 5/12 ; plus d'épingle, garer sa voiture
+ * se fait dans Partages). */
+export function VoitureRouteIcon({ size = 30 }: { size?: number }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M4 13v-3.2l1.8-3.9A1.8 1.8 0 0 1 7.4 5h9.2a1.8 1.8 0 0 1 1.6 1L20 9.8V13h-2.5v-1.2h-11V13zM5.3 9.8h13.4" />
+    <path d="M1.5 18h21M3.5 21.5h3M10.5 21.5h3M17.5 21.5h3" />
   </svg>;
 }
 
@@ -272,7 +270,7 @@ function lirePhotoVoiture(qui: string, photo: number | null | undefined, moi: st
 
 /** La voiture elle-même : la photo détourée d'abord ; sinon la silhouette ; sans silhouette choisie : la voiture
  * rouge d'avant. */
-function dessinAuto(v: { forme?: string | null; couleur?: string | null }, photo: string | null) {
+export function dessinAuto(v: { forme?: string | null; couleur?: string | null }, photo: string | null) {
   const auto = document.createElement('span');
   auto.className = 'bd-auto';
   const forme = FORMES.includes(v.forme as Forme) ? v.forme as Forme : null;
@@ -315,6 +313,7 @@ export function VoituresSurCarte({ map }: { map: MlMap | null }) {
       info.append(qui);
       const quoi = [v.modele, forme && v.couleur ? NOMS_COULEURS[couleur] : ''].filter(Boolean).join(' ');
       if (quoi) info.append(document.createElement('br'), quoi);
+      if (v.texte) info.append(document.createElement('br'), `« ${v.texte} »`);
       let minuterie = 0;
       auto.addEventListener('click', (ev) => {
         ev.stopPropagation();

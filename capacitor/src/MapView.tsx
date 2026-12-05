@@ -1,6 +1,7 @@
 import * as maplibregl from 'maplibre-gl';
 import { couleursPistes, SANS_LONGUEUR } from './topos/couleurs';
 import type { GeoJSONSource, Map as MlMap } from 'maplibre-gl';
+import { SOLEIL_SOURCE, soleilTiles, type Mesure } from './shade/soleil';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { useEffect, useRef, useState } from 'react';
 import { AUTO_PLAN_UNTIL, AUTO_SCAN_FROM, DISPLAY_MAX_ZOOM, LA_CIOTAT_CENTER, LAYERS, type BaseMode } from './config';
@@ -45,6 +46,8 @@ const OFFLINE_BLUE = '#1e6fd9';
 export interface MapViewProps {
   baseLayer: BaseMode;
   showSlopes: boolean;
+  /** Carte Soleil allumée (mesure et mois montrés), sinon null. */
+  soleil?: { mesure: Mesure; mois: number } | null;
   /** Calque des zones interdites ou limitées aux drones de loisir. */
   showDrones: boolean;
   /** Zones drones gardées sur le téléphone : dessinées à la place du calque image quand il n'y a pas de réseau. */
@@ -184,7 +187,7 @@ export function MapView(props: MapViewProps) {
       attributionControl: { compact: true },
       style: {
         version: 8,
-        sources: { scan25: rasterSource('scan25'), planign: rasterSource('planign'), slopes: rasterSource('slopes'), drones: rasterSource('drones'),
+        sources: { scan25: rasterSource('scan25'), planign: rasterSource('planign'), slopes: rasterSource('slopes'), soleil: SOLEIL_SOURCE, drones: rasterSource('drones'),
           recorded: { type: 'geojson', data: EMPTY }, imported: { type: 'geojson', data: EMPTY }, me: { type: 'geojson', data: EMPTY },
           trails: { type: 'geojson', data: EMPTY }, trailEnds: { type: 'geojson', data: EMPTY }, trailSel: { type: 'geojson', data: EMPTY }, wayTypes: { type: 'geojson', data: EMPTY }, c2c: { type: 'geojson', data: EMPTY }, c2cLines: { type: 'geojson', data: EMPTY }, frame: { type: 'geojson', data: EMPTY },
           webHikes: { type: 'geojson', data: EMPTY }, travel: { type: 'geojson', data: EMPTY }, ski: { type: 'geojson', data: EMPTY }, skiPark: { type: 'geojson', data: EMPTY }, skiLines: { type: 'geojson', data: EMPTY }, topos: { type: 'geojson', data: EMPTY }, topoLine: { type: 'geojson', data: EMPTY },
@@ -207,6 +210,8 @@ export function MapView(props: MapViewProps) {
           { id: 'allemagne', type: 'raster', source: 'allemagne', minzoom: COUNTRY_MAP_FROM, paint: { 'raster-opacity': COUNTRY_FADE }, layout: { visibility: 'none' } },
           // Bavière : carte topo officielle, tuiles transparentes hors de Bavière ; la source ne demande rien ailleurs.
           { id: 'baviere', type: 'raster', source: 'baviere', minzoom: COUNTRY_MAP_FROM, paint: { 'raster-opacity': COUNTRY_FADE } },
+          // Carte Soleil (Seb, 5/12) : sous les pentes ; la tuile du VPS (mesure, mois) est colorée au vol.
+          { id: 'soleil', type: 'raster', source: 'soleil', paint: { 'raster-opacity': 0.55, 'raster-resampling': 'linear' }, layout: { visibility: 'none' } },
           { id: 'slopes', type: 'raster', source: 'slopes', paint: { 'raster-opacity': 0.6 }, layout: { visibility: 'none' } },
           { id: 'drones', type: 'raster', source: 'drones', paint: { 'raster-opacity': 0.7 }, layout: { visibility: 'none' } },
           { id: 'drone-zones', type: 'fill', source: 'droneZones', paint: { 'fill-color': ['get', 'color'], 'fill-opacity': 0.4 }, layout: { visibility: 'none' } },
@@ -444,9 +449,14 @@ export function MapView(props: MapViewProps) {
     m.setPaintProperty('scan25', 'raster-opacity',
       auto ? ['interpolate', ['linear'], ['zoom'], AUTO_SCAN_FROM, 0, AUTO_PLAN_UNTIL, 1] : 1);
     m.setLayoutProperty('slopes', 'visibility', props.showSlopes ? 'visible' : 'none');
+    m.setLayoutProperty('soleil', 'visibility', props.soleil ? 'visible' : 'none');
+    if (props.soleil) {
+      const src = m.getSource('soleil') as maplibregl.RasterTileSource, t = soleilTiles(props.soleil.mesure, props.soleil.mois);
+      if (src.tiles?.[0] !== t[0]) src.setTiles(t);
+    }
     m.setLayoutProperty('drones', 'visibility', props.showDrones && online ? 'visible' : 'none');
     for (const id of ['drone-zones', 'drone-zones-line']) m.setLayoutProperty(id, 'visibility', props.showDrones && !online ? 'visible' : 'none');
-  }, [props.baseLayer, props.showSlopes, props.showDrones, online, ready]);
+  }, [props.baseLayer, props.showSlopes, props.soleil?.mesure, props.soleil?.mois, props.showDrones, online, ready]);
 
   useEffect(() => {
     if (!ready) return;

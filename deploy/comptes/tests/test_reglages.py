@@ -9,6 +9,9 @@ def test_facon_des_icones_lue_sans_connexion_et_choisie_par_le_super_user(client
     assert client.put("/super/reglages", json={"facon_icones": "joystick"}, headers=entete()).status_code == 403
     rendre_super_user("u1")
     assert client.put("/super/reglages", json={"facon_icones": "manette"}, headers=entete()).status_code == 422
+    # Les deux façons au glissé, et « chacun » : le choix du Super User s'impose, sauf s'il laisse choisir (Seb, 5/12).
+    for facon in ("pastille", "rose", "chacun"):
+        assert client.put("/super/reglages", json={"facon_icones": facon}, headers=entete()).json()["facon_icones"] == facon
     assert client.put("/super/reglages", json={"facon_icones": "joystick"}, headers=entete()).json()["facon_icones"] == "joystick"
     assert client.get("/reglages").json()["facon_icones"] == "joystick"
     client.put("/super/reglages", json={"facon_icones": "fleche", "avis_testeurs": True}, headers=entete())

@@ -165,6 +165,9 @@ COLONNES_AJOUTEES = [
     ("utilisateurs", "telephone_buddies", "BOOLEAN NOT NULL DEFAULT FALSE"),
     ("positions", "en_voiture", "BOOLEAN NOT NULL DEFAULT FALSE"),
     ("positions_groupes", "en_voiture", "BOOLEAN NOT NULL DEFAULT FALSE"),
+    ("voitures", "groupe_id", "UUID REFERENCES groupes(id) ON DELETE CASCADE"),
+    ("voitures", "sortie_id", "UUID REFERENCES sorties(id) ON DELETE CASCADE"),
+    ("voitures", "texte", "VARCHAR(80)"),
 ]
 
 
@@ -1140,7 +1143,7 @@ def reglages(s: Session = Depends(db)):
 
 
 class NouveauxReglages(BaseModel):
-    facon_icones: str | None = Field(default=None, pattern="^(fleche|joystick)$")
+    facon_icones: str | None = Field(default=None, pattern="^(fleche|joystick|pastille|rose|chacun)$")
     avis_testeurs: bool | None = None
     appels: str | None = Field(default=None, pattern="^(chacun|appli|telephone)$")
     bud_modele: str | None = Field(default=None, pattern="^(sonnet|opus|haiku)$")
@@ -1363,6 +1366,52 @@ def lire_crashs(x_journal_jeton: str = Header(""), n: int = 10):
     return "\n".join(morceaux)[-3_000_000:] or "(aucun plantage)"
 
 
+def jeton_ok(x: str) -> None:
+    if not x or not hmac.compare_digest(x, jeton_journaux()):
+        raise HTTPException(404, "Not Found")
+
+
+@app.get("/retours", response_class=PlainTextResponse)
+def lire_retours(x_journal_jeton: str = Header(""), depuis: str = "", s: Session = Depends(db)):
+    """Pour Claude (Seb, 5/12 : il traite les retours des testeurs chaque soir), avec le jeton des journaux : les
+    messages des discussions de support depuis `depuis` (ISO, 7 jours par défaut), qui écrit et ce qu'il joint."""
+    jeton_ok(x_journal_jeton)
+    from modeles import FichierBuddy, MessageBuddy
+    try:
+        t = datetime.fromisoformat(depuis) if depuis else maintenant() - timedelta(days=7)
+    except ValueError:
+        raise HTTPException(400, "depuis : date ISO")
+    if t.tzinfo is None:
+        t = t.replace(tzinfo=timezone.utc)
+    lignes = []
+    q = (select(MessageBuddy, Groupe, Utilisateur).join(Groupe, Groupe.id == MessageBuddy.groupe_id)
+         .join(Utilisateur, Utilisateur.id == MessageBuddy.par)
+         .where(Groupe.nature == "support", MessageBuddy.cree_le >= t, MessageBuddy.supprime.is_(False))
+         .order_by(MessageBuddy.cree_le).limit(1000))
+    for m, g, u in s.execute(q).all():
+        auteur = buddies.fiche_support(u) + (" [Super User]" if u.super_user else "")
+        corps = m.texte if m.nature == "texte" else f"[{m.nature}] {m.texte or ''}"
+        if m.fichier_id:
+            f = s.get(FichierBuddy, m.fichier_id)
+            corps += f" [fichier {f.nom if f else '?'} {f.mime if f else ''} : /retours/fichier/{m.fichier_id}]"
+        lignes.append(f"{m.cree_le:%Y-%m-%d %H:%M} UTC · discussion {g.id} ({g.nom}) · {auteur} :\n{corps}")
+    return "\n\n".join(lignes) or "(aucun retour)"
+
+
+@app.get("/retours/fichier/{fid}")
+def fichier_retour(fid: uuid.UUID, x_journal_jeton: str = Header(""), s: Session = Depends(db)):
+    """Une pièce jointe d'un retour (capture d'écran…), pour Claude, avec le jeton des journaux."""
+    jeton_ok(x_journal_jeton)
+    from modeles import FichierBuddy, MessageBuddy
+    m = s.scalar(select(MessageBuddy).join(Groupe, Groupe.id == MessageBuddy.groupe_id)
+                 .where(MessageBuddy.fichier_id == fid, Groupe.nature == "support").limit(1))
+    f = s.get(FichierBuddy, fid)
+    chemin = os.path.join(buddies.DOSSIER_FICHIERS, str(fid))
+    if m is None or f is None or not os.path.exists(chemin):
+        raise HTTPException(404, "Not Found")
+    return FileResponse(chemin, media_type=f.mime or "application/octet-stream")
+
+
 @app.get("/invitations/{code}")
 def invitation(code: str, s: Session = Depends(db)):
     a = buddies.apercu_invitation(s, code)
@@ -1506,6 +1555,21 @@ x.onclick=()=>v.style.display='none';av.onclick=()=>montre(i-1);ap.onclick=()=>m
 let t0=null;v.addEventListener('touchstart',e=>t0=e.touches[0].clientX);v.addEventListener('touchend',e=>{{if(t0==null)return;const d=e.changedTouches[0].clientX-t0;if(Math.abs(d)>50)montre(i+(d<0?1:-1));t0=null;}});
 </script></body></html>"""
 
+
+
+# Carte « Soleil » (Seb, 5/12) : tuiles calculées une fois sur le VPS par soleil.py, par mesure (énergie, durée) et
+# par mois. Absente (plaine, mer, pas calculée) : 204, le téléphone ne redemande pas avant un jour.
+DOSSIER_SOLEIL = os.path.join(os.environ.get("COMPTES_DOSSIER", "/data"), "soleil")
+
+
+@app.get("/soleil/{mesure}/{mois}/{z}/{x}/{y}.png")
+def tuile_soleil(mesure: str, mois: int, z: int, x: int, y: int):
+    if mesure not in ("energie", "duree") or not 1 <= mois <= 12:
+        raise HTTPException(404, "Inconnu")
+    chemin = os.path.join(DOSSIER_SOLEIL, mesure, f"{mois:02d}", str(z), str(x), f"{y}.png")
+    if not os.path.isfile(chemin):
+        return Response(status_code=204, headers={"Cache-Control": "public, max-age=86400"})
+    return FileResponse(chemin, media_type="image/png", headers={"Cache-Control": "public, max-age=604800"})
 
 if __name__ == "__main__":
     import uvicorn
