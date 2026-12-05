@@ -247,8 +247,13 @@ Le même panneau montre aussi ma place sur le serveur des comptes (mes photos et
 messages), pas celle des autres. Le Super User voit en plus, pour chacun, sa place sur le serveur et sur son téléphone
 (chaque appli l'envoie une fois par jour : PUT /stockage/telephone ; GET /stockage).
 🚗 🏨 💶 ne sont plus sur la carte : ils sont dans la colonne d'icônes de Buddies (🚗 ajouté sous 🏨, puis 👤 Moi en dernier).
-Appui long sur un bouton à variantes (activité ⛷ 🚵 🚴 🚲 🥾, fond de carte) : elles s'ouvrent à
-sa gauche, on en choisit une.
+**Règle de l'appui long (Seb, 5 décembre)** : un appui long sur une icône affiche sa documentation ; on l'enlève en
+touchant la carte. Seule exception, l'activité (⛷ 🚵 🚴 🚲 🥾), où il faut aller vite : ses variantes s'ouvrent à sa
+gauche, on en choisit une. Le fond de carte suit la règle depuis le 5 décembre (avant : appui long = choisir le fond) :
+un appui passe au fond suivant. Position suit aussi la règle (§7.14).
+**Place de la documentation (Seb, 5/12)** : elle ne va que sur la carte, jamais sur une icône. L'appli mesure les icônes
+à l'écran (colonne et sous-menu ouvert) : la bulle se met à côté d'elles s'il reste au moins 160 px de large, sinon
+dessous, sur toute la largeur ; elle défile si elle est plus haute que la place.
 
 ### 5.2 La liste Buddies (écran 2)
 
@@ -1052,6 +1057,10 @@ Pas de message vocal : la messagerie d'AppBase n'en a pas.
   complets sur une ou deux lignes. Batterie : Avion, Poche, Réglages du suivi (⚙) puis ses réglages au-dessus (Écran
   aux carrefours, Vibration hors trace, Double tap). Calques : Traces en premier, puis Pentes, Vue 3D, Ombres, Hors ligne,
   Fond de carte, Forêts, Zones drones ; sur un écran bas la colonne descend juste assez pour rester visible.
+- **Sous-menus moins surprenants (Seb, 5/12, version A)** : ils sortaient trop près et d'un coup. Le sous-menu se
+  tient à 24 px du bouton le plus large de la colonne (icônes seules comme avec les mots), le bouton touché est
+  entouré, le reste de la colonne pâlit, et les boutons sortent du bouton un par un en montant (environ un quart de
+  seconde). Pas de plateau derrière : la carte reste dégagée.
   Traces quitte la colonne (il y reste pendant une trace commencée) ; Météo est toujours visible sous l'activité.
   Remplace « ⚙ au-dessus de Poche » ci-dessus.
 - **Ombres en haut (Seb, 4/12)** : le panneau des ombres (▶, curseur, date, ✕) passe en haut de l'écran, en face du
@@ -1067,10 +1076,9 @@ Pas de message vocal : la messagerie d'AppBase n'en a pas.
   toujours montré.
 - **☰ du Super User (Seb, 28/11)** : le bouton qui ouvre le bandeau du bas quitte la carte pour le bas de la colonne
   de Buddies, sous la clé 🔑 ; il ferme Buddies et ouvre le bandeau. Toujours visible du Super User seul.
-- **Appui long : écran « Ma position »** (simplifié le 26/11, Seb ne comprenait pas l'écran de choix) : en haut, ma
-  position partagée ou non (avec qui, jusqu'à quelle heure) ; « Qui me montre sa position » : les buddies visibles,
-  un toucher montre la carte centrée sur lui ; un seul bouton « Partager ma position » / « Arrêter de partager »,
-  qui fait comme l'icône. Plus de choix des groupes un par un.
+- **Appui long sur Position : sa documentation** (Seb, 5/12, comme toutes les icônes). L'écran « Ma position »
+  (ma position partagée ou non, « Qui me montre sa position ») est retiré : il ne s'ouvrait que par cet appui long.
+  Les buddies qui montrent leur position restent visibles sur la carte.
 - **Même mécanique** que §7.7 : toutes les 5 minutes, écran éteint compris, jusqu'à 19 h, sans réseau la dernière
   attend. Toujours une seule épingle : l'enfoncer ici relève celle d'une sortie, et inversement ; une même
   position part vers chaque groupe choisi.
@@ -1277,6 +1285,13 @@ Pas de message vocal : la messagerie d'AppBase n'en a pas.
   l'enlève. Le bouton Voiture de la colonne Buddies ne garde que les frais du voyage (plus d'appui long). Sur la carte,
   la voiture garée est la photo détourée quand il y en a une (GET /buddies/voitures/{qui}/photo, membres de mes
   groupes seulement), sinon la silhouette ; la vue 3D garde la silhouette.
+- **Partager une épingle** (Seb, 5 décembre, maquette « Partager une épingle », « une vraie épingle comme on a déjà
+  fait ») : Partages a une 4e icône, Épingle (l'épingle des traces avec les petites ondes). Un appui sur la carte pique
+  la vraie épingle rouge des traces (un autre la déplace), on écrit son texte (mots tout prêts : Rendez-vous, Parking,
+  Source, Attention), puis « Partager avec… » : même liste que la position. Pendant une trace, la case « Aussi sur ma
+  trace en cours » en fait un point de la trace, gardé avec elle à la fin. Elle part en message de nature `epingle`
+  (texte + point) dans la discussion choisie ; chez tous, elle reste sur la carte jusqu'à minuit, étiquette
+  « texte · pseudo heure ».
 
 ### 7.20 Buddy counts de groupe et de sortie (Seb, 26 novembre 2026)
 
