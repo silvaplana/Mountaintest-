@@ -1484,6 +1484,9 @@ html:not(.apprentissage) .quick button.velo-col .mot { position: absolute; }
 .search-here.alone { top: calc(env(safe-area-inset-top) + 56px); }
 /* Seb, 5/12 : elle ne recouvre jamais une icône ; HorsIcones la glisse à la place libre la plus proche. */
 .search-here.alone { transition: translate .25s ease; }
+/* Déplaçable au doigt (Seb, 5/12) : pas de geste du navigateur dessus ; pendant le glissé elle suit le doigt sans retard. */
+.search-here.alone { touch-action: none; }
+.search-here.alone.glisse { transition: none; box-shadow: 0 6px 18px #0006; }
 /* Bouton seul sur la carte avec sa croix à droite (Seb, 4/12) : une pastille, deux touches. */
 .search-here.avec-croix { display: flex; align-items: center; padding: 0 0 0 4px; }
 .search-here.avec-croix > button { border: 0; background: none; box-shadow: none; color: inherit; font: inherit; min-height: 48px; padding: 0 10px; }

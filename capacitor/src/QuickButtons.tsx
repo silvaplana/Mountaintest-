@@ -462,7 +462,8 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
   return (
     <>
     {tip && <div className="tip-close" onPointerDown={() => setTip(null)} onContextMenu={(e) => e.preventDefault()}>
-      <div className="icon-tip" style={{ top: tip.top, right: tip.right, left: tip.left, maxWidth: tip.maxWidth, maxHeight: tip.maxHeight }}>
+      {/* Seb, 5/12 : seul un toucher en dehors la ferme, pour pouvoir faire défiler une documentation longue. */}
+      <div className="icon-tip" onPointerDown={(e) => e.stopPropagation()} style={{ top: tip.top, right: tip.right, left: tip.left, maxWidth: tip.maxWidth, maxHeight: tip.maxHeight }}>
         <b>{ICON_HELP[tip.key].title}</b>
         <p>{ICON_HELP[tip.key].text}</p>
         {tip.key === 'slopes' && <>
