@@ -18,6 +18,7 @@ import os
 import secrets
 import threading
 import time
+import urllib.error
 import urllib.request
 import uuid
 from datetime import timedelta
@@ -193,6 +194,7 @@ def reveiller(numero: int, nom: str, mid: uuid.UUID, envoyer: Callable[[str, str
     une donnée. Plafond par jour, pour ne pas vider l'abonnement."""
     r = reveil()
     if r is None:
+        print(f"Réveil de Claude : pas de fichier reveil-claude lisible (bug n° {numero})", flush=True)
         return False
     jour = time.strftime("%Y-%m-%d")
     with _verrou:
@@ -212,9 +214,13 @@ def reveiller(numero: int, nom: str, mid: uuid.UUID, envoyer: Callable[[str, str
 
 def _envoyer_reveil(url: str, jeton: str, texte: str) -> None:
     req = urllib.request.Request(url, data=json.dumps({"text": texte}).encode(), method="POST",
-                                 headers={"Authorization": f"Bearer {jeton}", "anthropic-version": "2023-06-01", "Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=30) as rep:
-        rep.read()
+                                 headers={"Authorization": f"Bearer {jeton}", "anthropic-version": "2023-06-01", "Content-Type": "application/json",
+                                          "User-Agent": "mountain-buddies-support/1"})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as rep:
+            print(f"Réveil de Claude : {rep.status} {rep.read()[:300].decode(errors='replace')}", flush=True)
+    except urllib.error.HTTPError as e:  # le corps dit pourquoi (jamais le jeton)
+        raise RuntimeError(f"{e.code} {e.read()[:300].decode(errors='replace')}") from None
 
 
 def noter(s: Session, numero: int, etat: str, texte: str, pr: str = "", pour_la_personne: str = "") -> set[uuid.UUID] | None:
