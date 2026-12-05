@@ -187,6 +187,11 @@ button.micro { border: 0; border-radius: 50%; background: var(--micro-bg); color
 .quick:not(.help) button { pointer-events: auto; }
 /* Le pouce glisse sur les icônes pour plier ou déplier la colonne (Seb, 5/12) : le navigateur ne prend pas le geste. */
 .quick button { touch-action: none; }
+/* Seb, 5/12 après essai au téléphone (« trop dur, il faut élargir la zone ») : chaque icône de la colonne se prend aussi
+   16 px à côté d'elle et dans l'espace qui la sépare de ses voisines ; la colonne devient une bande continue pour le pouce. */
+.quick:not(.help) .quick-reste > button::after, .quick:not(.help) .quick-reste > .pair > button::after,
+.quick:not(.help) .quick-reste > .ligne > button::after, .quick:not(.help) .quick-reste > .ligne > .pair > button::after {
+  content: ''; position: absolute; top: -4px; bottom: -4px; left: -16px; right: -16px; }
 .quick:not(.help) .quick-reste:not(.ouverte) button { pointer-events: none; }
 .quick button {
   width: 44px; height: 44px; min-height: 0; padding: 0; border-radius: 50%;

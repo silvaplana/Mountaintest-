@@ -113,6 +113,10 @@ que le Super User a mise pour tout le monde (onglet Actus, GET /reglages, PUT /s
   Le joystick reste : tout rangé, il n'y a plus d'icône à glisser et c'est lui qui les fait revenir.
   Tout rangé, une languette reste au milieu du bord (30 × 110 px visibles, prise sur 52 × 140 px pour les gants) : la
   tirer vers le milieu ou la toucher ressort les icônes. Sur Android, le geste « retour » n'est pas pris sur ces 160 dp.
+  **Geste plus tolérant (Seb, 5 décembre, après essai au téléphone : « trop dur, il faut élargir la zone »)** : chaque
+  icône de la colonne se prend aussi 16 px à côté d'elle et dans l'espace qui la sépare de ses voisines (la colonne est
+  une bande continue pour le pouce ; un appui dans cette marge touche l'icône) ; le glissé compte dès 24 px (avant 40)
+  et peut partir en biais jusqu'à 45°.
 
 **Anciennes ou nouvelles icônes (Seb, 26 novembre)** : case « Nouvelles icônes dans Buddies » dans 👤 Mon compte
 (Paramètres), gardée sur le téléphone. Décochée (par défaut) : les anciennes, émojis en couleur 📞 💬 📅 📸 🚗 👤

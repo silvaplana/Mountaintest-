@@ -447,7 +447,8 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
     const g = glisse.current;
     if (!g || g.id !== e.pointerId || g.fait) return;
     const dx = e.clientX - g.x, dy = e.clientY - g.y;
-    if (Math.abs(dx) < 40 || Math.abs(dx) < 1.5 * Math.abs(dy)) return;
+    // Plus tolérant (Seb, 5/12, « trop dur ») : 24 px suffisent (avant 40), et le pouce peut partir en biais jusqu'à 45°.
+    if (Math.abs(dx) < 24 || Math.abs(dx) < Math.abs(dy)) return;
     if (tipPress.current.timer) { clearTimeout(tipPress.current.timer); tipPress.current.timer = null; }
     const vers = (dx < 0) !== iconesAGauche() ? 1 : -1;
     const n = Math.max(0, Math.min(2, niveauIcones() + vers)) as Niveau;
