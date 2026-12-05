@@ -19,7 +19,7 @@ import java.util.ArrayList;
 
 /**
  * Appareil.prendre({ lon, lat }) : l'appareil photo de l'appli pendant une trace (AppareilActivity, §7.41).
- * Rend les chemins des photos prises (dans le cache, vidé à chaque ouverture : l'appli les a recopiées entre-temps).
+ * Rend les chemins des photos prises (dans le cache, un dossier par ouverture, vidé au bout d'une heure).
  */
 @CapacitorPlugin(name = "Appareil", permissions = { @Permission(alias = "camera", strings = { Manifest.permission.CAMERA }) })
 public class AppareilPlugin extends Plugin {
@@ -39,13 +39,23 @@ public class AppareilPlugin extends Plugin {
     }
 
     private void ouvrir(PluginCall call) {
-        File dossier = new File(getContext().getCacheDir(), "appareil");
-        File[] vieux = dossier.listFiles();
-        if (vieux != null) for (File f : vieux) f.delete();
+        // Un dossier par ouverture : rouvrir l'appareil pendant que l'appli prépare encore les photos d'avant ne doit
+        // pas les effacer (Seb, 5/12). Les dossiers de plus d'une heure sont vidés.
+        File racine = new File(getContext().getCacheDir(), "appareil");
+        File[] vieux = racine.listFiles();
+        long maintenant = System.currentTimeMillis();
+        if (vieux != null) for (File d : vieux) if (maintenant - d.lastModified() > 3600_000L) effacer(d);
+        File dossier = new File(racine, String.valueOf(maintenant));
         Intent i = new Intent(getContext(), AppareilActivity.class).putExtra(AppareilActivity.DOSSIER, dossier.getAbsolutePath());
         Double lon = call.getDouble("lon"), lat = call.getDouble("lat");
         if (lon != null && lat != null) i.putExtra(AppareilActivity.LON, lon.doubleValue()).putExtra(AppareilActivity.LAT, lat.doubleValue());
         startActivityForResult(call, i, "prises");
+    }
+
+    private static void effacer(File f) {
+        File[] l = f.listFiles();
+        if (l != null) for (File x : l) effacer(x);
+        f.delete();
     }
 
     @ActivityCallback

@@ -38,6 +38,16 @@ export async function lirePhotos(): Promise<PhotoTrace[]> {
     return Array.isArray(v) ? v.filter((p) => typeof p?.id === 'string' && typeof p?.prise_le === 'string') : [];
   } catch { return []; }
 }
+/**
+ * Les changements passent l'un après l'autre (lire, modifier, écrire) : des photos prises en rafale, préparées en même
+ * temps, s'écrasaient (Seb, 5/12 : 3 photos, une seule gardée).
+ */
+let file: Promise<unknown> = Promise.resolve();
+function changer(f: (l: PhotoTrace[]) => Promise<PhotoTrace[]> | PhotoTrace[]): Promise<void> {
+  const suite = file.then(async () => { await ecrire(await f(await lirePhotos())); });
+  file = suite.catch(() => undefined);
+  return suite;
+}
 async function ecrire(l: PhotoTrace[]) {
   await Preferences.set({ key: KEY, value: JSON.stringify(l) });
   if (typeof window !== 'undefined') window.dispatchEvent(new Event(PHOTOS_TRACE_CHANGED));
@@ -45,30 +55,31 @@ async function ecrire(l: PhotoTrace[]) {
 
 /** Photos de la trace en cours (null), ou d'une trace gardée (choisies au tri) ; fichiers déjà gardés par album.garder. */
 export async function ajouterPhotos(l: Omit<PhotoTrace, 'trace'>[], trace: number | null = null) {
-  if (l.length) await ecrire([...(await lirePhotos()), ...l.map((p) => ({ ...p, trace }))]);
+  if (l.length) await changer((avant) => [...avant, ...l.map((p) => ({ ...p, trace }))]);
 }
 
 /** ⏹ La trace est sauvegardée : ses photos s'y rattachent. Sans trace gardée (Annuler), elles sont oubliées. */
 export async function rattacher(trace: number | null) {
-  const l = await lirePhotos();
-  if (trace == null) {
+  await changer(async (l) => {
+    if (trace != null) return l.map((p) => (p.trace == null ? { ...p, trace } : p));
     for (const p of l.filter((x) => x.trace == null)) await oublier(p.id);
-    await ecrire(l.filter((x) => x.trace != null));
-  } else await ecrire(l.map((p) => (p.trace == null ? { ...p, trace } : p)));
+    return l.filter((x) => x.trace != null);
+  });
 }
 
 export const deLaTrace = (l: PhotoTrace[], trace: number | null) => l.filter((p) => p.trace === trace);
 
 /** Enlever / remettre une photo au tri. */
 export async function basculer(id: string) {
-  await ecrire((await lirePhotos()).map((p) => (p.id === id ? { ...p, enlevee: !p.enlevee } : p)));
+  await changer((l) => l.map((p) => (p.id === id ? { ...p, enlevee: !p.enlevee } : p)));
 }
 
 /** Trace effacée de Mes traces : ses photos pas encore triées partent avec elle (pas de fichier orphelin). */
 export async function oublierTrace(trace: number) {
-  const l = await lirePhotos();
-  for (const p of deLaTrace(l, trace)) await oublier(p.id);
-  await ecrire(l.filter((p) => p.trace !== trace));
+  await changer(async (l) => {
+    for (const p of deLaTrace(l, trace)) await oublier(p.id);
+    return l.filter((p) => p.trace !== trace);
+  });
 }
 
 /**
@@ -77,10 +88,11 @@ export async function oublierTrace(trace: number) {
  * 'ici' : seulement sur le téléphone ; elles restent sur la trace, mais ne sont plus à trier.
  */
 export async function finirTri(trace: number, suite: 'envoyees' | 'ici') {
-  const l = await lirePhotos();
-  for (const p of deLaTrace(l, trace)) if (p.enlevee) await oublier(p.id);
-  await ecrire(l.filter((p) => p.trace !== trace || (suite === 'ici' && !p.enlevee))
-    .map((p) => (p.trace === trace ? { ...p, ici: true } : p)));
+  await changer(async (l) => {
+    for (const p of deLaTrace(l, trace)) if (p.enlevee) await oublier(p.id);
+    return l.filter((p) => p.trace !== trace || (suite === 'ici' && !p.enlevee))
+      .map((p) => (p.trace === trace ? { ...p, ici: true } : p));
+  });
 }
 
 /** Photos encore à trier, par trace (pastille de Mes traces, bandeau du soir). */
