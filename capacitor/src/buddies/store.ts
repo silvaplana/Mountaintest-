@@ -10,6 +10,7 @@
  *   et renvoyer une opération ne fait jamais de doublon.
  */
 import { distanceM } from '../gps/adaptive';
+import { enVoiture, type Fix } from './enVoiture';
 import { envoyer as envoyerFichier, oublier as oublierFichier } from './album';
 import { envoyer as envoyerFichierMessage, oublier as oublierFichierMessage } from './fichiers';
 import { api, connecte, initiales, lire as lireCompte, nomAffiche, suivre as suivreCompte } from '../compte/auth';
@@ -129,6 +130,8 @@ export type Voiture = { qui: string; lat: number; lon: number; garee_le: number;
 export type Position = {
   sortie?: string; groupe?: string; qui: string; depuis: number; jusqu: number; lon: number | null; lat: number | null; alt: number | null; prise_le: number | null;
   attente?: boolean;
+  /** 🚗 Il roule (Seb, 5/12) : sa voiture (dessin et photo du profil) à la place de son épingle. */
+  voiture?: { modele: string | null; forme: string | null; couleur: string | null; photo: number | null };
 };
 export type Op = { id: string; type: string; t: number; [k: string]: unknown };
 
@@ -877,11 +880,19 @@ export function releverEpingle(c?: CiblePosition, t = heureServeur()) {
   if (l.length) ajouter(...l.map((x) => ({ type: 'epingle', ...x, enfoncee: false, quand: t })));
 }
 /** Une position du GPS pendant que l'épingle est enfoncée : seule la dernière attend le réseau, vers chaque cible. */
+/** Mes dernières positions envoyées, pour savoir si je roule. */
+const CLE_FIXES = 'positions-recentes';
 export function envoyerPosition(f: { lat: number; lon: number; alt?: number | null; t: number }) {
   const ps = mesEpingles(lire(), f.t);
   if (!ps.length) return;
+  // 🚗 En voiture ? Seulement sur une vitesse soutenue entre mes dernières positions (enVoiture, Seb 5/12).
+  let fixes: Fix[] = [];
+  try { fixes = JSON.parse(localStorage.getItem(CLE_FIXES) ?? '[]'); } catch { /* rien */ }
+  fixes = [...fixes.filter((x) => x.t < f.t && f.t - x.t < 30 * 60_000), { lat: f.lat, lon: f.lon, t: f.t }].slice(-3);
+  localStorage.setItem(CLE_FIXES, JSON.stringify(fixes));
+  const roule = enVoiture(fixes);
   const ops = ps.map((p) => ({ type: 'position', ...cible(p), lat: Math.round(f.lat * 1e6) / 1e6, lon: Math.round(f.lon * 1e6) / 1e6,
-    alt: f.alt == null ? null : Math.round(f.alt), prise_le: f.t, id: uuid(), t: Date.now() }) as Op);
+    alt: f.alt == null ? null : Math.round(f.alt), prise_le: f.t, ...(roule ? { en_voiture: true } : {}), id: uuid(), t: Date.now() }) as Op);
   ecrire({ ...lire(), attente: [...lire().attente.filter((o) => o.type !== 'position'), ...ops] });
   void synchroniser().catch(() => undefined);
 }

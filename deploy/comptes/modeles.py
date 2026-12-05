@@ -401,6 +401,8 @@ class Position(Base):
     lat: Mapped[float | None] = mapped_column(Float)
     alt: Mapped[float | None] = mapped_column(Float)
     prise_le: Mapped[int | None] = mapped_column(BigInteger)
+    # En voiture à cette position (Seb, 5/12) : décidé par le téléphone sur une vitesse soutenue (positions.ts).
+    en_voiture: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
     modifie_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=maintenant, index=True)
 
 
@@ -432,6 +434,8 @@ class PositionGroupe(Base):
     lat: Mapped[float | None] = mapped_column(Float)
     alt: Mapped[float | None] = mapped_column(Float)
     prise_le: Mapped[int | None] = mapped_column(BigInteger)
+    # En voiture à cette position (Seb, 5/12) : décidé par le téléphone sur une vitesse soutenue (positions.ts).
+    en_voiture: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
     modifie_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=maintenant, index=True)
 
 

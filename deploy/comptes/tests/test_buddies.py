@@ -605,6 +605,24 @@ def test_position_des_buddies_avec_l_epingle(client):
     assert sync(client, sub="luc", ops=[op("epingle", sortie=sid, enfoncee=True, quand=T0, jusqu=T0 + 1000)])["refus"]
 
 
+def test_position_en_voiture(client):
+    """Seb, 5/12 : le téléphone dit qu'il roule ; les autres reçoivent sa voiture (dessin du profil) avec la position."""
+    gid, julie = bande_avec_julie(client)
+    client.put("/moi", json={"voiture_modele": "Dacia Duster", "voiture_forme": "suv", "voiture_couleur": "bleu"}, headers=entete(sub="seb"))
+    r = sync(client, ops=[op("epingle", groupe=gid, enfoncee=True, quand=T0, jusqu=T0 + 10 * 3600_000),
+                          op("position", groupe=gid, lat=44.6, lon=6.7, prise_le=T0 + 60_000)])
+    assert r["refus"] == []
+    p, = sync(client, sub="julie")["positions"]
+    assert "voiture" not in p
+    sync(client, ops=[op("position", groupe=gid, lat=44.7, lon=6.8, prise_le=T0 + 360_000, en_voiture=True)])
+    p, = sync(client, sub="julie")["positions"]
+    assert p["voiture"] == {"modele": "Dacia Duster", "forme": "suv", "couleur": "bleu", "photo": None}
+    # Il s'arrête : la position suivante, sans `en_voiture`, le remet en épingle.
+    sync(client, ops=[op("position", groupe=gid, lat=44.7, lon=6.8, prise_le=T0 + 660_000)])
+    p, = sync(client, sub="julie")["positions"]
+    assert "voiture" not in p
+
+
 def test_epingle_limitee_a_un_jour(client):
     gid, julie = bande_avec_julie(client)
     so = nouvelle_sortie(gid, participants=[julie])
