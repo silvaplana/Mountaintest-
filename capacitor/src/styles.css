@@ -185,6 +185,8 @@ button.micro { border: 0; border-radius: 50%; background: var(--micro-bg); color
    était perdu) : seuls les boutons le prennent, et pas ceux des icônes rangées. */
 .quick:not(.help), .quick:not(.help) .pair, .quick:not(.help) .ligne, .quick:not(.help) .quick-reste { pointer-events: none; }
 .quick:not(.help) button { pointer-events: auto; }
+/* Le pouce glisse sur les icônes pour plier ou déplier la colonne (Seb, 5/12) : le navigateur ne prend pas le geste. */
+.quick button { touch-action: none; }
 .quick:not(.help) .quick-reste:not(.ouverte) button { pointer-events: none; }
 .quick button {
   width: 44px; height: 44px; min-height: 0; padding: 0; border-radius: 50%;
