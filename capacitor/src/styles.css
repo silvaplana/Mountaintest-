@@ -2568,3 +2568,7 @@ small > .bd-periode { margin: 0 4px 0 0; font-size: 15px; }
 .sommets-poignee { width: 44px; height: 5px; border-radius: 3px; background: #b9c4cf; margin: 0 auto 14px; }
 .sommets-fiche-nom { font-size: 24px; font-weight: 800; }
 .sommets-fiche-detail { font-size: 18px; color: #34475b; margin-top: 4px; line-height: 1.35; }
+/* Titre « Groupes » repliable (Buddies.tsx ; Seb, 5/12). */
+.bd-section-pli { background: none; border: 0; box-shadow: none; padding: 0 4px; min-height: 48px; width: 100%; align-items: center; font-weight: 700; }
+.bd-section-pli > span { display: flex; align-items: center; gap: 8px; }
+.bd-section-pli small { font-size: 15px; text-transform: none; letter-spacing: 0; }
