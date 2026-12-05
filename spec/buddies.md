@@ -1252,6 +1252,12 @@ Pas de message vocal : la messagerie d'AppBase n'en a pas.
   carte (Seb, 27/11, soir) : l'avant vers l'est, elle tourne et s'incline avec la carte, et sa taille suit le zoom
   comme la carte (80 px de long au zoom 16, ×2 par cran), bornée à 34 px de loin et 180 px de près. Le dessin à plat
   s'efface ; les initiales et l'appui pour le détail restent, face à l'écran.
+- **Frais aux 100 km** (Seb, 5 décembre) : dans la feuille « Ma voiture », l'énergie (essence, diesel, hybride,
+  électrique, GPL). L'appli propose la consommation du modèle (même recherche que « Préparer un voyage », sinon une
+  moyenne par énergie) et le prix moyen du jour en France (données publiques « Prix des carburants », gardé un jour ;
+  électricité 0,25 €/kWh), d'où « 11,90 € aux 100 km ». On corrige la consommation si la voiture consomme plus, et on
+  ajoute un pourcentage d'usure, 0 % par défaut. Énergie, consommation et usure restent dans mon profil (pas chez les
+  buddies) ; « Préparer un voyage » les reprend et ajoute l'usure au coût de l'énergie.
 
 ### 7.20 Buddy counts de groupe et de sortie (Seb, 26 novembre 2026)
 

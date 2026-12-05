@@ -155,6 +155,9 @@ COLONNES_AJOUTEES = [
     ("utilisateurs", "voiture_modele", "VARCHAR(60)"),
     ("utilisateurs", "voiture_forme", "VARCHAR(12)"),
     ("utilisateurs", "voiture_couleur", "VARCHAR(10)"),
+    ("utilisateurs", "voiture_energie", "VARCHAR(12)"),
+    ("utilisateurs", "voiture_conso", "DOUBLE PRECISION"),
+    ("utilisateurs", "voiture_usure", "INTEGER NOT NULL DEFAULT 0"),
     ("utilisateurs", "pseudo_choisi", "BOOLEAN NOT NULL DEFAULT FALSE"),
     ("utilisateurs", "nom_dans_groupes", "BOOLEAN NOT NULL DEFAULT TRUE"),
     ("utilisateurs", "telephone_buddies", "BOOLEAN NOT NULL DEFAULT FALSE"),
@@ -279,7 +282,8 @@ def profil(u: Utilisateur) -> dict[str, Any]:
             "pseudo_choisi": u.pseudo_choisi, "nom_dans_groupes": u.nom_dans_groupes,
             "prenom": u.prenom, "nom": u.nom, "telephone": u.telephone, "telephone_buddies": u.telephone_buddies, "iban": u.iban,
             "wero": u.wero, "wero_numero": u.wero_numero, "super_user": u.super_user,
-            "voiture_modele": u.voiture_modele, "voiture_forme": u.voiture_forme, "voiture_couleur": u.voiture_couleur}
+            "voiture_modele": u.voiture_modele, "voiture_forme": u.voiture_forme, "voiture_couleur": u.voiture_couleur,
+            "voiture_energie": u.voiture_energie, "voiture_conso": u.voiture_conso, "voiture_usure": u.voiture_usure or 0}
 
 
 def normaliser_iban(iban: str | None) -> str | None:
@@ -468,6 +472,10 @@ class Changement(BaseModel):
     voiture_modele: str | None = Field(None, max_length=60)
     voiture_forme: str | None = Field(None, pattern=f"^({'|'.join(buddies.FORMES_VOITURE)})?$")
     voiture_couleur: str | None = Field(None, pattern=f"^({'|'.join(buddies.COULEURS_VOITURE)})?$")
+    # Frais aux 100 km (Seb, 5/12) : énergie vide et conso 0 = effacées ; usure en pourcentage du prix.
+    voiture_energie: str | None = Field(None, pattern="^(essence|diesel|electrique|hybride|gpl)?$")
+    voiture_conso: float | None = Field(None, ge=0, le=100)
+    voiture_usure: int | None = Field(None, ge=0, le=200)
 
 
 @app.get("/pseudo-libre")
@@ -528,6 +536,12 @@ def changer_moi(ch: Changement, j: dict = Depends(jeton_requis), s: Session = De
         u.voiture_forme = ch.voiture_forme or None
     if ch.voiture_couleur is not None:
         u.voiture_couleur = ch.voiture_couleur or None
+    if ch.voiture_energie is not None:
+        u.voiture_energie = ch.voiture_energie or None
+    if ch.voiture_conso is not None:
+        u.voiture_conso = round(ch.voiture_conso, 1) or None
+    if ch.voiture_usure is not None:
+        u.voiture_usure = ch.voiture_usure
     buddies.profil_change(s, u)
     s.commit()
     secouer(s, u)

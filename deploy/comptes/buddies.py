@@ -1649,7 +1649,8 @@ def supprimer_compte(s: Session, u: Utilisateur) -> None:
     s.execute(delete(Invitation).where(Invitation.invite_id == u.id, Invitation.acceptee_par.is_(None)))
     u.logto_id = f"supprime:{u.id}"  # une nouvelle connexion avec le même compte Google repart de zéro
     u.email = u.photo = u.telephone = u.iban = u.wero_numero = None
-    u.voiture_modele = u.voiture_forme = u.voiture_couleur = None
+    u.voiture_modele = u.voiture_forme = u.voiture_couleur = u.voiture_energie = u.voiture_conso = None
+    u.voiture_usure = 0
     u.pseudo, u.prenom, u.nom, u.wero, u.super_user = "Ancien buddy", "", "", False, False
     u.supprime_le = maintenant()
 

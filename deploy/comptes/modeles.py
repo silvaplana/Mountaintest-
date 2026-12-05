@@ -77,6 +77,11 @@ class Utilisateur(Base):
     voiture_modele: Mapped[str | None] = mapped_column(String(60))
     voiture_forme: Mapped[str | None] = mapped_column(String(12))
     voiture_couleur: Mapped[str | None] = mapped_column(String(10))
+    # Frais aux 100 km (Seb, 5/12) : énergie, consommation (L ou kWh aux 100 km) et pourcentage d'usure ajouté au prix.
+    # Pour moi seul (frais du voyage), pas envoyés aux buddies. Le prix de l'énergie est cherché par le téléphone.
+    voiture_energie: Mapped[str | None] = mapped_column(String(12))
+    voiture_conso: Mapped[float | None] = mapped_column(Float)
+    voiture_usure: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     version: Mapped[str | None] = mapped_column(String(20))
 
 

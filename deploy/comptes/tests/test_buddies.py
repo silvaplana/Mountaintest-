@@ -986,6 +986,22 @@ def test_ma_voiture_marque_modele_silhouette_couleur(client):
     assert (w["modele"], w["forme"], w["couleur"]) == (None, None, None)
 
 
+def test_ma_voiture_energie_conso_usure(client):
+    """Seb, 5/12 : énergie, consommation et pourcentage d'usure de ma voiture, pour les frais aux 100 km.
+    Gardés dans mon profil, pas envoyés aux buddies ; vide = effacé."""
+    gid, julie = bande_avec_julie(client)
+    r = client.put("/moi", headers=entete(sub="seb"), json={"voiture_energie": "diesel", "voiture_conso": 6.8, "voiture_usure": 15})
+    assert r.status_code == 200 and (r.json()["voiture_energie"], r.json()["voiture_conso"], r.json()["voiture_usure"]) == ("diesel", 6.8, 15)
+    assert client.put("/moi", headers=entete(sub="seb"), json={"voiture_energie": "kerosene"}).status_code == 422
+    assert client.put("/moi", headers=entete(sub="seb"), json={"voiture_conso": -1}).status_code == 422
+    assert client.put("/moi", headers=entete(sub="seb"), json={"voiture_usure": 500}).status_code == 422
+    sync(client, ops=[op("voiture", garee=True, lat=44.61, lon=6.71, garee_le=T0, jusqu=T0 + 3600_000)])
+    w, = sync(client, sub="julie")["voitures"]
+    assert "conso" not in w and "energie" not in w and "usure" not in w
+    r = client.put("/moi", headers=entete(sub="seb"), json={"voiture_energie": "", "voiture_conso": 0, "voiture_usure": 0})
+    assert (r.json()["voiture_energie"], r.json()["voiture_conso"], r.json()["voiture_usure"]) == (None, None, 0)
+
+
 def test_buddy_count_de_groupe_ferme_et_supprime(client):
     gid, julie = bande_avec_julie(client)
     seb = sync(client)["moi"]
