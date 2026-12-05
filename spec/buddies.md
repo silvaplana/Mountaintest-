@@ -1357,6 +1357,9 @@ aussi pour une voiture.
   trace en cours » en fait un point de la trace, gardé avec elle à la fin. Elle part en message de nature `epingle`
   (texte + point) dans la discussion choisie ; chez tous, elle reste sur la carte jusqu'à minuit, étiquette
   « texte · pseudo heure ».
+- **Icône Voiture de la colonne Buddies** (Seb, 5 décembre, choix A) : elle ouvre le voyage en voiture ; c'est une
+  voiture sur la route au trait (🛣️ en anciennes icônes), sans épingle, et elle ne s'allume plus quand la voiture est
+  garée (ça se fait dans Partages).
 - **Avec qui d'abord, puis la pose** (Seb, 5 décembre, maquette « Partager une épingle ou ma voiture », options
   « Épingle A, voiture C ») : Épingle et Voiture commencent comme Carte et Position, par la feuille « avec qui ? ».
   - Épingle : un bandeau en haut « Pose ton doigt où tu veux l'épingle » (croix ronde). Le doigt posé fait apparaître
