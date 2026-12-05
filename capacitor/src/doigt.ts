@@ -75,21 +75,22 @@ export function appliquerNiveau() {
 export type Facon = 'fleche' | 'joystick' | 'pastille' | 'rose';
 export const FACONS: [Facon, string][] = [['fleche', 'Flèche'], ['joystick', 'Joystick'], ['pastille', 'Pastille'], ['rose', 'Rose']];
 const estFacon = (v: string | null): v is Facon => FACONS.some(([f]) => f === v);
+/** Seb, 5/12 : ce que le Super User choisit s'impose à tout le monde ; le choix du profil ne compte que s'il a
+ * réglé « Au choix de chacun ». Gardé sur le téléphone (GET /reglages) pour démarrer sans réseau. */
+export function faconImposee(): Facon | null {
+  try { const d = localStorage.getItem('faconIconesDefaut'); return estFacon(d) ? d : null; } catch { return null; }
+}
 export function faconIcones(): Facon {
-  try {
-    const v = localStorage.getItem('faconIcones');
-    if (estFacon(v)) return v;
-    const d = localStorage.getItem('faconIconesDefaut');
-    return estFacon(d) ? d : 'fleche';
-  } catch { return 'fleche'; }
+  const imposee = faconImposee();
+  if (imposee) return imposee;
+  try { const v = localStorage.getItem('faconIcones'); return estFacon(v) ? v : 'fleche'; } catch { return 'fleche'; }
 }
 export function choisirFacon(f: Facon) {
   try { localStorage.setItem('faconIcones', f); } catch { /* rien : celle du Super User */ }
   window.dispatchEvent(new Event('faconIcones'));
 }
-/** La façon choisie par le Super User pour tout le monde (GET /reglages), quand on n'a pas choisi soi-même. */
+/** La façon imposée par le Super User (GET /reglages), ou « chacun » : chacun choisit dans son profil. */
 export function faconParDefaut(f: string) {
-  if (!estFacon(f)) return;
-  try { localStorage.setItem('faconIconesDefaut', f); } catch { /* rien */ }
+  try { if (estFacon(f)) localStorage.setItem('faconIconesDefaut', f); else if (f === 'chacun') localStorage.removeItem('faconIconesDefaut'); else return; } catch { /* rien */ }
   window.dispatchEvent(new Event('faconIcones'));
 }
