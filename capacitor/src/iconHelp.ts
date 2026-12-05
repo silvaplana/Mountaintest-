@@ -52,11 +52,11 @@ export const DRONE_LEGEND: { color: string; label: string }[] = [
 export const DRONE_HELP = 'Ne montre pas les interdictions du jour (préfet, mairie, parcs). Toujours loin des gens.';
 
 /** Légende de la couche IGN « Carte des pentes » (GEOGRAPHICALGRIDSYSTEMS.SLOPES.MOUNTAIN). */
-export const SLOPE_LEGEND: { color: string; label: string }[] = [
-  { color: '#FFE600', label: '30° à 35°' },
-  { color: '#FF9900', label: '35° à 40°' },
-  { color: '#E3170A', label: '40° à 45°' },
-  { color: '#9B30D9', label: 'plus de 45°' },
+export const SLOPE_LEGEND: { color: string; label: string; court: string }[] = [
+  { color: '#FFE600', label: '30° à 35°', court: '30 à 35°' },
+  { color: '#FF9900', label: '35° à 40°', court: '35 à 40°' },
+  { color: '#E3170A', label: '40° à 45°', court: '40 à 45°' },
+  { color: '#9B30D9', label: 'plus de 45°', court: '+ de 45°' },
 ];
 
 /** Étiquettes de pente le long d'un tracé (mêmes seuils que MapView et MainActivity). */
