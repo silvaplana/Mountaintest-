@@ -18,6 +18,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
  * Capture de l'écran de l'appli, carte comprise (Seb, 3/12 : « Un souci » s'ouvre avec la capture).
  * PixelCopy (Android 8+) copie la fenêtre telle qu'affichée, WebGL compris ; avant, dessin de la vue (carte noire).
  * CaptureEcran.prendre() → { donnees } : le JPEG en base64.
+ * Événement « captureSysteme » : capture d'écran faite avec les boutons du téléphone (Android 14+, Seb, 5/12).
  * Événement « deuxVolumes » : volume + et volume − pressés ensemble, appli à l'écran (Seb, 3/12 ; MainActivity).
  */
 @CapacitorPlugin(name = "CaptureEcran")
@@ -30,6 +31,11 @@ public class CaptureEcranPlugin extends Plugin {
     /** Appelé par MainActivity quand les deux boutons de volume sont enfoncés en même temps. */
     static void deuxVolumes() {
         if (instance != null) instance.notifyListeners("deuxVolumes", new JSObject());
+    }
+
+    /** Appelé par MainActivity quand une capture d'écran est faite avec les boutons du téléphone (Android 14+). */
+    static void captureSysteme() {
+        if (instance != null) instance.notifyListeners("captureSysteme", new JSObject());
     }
 
     @PluginMethod

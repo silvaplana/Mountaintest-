@@ -2770,3 +2770,14 @@ button.croix-fermer.croix-fermer.en-ligne { position: static; }
 .soleil-ici { margin-top: 8px; padding-top: 7px; border-top: 1px solid #0002; font-weight: 400; font-size: 13px; line-height: 1.35; white-space: normal; }
 .soleil-ici b { font-weight: 700; }
 .soleil-calcul { color: var(--muted); }
+
+/* Capture d'écran prête à envoyer dans « Support Seb » (Seb, 5/12). */
+.bd-pret { width: 44px; height: 60px; object-fit: cover; border-radius: 8px; flex: none; }
+/* Après une capture d'écran du téléphone : « Écrire au support ? », 6 s, croix à droite (Seb, 5/12). */
+.capture-support {
+  position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom) + 24px); z-index: 5000;
+  display: flex; align-items: center; gap: 4px; padding: 4px 4px 4px 8px; border-radius: 999px;
+  background: var(--card); border: 1px solid var(--glass-line); box-shadow: 0 4px 16px #0003;
+}
+.capture-support button { min-height: 48px; padding: 0 14px; border: 0; background: none; color: var(--fg); font-size: 17px; font-weight: 600; white-space: nowrap; }
+.capture-support .capture-support-non { width: 48px; padding: 0; border-radius: 50%; font-size: 20px; font-weight: 400; }

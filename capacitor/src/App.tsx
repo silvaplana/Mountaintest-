@@ -20,11 +20,9 @@ import { ScaleBar } from './map/ScaleBar';
 import { TravelPanel } from './TravelPanel';
 import { Expenses } from './Expenses';
 import { Account, ChoisirPseudo, ecouterCompte, suppressionDemandee } from './Account';
-import { appliquerIcones, appliquerNiveau, faconIcones, faconParDefaut } from './doigt';
-import { Avis, type NatureAvis } from './Avis';
-import { captureEcran, ecouterTroisDoigts, ecouterVolumes } from './signaler';
+import { appliquerIcones, appliquerNiveau, faconParDefaut } from './doigt';
+import { captureEcran, ecouterCaptureSysteme, ecouterTroisDoigts, ecouterVolumes } from './signaler';
 import { envoyerAuServeur, noter } from './buddies/journal';
-import { preparer } from './buddies/fichiers';
 import { API_URL } from './compte/auth';
 import { connecte } from './compte/auth';
 import { BandeauSortie, Buddies, ecouterBuddies, PartagePanel, useBuddies, type CarteBuddies, type DepartBuddies } from './buddies/Buddies';
@@ -41,7 +39,7 @@ import { partagerMaCarteAvec } from './buddies/Buddies';
 import { IconeSuisCarte } from './buddies/IconeSuisCarte';
 import { EcranSuivi } from './buddies/EcranSuivi';
 import { noterEcran, useEcranRecu } from './buddies/ecranMontre';
-import { appliquer as groupesBuddies, aujourdhui, lire as lireBuddies, envoyerMessage, maVoiture, mesEpingles, synchroniser, nouveautes, ouvrirSupport, reponsesSupport, partagerTrace, vue as vueBuddies, type Sortie, type TraceBuddy } from './buddies/store';
+import { appliquer as groupesBuddies, aujourdhui, lire as lireBuddies, maVoiture, mesEpingles, nouveautes, ouvrirSupport, partagerTrace, vue as vueBuddies, type Sortie, type TraceBuddy } from './buddies/store';
 import { AssocierPanel } from './buddies/Associer';
 import { jourIso, meteoblueUrl, setJourSortie } from './weather/liensCourse';
 import { MeteoIcon, ouvrirDansAppli } from './LiensCourse';
@@ -457,44 +455,40 @@ export function App() {
   const ecrireAuSupport = async () => {
     try {
       const id = await ouvrirSupport(await infosAppareil());
-      setAccount(false); setAvisOuvert(null); setBuddiesDepart({ ecran: 'conv', id }); setBuddies(true);
+      setAccount(false); setBuddiesDepart({ ecran: 'conv', id }); setBuddies(true);
     } catch (err) { setToast((err as Error).message); }
   };
-  // « Un souci » / « Un avis » (Seb, 1/12, phase de test) : visibles tant que le Super User ne les cache pas.
-  const [avisTesteurs, setAvisTesteurs] = useState(() => { try { return localStorage.getItem('avisTesteurs') !== '0'; } catch { return true; } });
-  const [avisOuvert, setAvisOuvert] = useState<NatureAvis | null>(null);
-  // Photos partagées depuis la galerie vers « Un souci / Un avis » (Seb, 2/12) : la fenêtre s'ouvre avec elles.
-  const [avisPhotos, setAvisPhotos] = useState<File[]>([]);
-  // Seb, 3/12 : un seul bouton « Un souci, un avis », les deux boutons de volume ensemble, ou trois doigts
-  // posés sur l'écran ; chaque fois la capture
-  // de l'écran est prise juste avant la fenêtre (on choisit souci ou avis dedans).
-  const avisOuvertRef = useRef(avisOuvert);
-  avisOuvertRef.current = avisOuvert;
-  const ouvrirAvis = () => {
-    noter('signaler : demandé');
-    if (avisOuvertRef.current) { noter('signaler : fenêtre déjà ouverte'); return; }
-    void captureEcran().then((f) => { noter('signaler : capture', f ? 'ok' : 'aucune'); setAvisPhotos(f ? [f] : []); setAvisOuvert('souci'); });
-  };
-  const ouvrirAvisRef = useRef(ouvrirAvis);
-  ouvrirAvisRef.current = ouvrirAvis;
+  // Seb, 5/12 : les deux boutons de volume ensemble ou trois doigts posés ouvrent « Support Seb » avec la capture de
+  // l'écran prête à envoyer ; on y tape ou on y dicte, et on discute là. Le journal part au serveur pour aider à
+  // comprendre. Plus de fenêtre « Un souci, un avis ».
+  // Après une capture d'écran faite avec les boutons du téléphone (Android 14+), on laisse le choix : une pastille
+  // « Écrire au support ? » pendant 6 s, avec la capture prise à ce moment-là ; ignorée, elle s'en va (on capture
+  // aussi sa carte pour un copain).
+  const [captureProposee, setCaptureProposee] = useState<{ f: File | null } | null>(null);
   useEffect(() => {
-    if (!avisTesteurs) return;
-    const fins = [ecouterVolumes(() => ouvrirAvisRef.current()), ecouterTroisDoigts(() => ouvrirAvisRef.current())];
-    return () => fins.forEach((f) => f());
-  }, [avisTesteurs]);
-  // Le message part dans la discussion avec le support, avec la façon d'ouvrir les icônes ; un souci emporte le journal.
-  const envoyerAvis = async (nature: NatureAvis, texte: string, photos: File[]) => {
-    setAvisOuvert(null); setAvisPhotos([]);
+    if (!captureProposee) return;
+    const t = setTimeout(() => setCaptureProposee(null), 6000);
+    return () => clearTimeout(t);
+  }, [captureProposee]);
+  const captureEnCours = useRef(false);
+  const captureVersSupport = async (prise?: { f: File | null }) => {
+    if (captureEnCours.current) return;
+    captureEnCours.current = true;
     try {
+      const f = prise ? prise.f : await captureEcran();
+      noter('support : capture', f ? 'ok' : 'aucune');
       const id = await ouvrirSupport(await infosAppareil());
-      const journal = nature === 'souci' ? await envoyerAuServeur('souci', true).then(() => ' · journal envoyé', () => ' · journal pas envoyé') : '';
-      envoyerMessage({ groupe: id }, { texte: `${nature === 'souci' ? 'Souci' : 'Avis'} : ${texte.trim()}\n(${faconIcones() === 'joystick' ? 'joystick' : 'classique'}${journal})` });
-      // Les photos suivent, comme des photos jointes dans la messagerie (réduites, envoyées au retour du réseau).
-      for (const f of photos) envoyerMessage({ groupe: id }, { nature: 'fichier', fichier: await preparer(f) });
-      if (photos.length) void synchroniser().catch(() => undefined);
-      setToast('Envoyé, merci !');
-    } catch (err) { setToast((err as Error).message); }
+      void envoyerAuServeur('souci', true).catch(() => undefined);
+      setAccount(false); setBuddiesDepart({ ecran: 'conv', id, joint: f ?? undefined }); setBuddies(true);
+    } catch (err) { setToast((err as Error).message); } finally { captureEnCours.current = false; }
   };
+  const captureVersSupportRef = useRef(captureVersSupport);
+  captureVersSupportRef.current = captureVersSupport;
+  useEffect(() => {
+    const cb = () => void captureVersSupportRef.current();
+    const fins = [ecouterCaptureSysteme(() => void captureEcran().then((f) => setCaptureProposee({ f }))), ecouterVolumes(cb), ecouterTroisDoigts(cb)];
+    return () => fins.forEach((f) => f());
+  }, []);
   const toastMs = useRef(3500);
   const toastDuree = (m: string, ms?: number) => { toastMs.current = ms ?? 3500; setToast(m); };
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(''), toastMs.current); toastMs.current = 3500; return () => clearTimeout(t); }, [toast]);
@@ -693,7 +687,6 @@ export function App() {
       if (!r) return;
       faconParDefaut(r.facon_icones);
       retenirAppelsImposes(r.appels);
-      if (typeof r.avis_testeurs === 'boolean') { setAvisTesteurs(r.avis_testeurs); try { localStorage.setItem('avisTesteurs', r.avis_testeurs ? '1' : '0'); } catch { /* rien */ } }
     }).catch(() => undefined);
   }, []);
   // 👥 Liens d'invitation (fr.assomoutain.rando://rejoindre?c=…) et synchro des Buddies.
@@ -1990,7 +1983,6 @@ export function App() {
         offVibrate={offVibrate} onOffVibrate={(on) => { setOffVibrate(on); void setOffTrackVibrateEnabled(on); }}
         onBuddies={() => { setBuddies(true); setOpen(false); setSearching(false); }}
         nouveautes={nouveautes(buddiesEtat)}
-        avis={avisTesteurs ? reponsesSupport(buddiesEtat) : undefined} onAvis={ouvrirAvis}
         onSkiText={() => skiMode('sorties')}
         activity={activity} onActivity={(a) => {
           setActivity(a); closeC2c();
@@ -2077,7 +2069,7 @@ export function App() {
         onProposer={proposerHebergementTrouve}
         onShowOnMap={(p) => { setLodging(false); setLodgingPins(p); }} />}
       {lodgingPins.length > 0 && !lodging && <LodgingsOnMap map={map} items={lodgingPins} onProposer={proposerHebergementTrouve} onList={() => setLodging(true)} onClose={() => setLodgingPins([])} />}
-      {buddies && <Buddies key={JSON.stringify(buddiesDepart ?? '')} onToast={toastDuree} onClose={() => { setBuddies(false); setBuddiesDepart(undefined); }} onAccount={() => setAccount(true)}
+      {buddies && <Buddies key={JSON.stringify(buddiesDepart ?? '') + (typeof buddiesDepart === 'object' && 'joint' in buddiesDepart ? buddiesDepart.joint?.lastModified ?? '' : '')} onToast={toastDuree} onClose={() => { setBuddies(false); setBuddiesDepart(undefined); }} onAccount={() => setAccount(true)}
         onExpenses={() => setExpenses(true)} onLodging={() => { setBuddies(false); setLodging(true); }} depart={buddiesDepart}
         onTravel={() => { setBuddies(false); setLodging(false); setTravel(true); setOpen(false); setSearching(false); }}
         onCarte={montrerBuddies}
@@ -2111,8 +2103,6 @@ export function App() {
           setToast(navigator.onLine ? `✓ « ${selected.name} » est dans « ${n.titre} »` : `« ${selected.name} » ira dans « ${n.titre} » au retour du réseau 🕓`);
         }} />}
       {partage && <PartagePanel nom={partage.nom} ligne={partage.ligne} hebergement={partage.hebergement} onAilleurs={partage.ailleurs} onFermer={() => setPartage(null)} onToast={setToast} />}
-      {avisOuvert && <Avis nature={avisOuvert} reponses={reponsesSupport(buddiesEtat)} photosDepart={avisPhotos} onLire={() => void ecrireAuSupport()}
-        onEnvoyer={(n, t, p) => void envoyerAvis(n, t, p)} onToast={setToast} onClose={() => { setAvisOuvert(null); setAvisPhotos([]); }} />}
       {account && <Account onToast={setToast} onClose={() => setAccount(false)} onSupport={() => void ecrireAuSupport()}
         onGroupe={(id) => { setAccount(false); setBuddiesDepart(id); setBuddies(true); }} />}
       {/* Pseudo unique et obligatoire (Seb, 1/12) : demandé à l'ouverture tant que le compte ne l'a pas choisi. */}
@@ -2139,10 +2129,13 @@ export function App() {
         onCalques={(c) => { setShowSlopes(c.pente); setShowShade(c.ombres); setShowDrones(c.drones); setShowWeather(c.meteo); }}
         profil={selected} onProfil={(t) => void selectTrail(t)} />
       <EcranSonnerie onToast={setToast} />
-      <PhotosRecues onTrace={(t) => { setTriTrace(t); setBandeauTri(null); }} ici={position ? { lon: position.lon, lat: position.lat } : null} onToast={setToast} onAlbum={(x) => { setCarteSortie(null); setBuddiesDepart({ ecran: 'album', sortie: x.id, groupe: x.groupe }); setBuddies(true); }}
-        onAvis={avisTesteurs ? (n, f) => { setAvisPhotos(f); setAvisOuvert(n); } : undefined} />
+      <PhotosRecues onTrace={(t) => { setTriTrace(t); setBandeauTri(null); }} ici={position ? { lon: position.lon, lat: position.lat } : null} onToast={setToast} onAlbum={(x) => { setCarteSortie(null); setBuddiesDepart({ ecran: 'album', sortie: x.id, groupe: x.groupe }); setBuddies(true); }} />
       <Restauration cache={account || accueilOuvert} />
       {toast && <div className="toast">{toast}</div>}
+      {captureProposee && <div className="capture-support">
+        <button onClick={() => { const p = captureProposee; setCaptureProposee(null); void captureVersSupport(p); }}>Écrire au support ?</button>
+        <button className="capture-support-non" aria-label="Fermer" onClick={() => setCaptureProposee(null)}>✕</button>
+      </div>}
       {showOffline && !open && !drawing && !framing && (
         <PhoneSpacePanel cartes={stored.scan25Bytes + stored.planignBytes + stored.mntBytes} squares={owned.size} squaresBytes={ownedBytes}
           ouvert={placeOuverte} onOuvrir={() => setPlaceOuverte(true)} onFermer={() => setPlaceOuverte(false)} zoneOuverte={!!selection} />

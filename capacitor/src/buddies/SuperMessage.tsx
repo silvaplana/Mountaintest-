@@ -23,7 +23,7 @@ export function SuperMessage({ a, nom, onToast }: { a?: string; nom?: string; on
   };
   return <div className="su-actus">
     <textarea rows={3} value={texte} onChange={(ev) => setTexte(ev.target.value)} aria-label={a ? `Message à ${nom}` : 'Message à tout le monde'}
-      placeholder={a ? `Arrive dans sa discussion « Mountain Buddies »` : 'Arrive dans la discussion « Mountain Buddies » de chacun'} />
+      placeholder={a ? `Arrive dans sa discussion « Support Seb »` : 'Arrive dans la discussion « Support Seb » de chacun'} />
     <button className="su-secondaire" disabled={envoi || !texte.trim()} onClick={() => void envoyer()}>{a ? `Écrire à ${nom}` : 'Envoyer à tout le monde'}</button>
   </div>;
 }
