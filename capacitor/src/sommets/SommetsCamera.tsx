@@ -4,8 +4,9 @@
 import { useEffect, useRef, useState } from 'react';
 import type { GpsFix } from '../gps/types';
 import { cameraAim, capMot, distAz, elevation, layout, lineOfSight, orientationMatrix, project, smooth, type Peak, type Viewer } from './horizon';
-import { avecAltitude, reliefAutour, sampler, sommetsAutour } from './sources';
+import { avecAltitude, monAltitude, reliefAutour, sampler, sommetsAutour } from './sources';
 import { cellMeters } from '../shade/dem';
+import { noter } from '../buddies/journal';
 
 /** Champ de la caméra arrière sur le grand côté de l'image (objectif « 26 mm » de la plupart des téléphones). */
 const CHAMP_LONG_DEG = 67;
@@ -124,6 +125,8 @@ export function SommetsCamera({ position, onClose, onShowOnMap }: {
     };
   }, []);
 
+  useEffect(() => { if (boussole !== 'attente') noter('Sommets : boussole', boussole); }, [boussole]);
+
   // Sans le nord, on commence par un recalage d'un doigt.
   useEffect(() => { if (boussole === 'sans-nord' && etat.etape === 'pret' && !recalage && recale.az === 0) setRecalage({ avant: recale }); }, [boussole, etat.etape]);
 
@@ -150,13 +153,14 @@ export function SommetsCamera({ position, onClose, onShowOnMap }: {
       if (ctl.signal.aborted) return;
       if (!ici) { setEtat({ etape: 'erreur', texte: 'Je ne trouve pas ta position.' }); return; }
       setEtat({ etape: 'relief', fait: 0, total: 1 });
-      const [cands, grille] = await Promise.all([
+      const [cands, grille, solFin] = await Promise.all([
         sommetsAutour(ici.lon, ici.lat, ctl.signal),
         reliefAutour(ici.lon, ici.lat, ctl.signal, (fait, total) => setEtat({ etape: 'relief', fait, total })),
+        monAltitude(ici.lon, ici.lat, ctl.signal).catch(() => null),
       ]);
       if (ctl.signal.aborted) return;
       const s = sampler(grille);
-      const sol = s(ici.lon, ici.lat);
+      const sol = solFin ?? s(ici.lon, ici.lat);
       const v: Viewer = { lon: ici.lon, lat: ici.lat, alt: (sol ?? ici.alt ?? 0) + YEUX_M };
       const pics = avecAltitude(cands, s);
       const pas = cellMeters(grille.spec) / 1.5;
@@ -178,6 +182,10 @@ export function SommetsCamera({ position, onClose, onShowOnMap }: {
         }
         calc.push({ ...p, d, az, el, cache: !vu.visible, derriere });
       }
+      noter('Sommets : moi', `${ici.lat.toFixed(4)},${ici.lon.toFixed(4)}`, `±${Math.round(ici.accuracy)} m`, `alt ${Math.round(v.alt)} m`,
+        `relief z${grille.spec.z} ${grille.missing} tuiles manquantes / ${grille.spec.nx * grille.spec.ny}`);
+      noter('Sommets : vus', calc.filter((c) => !c.cache).length, 'cachés', calc.filter((c) => c.cache).length,
+        calc.filter((c) => !c.cache).sort((a, b) => a.d - b.d).slice(0, 8).map((c) => `${c.name} ${Math.round(c.az)}° ${(c.d / 1000).toFixed(0)} km`).join(' ; '));
       setViewer(v);
       setSommets(calc);
       setEtat(calc.length ? { etape: 'pret' } : { etape: 'erreur', texte: 'Aucun sommet connu autour de toi. Avec du réseau, ou la zone gardée hors ligne, ils apparaîtront.' });
@@ -246,6 +254,7 @@ export function SommetsCamera({ position, onClose, onShowOnMap }: {
     if (!recalage) return;
     if (garder) {
       recalageGarde = recale;
+      noter('Sommets : recalé', `cap ${recale.az.toFixed(1)}°`, `hauteur ${recale.el.toFixed(1)}°`, `boussole ${boussole}`);
       // Plus de 20° d'écart : la boussole est sans doute perdue (Seb, maquette 6).
       if (boussole === 'nord' && Math.abs(recale.az - recalage.avant.az) > 20) setHuit(true);
     } else setRecale(recalage.avant);
