@@ -2648,3 +2648,16 @@ small > .bd-periode { margin: 0 4px 0 0; font-size: 15px; }
   background: none; display: flex; align-items: center; justify-content: center; color: var(--muted); }
 .pentes-legende-x::before { content: ''; position: absolute; width: 22px; height: 22px; border-radius: 50%; background: var(--bg); box-shadow: 0 1px 4px #0004; }
 .pentes-legende-x svg { position: relative; }
+
+/* 📍 Partages › Épingle (Seb, 5/12, maquette « Partager une épingle ») */
+.ep-feuille { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1500; display: flex; flex-direction: column; gap: 12px; padding: 16px 20px calc(20px + env(safe-area-inset-bottom));
+  background: #fff; color: #16222f; border-radius: 22px 22px 0 0; box-shadow: 0 -4px 14px #0003; font-size: 17px; }
+.ep-tete { display: flex; align-items: center; gap: 10px; font-size: 20px; }
+.ep-aide { margin: 0; color: var(--muted); font-size: 16px; }
+.ep-mots { display: flex; flex-wrap: wrap; gap: 8px; }
+.ep-mots button { min-height: 44px; padding: 0 14px; border-radius: 22px; border: 1px solid #d0dae3; background: #f3f6f9; font-size: 16px; color: #16222f; }
+.ep-feuille > button { min-height: 52px; font-size: 17px; }
+.ep-trace { display: flex; align-items: center; gap: 12px; margin: 10px 0; padding: 12px 14px; border-radius: 14px; background: #e7f3ec; color: #16222f; }
+.ep-trace input { width: 28px; height: 28px; flex: none; }
+.ep-trace span { display: flex; flex-direction: column; font-size: 17px; }
+.ep-trace small { color: #2f5e43; font-size: 14px; }
