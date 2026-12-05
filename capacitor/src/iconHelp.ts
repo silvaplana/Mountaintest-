@@ -15,7 +15,7 @@ export const ICON_HELP: Record<IconKey, { title: string; text: string }> = {
   voiture: { title: 'Ma voiture', text: 'Un appui la gare là où tu es, un autre l’enlève. Tes buddies la voient sur la carte, en photo si tu l’as prise dans ton profil, jusqu’à minuit.' },
   carte: { title: 'Montrer interactivement ma carte à mes buddies', text: 'Tes buddies voient ta carte bouger en direct, tes traces et ce que tu dessines. Verte : tu la montres ; un appui arrête.' },
   photo: { title: '📷 Appareil photo', text: 'Ouvre l’appareil photo.' },
-  layer: { title: '🗺 Fond de carte', text: 'SCAN 25, Plan IGN ou auto.' },
+  layer: { title: '🗺 Fond de carte', text: 'SCAN 25, Plan IGN ou auto. Un appui passe au fond suivant.' },
   avion: { title: '✈ Mode avion', text: 'Ouvre le réglage. Le GPS marche toujours.' },
   poche: { title: '👖 Mode poche', text: 'Vertical 3 s = écran noir.' },
   reglages: { title: '⚙ Réglages du suivi', text: 'Montre ⑂, la vibration hors trace et le double tap.' },

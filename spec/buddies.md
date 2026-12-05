@@ -244,8 +244,10 @@ Le même panneau montre aussi ma place sur le serveur des comptes (mes photos et
 messages), pas celle des autres. Le Super User voit en plus, pour chacun, sa place sur le serveur et sur son téléphone
 (chaque appli l'envoie une fois par jour : PUT /stockage/telephone ; GET /stockage).
 🚗 🏨 💶 ne sont plus sur la carte : ils sont dans la colonne d'icônes de Buddies (🚗 ajouté sous 🏨, puis 👤 Moi en dernier).
-Appui long sur un bouton à variantes (activité ⛷ 🚵 🚴 🚲 🥾, fond de carte) : elles s'ouvrent à
-sa gauche, on en choisit une.
+**Règle de l'appui long (Seb, 5 décembre)** : un appui long sur une icône affiche sa documentation ; on l'enlève en
+touchant la carte. Seule exception, l'activité (⛷ 🚵 🚴 🚲 🥾), où il faut aller vite : ses variantes s'ouvrent à sa
+gauche, on en choisit une. Le fond de carte suit la règle depuis le 5 décembre (avant : appui long = choisir le fond) :
+un appui passe au fond suivant.
 
 ### 5.2 La liste Buddies (écran 2)
 
@@ -1049,6 +1051,10 @@ Pas de message vocal : la messagerie d'AppBase n'en a pas.
   complets sur une ou deux lignes. Batterie : Avion, Poche, Réglages du suivi (⚙) puis ses réglages au-dessus (Écran
   aux carrefours, Vibration hors trace, Double tap). Calques : Traces en premier, puis Pentes, Vue 3D, Ombres, Hors ligne,
   Fond de carte, Forêts, Zones drones ; sur un écran bas la colonne descend juste assez pour rester visible.
+- **Sous-menus moins surprenants (Seb, 5/12, version A)** : ils sortaient trop près et d'un coup. Le sous-menu se
+  tient à 24 px du bouton le plus large de la colonne (icônes seules comme avec les mots), le bouton touché est
+  entouré, le reste de la colonne pâlit, et les boutons sortent du bouton un par un en montant (environ un quart de
+  seconde). Pas de plateau derrière : la carte reste dégagée.
   Traces quitte la colonne (il y reste pendant une trace commencée) ; Météo est toujours visible sous l'activité.
   Remplace « ⚙ au-dessus de Poche » ci-dessus.
 - **Ombres en haut (Seb, 4/12)** : le panneau des ombres (▶, curseur, date, ✕) passe en haut de l'écran, en face du
