@@ -1076,6 +1076,9 @@ Pas de message vocal : la messagerie d'AppBase n'en a pas.
   tient à 24 px du bouton le plus large de la colonne (icônes seules comme avec les mots), le bouton touché est
   entouré, le reste de la colonne pâlit, et les boutons sortent du bouton un par un en montant (environ un quart de
   seconde). Pas de plateau derrière : la carte reste dégagée.
+- **Sous-menus centrés (Seb, 5/12 midi)** : le sous-menu ne fait plus que monter, il est centré en hauteur sur le
+  bouton touché (autant au-dessus qu'en dessous) ; à 24 px de la colonne il ne cache plus les boutons du dessous. S'il
+  dépasse en haut ou en bas de l'écran, il se décale juste ce qu'il faut. L'ordre ne change pas (le premier en bas).
   Traces quitte la colonne (il y reste pendant une trace commencée) ; Météo est toujours visible sous l'activité.
   Remplace « ⚙ au-dessus de Poche » ci-dessus.
 - **Ombres en haut (Seb, 4/12)** : le panneau des ombres (▶, curseur, date, ✕) passe en haut de l'écran, en face du

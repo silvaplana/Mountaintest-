@@ -356,8 +356,8 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
   };
   // Appui long sur la flèche : aide (une étiquette à gauche de chaque icône) ; toucher n'importe où la ferme.
   const [help, setHelp] = useState(false);
-  // Les sous-menus montent (Seb, 3/12) ; sur un écran bas, la colonne la plus longue (Calques) descend juste ce qu'il
-  // faut pour rester dans l'écran.
+  // Les sous-menus sont centrés en hauteur sur leur bouton (Seb, 5/12 ; avant : ils montaient) ; sur un écran bas, la
+  // colonne la plus longue (Calques) se décale juste ce qu'il faut pour rester dans l'écran.
   useEffect(() => {
     // Seb, 5/12 : l'écart se compte depuis le bouton le plus large de la colonne (avec les mots, Partages dépasse Calques),
     // sinon le sous-menu touche les boutons voisins. Refait après l'ouverture des mots (leur largeur s'anime).
@@ -368,9 +368,11 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
         const pere = el.parentElement!.getBoundingClientRect();
         const depasse = iconesAGauche() ? Math.max(...colonne.map((r) => r.right)) - pere.right : pere.left - Math.min(...colonne.map((r) => r.left));
         el.style.setProperty('--sous-ecart', `${Math.max(0, depasse)}px`);
+        // Centré sur son bouton par le CSS (Seb, 5/12) ; s'il dépasse en haut ou en bas, on le décale juste ce qu'il faut.
         el.style.transform = '';
-        const haut = el.getBoundingClientRect().top;
-        if (haut < 8) el.style.transform = `translateY(${8 - haut}px)`;
+        const r = el.getBoundingClientRect();
+        const decale = r.top < 8 ? 8 - r.top : r.bottom > window.innerHeight - 8 ? window.innerHeight - 8 - r.bottom : 0;
+        if (decale) el.style.transform = `translateY(calc(-50% + ${decale}px))`;
       }
     };
     const id = requestAnimationFrame(placer);
