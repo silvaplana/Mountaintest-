@@ -1274,6 +1274,13 @@ Pas de message vocal : la messagerie d'AppBase n'en a pas.
   l'enlève. Le bouton Voiture de la colonne Buddies ne garde que les frais du voyage (plus d'appui long). Sur la carte,
   la voiture garée est la photo détourée quand il y en a une (GET /buddies/voitures/{qui}/photo, membres de mes
   groupes seulement), sinon la silhouette ; la vue 3D garde la silhouette.
+- **Partager une épingle** (Seb, 5 décembre, maquette « Partager une épingle », « une vraie épingle comme on a déjà
+  fait ») : Partages a une 4e icône, Épingle (l'épingle des traces avec les petites ondes). Un appui sur la carte pique
+  la vraie épingle rouge des traces (un autre la déplace), on écrit son texte (mots tout prêts : Rendez-vous, Parking,
+  Source, Attention), puis « Partager avec… » : même liste que la position. Pendant une trace, la case « Aussi sur ma
+  trace en cours » en fait un point de la trace, gardé avec elle à la fin. Elle part en message de nature `epingle`
+  (texte + point) dans la discussion choisie ; chez tous, elle reste sur la carte jusqu'à minuit, étiquette
+  « texte · pseudo heure ».
 
 ### 7.20 Buddy counts de groupe et de sortie (Seb, 26 novembre 2026)
 

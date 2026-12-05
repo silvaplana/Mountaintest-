@@ -21,6 +21,7 @@ import { Photo } from './buddies/photoPrise';
 import { CameraIcon } from './TriPhotos';
 import { IconeSuisCarte } from './buddies/IconeSuisCarte';
 import { PositionIcon, VoitureIcon } from './buddies/Positions';
+import { EpingleOndesIcon } from './buddies/EpinglePartagee';
 /** Plugin natif (shared/Weather.java) : ouvre l'appli Météo-France, ou sa page Météo montagne. */
 const Weather = registerPlugin<{ open(o: { mountain: boolean }): Promise<void> }>('Weather');
 const BatterySettings = registerPlugin<{ open(o: { what: string }): Promise<void>; airplane(): Promise<{ on: boolean }> }>('BatterySettings');
@@ -42,6 +43,8 @@ export interface QuickProps {
   positionOn?: boolean; onPosition?: () => void; onPositionLong?: () => void;
   /** Ma voiture, dans Partages (Seb, 5/12) : un appui la gare là où je suis, un autre l'enlève. */
   voitureOn?: boolean; onVoiture?: () => void;
+  /** Partager une épingle (Seb, 5/12) : piquer la vraie épingle des traces, son texte, à qui. */
+  onEpingle?: () => void;
   /** 🗺 : appui = fond suivant ; appui long = choisir le fond. */
   onBaseLayer: () => void;
   /** Fonds de carte permis (version Play : Plan IGN seul, sauf SCAN 25 débloqué). */
@@ -228,7 +231,7 @@ const LocateIcon = () => (
 const ACTIVITIES = Object.keys(ACTIVITY_ICON) as Activity[];
 const LAYER_SHORT: Record<BaseMode, string> = { auto: 'Auto', scan25: 'SCAN 25', planign: 'Plan IGN' };
 
-export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte, carteOn, positionOn, onPosition, onPositionLong, voitureOn, onVoiture, onBaseLayer, fonds, baseLayer, onPickBaseLayer, slopes, onSlopes, shade, onShade, tilted, onTilt3d, onFlat, forests, onForests, drones, onDrones, onSommets, offline, onOffline, onBuddies, nouveautes, avis, onAvis, onSkiText, activity, onActivity, onTopos, weather, onWeather, junctionWake, onJunctionWake, offVibrate, onOffVibrate, traceState, pays, onPhoto, photosEnCours = 0 }: QuickProps) {
+export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte, carteOn, positionOn, onPosition, onPositionLong, voitureOn, onVoiture, onEpingle, onBaseLayer, fonds, baseLayer, onPickBaseLayer, slopes, onSlopes, shade, onShade, tilted, onTilt3d, onFlat, forests, onForests, drones, onDrones, onSommets, offline, onOffline, onBuddies, nouveautes, avis, onAvis, onSkiText, activity, onActivity, onTopos, weather, onWeather, junctionWake, onJunctionWake, offVibrate, onOffVibrate, traceState, pays, onPhoto, photosEnCours = 0 }: QuickProps) {
   // Trois marches (Seb, 30/11) : rangé, icônes seules, icônes + mots ; flèche ou joystick, voir doigt.ts. Choix gardé.
   const [niveau, setNiveau] = useState<Niveau>(niveauIcones);
   const [facon, setFacon] = useState(faconIcones);
@@ -508,6 +511,8 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
       {onVoiture && <button className={`qb-voiture${voitureOn ? ' on' : ''}`} aria-pressed={!!voitureOn}
         aria-label={voitureOn ? 'Enlever ma voiture de la carte' : 'Garer ma voiture ici'} data-help="Ma voiture : un appui la gare là où tu es, un autre l'enlève"
         {...lp('voiture')} onClick={() => { setPairOpen(null); onVoiture(); }}><VoitureIcon garee={!!voitureOn} /><span className="mot">Voiture</span></button>}
+      {onEpingle && <button className="qb-epingle" aria-label="Partager une épingle" data-help="Piquer une épingle avec un texte et la partager"
+        {...lp('epingle')} onClick={() => { setPairOpen(null); onEpingle(); }}><EpingleOndesIcon /><span className="mot">Épingle</span></button>}
       </div>}
       </div>}
       <div className="pair" ref={pairRef}>

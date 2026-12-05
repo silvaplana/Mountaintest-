@@ -1546,3 +1546,14 @@ def test_photo_de_ma_voiture_vue_par_mes_buddies(client, monkeypatch, tmp_path):
     w, = sync(client, sub="julie")["voitures"]
     assert w["photo"] is None
     assert client.get(f"/buddies/voitures/{seb}/photo", headers=entete(sub="julie")).status_code == 404
+
+
+def test_epingle_partagee(client):
+    """Seb, 5/12 : une épingle nommée partagée depuis Partages arrive en message chez le groupe, avec son point."""
+    gid, julie = bande_avec_julie(client)
+    r = sync(client, ops=[op("message", message=str(uuid.uuid4()), groupe=gid, nature="epingle", texte="Parking du Pré", lon=6.7123456, lat=44.6123456)])
+    assert r["refus"] == []
+    m = [x for x in sync(client, sub="julie")["messages"] if x["nature"] == "epingle"][0]
+    assert (m["texte"], m["lon"], m["lat"]) == ("Parking du Pré", 6.712346, 44.612346)
+    r = sync(client, ops=[op("message", message=str(uuid.uuid4()), groupe=gid, nature="epingle", texte="Sans point")])
+    assert r["refus"] != [] or not [x for x in sync(client, sub="julie")["messages"] if x["texte"] == "Sans point"]

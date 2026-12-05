@@ -28,6 +28,7 @@ import { API_URL } from './compte/auth';
 import { connecte } from './compte/auth';
 import { BandeauSortie, Buddies, ecouterBuddies, PartagePanel, useBuddies, type CarteBuddies, type DepartBuddies } from './buddies/Buddies';
 import { PointSurCarte } from './buddies/Messages';
+import { EpinglesPartageesSurCarte, PoserEpingle } from './buddies/EpinglePartagee';
 import { basculerPosition, basculerVoiture, BuddiesVisiblesSurCarte, PositionIcon, PositionsBuddiesSurCarte, useEpingle, VoituresSurCarte } from './buddies/Positions';
 import { BarreAppel, DoigtsSurCarte, EcranSonnerie, PropositionCarteAppli, useAppel, useSonnerie } from './buddies/Appel';
 import { CarteSuivie, envoyerTrait } from './buddies/CarteSuivie';
@@ -713,6 +714,10 @@ export function App() {
    */
   const [partageQui, setPartageQui] = useState(false);
   const [positionQui, setPositionQui] = useState(false);
+  // 📍 Partages › Épingle (Seb, 5/12) ; celles mises « aussi sur ma trace en cours » attendent la fin de la trace.
+  const [poserEpingle, setPoserEpingle] = useState(false);
+  const epinglesTrace = useRef<Pin[]>((() => { try { return JSON.parse(localStorage.getItem('epingles-trace-en-cours') ?? '[]') as Pin[]; } catch { return []; } })());
+  const garderEpinglesTrace = (l: Pin[]) => { epinglesTrace.current = l; try { localStorage.setItem('epingles-trace-en-cours', JSON.stringify(l)); } catch { /* sans mémoire */ } };
   /** Sommets dans la caméra (Seb, 5/12, spec/sommets-camera.md). */
   const [sommets, setSommets] = useState(false);
   const partagerCarte = () => {
@@ -1047,6 +1052,7 @@ export function App() {
 
   /** Le parcours enregistré est devenu une de mes traces (ou n'est pas gardé) : on efface le trait orange et le fichier. */
   async function clearRecorded() {
+    garderEpinglesTrace([]);
     recorder.current.reset();
     await recorder.current.save();
     setRecorded([]);
@@ -1632,19 +1638,19 @@ export function App() {
         const st = await offerSave(pts, name);
         await clearRecorded();
         await apresTrace(st);
-        if (st) showMine(pts, { onPaths: false, name: st.name, savedId: st.id, kind: 'Parcours enregistré au GPS' });
+        if (st) showMine(pts, { onPaths: false, name: st.name, savedId: st.id, kind: 'Parcours enregistré au GPS', pins: readPins(st.pins) });
       });
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [navId]);
 
   /** ⏹ Fin d'une trace commencée : « Sauvegarder la trace ? » avec un nom proposé, modifiable (Annuler : pas gardée). */
-  async function offerSave(line: LonLat[], name: string): Promise<SavedTrace | null> {
+  async function offerSave(line: LonLat[], name: string, pins: Pin[] = epinglesTrace.current): Promise<SavedTrace | null> {
     if (line.length < 2) { setToast('Trace trop courte : rien à garder.'); return null; }
     const n = window.prompt('⏹ Trace terminée. La sauvegarder ? Nom :', name)?.trim();
     if (n == null) { setToast('Trace non sauvegardée'); return null; }
     try {
-      const st = await saveTrace(n || name, line, false);
+      const st = await saveTrace(n || name, line, false, pins);
       const path = await writeTraceFile(st);
       setToast(`💾 Trace « ${st.name} » sauvegardée (📂 Mes traces${path ? ` et ${path}` : ''})`);
       return st;
@@ -1667,14 +1673,15 @@ export function App() {
   /** ⏹ : le parcours enregistré devient une de mes traces (💾 pour la garder). */
   async function stopFree() {
     setFreeRec(false); recByTrace.current = false;
+    const pins = epinglesTrace.current;
     const pts = [...recorder.current.points];
     await stopRecording();
     await clearRecorded();
     if (pts.length < 2) { setToast('Trace trop courte : rien à garder.'); return; }
     const line = pts.map((p) => ({ lon: p.lon, lat: p.lat }));
     const name = defaultTraceName().replace('Tracé', 'Trace');
-    const st = await offerSave(line, name);
-    showMine(line, { onPaths: false, name: st?.name ?? name, savedId: st?.id ?? null, kind: 'Parcours enregistré au GPS' });
+    const st = await offerSave(line, name, pins);
+    showMine(line, { onPaths: false, name: st?.name ?? name, savedId: st?.id ?? null, kind: 'Parcours enregistré au GPS', pins });
     await apresTrace(st);
   }
 
@@ -1944,6 +1951,7 @@ export function App() {
         onPosition={() => (mesEpingles(buddiesEtat).length ? void basculerPosition(buddiesEtat, { cibles: [], nom: '' }, setToast) : setPositionQui(true))}
         onPositionLong={() => { setBuddiesDepart({ ecran: 'position', sortie: carteSortie?.sortie.id, groupe: carteSortie?.sortie.groupe }); setCarteSortie(null); setBuddies(true); }}
         voitureOn={!!maVoiture(buddiesEtat)} onVoiture={() => void basculerVoiture(setToast)}
+        onEpingle={() => setPoserEpingle(true)}
         onBaseLayer={() => {
           // Fond de carte : Carte auto → SCAN 25 → Plan IGN → …
           const next = fonds[(fonds.indexOf(baseLayer) + 1) % fonds.length];
@@ -2059,6 +2067,9 @@ export function App() {
         onBandeau={() => { setBuddies(false); setBuddiesDepart(undefined); setNature(false); setBandeau(true); }} />}
       {pointBuddy && (!buddies || !!pointBuddy.cache) && <PointSurCarte map={map} p={pointBuddy} />}
       <VoituresSurCarte map={map} />
+      <EpinglesPartageesSurCarte map={map} />
+      {poserEpingle && <PoserEpingle map={map} onClose={() => setPoserEpingle(false)} onToast={setToast} traceEnCours={recording}
+        onTrace={(p) => garderEpinglesTrace([...epinglesTrace.current, { ...p, vu: true }])} />}
       {positionsBuddy && !buddies && <PositionsBuddiesSurCarte key={positionsBuddy} map={map} centre={positionsBuddy} />}
       {!positionsBuddy && !carteSortie && <BuddiesVisiblesSurCarte map={map} />}
       {carteSortie && !buddies && !drawing && <BandeauSortie key={`${carteSortie.sortie.id}${carteSortie.parler}`} x={carteSortie.sortie} traces={carteSortie.traces} parler={carteSortie.parler}

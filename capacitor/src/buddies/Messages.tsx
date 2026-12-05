@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
+import { EpingleOndesIcon } from './EpinglePartagee';
 import type { Map as MlMap } from 'maplibre-gl';
 import { Capacitor } from '@capacitor/core';
 import { EcoLocation } from '../gps/ecoLocation';
@@ -417,6 +418,11 @@ function UneBulle({ b, c, onPoint, onTrace, onHebergement, onPhoto, onPlanning, 
         {fait.annule ? <small className="bd-bud-fait">Annulé</small>
           : <button className="bd-lien bd-bud-annuler" onClick={() => { annuler(fait.faites); noterActionsBud(m.id, fait.faites, true); void synchroniser().catch(() => undefined); }}>Annuler</button>}</>}
       {heure}</div>;
+  } else if (m.nature === 'epingle') {
+    // 📍 Une épingle partagée depuis Partages (Seb, 5/12) : son texte, un appui la montre sur la carte.
+    corps = <button className={`bd-bulle-carte${classe}`} {...appui} onClick={() => m.lon != null && m.lat != null && onPoint({ lon: m.lon, lat: m.lat, nom: m.texte || 'Épingle' })}>
+      <span className="bd-icone"><EpingleOndesIcon size={30} /></span><span className="bd-texte"><b>{m.texte || 'Épingle'}</b><small>{mien ? 'Mon épingle' : `Épingle de ${nom(m.par)}`} · {heureMessage(m.cree_le)} · voir sur la carte{mien && <Coches m={m} c={c} />}</small></span>
+    </button>;
   } else if (m.nature === 'point') {
     const n = mien ? 'Je suis ici' : `${nom(m.par)} est ici`;
     const precision = precisionDuTexte(m.texte);
