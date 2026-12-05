@@ -25,6 +25,7 @@ import { IconeSuisCarte } from './IconeSuisCarte';
 import { epingleSurCarte, rangerEtiquettes } from '../PinLayer';
 import { BulleAlbum, BulleSortie } from './PartageAlbum';
 import { lireItineraire, montrerItineraire, routeDeCle, texteItineraire } from '../topos/itineraireBud';
+import { CroixFermer } from '../CroixFermer';
 
 /**
  * Messagerie (spec/buddies.md §5.6, écrans 6 et 24) : une conversation par groupe et par sortie.
@@ -554,7 +555,7 @@ function NouveauSondage({ onFermer, onEnvoyer }: { onFermer: () => void; onEnvoy
     {options.length < 10 && <button onClick={() => setOptions([...options, ''])}>＋ Ajouter une réponse</button>}
     <label className="bd-coche"><input type="checkbox" checked={multiple} onChange={(ev) => setMultiple(ev.target.checked)} /> Plusieurs réponses possibles</label>
     <button className="primary" disabled={!question.trim() || pleines.length < 2} onClick={() => onEnvoyer({ question: question.trim(), multiple, options: pleines })}>Envoyer</button>
-    <button onClick={onFermer}>Annuler</button>
+    <CroixFermer onClick={onFermer} />
   </div></div>;
 }
 
@@ -575,7 +576,7 @@ function Transferer({ ms, ici, onFermer, onFait }: { ms: MessageBuddy[]; ici: st
     <button className="primary" disabled={!choix.length} onClick={() => {
       transferer(ms, l.filter((c) => choix.includes(c.id)).map((c) => c.dest)); void synchroniser().catch(() => undefined); onFait(choix.length);
     }}>Envoyer{choix.length ? ` (${choix.length})` : ''}</button>
-    <button onClick={onFermer}>Annuler</button>
+    <CroixFermer onClick={onFermer} />
   </div></div>;
 }
 

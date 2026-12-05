@@ -7,6 +7,7 @@ import { cameraAim, capMot, distAz, elevation, layout, lineOfSight, orientationM
 import { avecAltitude, monAltitude, reliefAutour, sampler, sommetsAutour } from './sources';
 import { cellMeters } from '../shade/dem';
 import { noter } from '../buddies/journal';
+import { CroixFermer } from '../CroixFermer';
 
 /** Champ de la caméra arrière sur le grand côté de l'image (objectif « 26 mm » de la plupart des téléphones). */
 const CHAMP_LONG_DEG = 67;
@@ -318,9 +319,8 @@ export function SommetsCamera({ position, onClose, onShowOnMap }: {
       </>}
 
       {recalage && <>
-        <div className="sommets-bandeau bas">Fais glisser un nom sur son vrai sommet.<small>Tous les noms suivent ton doigt.</small></div>
+        <div className="sommets-bandeau bas">Fais glisser un nom sur son vrai sommet.<small>Tous les noms suivent ton doigt.</small><CroixFermer onClick={() => finRecalage(false)} /></div>
         <div className="sommets-boutons">
-          <button className="sommets-btn" onClick={() => finRecalage(false)}>Annuler</button>
           <button className="sommets-btn principal" onClick={() => finRecalage(true)}>C'est bon</button>
         </div>
       </>}
@@ -332,14 +332,13 @@ export function SommetsCamera({ position, onClose, onShowOnMap }: {
 
       {fiche && viewer && <div className="sommets-fiche" onClick={(e) => e.stopPropagation()}>
         <div className="sommets-poignee" onClick={() => setFiche(null)} />
-        <div className="sommets-fiche-nom">{fiche.name}</div>
+        <div className="sommets-fiche-nom">{fiche.name}</div><CroixFermer onClick={() => setFiche(null)} />
         <div className="sommets-fiche-detail">
           {metres(fiche.ele)} · {km(fiche.d)} · {capMot(fiche.az)} ({Math.round(fiche.az)}°)<br />
           {Math.abs(fiche.ele - viewer.alt) < 20 ? 'À ta hauteur' : `${metres(Math.abs(fiche.ele - viewer.alt))} plus ${fiche.ele > viewer.alt ? 'haut' : 'bas'} que toi`}
           {fiche.cache && <><br />Caché {fiche.derriere ? `derrière ${fiche.derriere}` : 'par le relief'}</>}
         </div>
         <div className="sommets-boutons dans">
-          <button className="sommets-btn" onClick={() => setFiche(null)}>Annuler</button>
           <button className="sommets-btn principal" onClick={() => onShowOnMap(fiche.lon, fiche.lat)}>Voir sur la carte</button>
         </div>
       </div>}

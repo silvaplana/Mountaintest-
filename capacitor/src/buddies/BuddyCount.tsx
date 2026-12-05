@@ -3,6 +3,7 @@ import { annoncerPaiement, aujourdhui, confirmerRecu, enregistrerDepense, lire, 
 import { compte, equilibre, euros, icone, lireEuros } from './count';
 import { BuddyCountIcon, FeuilleNom, LigneSortie, Visage } from './Buddies';
 import { PencilIcon, TrashIcon } from '../icones';
+import { CroixFermer } from '../CroixFermer';
 
 /**
  * Buddy count (spec/buddies.md §5.10, écran 8) : le partage des frais d'une sortie, partagé entre téléphones.
@@ -215,7 +216,7 @@ function Payer({ nom, montant, onPayer, onFermer, onToast }: {
       <button key={v} className={moyen === v ? 'on' : ''} onClick={() => setMoyen(v)}>{t}</button>)}</div>
     <label className="bd-champ"><small>Montant (€)</small><input inputMode="decimal" value={m} onChange={(ev) => setM(ev.target.value)} /></label>
     <button className="primary" onClick={valider}>C'est payé</button>
-    <button onClick={onFermer}>Annuler</button>
+    <CroixFermer onClick={onFermer} />
   </div></div>;
 }
 

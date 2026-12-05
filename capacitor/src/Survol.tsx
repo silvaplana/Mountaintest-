@@ -21,6 +21,7 @@ import { preparerOmbres, type OmbresSurvol } from './survol/ombres';
 import type { Trail } from './trails/osmTrails';
 import { useSheet } from './useSheet';
 import { PencilIcon, TrashIcon } from './icones';
+import { CroixFermer } from './CroixFermer';
 
 /** Réglages du film, gardés d'une fois sur l'autre. */
 /** rapide : ⚡ les images n'attendent pas leurs cartes (tournage ≈ durée du film) ; sinon ✨ soigné, chaque image attend.
@@ -568,7 +569,7 @@ export function Survol({ map, trail, sortie, sorties, reduit, onFilm, onOuvrir, 
         {etape === 'pret' && choixAlbum && <div className="survol-albums">
           <b>Dans quel album ?</b>
           {albums.slice(0, 6).map((x) => <button key={x.id} onClick={() => void ranger(x)}>📸 {x.nom}</button>)}
-          <button onClick={() => setChoixAlbum(false)}>Annuler</button>
+          <CroixFermer onClick={() => setChoixAlbum(false)} />
         </div>}
         {etape === 'pret' && !choixAlbum && <div className={`survol-fin ${albums.length || sortie ? 'deux' : ''}`}>
           {(sortie || albums.length > 0) && <button className="primary" disabled={range != null}

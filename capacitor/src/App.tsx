@@ -2391,7 +2391,7 @@ export function App() {
               <button className="primary" disabled={!map} onClick={() => { setFramingFor('horsligne'); setFraming(true); setOpen(false); }}>Tracer un rectangle</button>
             </div>
             <div className="row">
-              <button onClick={() => abort.current?.abort()}>Annuler</button>
+              <button onClick={() => abort.current?.abort()}>Arrêter</button>
               <button onClick={clearZone}>Vider</button>
             </div>
             {progress && (

@@ -36,7 +36,7 @@ export function FrameOverlay({ map, onDone, onCancel, label }: { map: MlMap; onD
       }}>
       <div className="frame-banner" onPointerDown={(e) => e.stopPropagation()}>
         <span>{label ?? 'Trace un rectangle du doigt sur la zone'}</span>
-        <button onClick={onCancel}>Annuler</button>
+        <button className="croix-fermer en-ligne" aria-label="Fermer" onClick={onCancel}>✕</button>
       </div>
       {rect && <div className="frame-rect" style={{ left: rect.x, top: rect.y, width: rect.w, height: rect.h }} />}
     </div>

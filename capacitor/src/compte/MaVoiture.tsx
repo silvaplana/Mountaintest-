@@ -5,6 +5,7 @@ import { DEFAULT_CONSO, ENERGIES, searchCars, unitFor, type Energy } from '../tr
 import { enEuros, frais100, PRIX_DEFAUT, prixEnergie, type Prix } from '../travel/frais';
 import { IA_MOT_DE_PASSE_INTEGRE } from '../trails/webHikes';
 import { chercherModeles, COULEURS, dessinVoiture, FORMES, formeDuModele, nomForme, type Couleur, type Forme } from '../buddies/voitureDessin';
+import { CroixFermer } from '../CroixFermer';
 
 /** Une voiture dessinée, en ligne dans un écran React. */
 export function DessinVoiture({ forme, couleur, largeur, contour = false }: { forme: Forme; couleur: Couleur; largeur: number; contour?: boolean }) {
@@ -129,7 +130,7 @@ function FeuilleMaVoiture({ p, onFermer }: { p: Profil | null | undefined; onFer
       <div className="mv-attente" aria-hidden="true" />
       <b>J'enlève le fond et je floute la plaque…</b>
       <small>Ça prend quelques secondes, sur le serveur de Mountain Buddies. La photo ne part nulle part ailleurs.</small>
-      <button onClick={annulerDetourage}>Annuler</button>
+      <button onClick={annulerDetourage}>Arrêter</button>
     </div>}
     {etape === 'valider' && essai && <div className="mv-etape">
       <b>C'est bien ta voiture ?</b>
@@ -195,7 +196,7 @@ function FeuilleMaVoiture({ p, onFermer }: { p: Profil | null | undefined; onFer
     {forme && <div className="mv-apercu"><DessinVoiture forme={forme} couleur={couleur} largeur={120} contour />
       <span><b>{modele || nomForme(forme)}</b><small>vue par mes buddies</small></span></div>}
     <button className="primary" onClick={enregistrer}>Enregistrer</button>
-    <button onClick={onFermer}>Annuler</button>
+    <CroixFermer onClick={onFermer} />
     </>}
   </div></div>;
 }

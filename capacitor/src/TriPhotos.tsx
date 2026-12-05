@@ -9,6 +9,7 @@ import {
   basculer, dansLOrdre, deLaTrace, finirTri, jourDeLaTrace, lirePhotos, PHOTOS_TRACE_CHANGED, sortiesDuJour, type PhotoTrace,
 } from './trails/photosTrace';
 import { updateTrace, type SavedTrace } from './trails/savedTraces';
+import { CroixFermer } from './CroixFermer';
 
 /**
  * Tri des photos d'une trace, le soir (Seb, 4/12 ; spec/buddies.md §7.41, maquette captures/tri-photos-soir/).
@@ -135,7 +136,7 @@ export function TriPhotos({ trace, map, onFermer, onToast }: {
       </div>
     </>}
     {ecran.e === 'ou' && <>
-      <div className="tri-tete"><b>Mettre {gardees.length} photo{gardees.length > 1 ? 's' : ''} et la trace</b></div>
+      <div className="tri-tete"><b>Mettre {gardees.length} photo{gardees.length > 1 ? 's' : ''} et la trace</b><CroixFermer onClick={() => setEcran({ e: 'tri' })} /></div>
       <div className="tri-liste">
         {duJour.map((x) => ligneSortie(x, DRAPEAU))}
         <button className="bd-ligne tri-option" onClick={() => setEcran({ e: 'autre' })}><i className="tri-rond"><Icone d={LISTE} /></i>
@@ -145,15 +146,13 @@ export function TriPhotos({ trace, map, onFermer, onToast }: {
         <button className="bd-ligne tri-option" onClick={() => void ici()}><i className="tri-rond"><Icone d={TELEPHONE} /></i>
           <span className="bd-texte">Seulement sur mon téléphone<small>rien n’est envoyé</small></span></button>
       </div>
-      <button className="bd-lien tri-annuler" onClick={() => setEcran({ e: 'tri' })}>Annuler</button>
     </>}
     {ecran.e === 'autre' && <>
-      <div className="tri-tete"><b>Dans quelle sortie ?</b></div>
+      <div className="tri-tete"><b>Dans quelle sortie ?</b><CroixFermer onClick={() => setEcran({ e: 'ou' })} /></div>
       <div className="tri-liste">
         {[...sorties].sort((a, b) => b.debut.localeCompare(a.debut)).map((x) => ligneSortie(x, DRAPEAU))}
         {!sorties.length && <p className="bd-vide">Pas encore de sortie.</p>}
       </div>
-      <button className="bd-lien tri-annuler" onClick={() => setEcran({ e: 'ou' })}>Annuler</button>
     </>}
     {ecran.e === 'nouvelle' && <NouvelleSortie nom={trace.name} jour={jour} onAnnuler={() => setEcran({ e: 'ou' })}
       onCreer={(n) => {
@@ -182,7 +181,7 @@ export function NouvelleSortie({ nom, jour, onCreer, onAnnuler }: {
   const seul = appliquer(lire()).find((g) => g.nature === 'me_time')?.id ?? 'seul';
   const [n, setN] = useState({ nom, debut: jour, fin: jour, groupe: seul });
   return <>
-    <div className="tri-tete"><b>Nouvelle sortie</b></div>
+    <div className="tri-tete"><b>Nouvelle sortie</b><CroixFermer onClick={onAnnuler} /></div>
     <div className="tri-liste tri-form">
       <label>Nom<input value={n.nom} onChange={(ev) => setN({ ...n, nom: ev.target.value })} /></label>
       <div className="tri-dates">
@@ -195,7 +194,6 @@ export function NouvelleSortie({ nom, jour, onCreer, onAnnuler }: {
       </select></label>
     </div>
     <div className="tri-bas">
-      <button className="bd-lien" onClick={onAnnuler}>Annuler</button>
       <button className="primary bd-grand" disabled={!n.nom.trim()} onClick={() => onCreer(n)}>Créer et y mettre les photos</button>
     </div>
   </>;

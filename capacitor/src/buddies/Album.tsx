@@ -13,6 +13,7 @@ import { Directory, Filesystem } from '@capacitor/filesystem';
 import { dates, Natif, Visage } from './Buddies';
 import { BoutonPartageAlbum, PartageAlbum } from './PartageAlbum';
 import { longueur, tracesDuCarnet } from './carnet';
+import { CroixFermer } from '../CroixFermer';
 
 /**
  * Album d'une sortie (spec/buddies.md §5.8, écrans 7 et 11) : chacun dépose ses photos, rangées par jour avec
@@ -248,7 +249,7 @@ export function UnAlbum({ x, photos, carnet = false, onCarte, onRetour, onClose,
         <button onClick={() => { void enregistrerPhoto(menu, onToast); setMenu(null); }}>Enregistrer sur le téléphone</button>
         <button onClick={() => { mettreEtoile(menu.id, !menu.etoile); setMenu(null); }}>{menu.etoile ? 'Retirer du carnet' : '⭐ Garder pour le carnet'}</button>
         {peutRetirer(menu.par.id, menu.sortie) && <button onClick={() => { retirerPhoto(menu.id); setMenu(null); }}>Retirer de l'album</button>}
-        <button onClick={() => setMenu(null)}>Annuler</button>
+        <CroixFermer onClick={() => setMenu(null)} />
       </div>
     </div>}
   </div>;
@@ -441,7 +442,7 @@ export function Defile({ titre, l, i, onFermer }: { titre: string; l: PhotoBuddy
       <div className="bd-recues" onClick={(ev) => ev.stopPropagation()}>
         <button onClick={() => { void partagerPhoto(menu, setMot); setMenu(null); }}>Partager (WhatsApp, mail…)</button>
         <button onClick={() => { void enregistrerPhoto(menu, setMot); setMenu(null); }}>Enregistrer sur le téléphone</button>
-        <button onClick={() => setMenu(null)}>Annuler</button>
+        <CroixFermer onClick={() => setMenu(null)} />
       </div>
     </div>}
     {mot && <div className="pa-mot bd-defile-mot">{mot}</div>}
@@ -494,7 +495,7 @@ export function PhotosSurCarte({ map, photos }: { map: MlMap | null; photos: Pho
     {aPlacer ? <div className="bd-placer">
       <button className="bd-placer-vignette" aria-label="Agrandir la photo" onClick={() => setGrande(true)}><Image p={aPlacer} /></button>
       <b>Touche la carte là où la photo a été prise</b>
-      <button onClick={() => setAPlacer(null)}>Annuler</button>
+      <CroixFermer onClick={() => setAPlacer(null)} />
     </div> : sansPlace.length > 0 && <div className="bd-placer">
       {liste ? <><div className="bd-placer-photos">{sansPlace.map((p) => <button key={p.id} aria-label="Placer cette photo" onClick={() => { setAPlacer(p); setGrande(true); }}><Image p={p} /></button>)}</div>
         {parHeure.length > 0 && <button className="primary bd-placer-heure" onClick={() => { parHeure.forEach(({ p, q }) => placerPhoto(p.id, q.lon, q.lat, true)); setListe(false); }}>

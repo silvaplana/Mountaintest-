@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { bloquer, debloquer, estBloque, signaler, synchroniser, traiterSignalement, type Buddy, type Etat, type Motif } from './store';
+import { CroixFermer } from '../CroixFermer';
 
 /**
  * 🚩 Signaler et 🚫 bloquer (exigés par le Play Store pour une appli avec messagerie ; maquettes
@@ -34,7 +35,7 @@ export function Signaler({ message, buddy, onFermer, onFait }: {
     {MOTIFS.map(([m, l]) => <label key={m} className="md-choix"><input type="radio" name="motif" checked={motif === m} onChange={() => setMotif(m)} />{l}</label>)}
     <textarea className="field" rows={2} maxLength={300} placeholder="Un mot pour expliquer (facultatif)" value={mot} onChange={(ev) => setMot(ev.target.value)} />
     {buddy && !estBloque(buddy.id) && <label className="md-choix"><input type="checkbox" checked={aussi} onChange={(ev) => setAussi(ev.target.checked)} />Bloquer {buddy.pseudo} aussi</label>}
-    <button onClick={onFermer}>Annuler</button>
+    <CroixFermer onClick={onFermer} />
     <button className="md-rouge" onClick={envoyer}>Envoyer le signalement</button>
   </div></div>;
 }
