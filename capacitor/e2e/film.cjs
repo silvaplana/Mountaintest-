@@ -263,10 +263,12 @@ async function film() {
     await page.waitForTimeout(2500);
     await main(page, true);
     // Filmé le soir : sans ça, la carte n'a que des lunes. L'après-midi montre le temps qu'il fera en course.
+    // L'après-midi du jour est passé (bouton grisé) : on prend celui de demain.
+    await toucher(page, 'button[aria-label="Jour suivant"]', 900);
     const am = page.getByRole('button', { name: 'Après-midi', exact: true }).first();
-    if (await am.isVisible().catch(() => false)) await toucher(page, am, 1500);
+    if (await am.isEnabled().catch(() => false)) await toucher(page, am, 1500);
     await texte(page, 'Les jours suivants : Météo-France pour 4 jours, puis la tendance jusqu\'à 14 jours.', 800);
-    for (let i = 0; i < 6; i++) await toucher(page, 'button[aria-label="Jour suivant"]', 350);
+    for (let i = 0; i < 5; i++) await toucher(page, 'button[aria-label="Jour suivant"]', 350);
     await page.waitForTimeout(1200);
 
     // Scène 3 : la loupe trouve le Col Claire, puis Meteoblue pour cet endroit (Seb, 5/12).
@@ -345,7 +347,8 @@ async function film() {
       const fermerSki = page.locator('button.ski-tabs-close:visible').first();
       if (await fermerSki.isVisible().catch(() => false)) await toucher(page, fermerSki, 900);
       if (chemin.length >= 4) {
-        await texte(page, 'Sa propre trace : Traces, puis appui long et on glisse le doigt sur l\'itinéraire.', 600);
+        await texte(page, 'Sa propre trace : Calques › Traces, puis appui long et on glisse le doigt sur l\'itinéraire.', 600);
+        await toucher(page, 'button[aria-label="Calques de la carte"]', 900);
         await toucher(page, 'button[aria-label="Tracer un parcours au doigt"]', 1200);
         await va(page, chemin[0], 500);
         await page.mouse.down(); await page.waitForTimeout(700);
