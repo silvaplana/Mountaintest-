@@ -1510,6 +1510,21 @@ let t0=null;v.addEventListener('touchstart',e=>t0=e.touches[0].clientX);v.addEve
 </script></body></html>"""
 
 
+
+# Carte « Soleil » (Seb, 5/12) : tuiles calculées une fois sur le VPS par soleil.py, par mesure (énergie, durée) et
+# par mois. Absente (plaine, mer, pas calculée) : 204, le téléphone ne redemande pas avant un jour.
+DOSSIER_SOLEIL = os.path.join(os.environ.get("COMPTES_DOSSIER", "/data"), "soleil")
+
+
+@app.get("/soleil/{mesure}/{mois}/{z}/{x}/{y}.png")
+def tuile_soleil(mesure: str, mois: int, z: int, x: int, y: int):
+    if mesure not in ("energie", "duree") or not 1 <= mois <= 12:
+        raise HTTPException(404, "Inconnu")
+    chemin = os.path.join(DOSSIER_SOLEIL, mesure, f"{mois:02d}", str(z), str(x), f"{y}.png")
+    if not os.path.isfile(chemin):
+        return Response(status_code=204, headers={"Cache-Control": "public, max-age=86400"})
+    return FileResponse(chemin, media_type="image/png", headers={"Cache-Control": "public, max-age=604800"})
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=8000, proxy_headers=True, forwarded_allow_ips="*")

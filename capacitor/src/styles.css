@@ -2761,3 +2761,15 @@ button.croix-fermer.croix-fermer.en-ligne { position: static; }
 :is(.bd-mot-choix, .bd-placer, .sommets-bandeau):has(> .croix-fermer) { padding-right: 60px; }
 .sommets-fiche:has(> .croix-fermer) .sommets-fiche-nom { padding-right: 52px; }
 .tri-tete:has(> .croix-fermer) { min-height: 48px; align-items: center; }
+/* Carte Soleil (Seb, 5/12) : même pastille que les pentes, avec le mois, Énergie / Durée et ce que reçoit le point touché. */
+.soleil-legende { max-width: 230px; }
+.soleil-mois { display: flex; align-items: center; justify-content: space-between; margin: 0 14px 6px 0; font-size: 16px; }
+.soleil-mois b::first-letter { text-transform: uppercase; }
+.soleil-mois button { width: 40px; min-height: 40px; padding: 0; border: 0; border-radius: 10px; font-size: 24px; line-height: 1; background: color-mix(in srgb, var(--fg) 10%, transparent); color: var(--fg); }
+.soleil-mesures { display: flex; gap: 4px; margin-bottom: 6px; }
+.soleil-mesures button { flex: 1; min-height: 40px; padding: 0 8px; border: 0; border-radius: 10px; font: inherit; font-size: 15px; background: color-mix(in srgb, var(--fg) 10%, transparent); color: var(--fg); }
+.soleil-mesures button.on { background: var(--accent); color: #fff; }
+.soleil-titre { font-weight: 400; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+.soleil-ici { margin-top: 8px; padding-top: 7px; border-top: 1px solid #0002; font-weight: 400; font-size: 13px; line-height: 1.35; white-space: normal; }
+.soleil-ici b { font-weight: 700; }
+.soleil-calcul { color: var(--muted); }

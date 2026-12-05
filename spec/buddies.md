@@ -1109,6 +1109,18 @@ Pas de message vocal : la messagerie d'AppBase n'en a pas.
   point tiré du relief chargé (jusqu'à 25 km), course du soleil toutes les 2 min, pente du point comptée ; « plein
   soleil » = énergie reçue, soleil de face et haut (atténuation de l'air pour le soleil bas). Un 2e toucher enlève le
   point (pastille d'info). « Rechercher des itinéraires » évite la barre agrandie.
+- **Carte Soleil (Seb, 5/12)** : icône « Soleil » (montagne à face hachurée + soleil) à côté d'« Ombres » (montagne +
+  soleil-horloge, remplace 🌗) dans Calques, grisée hors de France. Soleil direct reçu par jour, ombres du relief
+  comprises, **mois par mois** (le 15 ; Seb : « l'ensoleillement est pas mal différent selon les mois »), en deux
+  mesures comme la case « intensité » de CalTopo : **Énergie** (« heures de plein soleil » : cos de l'incidence ×
+  atténuation de l'air ; ce qui transforme la neige, préférée par Seb) et **Durée** (temps au soleil). Légende façon
+  pentes (croix = éteindre, glisser = déplacer) : « ‹ décembre › » (départ = mois en cours), Énergie / Durée (gardé),
+  5 plages bleu foncé → orange en parts du maximum du mois à 45° N (durée du jour ; énergie d'une face tournée vers le
+  soleil de midi). Toucher la carte : « Ici : vaut 50 min de plein soleil » (tuile) et « le 15 : soleil de … à … »
+  (horizon calculé sur le téléphone) ; 2e toucher = l'enlever. Calcul une fois sur le VPS (deploy/comptes/soleil.py :
+  7 journées de déclinaison −23,4° à +23,4°, pas de 10 min, chaque mois interpolé ; zoom 13 ≈ 13 m, quart d'heure),
+  `docker exec mb-api nice -n 19 python soleil.py ecrins`, puis `alpes pyrenees` (≈ 1,5 Go). Servi par
+  /api/soleil/<energie|duree>/<mois>/z/x/y.png (zooms 10-13) ; une zone hors ligne garde ce mois-ci et le suivant.
 - **Arrêter la recherche d'itinéraires (Seb, 4/12)** : pendant la recherche, le bouton devient « ■ Arrêter la
   recherche » (pointillé + 3 points qui sautent, plus de clignotement) ; un appui l'arrête et garde les tracés déjà
   dessinés. Toucher la carte n'arrête rien. Le bouton est sous le bandeau (Liste, Komoot, ✕), jamais dessus, et ne
