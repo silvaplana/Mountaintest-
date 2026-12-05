@@ -45,6 +45,9 @@ describe('micro de la messagerie comme Claude', () => {
     await act(async () => { bouton('Dicter')!.click(); });
     // La flèche est là dès le début de la dictée.
     expect(bouton('Envoyer')).not.toBeNull();
+    // « On clique, on parle ; on arrête, ça arrête » : le même micro, allumé, arrête (plus de ■).
+    expect(bouton('Arrêter la dictée')!.textContent).not.toContain('■');
+    expect(bouton('Arrêter la dictée')!.className).toContain('bd-micro-actif');
     await dire([['on part à 8 h', true]]);
     await dire([['au parking', false]]);
     await act(async () => { bouton('Envoyer')!.click(); });
