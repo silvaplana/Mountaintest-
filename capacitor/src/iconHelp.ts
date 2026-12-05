@@ -29,7 +29,7 @@ export const ICON_HELP: Record<IconKey, { title: string; text: string }> = {
   slopes: { title: 'Pentes', text: 'Carte IGN des pentes :' },
   view3d: { title: 'Vue 3D', text: 'Incline la carte sur le relief. Aussi : deux doigts vers le haut. Inclinée, elle tourne à deux doigts.' },
   compass: { title: '🧭 À plat', text: 'Remet la carte à plat, nord en haut.' },
-  shade: { title: '🌗 Ombres', text: 'Ombres du soleil heure par heure.' },
+  shade: { title: '🌗 Ombres', text: 'Ombres du soleil heure par heure. Touche un point : à quelle heure le soleil y arrive et repart ce jour-là, et ce que ça vaut en plein soleil.' },
   forests: { title: '🌲 Forêts', text: 'Forêts par essence de la zone affichée (carte forestière IGN). Encore : les efface.' },
   ski: { title: '⛷🗺 Sorties ski', text: 'Sorties skitour.fr sur la carte.' },
   skiText: { title: '⛷ Sorties ski', text: 'Sorties skitour.fr ; 🗺 : sur la carte.' },

@@ -24,7 +24,8 @@ export function HorsIcones({ className, cle, children }: { className: string; cl
       const w = el.offsetWidth, h = el.offsetHeight, n = normale();
       const haut = 8, bas = window.innerHeight - h - 120;
       const x0 = voulue?.x ?? n.x, y0 = Math.max(haut, Math.min(voulue?.y ?? n.y, bas));
-      const icones = [...document.querySelectorAll<HTMLElement>('.quick button')]
+      // La barre des ombres en haut compte aussi : elle grandit quand on touche un point (soleil ici).
+      const icones = [...document.querySelectorAll<HTMLElement>('.quick button, .barre-haut .shade-bar')]
         .filter((b) => !b.closest('.quick-reste:not(.ouverte)')).map((b) => b.getBoundingClientRect()).filter((r) => r.width > 0);
       let x = x0, y = y0;
       // On s'éloigne peu à peu de la hauteur voulue : dessous, dessus, dessous…

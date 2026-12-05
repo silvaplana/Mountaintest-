@@ -1,8 +1,10 @@
-import type { ImageSource, Map as MlMap } from 'maplibre-gl';
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import * as maplibregl from 'maplibre-gl';
+import type { ImageSource, Map as MlMap, MapMouseEvent } from 'maplibre-gl';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { Bbox } from './config';
 import { gridBbox, gridFor, loadGrid, type DemGrid, type GridSpec } from './shade/dem';
 import { computeFrame, filmTimes, framePixels, hhmm, startIndex, todayIso } from './shade/film';
+import { sunAtPoint, sunText } from './shade/horizon';
 import { NIGHT } from './shade/shadow';
 import type { SunPos } from './shade/sun';
 
@@ -34,6 +36,16 @@ function toBlobUrl(codes: Uint8Array, w: number, h: number): Promise<string> {
 }
 
 const pause = () => new Promise((r) => setTimeout(r, 0));
+
+/** Ce qu'on touche déjà sur la carte (traces, sorties, zones…) : le toucher garde son effet. */
+const TOUCHABLES = ['trails-hit', 'travel-hit', 'c2c', 'c2c-lines-hit', 'web-hikes', 'ski', 'ski-park', 'topos', 'drone-zones'];
+
+/** Point touché : un rond blanc cerclé de rouge ; le texte va sous la barre des ombres (rien ne cache les icônes). */
+function pointSoleil(): HTMLElement {
+  const el = document.createElement('div');
+  el.className = 'soleil-point';
+  return el;
+}
 
 /** Date du film gardée d'une ouverture à l'autre (Seb, 1/12 : « quand on la met, elle reste »). */
 const JOUR_CLE = 'ombres:jour';
@@ -148,6 +160,31 @@ export function ShadeFilm({ map, hidden, onClose }: { map: MlMap; hidden?: boole
   }, [map]);
   useEffect(() => () => owned.current.forEach((u) => URL.revokeObjectURL(u)), []);
 
+  // Toucher un point pendant les Ombres (Seb, 5/12) : à quelle heure le soleil y arrive et repart ce jour-là,
+  // et ce que ça vaut en plein soleil. Pastille d'info : elle part au toucher suivant de la carte.
+  const [point, setPoint] = useState<[number, number] | null>(null);
+  useEffect(() => {
+    const onTap = (e: MapMouseEvent) => {
+      if ((e.originalEvent?.target as Element | null)?.closest?.('.maplibregl-marker, .pin, .edit-rond')) return;
+      if (hidden || document.querySelector('.trace-edit, .draw-banner')) return;
+      if (map.queryRenderedFeatures(e.point, { layers: TOUCHABLES.filter((l) => map.getLayer(l)) }).length) return;
+      setPoint((p) => (p ? null : [e.lngLat.lng, e.lngLat.lat]));
+    };
+    map.on('click', onTap);
+    return () => { map.off('click', onTap); };
+  }, [map, hidden]);
+  useEffect(() => {
+    if (!point || hidden) return;
+    const mk = new maplibregl.Marker({ element: pointSoleil() }).setLngLat(point).addTo(map);
+    return () => { mk.remove(); };
+  }, [point, hidden, map]);
+  const soleil = useMemo(() => {
+    if (!point) return null;
+    const r = grid.current ? sunAtPoint(grid.current, point[0], point[1], day) : null;
+    return r ? sunText(r).lines : ['relief pas encore chargé ici'];
+    // gridVersion : le relief vient d'arriver ou a changé.
+  }, [point, day, gridVersion]);
+
   useEffect(() => {
     if (!playing || frames.length < 2) return;
     const t = setInterval(() => setIdx((i) => (i + 1) % frames.length), FRAME_MS);
@@ -177,6 +214,8 @@ export function ShadeFilm({ map, hidden, onClose }: { map: MlMap; hidden?: boole
         </label>
         <button className="rond-barre" onClick={onClose} aria-label="Fermer les ombres"><CroixIcone /></button>
       </div>
+      {/* Point touché sur la carte (Seb, 5/12) : sous la barre, pour ne rien cacher. */}
+      {soleil && <p className="soleil-info"><b>Ici le {jourCourt(day)}</b> : {soleil[0]}{soleil.length > 1 && <><br />{soleil.slice(1).join(', ')}</>}</p>}
     </div>
   );
 }
