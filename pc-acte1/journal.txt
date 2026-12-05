@@ -1,3 +1,5 @@
+pc-acte1 = acte 1 (257,9 s) puis scène Léa (65,3 s)
+--- acte 1
 Meteoblue : https://www.meteoblue.com/fr/meteo/semaine/44.998N6.340E_Europe%2FParis?day=6
 croix 0 : ski-tabs-close@336,10,40 close@330,10,48 | sous le doigt : BUTTON.close
 croix 1 : ski-tabs-close@336,10,40 | sous le doigt : BUTTON.ski-tabs-close
@@ -7,4 +9,6 @@ trace GPX du topo : 80 points, montée 50, 19 dessinés
 itinéraire du topo : 19 points
 croix du bas : {"x":354,"y":772}
 Calques ouvert : Tracer un parcours au doigt | Pentes | Vue 3D du relief | Ombres du relief | Carte Soleil, hiver ou été | Hors ligne : ce qui est gardé sur le téléphone | Changer de fond de carte | Forêts | Zones drones | Nommer les sommets dans la caméra
-4405 images
+4394 images
+--- Léa
+1419 images
