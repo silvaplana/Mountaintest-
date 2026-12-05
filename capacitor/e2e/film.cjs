@@ -15,6 +15,27 @@ const lonLat = (x, y) => ({ lon: (x / R) * 180 / Math.PI, lat: (2 * Math.atan(Ma
 // Col Claire, versant Nord (camptocamp 46685), comme l'animation de la page publique.
 const CLAIRE = { ...lonLat(707050, 5623800), zoom: 12.6 };
 
+
+// Vraies sorties Skitour au Col Claire (Seb, 5/12 : caler la date du scénario sur la dernière en bonne condition).
+// Le relais est interrogé une fois sur 4 ans, depuis le navigateur du tournage ; on note seulement date, skiabilité, lien.
+async function chercherClaire(ctx) {
+  let fait = false;
+  await ctx.route(/\/skitour-tout$/, async (route) => {
+    if (!fait) {
+      fait = true;
+      try {
+        const corps = JSON.parse(route.request().postData() || '{}');
+        const r = await route.fetch({ postData: JSON.stringify({ ...corps, jours: 1460 }) });
+        const l = ((await r.json()).sorties || []).filter((o) => /claire/i.test(`${o.sommet} ${o.titre}`));
+        l.sort((x, y) => y.date - x.date);
+        note(`Col Claire sur Skitour (4 ans) : ${l.length} sorties`);
+        for (const o of l.slice(0, 25)) note(`  ${new Date(o.date * 1000).toISOString().slice(0, 10)} · ${o.titre} · ${o.sommet} · skiabilité ${o.skiabilite ?? '?'} · ${o.url}`);
+      } catch (e) { note(`Col Claire : ${e.message}`); }
+    }
+    return route.continue();
+  });
+}
+
 const log = [];
 const note = (s) => { console.log(s); log.push(s); };
 
@@ -137,6 +158,7 @@ async function film() {
     localStorage.setItem('activite', 'rando');
   }, CLAIRE);
   await ctx.addInitScript(decor);
+  await chercherClaire(ctx);
   const page = await ctx.newPage();
   page.on('pageerror', (e) => note(`erreur page : ${e.message}`));
   await page.goto(URL, { waitUntil: 'load' });
@@ -195,7 +217,11 @@ async function film() {
       await page.waitForTimeout(3500);
       await page.evaluate(() => window.__film.image(null));
     } else note('Meteoblue : pas de fenêtre ouverte');
-    await texte(page, '', 1500);
+    await page.keyboard.press('Escape').catch(() => {});
+    // Scène 4 : les sorties Skitour récentes autour.
+    await texte(page, 'Est-ce que ça passe ? Un toucher sur Ski : les dernières sorties Skitour.', 900);
+    await toucher(page, 'button[aria-label*="changer d\'activité"]', 6000);
+    await texte(page, '', 1200);
   } catch (e) {
     note(`ÉCHEC : ${e.message}`);
     await page.screenshot({ path: path.join(DIR, 'echec.png') }).catch(() => {});
