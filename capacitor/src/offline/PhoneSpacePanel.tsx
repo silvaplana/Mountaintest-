@@ -2,6 +2,8 @@
 // et le compteur « Stockage téléphone », qui ouvre ici la place prise sur le téléphone ; la croix à droite la referme.
 import { useEffect, useState } from 'react';
 import { formatBytes } from '../Usage';
+import { CroixFermer } from '../CroixFermer';
+import { useDeplacer } from '../deplacer';
 import { cheminsInfo, measurePhoneSpace, serverSpace, type CheminsInfo, type PhoneSpace, type ServerSpace } from './phoneSpace';
 
 const PARTS: { key: 'cartes' | 'photos' | 'donnees'; label: string; color: string }[] = [
@@ -42,11 +44,15 @@ export function PhoneSpacePanel({ cartes, squares, squaresBytes, ouvert, onOuvri
   // Super User (Seb, 2/12) : la base des chemins OSM du serveur compte aussi dans la place prise.
   useEffect(() => { if (srv?.tous) void cheminsInfo().then(setChemins); }, [srv?.tous]);
   const total = (x: { photos: number; fichiers: number; donnees: number }) => x.photos + x.fichiers + x.donnees;
+  // Légende : croix ronde pour la masquer (elle revient au prochain allumage du calque) et glisser pour la déplacer (Seb, 5/12).
+  const [cachee, setCachee] = useState(false);
+  const deplace = useDeplacer();
 
   // Fermé : la consigne et le compteur, tant que le sélectionneur n'est pas ouvert (il a son propre compteur).
-  if (!ouvert) return zoneOuverte ? null : (
+  if (!ouvert) return zoneOuverte || cachee ? null : (
     // Une légende sur deux lignes (Seb, 30/11) : l'icône de chaque geste, puis ce qu'il fait.
-    <div className="hl-consigne">
+    <div className="hl-consigne" {...deplace.props} style={deplace.style}>
+      <CroixFermer onClick={() => setCachee(true)} />
       <div className="hl-ligne"><HandIcon /><span>Appui court sur la carte pour faire apparaître le sélectionneur de tuiles</span></div>
       <button className="hl-ligne" onClick={onOuvrir}><GaugeIcon /><span>Stockage téléphone</span></button>
       {/* Ce que sont les traits de couleur (Seb, 03/12) : mes traces enregistrées. */}

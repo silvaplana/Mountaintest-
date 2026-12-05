@@ -2832,3 +2832,7 @@ button.croix-fermer.croix-fermer.en-ligne { position: static; }
 .pentes-legende-x svg { width: 15px; height: 15px; }
 /* Images partagées depuis la galerie : « Écrire au support », en tête de liste (Seb, 5/12). */
 .bd-recues .bd-recues-support { font-weight: 700; text-align: center; border-radius: 999px; }
+
+/* Légende du calque Hors ligne (Seb, 5/12) : croix ronde et glisser, comme les autres légendes. */
+.hl-consigne { cursor: grab; }
+.hl-consigne:has(> .croix-fermer) { padding-right: 56px; }
