@@ -247,6 +247,17 @@ button.micro { border: 0; border-radius: 50%; background: var(--micro-bg); color
    par-dessus la carte (qui ne bouge pas). */
 .quick-reste { display: flex; flex-direction: column; gap: inherit; align-items: flex-end; transition: transform .35s ease, opacity .25s ease; }
 .quick-reste:not(.ouverte) { transform: translateX(80px); opacity: 0; pointer-events: none; }
+/* Languette du bord quand tout est rangé (Seb, 5/12 : « un tout petit peu » plus grosse, on a des gants) : on voit
+   30 × 110 px, mais le doigt la prend sur 52 × 140 px ; on la tire ou on la touche. */
+.languette { position: absolute; right: 0; top: calc(50% - 70px); z-index: 2; width: 52px; height: 140px;
+  min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; touch-action: none;
+  display: flex; align-items: center; justify-content: flex-end; animation: qb-apparait .3s ease-out both; }
+.languette span { width: 30px; height: 110px; box-sizing: border-box; border-radius: 15px 0 0 15px; background: var(--card);
+  border: 1px solid var(--glass-line); border-right: 0; box-shadow: 0 1px 6px #0005;
+  display: flex; align-items: center; justify-content: center; gap: 3px; }
+.languette i { display: block; width: 4px; height: 52px; border-radius: 2px; background: var(--muted); }
+.icones-gauche .languette { right: auto; left: 0; justify-content: flex-start; }
+.icones-gauche .languette span { border-radius: 0 15px 15px 0; border-right: 1px solid var(--glass-line); border-left: 0; }
 .icones-gauche .quick-reste { align-items: flex-start; }
 .icones-gauche .quick-reste:not(.ouverte) { transform: translateX(-80px); }
 /* Rangées hors de l'écran, elles élargissaient la page : la carte glissait et laissait une bande vide à droite, et la
