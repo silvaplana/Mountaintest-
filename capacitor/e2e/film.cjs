@@ -147,7 +147,7 @@ async function itineraireAEcran(page) {
   }, png);
 }
 
-// Acte 2 « Vivre » (Seb, 5/12) : le jour J on suit la trace (GPS simulé le long du topo), puis la batterie et le double tap.
+// Acte 2 « Vivre » (Seb, 5/12) : le jour J on suit la trace (GPS simulé le long du topo), puis la batterie et le mode poche.
 // Sans données de démo pour l'instant : pas encore de voiture qui roule ni de voiture garée (il faut deux comptes).
 async function acte2(page, ctx, trace, t0) {
   // Préparation sans texte (coupée au montage) : la trace du Col Claire dessinée comme à l'acte 1.
@@ -194,18 +194,24 @@ async function acte2(page, ctx, trace, t0) {
   await main(page, true);
 
   // Scène 11 : économiser la batterie.
-  await texte(page, 'Pour tenir toute la journée : Batterie. Mode avion, mode poche, double tap.', 600);
+  await texte(page, 'Pour tenir toute la journée : Batterie, puis Mode poche.', 600);
   await toucher(page, 'button[aria-label^="Batterie"]', 2500);
-  const dt = page.locator('button[aria-label^="Double tap"]');
-  if (await dt.isVisible().catch(() => false)) {
-    const allume = (await dt.getAttribute('class') || '').includes(' on');
-    if (!allume) await toucher(page, dt, 2000);
-  } else note('acte 2 : bouton Double tap absent');
+  // Le mode poche est grisé dans le navigateur (téléphone seulement) : la main le montre sans le toucher,
+  // puis un fondu au noir figure l'écran qui s'éteint dans la poche.
+  const poche = page.locator('button[aria-label^="Mode poche"]');
+  if (await poche.isVisible().catch(() => false)) await va(page, await centre(page, poche), 2500);
+  else note('acte 2 : bouton Mode poche absent');
+  await texte(page, 'Téléphone dans la poche : l\'écran s\'éteint, la trace continue. On le ressort : il se rallume.', 600);
+  await page.evaluate(() => {
+    const n = document.createElement('div'); n.id = 'film-noir';
+    n.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;transition:opacity .6s;z-index:99998';
+    document.body.appendChild(n); requestAnimationFrame(() => { n.style.opacity = '1'; });
+  });
+  await page.waitForTimeout(3000);
+  await page.evaluate(() => { document.getElementById('film-noir').style.opacity = '0'; });
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => document.getElementById('film-noir')?.remove());
   await toucher(page, 'button[aria-label^="Batterie"]', 1200);
-  await texte(page, 'Double tap sur la carte : l\'écran s\'éteint, la trace continue. Encore un : il se rallume.', 600);
-  await va(page, { x: 180, y: 430 }, 400);
-  await page.mouse.dblclick(180, 430); await page.waitForTimeout(3500);
-  await page.mouse.dblclick(180, 430); await page.waitForTimeout(2500);
   await texte(page, '', 800);
 }
 
