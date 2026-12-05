@@ -1,6 +1,6 @@
 import { doubleTapEnabled, setDoubleTapEnabled } from './trails/traceWake';
 import { ACTIVITY_ICON, type Activity } from './activity';
-import { BASE_MODES, type BaseMode } from './config';
+import type { BaseMode } from './config';
 import { useEffect, useRef, useState } from 'react';
 import type { GeolocateControl } from 'maplibre-gl';
 import { App as CapApp } from '@capacitor/app';
@@ -39,8 +39,8 @@ export interface QuickProps {
   onSearch: () => void;
   /** 🗺 Partager ma carte, sous la loupe (Seb, 27/11) ; verte pendant le partage. */
   onCarte?: () => void; carteOn?: boolean;
-  /** Ma position, sous la loupe (Seb, 28/11) : appui = partager (à qui ?) ou arrêter ; appui long = qui me voit. */
-  positionOn?: boolean; onPosition?: () => void; onPositionLong?: () => void;
+  /** Ma position, sous la loupe (Seb, 28/11) : appui = partager (à qui ?) ou arrêter ; appui long = sa documentation (Seb, 5/12). */
+  positionOn?: boolean; onPosition?: () => void;
   /** Ma voiture, dans Partages (Seb, 5/12) : un appui la gare là où je suis, un autre l'enlève. */
   voitureOn?: boolean; onVoiture?: () => void;
   /** Partager une épingle (Seb, 5/12) : piquer la vraie épingle des traces, son texte, à qui. */
@@ -229,9 +229,8 @@ const LocateIcon = () => (
 );
 
 const ACTIVITIES = Object.keys(ACTIVITY_ICON) as Activity[];
-const LAYER_SHORT: Record<BaseMode, string> = { auto: 'Auto', scan25: 'SCAN 25', planign: 'Plan IGN' };
 
-export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte, carteOn, positionOn, onPosition, onPositionLong, voitureOn, onVoiture, onEpingle, onBaseLayer, fonds, baseLayer, onPickBaseLayer, slopes, onSlopes, shade, onShade, tilted, onTilt3d, onFlat, forests, onForests, drones, onDrones, onSommets, offline, onOffline, onBuddies, nouveautes, avis, onAvis, onSkiText, activity, onActivity, onTopos, weather, onWeather, junctionWake, onJunctionWake, offVibrate, onOffVibrate, traceState, pays, onPhoto, photosEnCours = 0 }: QuickProps) {
+export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte, carteOn, positionOn, onPosition, voitureOn, onVoiture, onEpingle, onBaseLayer, fonds, baseLayer, onPickBaseLayer, slopes, onSlopes, shade, onShade, tilted, onTilt3d, onFlat, forests, onForests, drones, onDrones, onSommets, offline, onOffline, onBuddies, nouveautes, avis, onAvis, onSkiText, activity, onActivity, onTopos, weather, onWeather, junctionWake, onJunctionWake, offVibrate, onOffVibrate, traceState, pays, onPhoto, photosEnCours = 0 }: QuickProps) {
   // Trois marches (Seb, 30/11) : rangé, icônes seules, icônes + mots ; flèche ou joystick, voir doigt.ts. Choix gardé.
   const [niveau, setNiveau] = useState<Niveau>(niveauIcones);
   const [facon, setFacon] = useState(faconIcones);
@@ -360,22 +359,30 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
   // Les sous-menus montent (Seb, 3/12) ; sur un écran bas, la colonne la plus longue (Calques) descend juste ce qu'il
   // faut pour rester dans l'écran.
   useEffect(() => {
-    const id = requestAnimationFrame(() => {
+    // Seb, 5/12 : l'écart se compte depuis le bouton le plus large de la colonne (avec les mots, Partages dépasse Calques),
+    // sinon le sous-menu touche les boutons voisins. Refait après l'ouverture des mots (leur largeur s'anime).
+    const placer = () => {
+      const colonne = [...document.querySelectorAll<HTMLElement>('.quick-reste > button, .quick-reste > .pair > button, .quick-reste > .ligne > button, .quick-reste > .ligne > .pair > button')]
+        .map((b) => b.getBoundingClientRect());
       for (const el of document.querySelectorAll<HTMLElement>('.quick .sous')) {
+        const pere = el.parentElement!.getBoundingClientRect();
+        const depasse = iconesAGauche() ? Math.max(...colonne.map((r) => r.right)) - pere.right : pere.left - Math.min(...colonne.map((r) => r.left));
+        el.style.setProperty('--sous-ecart', `${Math.max(0, depasse)}px`);
         el.style.transform = '';
         const haut = el.getBoundingClientRect().top;
         if (haut < 8) el.style.transform = `translateY(${8 - haut}px)`;
       }
-    });
-    return () => cancelAnimationFrame(id);
+    };
+    const id = requestAnimationFrame(placer);
+    const apres = setTimeout(placer, 400);
+    return () => { cancelAnimationFrame(id); clearTimeout(apres); };
   }, [pairOpen, settingsOpen, niveau]);
   const fermer = () => { if (onFermer) onFermer(); else if (native) void CapApp.exitApp(); else onToast('Quitter : seulement dans l’appli'); };
   const press = useRef<{ timer: ReturnType<typeof setTimeout> | null; long: boolean }>({ timer: null, long: false });
-  const posPress = useRef<{ t?: number; long?: boolean }>({});
   const all = help || wide;
   const wx = useRef<{ timer: ReturnType<typeof setTimeout> | null; long: boolean }>({ timer: null, long: false });
   // Appui long sur une icône : bulle d'aide à sa gauche (pour ⛰, la légende des couleurs en degrés) ; toucher ailleurs la ferme.
-  const [tip, setTip] = useState<{ key: IconKey; top: number; right?: number; left?: number; maxWidth: number } | null>(null);
+  const [tip, setTip] = useState<{ key: IconKey; top: number; right?: number; left?: number; maxWidth: number; maxHeight?: number } | null>(null);
   const tipPress = useRef<{ timer: ReturnType<typeof setTimeout> | null; long: boolean }>({ timer: null, long: false });
   /** Calques qui ne marchent qu'en France : grisés ailleurs, un appui le dit (Seb, 3/12). */
   const franceSeule = (nom: string) => onToast(`${nom} : en France seulement pour l'instant`);
@@ -388,12 +395,18 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
         tipPress.current.timer = setTimeout(() => {
           tipPress.current.long = true;
           const r = el.getBoundingClientRect();
-          const side = iconesAGauche() ? window.innerWidth - r.right - 16 : r.left - 16;
-          // Trop peu de place à côté (icône d'une rangée dépliée) : la bulle passe sous l'icône, sur toute la largeur.
-          if (side < 200) { setTip({ key, top: Math.min(r.bottom + 8, window.innerHeight - 260), left: 8, maxWidth: window.innerWidth - 16 }); return; }
+          // Seb, 5/12 : la documentation ne va que sur la carte, jamais sur une icône. On mesure toutes les icônes à
+          // l'écran (colonne et sous-menu ouvert) : la bulle se met à côté d'elles s'il reste assez de large, sinon
+          // dessous, sur toute la largeur.
+          const icones = [...document.querySelectorAll<HTMLElement>('.quick button')]
+            .filter((b) => !b.closest('.quick-reste:not(.ouverte)')).map((b) => b.getBoundingClientRect()).filter((x) => x.width > 0);
+          const bord = iconesAGauche() ? Math.max(...icones.map((x) => x.right)) : Math.min(...icones.map((x) => x.left));
+          const side = iconesAGauche() ? window.innerWidth - bord - 16 : bord - 16;
+          const bas = Math.max(...icones.map((x) => x.bottom)) + 8;
+          if (side < 160 && window.innerHeight - bas >= 90) { setTip({ key, top: bas, left: 8, maxWidth: window.innerWidth - 16, maxHeight: window.innerHeight - bas - 8 }); return; }
           setTip({ key, top: Math.max(8, Math.min(r.top, window.innerHeight - 260)), ...(iconesAGauche()
-            ? { left: r.right + 8, maxWidth: side }
-            : { right: window.innerWidth - r.left + 8, maxWidth: side }) });
+            ? { left: bord + 8, maxWidth: Math.max(side, 120) }
+            : { right: window.innerWidth - bord + 8, maxWidth: Math.max(side, 120) }) });
         }, 550);
       },
       onPointerUp: stop, onPointerLeave: stop, onPointerCancel: stop,
@@ -402,8 +415,8 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
       onClickCapture: (e: React.MouseEvent) => { if (tipPress.current.long) { tipPress.current.long = false; e.stopPropagation(); e.preventDefault(); } },
     };
   };
-  // Règle générale (Seb, 24/11) : appui long sur un bouton qui a des variantes = elles s'ouvrent à sa gauche,
-  // on en touche une (une seule à la fois) ; toucher ailleurs ferme.
+  // Règle (Seb, 5/12) : appui long sur une icône = sa documentation. Seule exception, l'activité (il faut aller vite) :
+  // ses variantes s'ouvrent à sa gauche, on en touche une ; toucher ailleurs ferme.
   const [pick, setPick] = useState<{ kind: 'activity' | 'layer'; top: number; right?: number; left?: number } | null>(null);
   const lpPick = (kind: 'activity' | 'layer') => ({
     ...lp(kind === 'activity' ? 'skiText' : 'layer'),
@@ -422,7 +435,7 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
   return (
     <>
     {tip && <div className="tip-close" onPointerDown={() => setTip(null)} onContextMenu={(e) => e.preventDefault()}>
-      <div className="icon-tip" style={{ top: tip.top, right: tip.right, left: tip.left, maxWidth: tip.maxWidth }}>
+      <div className="icon-tip" style={{ top: tip.top, right: tip.right, left: tip.left, maxWidth: tip.maxWidth, maxHeight: tip.maxHeight }}>
         <b>{ICON_HELP[tip.key].title}</b>
         <p>{ICON_HELP[tip.key].text}</p>
         {tip.key === 'slopes' && <>
@@ -441,13 +454,8 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
     </div>}
     {pick && <div className="tip-close" onPointerDown={(e) => { if (e.target === e.currentTarget) setPick(null); }} onContextMenu={(e) => e.preventDefault()}>
       <div className="variants" style={{ top: pick.top, right: pick.right, left: pick.left, maxWidth: `calc(100vw - ${(pick.right ?? pick.left ?? 0) + 8}px)` }}>
-        {pick.kind === 'activity'
-          ? ACTIVITIES.map((a) => <button key={a} className={`${a === activity ? 'sel' : ''}${VELO_MOT[a] ? ' velo' : ''}`} aria-label={ACTIVITY_LABEL[a]}
-              onClick={() => { setPick(null); if (a !== activity) onActivity(a); }}>{activiteIcone(a)}</button>)
-          // Hors de France, un seul fond : la carte du pays (Seb, 3/12).
-          : pays ? <button className="txt sel" aria-label={pays} onClick={() => setPick(null)}>{pays}</button>
-          : fonds.map((m) => <button key={m} className={`txt ${m === baseLayer ? 'sel' : ''}`} aria-label={BASE_MODES[m]}
-              onClick={() => { setPick(null); if (m !== baseLayer) onPickBaseLayer(m); }}>{LAYER_SHORT[m]}</button>)}
+        {ACTIVITIES.map((a) => <button key={a} className={`${a === activity ? 'sel' : ''}${VELO_MOT[a] ? ' velo' : ''}`} aria-label={ACTIVITY_LABEL[a]}
+              onClick={() => { setPick(null); if (a !== activity) onActivity(a); }}>{activiteIcone(a)}</button>)}
       </div>
     </div>}
     {dtBubble && <div className="tip-close" onPointerDown={(e) => { if (e.target === e.currentTarget) setDtBubble(false); }} onContextMenu={(e) => e.preventDefault()}>
@@ -502,10 +510,7 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
       {(partage || help) && <div className="sous">
       {onPosition && <button className={`qb-position${positionOn ? ' on' : ''}`} aria-pressed={!!positionOn}
         aria-label={positionOn ? 'Arrêter de partager ma position' : 'Partager ma position'} data-help="Signaler ma position à mes buddies"
-        onPointerDown={() => { posPress.current.long = false; clearTimeout(posPress.current.t);
-          if (onPositionLong) posPress.current.t = window.setTimeout(() => { posPress.current.long = true; onPositionLong(); }, 550); }}
-        onPointerUp={() => clearTimeout(posPress.current.t)} onPointerLeave={() => clearTimeout(posPress.current.t)}
-        onClick={() => { if (!posPress.current.long) { setPairOpen(null); onPosition(); } }}><PositionIcon on={!!positionOn} /><span className="mot">Position</span></button>}
+        {...lp('position')} onClick={() => { setPairOpen(null); onPosition(); }}><PositionIcon on={!!positionOn} /><span className="mot">Position</span></button>}
       {onCarte && <button className={`qb-carte${carteOn ? ' on' : ''}`} aria-label={carteOn ? 'Arrêter de montrer ma carte' : 'Montrer ma carte'} data-help="Montrer interactivement ma carte à mes buddies"
         {...lp('carte')} onClick={() => { setPairOpen(null); onCarte(); }}><IconeSuisCarte /><span className="mot">Carte</span></button>}
       {onVoiture && <button className={`qb-voiture${voitureOn ? ' on' : ''}`} aria-pressed={!!voitureOn}
@@ -583,7 +588,7 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
           onClick={() => onOffline(!offline)}><OfflineLayerIcon /><span className="mot">Hors ligne</span></button>
         {/* 🗺 avec ⛰ : tout ce qui touche à la vue de la carte au même endroit (Seb, 24/11). */}
         {/* Version Play Store sans SCAN 25 : Plan IGN seul, rien à choisir. */}
-        {(fonds.length > 1 || pays) && <button aria-label="Changer de fond de carte (appui long : choisir)" data-help="Fond de carte · appui long : choisir" {...lpPick('layer')}
+        {(fonds.length > 1 || pays) && <button aria-label="Changer de fond de carte" data-help="Fond de carte" {...lp('layer')}
           onClick={() => (pays ? onToast(`Fond de carte ici : ${pays}`) : onBaseLayer())}>🗺<span className="mot">Fond de carte</span></button>}
         <button className={pays ? 'gris' : forests ? 'on' : ''} aria-label="Forêts" data-help="Forêts" {...lp('forests')} onClick={() => (pays ? franceSeule('Forêts') : onForests())}>🌲<span className="mot">Forêts</span></button>
         <button className={pays ? 'gris' : drones ? 'on' : ''} aria-label="Zones drones" data-help="Zones drones · appui long : légende" {...lp('drones')}

@@ -209,6 +209,26 @@ button.micro { border: 0; border-radius: 50%; background: var(--micro-bg); color
   gap: 8px; align-items: flex-end; pointer-events: none; }
 .icones-gauche .quick:not(.help) .pair > .sous { right: auto; left: calc(100% + 10px); align-items: flex-start; }
 .quick.help .pair > .sous { display: contents; }
+/* Seb, 5/12 (version A) : les sous-menus sortaient trop près, d'un coup, ça surprenait. Plus loin de la colonne (24 px,
+   comptés depuis le bouton le plus large : --sous-ecart, posé par QuickButtons), le bouton touché entouré, le reste de la
+   colonne pâli, et les boutons sortent du bouton un par un en montant. */
+.quick:not(.help) .pair > .sous { right: calc(100% + 24px + var(--sous-ecart, 0px)); }
+.icones-gauche .quick:not(.help) .pair > .sous { right: auto; left: calc(100% + 24px + var(--sous-ecart, 0px)); }
+.quick:not(.help) .pair:has(> .sous) > button { box-shadow: 0 0 0 3px var(--accent), 0 1px 6px #0004; }
+.quick-reste > button, .quick-reste > .pair > button, .quick-reste > .ligne > button, .quick-reste > .ligne > .pair > button { transition: opacity .2s ease; }
+.quick:not(.help):has(.pair > .sous) .quick-reste > button, .quick:not(.help):has(.pair > .sous) .quick-reste > .pair:not(:has(> .sous)) > button,
+.quick:not(.help):has(.pair > .sous) .quick-reste > .ligne > button, .quick:not(.help):has(.pair > .sous) .quick-reste > .ligne > .pair:not(:has(> .sous)) > button { opacity: .38; }
+.quick:not(.help) .pair > .sous > button { animation: sous-sort .22s ease-out backwards; }
+.quick:not(.help) .pair > .sous > button:nth-child(2) { animation-delay: 30ms; }
+.quick:not(.help) .pair > .sous > button:nth-child(3) { animation-delay: 60ms; }
+.quick:not(.help) .pair > .sous > button:nth-child(4) { animation-delay: 90ms; }
+.quick:not(.help) .pair > .sous > button:nth-child(5) { animation-delay: 120ms; }
+.quick:not(.help) .pair > .sous > button:nth-child(6) { animation-delay: 150ms; }
+.quick:not(.help) .pair > .sous > button:nth-child(7) { animation-delay: 180ms; }
+.quick:not(.help) .pair > .sous > button:nth-child(n+8) { animation-delay: 210ms; }
+@keyframes sous-sort { from { opacity: 0; transform: translate(24px, 14px) scale(.6); } }
+.icones-gauche .quick:not(.help) .pair > .sous > button { animation-name: sous-sort-gauche; }
+@keyframes sous-sort-gauche { from { opacity: 0; transform: translate(-24px, 14px) scale(.6); } }
 /* Noms complets, sur deux lignes s'ils sont longs, pour tenir dans un écran de 360 px. */
 .apprentissage .quick:not(.help) .sous .mot { max-width: 150px; white-space: normal; line-height: 1.05; text-align: left; }
 .icon-tip.dt-bubble { position: fixed; top: 20%; left: 16px; right: 16px; width: auto; max-width: 420px; max-height: 70vh; overflow-y: auto; margin: 0 auto; pointer-events: auto; font-size: 17px; }

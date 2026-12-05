@@ -1949,7 +1949,6 @@ export function App() {
         // Ma position sous la loupe (Seb, 28/11) : allumée, un appui l'éteint ; éteinte, on choisit à qui la montrer.
         positionOn={mesEpingles(buddiesEtat).length > 0}
         onPosition={() => (mesEpingles(buddiesEtat).length ? void basculerPosition(buddiesEtat, { cibles: [], nom: '' }, setToast) : setPositionQui(true))}
-        onPositionLong={() => { setBuddiesDepart({ ecran: 'position', sortie: carteSortie?.sortie.id, groupe: carteSortie?.sortie.groupe }); setCarteSortie(null); setBuddies(true); }}
         voitureOn={!!maVoiture(buddiesEtat)} onVoiture={() => void basculerVoiture(setToast)}
         onEpingle={() => setPoserEpingle(true)}
         onBaseLayer={() => {
