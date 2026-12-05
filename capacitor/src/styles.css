@@ -46,7 +46,8 @@ button, select, .file, input:not([type=checkbox]) {
   font: inherit; font-size: 15px; color: var(--fg); background: var(--bg);
   border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; min-height: 42px;
 }
-button { background: var(--glass); border-color: var(--glass-line); }
+/* Tout rond (Seb, 5/12, style A) : boutons à mots en gélules, boutons carrés (icône seule) en ronds. Les champs gardent 10 px. */
+button { background: var(--glass); border-color: var(--glass-line); border-radius: 24px; }
 /* Bouton principal : même verre dépoli, texte ardoise en gras (plus de gros bouton plein, Seb 26/11). Les choix actifs (.on) restent pleins. */
 button.primary { background: var(--glass); border-color: var(--glass-line); color: var(--accent); font-weight: 700; flex: 1; box-shadow: 0 1px 6px #3e536822; }
 button.stop { background: var(--danger); border-color: var(--danger); color: #fff; }
@@ -244,7 +245,7 @@ button.micro { border: 0; border-radius: 50%; background: var(--micro-bg); color
 .icon-tip.dt-bubble { position: fixed; top: 20%; left: 16px; right: 16px; width: auto; max-width: 420px; max-height: 70vh; overflow-y: auto; margin: 0 auto; pointer-events: auto; font-size: 17px; }
 .dt-bubble b { font-size: 18px; }
 .dt-bubble .dt-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 10px; }
-.dt-bubble .dt-actions button { min-height: 48px; padding: 8px 14px; border-radius: 8px; font-size: 17px; }
+.dt-bubble .dt-actions button { min-height: 48px; padding: 8px 14px; border-radius: 24px; font-size: 17px; }
 .dt-bubble .dt-open { border: 0; background: var(--accent); color: var(--on-accent); }
 .dt-bubble .dt-off { border: 1px solid #fff6; background: none; color: #fff; }
 .quick .pair { display: flex; flex-direction: row-reverse; gap: 8px; align-items: center; }
@@ -459,7 +460,7 @@ button.micro { border: 0; border-radius: 50%; background: var(--micro-bg); color
 .xp-emoji { font-size: 34px; }
 .xp-group { display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 14px; text-align: left; font-size: 17px; }
 .xp-group b { flex: 1; }
-.xp-tabs { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.xp-tabs { display: flex; border: 1px solid var(--line); border-radius: 24px; overflow: hidden; }
 .xp-tabs button { flex: 1; border: 0; border-radius: 0; }
 .xp-tabs button.on { background: var(--accent); color: var(--on-accent); }
 .xp-totals { display: flex; justify-content: space-around; text-align: center; }
@@ -694,12 +695,12 @@ body:has(.sel-barre, .sel-panneau) .draw-banner { display: none; }
 .trace-menu .trail-list li.trace-nommer { gap: 6px; padding: 8px 0; }
 .trace-menu .trail-list li.trace-nommer .del { color: var(--fg); font-size: 22px; }
 .trace-nommer input { flex: 1; min-width: 0; min-height: 48px; font-size: 17px; padding: 0 10px; border: 2px solid #7b3fe4; border-radius: 10px; }
-.trace-menu .trail-list li.trace-nommer .primary { width: auto; flex: 0 0 56px; min-height: 48px; justify-content: center; font-size: 22px; border-radius: 10px; }
+.trace-menu .trail-list li.trace-nommer .primary { width: auto; flex: 0 0 56px; min-height: 48px; justify-content: center; font-size: 22px; border-radius: 24px; }
 .trace-menu .trail-list .del { width: auto; flex: 0 0 auto; min-width: 48px; min-height: 48px; padding: 8px 11px; color: #c62828; display: flex; align-items: center; justify-content: center; }
 
 /* Onglets du ski : Sorties, Carte sorties, Topos, Carte topos. */
 .ski-tabs { display: flex; gap: 4px; align-items: stretch; margin: 0 0 8px; }
-.ski-tabs button { flex: 1 1 0; min-width: 0; padding: 6px 2px; font-size: 12px; line-height: 1.15; border-radius: 10px; white-space: normal; }
+.ski-tabs button { flex: 1 1 0; min-width: 0; padding: 6px 2px; font-size: 12px; line-height: 1.15; border-radius: 24px; white-space: normal; }
 .ski-tabs button.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 700; }
 .ski-tabs .ski-tabs-close { flex: 0 0 40px; }
 .topo-tag { border-color: #e07b00 !important; }
@@ -870,7 +871,7 @@ body:has(.sel-barre, .sel-panneau) .draw-banner { display: none; }
 .bd-lien-copier span { flex: 1; min-width: 0; font-size: 17px; word-break: break-all; user-select: all; }
 .bd-lien-copier button { flex: none; min-height: 48px; padding: 0 16px; border-radius: 24px; border: 2px solid var(--accent); background: var(--card); color: var(--accent); font-weight: 700; font-size: 17px; }
 .bd-types-lien { display: flex; gap: 8px; width: 100%; }
-.bd-types-lien button { flex: 1; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 14px;
+.bd-types-lien button { flex: 1; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 24px;
   border: 1.5px solid var(--line, #b3c2cf); background: var(--card); color: inherit; font-size: 17px; }
 .bd-types-lien button.choisi { border: 2.5px solid var(--accent); }
 .bd-types-lien small { font-size: 14px; color: var(--muted); }
@@ -1025,7 +1026,7 @@ body:has(.sel-barre, .sel-panneau) .draw-banner { display: none; }
 .bd-case i { position: absolute; top: -9px; right: -6px; font-size: 12px; font-style: normal; }
 .bd-compte { color: #9aa5a0; font-size: 17px; }
 .bd-compte.fort { color: var(--accent); }
-.bd-lien-sortie { grid-column: 2 / -1; justify-self: stretch; border: 0; border-radius: 10px; background: var(--accent); color: var(--on-accent); font-weight: 700;
+.bd-lien-sortie { grid-column: 2 / -1; justify-self: stretch; border: 0; border-radius: 24px; background: var(--accent); color: var(--on-accent); font-weight: 700;
   text-align: left; padding: 8px 12px; min-height: 40px; }
 .bd-pile { display: flex; }
 .bd-pile > * { margin-right: -8px; border: 2px solid var(--bg); }
@@ -1052,11 +1053,11 @@ body:has(.sel-barre, .sel-panneau) .draw-banner { display: none; }
 .bd-mot-choix > button.primary { flex: 1; background: var(--accent); color: var(--on-accent); border: 0; }
 .bd-pour { display: flex; align-items: center; gap: 12px; background: var(--card); border-radius: 14px; padding: 8px 12px; }
 .bd-pour select { flex: 1; min-width: 0; border: 0; background: none; font-size: 17px; }
-.bd-segment { display: flex; background: var(--card); border-radius: 14px; padding: 4px; }
-.bd-segment button { flex: 1; border: 0; background: none; border-radius: 10px; color: var(--muted); font-size: 16px; padding: 8px 2px; }
+.bd-segment { display: flex; background: var(--card); border-radius: 24px; padding: 4px; }
+.bd-segment button { flex: 1; border: 0; background: none; border-radius: 20px; color: var(--muted); font-size: 16px; padding: 8px 2px; }
 .bd-segment button.oui { background: var(--bg); color: var(--fg); font-weight: 700; box-shadow: 0 1px 3px #0002; }
 .bd-puces { display: flex; flex-wrap: wrap; gap: 8px; }
-.bd-puces button { border: 1.5px solid var(--accent); border-radius: 12px; background: var(--accent-soft); color: var(--fg); font-weight: 600; padding: 8px 10px; font-size: 16px; }
+.bd-puces button { border: 1.5px solid var(--accent); border-radius: 24px; background: var(--accent-soft); color: var(--fg); font-weight: 600; padding: 8px 10px; font-size: 16px; }
 .bd-puces button.barre { border-color: var(--line); background: none; color: #9aa5a0; text-decoration: line-through; font-weight: 400; }
 .bd-limite { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--muted); }
 .bd-limite input { border: 0; background: var(--card); border-radius: 10px; padding: 8px; font-weight: 600; }
@@ -1280,7 +1281,7 @@ div.bd-rembourser { background: var(--card); border-radius: 16px; padding: 10px 
 .bd-epingle { display: flex; align-items: center; gap: 10px; border: 2px solid var(--accent); border-radius: 16px; padding: 12px; background: var(--accent-soft); }
 .bd-epingle .bd-texte b { color: var(--accent); font-size: 18px; }
 .bd-epingle .bd-texte small { white-space: normal; }
-.bd-epingle button { min-height: 48px; border-radius: 12px; background: #fff; border: 1px solid #d9dfdc; font-weight: 700; font-size: 17px; padding: 0 14px; }
+.bd-epingle button { min-height: 48px; border-radius: 24px; background: #fff; border: 1px solid #d9dfdc; font-weight: 700; font-size: 17px; padding: 0 14px; }
 .bd-epingle-icone { font-size: 30px; }
 .bd-pos-acces { width: 100%; }
 .bd-fleche { font-size: 26px; color: var(--muted); }
@@ -1303,7 +1304,7 @@ div.bd-rembourser { background: var(--card); border-radius: 16px; padding: 10px 
 .bd-heberg-carte { font-size: 22px; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px 12px 12px 2px; background: #fff;
   box-shadow: 0 2px 6px #0005; }
 .bd-heberg-carte.retenu { background: var(--accent); }
-.lodging-proposer { margin-top: 6px; width: 100%; min-height: 48px; border-radius: 12px; border: 1px solid var(--accent); background: #fff; color: var(--accent);
+.lodging-proposer { margin-top: 6px; width: 100%; min-height: 48px; border-radius: 24px; border: 1px solid var(--accent); background: #fff; color: var(--accent);
   font-weight: 700; font-size: 16px; }
 .bd-heberg-bas .bd-lien, .bd-heberg .bd-carte-qui small { white-space: nowrap; }
 /* 💬 Messagerie (écrans 6 et 24) */
@@ -1535,7 +1536,7 @@ html:not(.apprentissage) .quick button.velo-col .mot { position: absolute; }
 .liens-sites { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
 .liens-sites small { font-size: 15px; opacity: .8; }
 .liens-sites span { display: flex; gap: 8px; }
-.liens-sites button { flex: 1; min-height: 48px; border-radius: 12px; border: 1px solid var(--accent); background: #fff; color: var(--accent); font-weight: 700; font-size: 17px; }
+.liens-sites button { flex: 1; min-height: 48px; border-radius: 24px; border: 1px solid var(--accent); background: #fff; color: var(--accent); font-weight: 700; font-size: 17px; }
 /* Hébergements trouvés, sur la carte (LodgingMap.tsx). */
 .lodging-pin { font-size: 17px; font-weight: 700; min-height: 40px; padding: 0 10px; border: 0; border-radius: 12px 12px 12px 2px; background: #fff;
   color: #222; box-shadow: 0 2px 6px #0005; white-space: nowrap; }
@@ -1543,7 +1544,7 @@ html:not(.apprentissage) .quick button.velo-col .mot { position: absolute; }
   border-radius: 16px; box-shadow: 0 4px 14px #0004; padding: 12px 52px 12px 14px; display: flex; flex-direction: column; gap: 4px; font-size: 17px; }
 .lodging-sheet small { font-size: 15px; opacity: .8; }
 .lodging-sheet span { display: flex; gap: 8px; margin-top: 6px; }
-.lodging-sheet span button { flex: 1; min-height: 48px; border-radius: 12px; border: 1px solid var(--accent); background: #fff; color: var(--accent); font-weight: 700; font-size: 16px; }
+.lodging-sheet span button { flex: 1; min-height: 48px; border-radius: 24px; border: 1px solid var(--accent); background: #fff; color: var(--accent); font-weight: 700; font-size: 16px; }
 .lodging-sheet-close { position: absolute; top: 4px; right: 4px; width: 48px; height: 48px; border: 0; background: none; font-size: 22px; }
 
 /* 💬 Liste des discussions et discussions à deux (§7.13, comme AppBase) */
@@ -1712,14 +1713,14 @@ html:not(.apprentissage) .quick button.velo-col .mot { position: absolute; }
 .edit-actions button { min-height: 52px; font-size: 18px; }
 .edit-plus { color: #2f9e5f; } .edit-moins { color: #b45309; }
 .trace-edit .head .close { width: 48px; min-height: 48px; padding: 0; font-size: 22px; flex: 0 0 48px; }
-.trace-edit .head .annuler { min-height: 48px; padding: 0 12px; font-size: 17px; font-weight: 600; color: #1d2421; border: 1.5px solid #9aa5a0; border-radius: 12px; background: #fff; display: inline-flex; align-items: center; gap: 6px; }
+.trace-edit .head .annuler { min-height: 48px; padding: 0 12px; font-size: 17px; font-weight: 600; color: #1d2421; border: 1.5px solid #9aa5a0; border-radius: 24px; background: #fff; display: inline-flex; align-items: center; gap: 6px; }
 .trace-edit .head .annuler:disabled { opacity: 0.3; }
 
 /* 👤 Mon compte : main pour tracer (Seb, 25/11). */
 .account .acc-main { display: flex; flex-direction: column; gap: 6px; }
 .account .acc-main-titre { margin: 0; font-size: 17px; font-weight: 600; }
 .account .acc-main-choix { display: flex; gap: 8px; }
-.account .acc-main-choix button { flex: 1; min-height: 48px; font-size: 17px; border-radius: 12px; }
+.account .acc-main-choix button { flex: 1; min-height: 48px; font-size: 17px; border-radius: 24px; }
 .account .acc-main-choix button.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
 
 /* Icônes à gauche (👤 Mon compte, Seb 25/11) : la colonne d'icônes à gauche ; le reste passe à droite. */
@@ -1747,7 +1748,7 @@ html:not(.apprentissage) .quick button.velo-col .mot { position: absolute; }
   display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; font-size: 18px; }
 .maj-fenetre .maj-icone { font-size: 44px; line-height: 1; }
 .maj-fenetre b { font-size: 24px; }
-.maj-fenetre button.primary { width: 100%; min-height: 56px; border-radius: 14px; font-size: 20px; font-weight: 700; margin-top: 6px; }
+.maj-fenetre button.primary { width: 100%; min-height: 56px; border-radius: 24px; font-size: 20px; font-weight: 700; margin-top: 6px; }
 .maj-fenetre .maj-plus-tard { min-height: 48px; border: 0; background: none; color: var(--muted); font-size: 17px; }
 
 /* ⬚ Rectangle de sélection (appui long sur la carte, Seb 25/11). */
@@ -1812,7 +1813,7 @@ html:not(.apprentissage) .quick button.velo-col .mot { position: absolute; }
 .trace-lien-discret u { text-decoration: none; color: #7b3fe4; font-weight: 600; }
 .edit-nom { display: flex; gap: 8px; align-items: center; }
 .edit-nom input { flex: 1; min-width: 0; min-height: 52px; font-size: 19px; font-weight: 600; padding: 0 12px; border: 2px solid #7b3fe4; border-radius: 12px; }
-.edit-nom button { flex: 0 0 52px; min-height: 52px; padding: 0; font-size: 22px; border-radius: 12px; justify-content: center; }
+.edit-nom button { flex: 0 0 52px; min-height: 52px; padding: 0; font-size: 22px; border-radius: 50%; justify-content: center; }
 .edit-nom .primary { background: #7b3fe4; border-color: #7b3fe4; color: #fff; }
 .bd-fleche { margin-left: auto; font-size: 24px; color: var(--muted); }
 .bd-assoc.oui { background: color-mix(in srgb, var(--accent) 12%, transparent); border-radius: 12px; }
@@ -1852,9 +1853,9 @@ html:not(.apprentissage) .quick button.velo-col .mot { position: absolute; }
 .bd-vignette { -webkit-touch-callout: none; user-select: none; }
 /* 📷 Photos qu'on vient de prendre, rangées dans l'album du jour : bandeau avec « Annuler ». */
 .bd-prises { position: fixed; z-index: 60; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); display: flex; gap: 8px; padding: 8px; border-radius: 14px; background: #1d2421f2; box-shadow: 0 2px 10px #0006; }
-.bd-prises button { min-height: 48px; font-size: 17px; border: 0; border-radius: 10px; padding: 0 12px; background: #fff2; color: #fff; }
+.bd-prises button { min-height: 48px; font-size: 17px; border: 0; border-radius: 24px; padding: 0 12px; background: #fff2; color: #fff; }
 .bd-prises button:first-child { flex: 1; text-align: left; background: none; }
-.bd-choisir { flex: none; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 17px; border-radius: 12px; }
+.bd-choisir { flex: none; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 17px; border-radius: 24px; }
 .bd-choisir svg { width: 22px; height: 22px; }
 
 /* 🐻 Bud a choisi les photos du carnet : la ligne avec « Annuler » */
@@ -1863,7 +1864,7 @@ html:not(.apprentissage) .quick button.velo-col .mot { position: absolute; }
 /* − [🐻 Bud choisit les n meilleures] ＋ */
 .bd-bud-nombre { display: flex; align-items: stretch; gap: 8px; }
 .bd-bud-nombre .bd-grand { flex: 1 !important; }
-.bd-bud-nombre > button:not(.bd-grand) { flex: none; width: 56px; min-height: 56px; font-size: 26px; border-radius: 14px; }
+.bd-bud-nombre > button:not(.bd-grand) { flex: none; width: 56px; min-height: 56px; font-size: 26px; border-radius: 50%; }
 /* Après le choix de Bud : les photos sans ⭐ restent là, en plus pâle (pas dans le carnet de la sortie). */
 .bd-vignette.pale img { opacity: .4; }
 
@@ -2021,7 +2022,7 @@ body:has(.accueil-voile) .quick .arrow { outline: 3px solid var(--accent); outli
 .bd-mc-ic { width: 28px; height: 28px; flex: none; color: #2e8b57; display: grid; place-items: center; }
 .bd-mc-ic svg { width: 26px; height: 26px; }
 .bd-mc-choix { display: flex; gap: 8px; margin-top: 8px; }
-.bd-mc-choix button { flex: 1; min-height: 48px; border-radius: 12px; font-size: 17px; border: 1px solid var(--line); background: var(--card); color: var(--fg); }
+.bd-mc-choix button { flex: 1; min-height: 48px; border-radius: 24px; font-size: 17px; border: 1px solid var(--line); background: var(--card); color: var(--fg); }
 .bd-mc-choix .bd-mc-oui { background: #2e8b57; border-color: #2e8b57; color: #fff; font-weight: 600; }
 .su-journal { list-style: none; margin: 0; padding: 0; }
 .su-journal li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line, #d8dee5); font-size: 17px; }
@@ -2069,7 +2070,7 @@ body:has(.accueil-voile) .quick .arrow { outline: 3px solid var(--accent); outli
 .mv-titre { font-weight: 700; font-size: 15px; color: var(--muted); margin-top: 4px; }
 .mv-titre small { font-weight: 400; }
 .mv-formes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-.mv-formes button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 64px; padding: 4px 2px; border: 2px solid #d9dfdc; border-radius: 12px; background: #fff; font-size: 13px; color: var(--muted); }
+.mv-formes button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 64px; padding: 4px 2px; border: 2px solid #d9dfdc; border-radius: 24px; background: #fff; font-size: 13px; color: var(--muted); }
 .mv-formes button.on { border: 3px solid #c94141; background: #fdeeee; color: #16222f; font-weight: 700; }
 .mv-couleurs { display: flex; flex-wrap: wrap; gap: 10px; }
 .mv-couleurs button { width: 48px; height: 48px; min-height: 48px; padding: 0; border-radius: 50%; border: 2px solid #0003; }
@@ -2258,12 +2259,12 @@ body:has(.accueil-voile) .quick .arrow { outline: 3px solid var(--accent); outli
 .avis-fenetre textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 17px; padding: 10px 12px; border-radius: 12px;
   border: 1.5px solid var(--glass-line); background: var(--card); color: var(--fg); resize: none; }
 .avis-fenetre small { font-size: 14px; color: var(--muted); }
-.avis-fenetre .avis-reponse { min-height: 48px; border-radius: 12px; border: 0; background: var(--accent); color: var(--on-accent); font-size: 17px; font-weight: 700; }
+.avis-fenetre .avis-reponse { min-height: 48px; border-radius: 24px; border: 0; background: var(--accent); color: var(--on-accent); font-size: 17px; font-weight: 700; }
 .avis-fenetre .avis-mode { display: flex; align-items: center; gap: 8px; font-size: 17px; white-space: nowrap; }
 .avis-fenetre .avis-mode button { flex: 1; min-height: 48px; padding: 0 14px; border-radius: 24px; border: 1.5px solid var(--glass-line); background: var(--card); color: var(--fg); font-size: 17px; }
 .avis-fenetre .avis-mode button.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; }
 .avis-fenetre .avis-boutons { display: flex; gap: 10px; margin-bottom: 8px; }
-.avis-fenetre .avis-boutons button { flex: 1; min-height: 52px; border-radius: 14px; font-size: 18px; font-weight: 700; border: 0; background: var(--card); color: var(--fg); }
+.avis-fenetre .avis-boutons button { flex: 1; min-height: 52px; border-radius: 24px; font-size: 18px; font-weight: 700; border: 0; background: var(--card); color: var(--fg); }
 .avis-fenetre .avis-boutons button.primary { background: var(--accent); color: var(--on-accent); }
 .avis-fenetre .avis-boutons button:disabled { opacity: .5; }
 /* Fiche d'une course : jour, Meteoblue, bulletin avalanche (LiensCourse.tsx). */
@@ -2337,7 +2338,7 @@ body:has(.accueil-voile) .quick .arrow { outline: 3px solid var(--accent); outli
 .cond-point button.suppr { border-radius: 0 24px 24px 0; padding: 0 12px; }
 .cond-quand { display: flex; align-items: center; gap: 8px; }
 .cond-quand b { flex: 1; text-align: center; font-size: 19px; }
-.cond-quand button { width: 52px; height: 52px; border-radius: 12px; border: 1.5px solid #b3c2cf; background: #fff; font-size: 24px; }
+.cond-quand button { width: 52px; height: 52px; border-radius: 50%; border: 1.5px solid #b3c2cf; background: #fff; font-size: 24px; }
 .cond-carte { background: #fff; border-radius: 16px; padding: 10px 12px; box-shadow: 0 1px 3px #0002; display: flex; flex-direction: column; gap: 6px; }
 .cond-carte h3 { margin: 0; font-size: 19px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .cond-carte h3 span { flex: 1; }
@@ -2348,7 +2349,7 @@ body:has(.accueil-voile) .quick .arrow { outline: 3px solid var(--accent); outli
 .cond-temps { display: flex; align-items: center; gap: 12px; background: none; border: 0; padding: 0; font-size: 17px; color: inherit; text-align: left; min-height: 48px; }
 .cond-grille { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; font-size: 16px; }
 .cond-liens { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
-.cond-liens button { min-height: 48px; padding: 0 12px; border-radius: 10px; border: 1.5px solid #b3c2cf; background: #fff; color: #3e5368;
+.cond-liens button { min-height: 48px; padding: 0 12px; border-radius: 24px; border: 1.5px solid #b3c2cf; background: #fff; color: #3e5368;
   font-size: 15px; display: inline-flex; align-items: center; gap: 6px; }
 .cond-zone { padding: 8px 14px; display: flex; flex-direction: column; gap: 4px; }
 .cond-zone .check { min-height: 44px; display: flex; align-items: center; gap: 10px; font-size: 17px; }
@@ -2376,7 +2377,7 @@ body.cond-ajout-on .ski-page { display: none; }
 .cond-barre { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 14px; color: #4a5761; }
 .cond-barre span { display: block; width: 70%; min-height: 2px; background: #5aa7e0; border-radius: 4px 4px 0 0; }
 .cond-pas { display: flex; align-items: center; gap: 6px; }
-.cond-pas button { width: 48px; height: 48px; border-radius: 10px; border: 1.5px solid #b3c2cf; background: #fff; font-size: 22px; flex: none; }
+.cond-pas button { width: 48px; height: 48px; border-radius: 50%; border: 1.5px solid #b3c2cf; background: #fff; font-size: 22px; flex: none; }
 .cond-pas b { font-size: 17px; min-width: 56px; text-align: center; }
 .cond-pas b:nth-of-type(2) { margin-left: auto; }
 .cond-nom { flex: 1; min-width: 0; }
@@ -2397,7 +2398,7 @@ body.cond-ajout-on .ski-page { display: none; }
 .cond-jour small { position: sticky; left: 0; align-self: flex-start; font-size: 14px; color: #4a5761; font-weight: 600; white-space: nowrap; }
 .cond-jour small.tend { color: #8a969f; }
 .cond-jour > div { display: flex; gap: 6px; }
-.cond-jour button { min-width: 48px; height: 48px; padding: 0 8px; border-radius: 10px; border: 1.5px solid #b3c2cf; background: #fff; font-size: 17px; font-weight: 600; color: #1d2a33; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; }
+.cond-jour button { min-width: 48px; height: 48px; padding: 0 8px; border-radius: 24px; border: 1.5px solid #b3c2cf; background: #fff; font-size: 17px; font-weight: 600; color: #1d2a33; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; }
 .cond-jour button i { font-style: normal; font-size: 13px; font-weight: 500; color: #4a5761; }
 .cond-jour button.tend { border-style: dashed; color: #6b7a85; }
 .cond-jour button.on { background: #3d5166; border-color: #3d5166; color: #fff; }
@@ -2419,11 +2420,11 @@ body.cond-ajout-on .ski-page { display: none; }
 .hl-trace-info { position: absolute; z-index: 8; left: 8px; right: 72px; top: calc(env(safe-area-inset-top) + 8px); display: flex; align-items: center; gap: 10px;
   background: #1d2733; color: #fff; border-radius: 14px; padding: 8px 8px 8px 14px; font-size: 17px; min-height: 48px; box-sizing: border-box; box-shadow: 0 2px 8px #0005; }
 .icones-gauche .hl-trace-info { left: 72px; right: 8px; }
-.hl-trace-info > button { margin-left: auto; min-height: 44px; border: 0; border-radius: 10px; background: #fff; color: #1d2733; font: inherit; font-weight: 700; padding: 0 14px; }
+.hl-trace-info > button { margin-left: auto; min-height: 44px; border: 0; border-radius: 24px; background: #fff; color: #1d2733; font: inherit; font-weight: 700; padding: 0 14px; }
 
 /* Mes traces dans le sélectionneur et la légende du calque Hors ligne (Seb, 03/12). */
 .sel-traces { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--line, #c9d3de); min-height: 52px; }
-.sel-traces > .sel-effacer { margin-left: auto; width: 48px; height: 48px; flex: none; border-radius: 12px; border: 1.5px solid #c6282888; background: var(--bg, #fff); color: #c62828;
+.sel-traces > .sel-effacer { margin-left: auto; width: 48px; height: 48px; flex: none; border-radius: 50%; border: 1.5px solid #c6282888; background: var(--bg, #fff); color: #c62828;
   display: flex; align-items: center; justify-content: center; padding: 0; }
 .sel-trace-ico, .hl-trace-ico { flex: none; color: var(--hl-traces, #0f7a45); }
 .hl-consigne .hl-ligne + .hl-ligne { border-top: 1px solid #ffffff33; padding-top: 4px; }
@@ -2440,7 +2441,7 @@ body.cond-ajout-on .ski-page { display: none; }
 .ailleurs .row { gap: 6px; }
 .ailleurs button { flex: 1; min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
 .ailleurs small { font-size: 12px; color: var(--muted); }
-.avis-fenetre .avis-photo { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border-radius: 12px;
+.avis-fenetre .avis-photo { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border-radius: 24px;
   border: 1.5px dashed var(--glass-line); background: none; color: var(--fg); font-size: 17px; }
 .avis-fenetre .avis-photos { display: flex; gap: 8px; flex-wrap: wrap; }
 .avis-fenetre .avis-photos span { position: relative; }
@@ -2667,7 +2668,7 @@ small > .bd-periode { margin: 0 4px 0 0; font-size: 15px; }
 .su-partie.ouvert svg { transform: rotate(90deg); }
 .su-partie-corps { display: flex; flex-direction: column; gap: 10px; padding: 8px 0 16px 34px; border-bottom: 1px solid var(--line); }
 .su-reglages .acc-main-choix { display: flex; gap: 8px; }
-.su-reglages .acc-main-choix button, .su-choix-col button { flex: 1; min-height: 48px; font-size: 17px; border-radius: 12px; }
+.su-reglages .acc-main-choix button, .su-choix-col button { flex: 1; min-height: 48px; font-size: 17px; border-radius: 24px; }
 .su-choix-col { display: flex; flex-direction: column; gap: 8px; }
 .su-reglages .acc-main-choix button.on, .su-choix-col button.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
 .su-modele { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 12px; border-radius: 12px; text-align: left; font-size: 17px; }
@@ -2726,3 +2727,7 @@ small > .bd-periode { margin: 0 4px 0 0; font-size: 15px; }
    menu d'image d'Android ; c'est le bouton autour qui reçoit l'appui (Seb, 5/12). */
 .bd-vignette img, .bd-defile-photo img, .bd-vignette video, .bd-defile-photo video { pointer-events: none; -webkit-user-drag: none; -webkit-touch-callout: none; user-select: none; }
 .bd-vignette, .bd-defile-photo { -webkit-touch-callout: none; user-select: none; }
+
+/* Croix et retour des en-têtes (Seb, 5/12, tout rond) : un rond de 48 px, comme les icônes de la carte. */
+.xp-head > button:is([aria-label="Fermer"], [aria-label="Retour"]), .travel-head button[aria-label="Fermer"] {
+  width: 48px; height: 48px; min-height: 0; padding: 0; border-radius: 50%; flex: none; font-size: 20px; }
