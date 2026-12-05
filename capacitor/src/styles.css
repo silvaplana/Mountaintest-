@@ -448,6 +448,12 @@ button.micro { border: 0; border-radius: 50%; background: var(--micro-bg); color
 .expenses .hint { font-size: 13px; color: var(--muted); margin: 0; }
 .xp-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .xp-head > span { width: 44px; }
+/* Croix toujours visible (Seb, 5/12) : dans les pages plein écran qui défilent, l'en-tête (titre + ✕) reste collé en haut.
+   Il remonte dans la marge du haut (encoche comprise) et prend le fond de la page pour cacher ce qui défile dessous. */
+:is(.expenses, .ski-page, .ski-picker, .bera-liste) > :is(.xp-head, .travel-head):first-child {
+  position: sticky; z-index: 3; top: calc(-1 * (env(safe-area-inset-top) + 10px));
+  margin-top: calc(-1 * (env(safe-area-inset-top) + 10px)); padding-top: calc(env(safe-area-inset-top) + 10px);
+  padding-bottom: 6px; background: inherit; flex: none; }
 .xp-title { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; }
 .xp-title small { color: var(--muted); }
 .xp-emoji { font-size: 34px; }
@@ -2714,3 +2720,9 @@ small > .bd-periode { margin: 0 4px 0 0; font-size: 15px; }
 /* Soleil au point touché pendant les Ombres (Seb, 5/12) : rond blanc cerclé de rouge sur la carte, texte sous la barre. */
 .soleil-point { width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 3px solid #d02; pointer-events: none; box-shadow: 0 1px 4px #0006; }
 .shade-bar .soleil-info { margin: 12px 0 0; padding: 0 10px 4px; font-size: 17px; line-height: 1.3; color: #1d2421; }
+/* Message d'enregistrement / partage sur la liste des photos (Album.tsx, Defile ; Seb, 5/12). */
+.bd-defile-mot { position: fixed; z-index: 2100; top: auto; bottom: 90px; }
+/* Appui long sur une photo : l'image ne doit pas partir en « glisser » (Chrome coupe alors le toucher) ni ouvrir le
+   menu d'image d'Android ; c'est le bouton autour qui reçoit l'appui (Seb, 5/12). */
+.bd-vignette img, .bd-defile-photo img, .bd-vignette video, .bd-defile-photo video { pointer-events: none; -webkit-user-drag: none; -webkit-touch-callout: none; user-select: none; }
+.bd-vignette, .bd-defile-photo { -webkit-touch-callout: none; user-select: none; }
