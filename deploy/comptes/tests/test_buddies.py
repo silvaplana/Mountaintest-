@@ -1618,3 +1618,33 @@ def test_epingle_partagee(client):
     assert (m["texte"], m["lon"], m["lat"]) == ("Parking du Pré", 6.712346, 44.612346)
     r = sync(client, ops=[op("message", message=str(uuid.uuid4()), groupe=gid, nature="epingle", texte="Sans point")])
     assert r["refus"] != [] or not [x for x in sync(client, sub="julie")["messages"] if x["texte"] == "Sans point"]
+
+
+def test_note_du_parcours(client):
+    """Note du parcours (Seb, 5/12) : chacun la sienne par jour, la dernière gagne, close 7 jours après la fin."""
+    import buddies
+    from types import SimpleNamespace
+    gid, julie = bande_avec_julie(client)
+    from datetime import date
+    j = date.today().isoformat()  # sortie du jour : pas encore close
+    so = nouvelle_sortie(gid, participants=[julie], debut=j, fin=j)
+    sid = so["sortie"]
+    r = sync(client, ops=[so, op("noter_parcours", sortie=sid, jour=j, note=4, avis="  Belle neige,   vent au col ")])
+    assert r["refus"] == []
+    seb = r["moi"]
+    c = r["sorties"][0]["carnet"]
+    assert c["notes"] == [{"par": c["notes"][0]["par"], "jour": j, "note": 4, "avis": "Belle neige, vent au col"}]
+    assert c["notes"][0]["par"]["id"] == seb and c["notes_closes"] is False
+    curseur = sync(client, sub="julie")["curseur"]
+    r = sync(client, sub="julie", ops=[op("noter_parcours", sortie=sid, jour=j, note=5)], depuis=curseur)
+    assert [(x["par"]["id"], x["note"]) for x in r["sorties"][0]["carnet"]["notes"]] == [(seb, 4), (julie, 5)]
+    # Je change ma note : elle remplace l'ancienne.
+    c = sync(client, ops=[op("noter_parcours", sortie=sid, jour=j, note=3, avis="")])["sorties"][0]["carnet"]
+    assert {x["par"]["id"]: x["note"] for x in c["notes"]} == {seb: 3, julie: 5}
+    # Hors limites, ou par quelqu'un hors de la sortie : refusé.
+    assert sync(client, ops=[op("noter_parcours", sortie=sid, jour=j, note=6)])["refus"]
+    assert sync(client, ops=[op("noter_parcours", sortie=sid, jour=j, note=True)])["refus"]
+    assert sync(client, sub="luc", ops=[op("noter_parcours", sortie=sid, jour=j, note=4)])["refus"]
+    # Close 7 jours après le dernier jour.
+    x = SimpleNamespace(fin="2026-12-06")
+    assert not buddies.note_close(x, "2026-12-13") and buddies.note_close(x, "2026-12-14")

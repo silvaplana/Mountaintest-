@@ -2851,3 +2851,29 @@ button.croix-fermer.croix-fermer.en-ligne { position: static; }
 /* Légende du calque Hors ligne (Seb, 5/12) : croix ronde et glisser, comme les autres légendes. */
 .hl-consigne { cursor: grab; }
 .hl-consigne:has(> .croix-fermer) { padding-right: 56px; }
+/* ⭐ Note le parcours (Seb, 5/12) : panneau du bas, 5 étoiles, petit mot, micro. */
+.np-voile { position: fixed; inset: 0; z-index: 70; background: #0004; display: flex; align-items: flex-end; }
+.np-panneau { position: relative; width: 100%; box-sizing: border-box; background: var(--card); color: var(--fg); border-radius: 28px 28px 0 0;
+  padding: 18px 20px calc(18px + env(safe-area-inset-bottom)); box-shadow: 0 -6px 24px #0003; display: flex; flex-direction: column; gap: 10px; }
+.np-panneau h2 { margin: 4px 0 0; font-size: 22px; padding-right: 52px; }
+.np-sous { margin: 0; font-size: 17px; color: var(--muted); }
+.np-etoiles { display: flex; justify-content: center; gap: 4px; }
+.np-etoiles button { width: 56px; height: 56px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--accent);
+  display: grid; place-items: center; }
+.np-mot { font: inherit; font-size: 18px; border: 2px solid var(--line); border-radius: 24px; padding: 12px 16px; resize: none; background: #fff; color: var(--fg); }
+.np-bas { display: flex; gap: 12px; align-items: center; }
+.np-garder.primary { background: var(--accent); color: var(--on-accent); border: 0; }
+.np-garder { flex: 1; min-height: 56px; border-radius: 28px; font-size: 19px; }
+.np-micro { flex: none; width: 56px; height: 56px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: var(--micro-bg); color: var(--micro-fg);
+  display: grid; place-items: center; }
+.np-micro.ecoute { background: #d0464f; color: #fff; animation: bd-ecoute 1.2s ease-in-out infinite; }
+.np-aide { margin: 0; text-align: center; font-size: 15px; color: var(--muted); }
+.np-petites { display: inline-flex; gap: 1px; vertical-align: -3px; color: var(--accent); }
+/* Carnet : les notes du parcours de chacun. */
+.np-carnet { margin: 8px 12px; padding: 12px 14px; background: var(--card); border-radius: 22px; }
+.np-carnet-tete { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.np-carnet-tete b { font-size: 19px; }
+.np-ligne { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--accent-soft); }
+.np-ligne p { margin: 3px 0 0; font-size: 17px; }
+.np-noter { width: 100%; margin-top: 8px; min-height: 48px; border-radius: 24px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 17px; }
+.np-mot-liste { display: block; font-style: italic; }

@@ -407,6 +407,11 @@ panneaux du bas (qui ont leur poignée) et les icônes ne se déplacent pas.
      dénivelé, quelques photos. Remplie depuis la trace enregistrée quand il y en a une.
   6. Tout en bas, replié, « Le pratique » : hébergement, comptes, messages.
 - Partager le carnet : un lien ou un PDF **(proposé)** ; d'abord en texte (§7.5).
+- **Note du parcours (Seb, 5/12)** : à l'arrêt ⏹ d'une trace, le panneau « Note le parcours » propose 1 à 5 étoiles
+  et un petit mot facultatif, au doigt ou à la voix (« quatre étoiles, belle neige ») ; la croix = plus tard (appui long
+  sur la trace dans 📂 Mes traces, ou « Noter le parcours » dans le carnet). On note le parcours, pas la sortie. La note
+  reste sur la trace (privée) et, si la trace va dans une sortie, chacun voit la note de chacun et la moyenne dans le
+  carnet (une par personne et par jour). Close 7 jours après le dernier jour de la sortie (ou de la trace).
 
 ### 5.9 Position des buddies (écran 15) **(Seb)**
 

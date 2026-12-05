@@ -47,7 +47,9 @@ export type Groupe = {
 export type Recit = { par: Buddy; texte: string; modifie_le: string; attente?: boolean };
 /** Ce qui est tapé à la main : duree en minutes, distance et denivele en mètres (null : pris dans la trace du jour). */
 export type Fiche = { jour: string; nom: string; depart: string; duree: number | null; distance: number | null; denivele: number | null };
-export type CarnetBuddy = { difficulte: string; meteo: string; conditions: string; recits: Recit[]; fiches: Fiche[] };
+/** Note du parcours (Seb, 5/12) : chacun la sienne par jour, 1 à 5 étoiles et un petit mot. */
+export type NoteParcours = { par: Buddy; jour: string; note: number; avis: string; attente?: boolean };
+export type CarnetBuddy = { difficulte: string; meteo: string; conditions: string; recits: Recit[]; fiches: Fiche[]; notes?: NoteParcours[]; notes_closes?: boolean };
 export const carnetVide = (): CarnetBuddy => ({ difficulte: '', meteo: '', conditions: '', recits: [], fiches: [] });
 /** Sortie (spec §5.4). Dates du calendrier AAAA-MM-JJ. */
 export type Sortie = {
@@ -429,7 +431,7 @@ export function vue(e: Etat): {
     } else if (op.type === 'reagir') {
       messages = messages.map((m) => m.id !== op.message ? m
         : { ...m, reactions: [...(m.reactions ?? []).filter((r) => r.qui !== moi), ...(op.emoji ? [{ qui: moi, emoji: String(op.emoji) }] : [])] });
-    } else if (op.type === 'recit' || op.type === 'fiche' || op.type === 'carnet') {
+    } else if (op.type === 'recit' || op.type === 'fiche' || op.type === 'carnet' || op.type === 'noter_parcours') {
       const k = sorties.findIndex((y) => y.id === op.sortie);
       if (k < 0) continue;
       const c = { ...carnetVide(), ...sorties[k].carnet };
@@ -440,6 +442,9 @@ export function vue(e: Etat): {
         const f: Fiche = { jour: String(op.jour), nom: String(op.nom ?? ''), depart: String(op.depart ?? ''),
           duree: (op.duree as number) ?? null, distance: (op.distance as number) ?? null, denivele: (op.denivele as number) ?? null };
         c.fiches = [...c.fiches.filter((x) => x.jour !== f.jour), ...(ficheVide(f) ? [] : [f])].sort((a, b) => a.jour.localeCompare(b.jour));
+      } else if (op.type === 'noter_parcours') {
+        c.notes = [...(c.notes ?? []).filter((x) => x.par.id !== moi || x.jour !== op.jour),
+          { par: moiBuddy(e), jour: String(op.jour), note: Number(op.note), avis: String(op.avis ?? ''), attente: true }];
       } else {
         c.difficulte = String(op.difficulte ?? ''); c.meteo = String(op.meteo ?? ''); c.conditions = String(op.conditions ?? '');
       }
@@ -808,6 +813,10 @@ export function enregistrerCarnet(sortie: string, ch: { recit?: string; fiches?:
   for (const f of ch.fiches ?? []) ops.push({ type: 'fiche', sortie, ...f, nom: f.nom.trim().slice(0, 80) });
   if (ch.carnet) ops.push({ type: 'carnet', sortie, difficulte: ch.carnet.difficulte.trim(), meteo: ch.carnet.meteo.trim(), conditions: ch.carnet.conditions.trim() });
   if (ops.length) ajouter(...ops);
+}
+/** Ma note du parcours d'un jour de la sortie (Seb, 5/12). */
+export function noterParcours(sortie: string, jour: string, note: number, avis: string) {
+  ajouter({ type: 'noter_parcours', sortie, jour, note, avis: avis.trim().slice(0, 500) });
 }
 /** Buddy count : ajouter (sans `depense`) ou corriger une dépense ; montant en centimes. Rend son identifiant. */
 export function enregistrerDepense(d: { depense?: string; sortie: string; titre: string; montant: number; paye_par: string; pour: string[]; jour: string }) {
