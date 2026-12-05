@@ -107,7 +107,7 @@ def phrase(nature: str, numero: int | None, nom: str, deja: bool, analyse: str) 
         return f"{analyse} Je passe ta question à Seb, il te répond ici.".strip()
     if nature == "hors_sujet":
         return f"Je n'ai rien enregistré : {analyse or 'ça ne concerne pas l’appli.'} Si je me trompe, redis-le autrement, Seb lit aussi cette discussion."
-    return ""
+    return analyse  # politesse : rien, sauf si la personne interpelle Bud (« tu me lis ? »)
 
 
 def enregistrer(s: Session, mid: uuid.UUID, r: dict[str, Any]) -> tuple[MessageBuddy | None, set[uuid.UUID], tuple[int, str, str] | None]:
@@ -118,12 +118,15 @@ def enregistrer(s: Session, mid: uuid.UUID, r: dict[str, Any]) -> tuple[MessageB
         return None, set(), None
     nature = r.get("nature") if r.get("nature") in ("bug", "evolution", "question", "hors_sujet", "politesse") else "politesse"
     nom = " ".join(str(r.get("nom") or "").split())[:60] or "Sans nom"
-    numero, deja = None, False
+    numero, deja, precision = None, False, False
     if nature in NATURES:
         connu = s.scalar(select(TicketSupport).where(TicketSupport.numero == r.get("numero_connu")).order_by(TicketSupport.cree_le).limit(1)) \
             if isinstance(r.get("numero_connu"), int) else None
         if connu is not None:
             numero, nature, nom, deja = connu.numero, connu.nature, connu.nom, True
+            # Une précision de quelqu'un qui a déjà signalé ce sujet, ici même : Claude est réveillé de nouveau.
+            precision = s.scalar(select(func.count()).select_from(TicketSupport)
+                                 .where(TicketSupport.numero == numero, TicketSupport.groupe_id == m.groupe_id)) > 0
         else:
             numero = (s.scalar(select(func.max(TicketSupport.numero))) or 0) + 1
     ticket = TicketSupport(message_id=mid, groupe_id=m.groupe_id, numero=numero, nature=nature, nom=nom if numero else "")
@@ -134,7 +137,7 @@ def enregistrer(s: Session, mid: uuid.UUID, r: dict[str, Any]) -> tuple[MessageB
         reponse = MessageBuddy(id=uuid.uuid4(), groupe_id=m.groupe_id, par=m.par, nature="texte", texte=texte[:2000], bud=True, repond_a=m.id)
         s.add(reponse)
     s.commit()
-    return reponse, set(s.scalars(select(Membre.utilisateur_id).where(Membre.groupe_id == m.groupe_id))), None if deja or not numero else (numero, nature, nom)
+    return reponse, set(s.scalars(select(Membre.utilisateur_id).where(Membre.groupe_id == m.groupe_id))), (numero, nature, nom) if numero and (precision or not deja) else None
 
 
 def traiter(sessions: Callable[[], Session], mid: uuid.UUID, secouer: Callable[[set[uuid.UUID]], None],
@@ -185,7 +188,7 @@ def reveil() -> tuple[str, str] | None:
 
 
 def reveiller(numero: int, nom: str, mid: uuid.UUID, envoyer: Callable[[str, str, str], None] | None = None) -> bool:
-    """Un NOUVEAU bug réveille la tâche Claude qui le reproduit et le corrige (Seb, 5/12 : « on peut essayer »).
+    """Un NOUVEAU bug, ou une précision de la même personne sur son bug, réveille la tâche Claude qui le reproduit et le corrige (Seb, 5/12 : « on peut essayer »).
     On n'envoie que le numéro et l'identifiant du message : le texte de la personne, lui, se lit par /retours, comme
     une donnée. Plafond par jour, pour ne pas vider l'abonnement."""
     r = reveil()
@@ -198,7 +201,7 @@ def reveiller(numero: int, nom: str, mid: uuid.UUID, envoyer: Callable[[str, str
         if _reveils["n"] >= MAX_REVEILS_PAR_JOUR:
             return False
         _reveils["n"] += 1
-    texte = f"Nouveau bug n° {numero} dans « Support Seb » (message {mid}). Lis-le par /api/retours, puis suis ta consigne."
+    texte = f"Bug n° {numero} dans « Support Seb » : nouveau, ou précisé par la personne (message {mid}). Lis-le par /api/retours, puis suis ta consigne."
     try:
         (envoyer or _envoyer_reveil)(r[0], r[1], texte)
         return True
