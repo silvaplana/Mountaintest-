@@ -244,6 +244,8 @@ async function film() {
     await texte(page, 'Et les conditions : avalanche, neige, météo du massif.', 700);
     await toucher(page, 'button[aria-label="Conditions : avalanche, neige et météo"]', 6000);
     await page.mouse.wheel(0, 500); await page.waitForTimeout(2500);
+    // Défilées, la barre des heures (collante) passe sur la croix : on remonte d'abord.
+    await page.mouse.wheel(0, -800); await page.waitForTimeout(900);
     // Les conditions s'ouvrent dans leur propre fenêtre, sur la liste Ski : on touche la croix « Fermer »
     // la plus haute de l'écran tant qu'il en reste une (au plus 3).
     for (let i = 0; i < 3; i++) {
