@@ -6,7 +6,7 @@ import type { GeolocateControl } from 'maplibre-gl';
 import { App as CapApp } from '@capacitor/app';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { DRONE_HELP, DRONE_LEGEND, ICON_HELP, SLOPE_LEGEND, SLOPE_TAGS_HELP, type IconKey } from './iconHelp';
-import { choisirNiveau, faconIcones, iconesAGauche, niveauIcones, type Niveau } from './doigt';
+import { choisirNiveau, faconIcones, iconesAGauche, niveauIcones, type Facon, type Niveau } from './doigt';
 import { Joystick, type Zone } from './Joystick';
 import { useColonneCentree } from './colonneCentree';
 
@@ -266,9 +266,12 @@ const ACTIVITIES = Object.keys(ACTIVITY_ICON) as Activity[];
 export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte, carteOn, positionOn, onPosition, voitureOn, onVoiture, onEpingle, onBaseLayer, fonds, baseLayer, onPickBaseLayer, slopes, onSlopes, shade, onShade, soleil, onSoleil, tilted, onTilt3d, onFlat, forests, onForests, drones, onDrones, onSommets, offline, onOffline, onBuddies, nouveautes, onSkiText, activity, onActivity, onTopos, weather, onWeather, junctionWake, onJunctionWake, offVibrate, onOffVibrate, traceState, pays, onPhoto, photosEnCours = 0 }: QuickProps) {
   // Trois marches (Seb, 30/11) : rangé, icônes seules, icônes + mots ; flèche ou joystick, voir doigt.ts. Choix gardé.
   const [niveau, setNiveau] = useState<Niveau>(niveauIcones);
-  const [facon, setFacon] = useState(faconIcones);
+  // Seb, 5/12 17 h 48 : en « rose », passer de la carte à Buddies donnait un écran noir sur son téléphone, sans moyen de
+  // revenir au profil. Cause pas reproduite ici : tant qu'elle n'est pas comprise, « rose » s'affiche comme « pastille ».
+  const faconSure = () => { const f = faconIcones(); return f === 'rose' ? 'pastille' : f; };
+  const [facon, setFacon] = useState<Facon>(faconSure);
   useEffect(() => {
-    const n = () => setNiveau(niveauIcones()), f = () => setFacon(faconIcones());
+    const n = () => setNiveau(niveauIcones()), f = () => setFacon(faconSure());
     window.addEventListener('iconesNiveau', n); window.addEventListener('faconIcones', f);
     return () => { window.removeEventListener('iconesNiveau', n); window.removeEventListener('faconIcones', f); };
   }, []);
