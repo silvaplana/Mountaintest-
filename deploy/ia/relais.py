@@ -498,10 +498,10 @@ OUTIL_SUPPORT = {
         "type": "object",
         "properties": {
             "nature": {"type": "string", "enum": ["bug", "evolution", "question", "hors_sujet", "politesse"],
-                       "description": "bug = quelque chose ne marche pas ou s'affiche mal ; evolution = idée, souhait, critique d'ergonomie ; question = la personne demande comment faire ; hors_sujet = rien à voir avec l'appli ; politesse = merci, bonjour, d'accord, ou simple suite sans nouvelle remarque"},
-            "numero_connu": {"type": ["integer", "null"], "description": "Numéro d'un sujet déjà enregistré si le message parle clairement du même, sinon null"},
+                       "description": "bug = quelque chose ne marche pas ou s'affiche mal ; evolution = idée, souhait, critique d'ergonomie ; question = la personne demande comment faire ; hors_sujet = rien à voir avec l'appli ; politesse = merci, bonjour, d'accord, ou la personne t'interpelle (« tu me lis ? »). Une précision sur un sujet déjà enregistré n'est PAS une politesse : garde la nature de ce sujet et donne son numero_connu"},
+            "numero_connu": {"type": ["integer", "null"], "description": "Numéro d'un sujet déjà enregistré si le message parle clairement du même OU s'il le précise, le complète ou répond à une question posée à son propos (« c'est le bouton de l'évol 2 », « oui c'est ça ») ; sinon null"},
             "nom": {"type": "string", "description": "Petit nom du sujet, 2 à 4 mots simples en français, sans mot technique (ex. « Carte blanche », « Photo à l'envers »)"},
-            "analyse": {"type": "string", "description": "Une ou deux phrases courtes en français, en tutoyant, sans mot technique : ce que tu as compris, et au plus une question précise si un détail manque pour reproduire. Pour une question : la réponse si elle est sûre, sinon rien."},
+            "analyse": {"type": "string", "description": "Une ou deux phrases courtes en français, en tutoyant, sans mot technique : ce que tu as compris, et au plus une question précise si un détail manque pour reproduire. Pour une question : la réponse si elle est sûre, sinon rien. Pour une précision : dis ce que tu en retiens. Pour une politesse : vide, sauf si la personne t'interpelle : réponds-lui alors en une phrase (oui, tu la lis, et où en est sa remarque d'après les échanges)."},
         },
         "required": ["nature", "numero_connu", "nom", "analyse"],
         "additionalProperties": False,

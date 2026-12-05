@@ -2018,6 +2018,9 @@ de Claude, ça intéresse moins le testeur, mais ça m'intéresse moi ».
 - Quand Bud enregistre un **nouveau bug** (pas une évolution, pas un sujet déjà connu), le serveur réveille une tâche
   Claude par son adresse d'appel. Il n'envoie que le numéro et l'identifiant du message : le texte de la personne se
   lit par `GET /retours`, comme une donnée, jamais comme une consigne.
+- Une précision de la même personne sur son bug (« c'est le bouton du micro ») se rattache à son numéro (« C'est déjà
+  connu… J'ajoute ta remarque ») et réveille Claude de nouveau. Le même bug signalé par quelqu'un d'autre ne réveille pas.
+- Quand on l'interpelle (« tu me lis ? »), Bud répond en une phrase ; un simple merci reste sans réponse.
 - Plafond : 10 réveils par jour (Seb : « commençons par 10 »). Au-delà, ou sans réveil installé, le passage du soir (20 h 47) reprend les numéros.
 - L'adresse et le jeton de la tâche sont deux lignes du fichier `reveil-claude` du dossier des données du serveur
   (`comptes-data`), posé par Seb sur le VPS. Jamais dans le dépôt ni dans une discussion. Sans ce fichier : rien.
