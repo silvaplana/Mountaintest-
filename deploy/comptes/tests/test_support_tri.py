@@ -143,7 +143,7 @@ def test_un_nouveau_bug_reveille_claude_avec_un_plafond(client, relais, tmp_path
     relais["r"] = {"nature": "evolution", "numero_connu": None, "nom": "Bouton plus gros", "analyse": "Idée."}
     ecrire(client, relais, gid, "Un bouton plus gros")
     assert len(envois) == 1  # ni un sujet déjà connu, ni une évolution
-    for i in range(6):
+    for i in range(support_tri.MAX_REVEILS_PAR_JOUR + 2):
         relais["r"] = {"nature": "bug", "numero_connu": None, "nom": f"Souci {i}", "analyse": "Vu."}
         ecrire(client, relais, gid, f"Autre souci {i}")
     assert len(envois) == support_tri.MAX_REVEILS_PAR_JOUR
