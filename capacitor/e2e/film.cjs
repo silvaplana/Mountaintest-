@@ -163,23 +163,24 @@ async function film() {
     await texte(page, 'On prend du recul : toutes les Alpes du Sud.', 600);
     await main(page, false);
     await va(page, { x: 170, y: 420 }, 300);
-    for (let i = 0; i < 12; i++) { await page.mouse.wheel(0, 160); await page.waitForTimeout(60); }
+    for (let i = 0; i < 10; i++) { await page.mouse.wheel(0, 450); await page.waitForTimeout(160); }
     await page.waitForTimeout(2500);
     await main(page, true);
     await texte(page, 'Les jours suivants : Météo-France pour 4 jours, puis la tendance jusqu\'à 14 jours.', 800);
-    for (let i = 0; i < 6; i++) await toucher(page, 'button[aria-label="Jour suivant"]', 500);
+    for (let i = 0; i < 6; i++) await toucher(page, 'button[aria-label="Jour suivant"]', 350);
     await page.waitForTimeout(1200);
 
-    // Scène 3 : affiner sur un endroit, avec Meteoblue.
-    await texte(page, 'On revient sur le Col Claire, sous la mire au centre…', 600);
-    await main(page, false);
-    await va(page, { x: 170, y: 420 }, 300);
-    for (let i = 0; i < 12; i++) { await page.mouse.wheel(0, -160); await page.waitForTimeout(60); }
-    await page.waitForTimeout(2500);
-    await main(page, true);
-    await texte(page, '… et Meteoblue donne la météo détaillée de cet endroit.', 900);
+    // Scène 3 : la loupe trouve le Col Claire, puis Meteoblue pour cet endroit (Seb, 5/12).
+    await texte(page, 'Pour aller au Col Claire : la loupe.', 600);
+    await toucher(page, 'button[aria-label="Rechercher un lieu"]', 600);
+    await page.keyboard.type('col claire', { delay: 110 });
+    await page.waitForTimeout(3500);
+    await texte(page, 'On touche le bon résultat : la carte y va.', 500);
+    const lieu = page.locator('li, button').filter({ hasText: /col claire/i }).filter({ hasNotText: /topo ·|sortie ·/ }).first();
+    await toucher(page, lieu, 3000);
+    await texte(page, 'Sa météo détaillée : un toucher sur le petit nuage, Meteoblue s\'ouvre.', 900);
     const popup = ctx.waitForEvent('page', { timeout: 15_000 }).catch(() => null);
-    await toucher(page, 'button[aria-label="Meteoblue au centre de la carte, ce jour-là"]', 300);
+    await toucher(page, 'button.lieu-meteo, button[aria-label="Meteoblue au centre de la carte, ce jour-là"]', 300);
     const mb = await popup;
     if (mb) {
       await mb.waitForLoadState('load', { timeout: 20_000 }).catch(() => {});
