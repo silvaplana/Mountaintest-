@@ -15,6 +15,27 @@ const lonLat = (x, y) => ({ lon: (x / R) * 180 / Math.PI, lat: (2 * Math.atan(Ma
 // Col Claire, versant Nord (camptocamp 46685), comme l'animation de la page publique.
 const CLAIRE = { ...lonLat(707050, 5623800), zoom: 12.6 };
 
+
+// Vraies sorties Skitour au Col Claire (Seb, 5/12 : caler la date du scénario sur la dernière en bonne condition).
+// Le relais est interrogé une fois sur 4 ans, depuis le navigateur du tournage ; on note seulement date, skiabilité, lien.
+async function chercherClaire(ctx) {
+  let fait = false;
+  await ctx.route(/\/skitour-tout$/, async (route) => {
+    if (!fait) {
+      fait = true;
+      try {
+        const corps = JSON.parse(route.request().postData() || '{}');
+        const r = await route.fetch({ postData: JSON.stringify({ ...corps, jours: 1460 }) });
+        const l = ((await r.json()).sorties || []).filter((o) => /claire/i.test(`${o.sommet} ${o.titre}`));
+        l.sort((x, y) => y.date - x.date);
+        note(`Col Claire sur Skitour (4 ans) : ${l.length} sorties`);
+        for (const o of l.slice(0, 25)) note(`  ${new Date(o.date * 1000).toISOString().slice(0, 10)} · ${o.titre} · ${o.sommet} · skiabilité ${o.skiabilite ?? '?'} · ${o.url}`);
+      } catch (e) { note(`Col Claire : ${e.message}`); }
+    }
+    return route.continue();
+  });
+}
+
 const log = [];
 const note = (s) => { console.log(s); log.push(s); };
 
@@ -92,9 +113,42 @@ function monter(images, dir, sortie) {
     '-c:v', 'libx264', '-preset', 'slow', '-crf', '20', '-movflags', '+faststart', path.resolve(sortie)], { cwd: dir });
 }
 
+// L'itinéraire du topo (tirets verts #2e9d4f) relevé sur une capture de l'écran : une suite de points (pixels CSS),
+// du bout le plus bas au plus haut, pour que la main le suive en dessinant.
+async function itineraireAEcran(page) {
+  const png = (await page.screenshot({ type: 'png' })).toString('base64');
+  return page.evaluate(async (b64) => {
+    const img = new Image(); img.src = `data:image/png;base64,${b64}`; await img.decode();
+    const k = img.width / innerWidth, c = document.createElement('canvas');
+    c.width = img.width; c.height = img.height;
+    const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+    const d = g.getImageData(0, 0, c.width, c.height).data, pts = [];
+    for (let y = 0; y < c.height; y += 2) for (let x = 0; x < c.width; x += 2) {
+      const i = (y * c.width + x) * 4;
+      if (Math.abs(d[i] - 46) < 30 && Math.abs(d[i + 1] - 157) < 30 && Math.abs(d[i + 2] - 79) < 30) {
+        const px = x / k, py = y / k;
+        if (px < innerWidth - 70 && py > 100 && py < innerHeight - 190) pts.push([px, py]);
+      }
+    }
+    if (pts.length < 20) return [];
+    const mx = pts.reduce((a, p) => a + p[0], 0) / pts.length, my = pts.reduce((a, p) => a + p[1], 0) / pts.length;
+    let sxx = 0, sxy = 0, syy = 0;
+    for (const [x, y] of pts) { sxx += (x - mx) ** 2; sxy += (x - mx) * (y - my); syy += (y - my) ** 2; }
+    const a = 0.5 * Math.atan2(2 * sxy, sxx - syy), ux = Math.cos(a), uy = Math.sin(a);
+    const t = pts.map(([x, y]) => (x - mx) * ux + (y - my) * uy), t0 = Math.min(...t), t1 = Math.max(...t);
+    const n = 24, bins = Array.from({ length: n }, () => [0, 0, 0]);
+    pts.forEach(([x, y], i) => { const b = Math.min(n - 1, Math.floor(((t[i] - t0) / (t1 - t0 || 1)) * n)); bins[b][0] += x; bins[b][1] += y; bins[b][2]++; });
+    const out = bins.filter((b) => b[2]).map((b) => ({ x: b[0] / b[2], y: b[1] / b[2] }));
+    return out[0].y < out[out.length - 1].y ? out.reverse() : out;
+  }, png);
+}
+
 async function centre(page, sel) {
   const loc = typeof sel === 'string' ? page.locator(sel).first() : sel;
   await loc.waitFor({ state: 'visible', timeout: 10_000 });
+  // Un bouton plus bas dans une page qui défile (ex. « Sur la carte » au bout du topo) : on l'amène à l'écran.
+  await loc.scrollIntoViewIfNeeded().catch(() => {});
+  await page.waitForTimeout(300);
   const b = await loc.boundingBox();
   if (!b) throw new Error(`introuvable : ${sel}`);
   return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
@@ -121,6 +175,17 @@ async function appuiLong(page, sel, ms = 900, attente = 1200) {
   await page.mouse.down(); await page.waitForTimeout(ms); await page.mouse.up();
   await page.waitForTimeout(attente);
 }
+async function glisser(page, sel, dx, dy = 0, attente = 1200) {
+  const p = typeof sel === 'object' && 'x' in sel ? sel : await centre(page, sel);
+  await va(page, p);
+  await page.waitForTimeout(200);
+  await page.mouse.down();
+  await page.mouse.move(p.x + dx, p.y + dy, { steps: 8 });
+  await page.waitForTimeout(150);
+  await page.mouse.up();
+  ici = { x: p.x + dx, y: p.y + dy };
+  await page.waitForTimeout(attente);
+}
 const texte = (page, s, attente = 0) => page.evaluate((x) => window.__film.texte(x), s).then(() => page.waitForTimeout(attente));
 const main = (page, on) => page.evaluate((x) => window.__film.main(x), on);
 
@@ -137,6 +202,7 @@ async function film() {
     localStorage.setItem('activite', 'rando');
   }, CLAIRE);
   await ctx.addInitScript(decor);
+  await chercherClaire(ctx);
   const page = await ctx.newPage();
   page.on('pageerror', (e) => note(`erreur page : ${e.message}`));
   await page.goto(URL, { waitUntil: 'load' });
@@ -148,13 +214,43 @@ async function film() {
   const cam = await camera(page, brut);
   try {
     await page.waitForTimeout(600);
-    // Scène 1 : l'activité.
-    await texte(page, 'Samedi, on part en ski de rando avec Léa. D\'abord, l\'activité : appui long sur son icône.', 1800);
+    // Scène 0 : la beauté de la carte (Seb, 5/12 : « montrer la beauté de la cartographie »).
+    await texte(page, 'Samedi, ski de rando avec Léa. La carte IGN, nette jusqu\'au moindre couloir.', 600);
+    await va(page, { x: 200, y: 450 }, 200);
+    for (let i = 0; i < 4; i++) { await page.mouse.wheel(0, -150); await page.waitForTimeout(250); }
+    await page.mouse.down(); await page.mouse.move(120, 380, { steps: 40 }); await page.mouse.up();
+    await page.waitForTimeout(2500);
+    try {
+      await toucher(page, 'button[aria-label="Calques de la carte"]', 800);
+      await toucher(page, 'button[aria-label="Vue 3D du relief"]', 5000);
+      await toucher(page, 'button[aria-label="Calques de la carte"]', 800);
+      await toucher(page, 'button[aria-label="Vue 3D du relief"]', 1500);
+    } catch (e) { note(`3D : ${e.message.split('\n')[0]}`); }
+    for (let i = 0; i < 4; i++) { await page.mouse.wheel(0, 150); await page.waitForTimeout(200); }
+    await page.waitForTimeout(1200);
+
+    // Scène 0 bis : naviguer dans les icônes. Pouce vers le milieu = les mots ; vers le bord = icônes seules.
     await main(page, true);
-    await appuiLong(page, 'button[aria-label*="changer d\'activité"]', 900, 1400);
-    await texte(page, 'Ski, VTT, vélo, rando… On touche le ski.', 900);
-    await toucher(page, page.getByRole('button', { name: 'Sorties ski', exact: true }).first(), 1500);
-    // Le ski ouvre parfois les sorties Skitour : on referme ce qui s'est ouvert.
+    await texte(page, 'Les icônes : glisse le pouce vers le milieu, chacune dit son nom.', 400);
+    await glisser(page, 'button[aria-label="Calques de la carte"]', -70, 0, 2800);
+    await texte(page, 'Vers le bord : retour aux icônes seules, la carte reprend sa place.', 400);
+    await glisser(page, 'button[aria-label="Calques de la carte"]', 70, 0, 1500);
+
+    // Scène 1 : l'activité. Appui long = l'icône s'explique ; glisser = changer d'activité.
+    await texte(page, 'Un doute sur une icône ? Appui long : elle s\'explique.', 600);
+    await appuiLong(page, 'button[aria-label*="changer d\'activité"]', 900, 3500);
+    await texte(page, 'Un toucher sur la carte referme l\'explication.', 600);
+    await toucher(page, { x: 150, y: 470 }, 900);
+    await texte(page, 'Pour changer d\'activité : glisser le doigt sur le bouton. On touche le ski.', 900);
+    // Le VPS filme lentement : si le glissé n'a pas ouvert le choix (appui long compté à la place), on referme et on recommence.
+    const ski = page.getByRole('button', { name: 'Sorties ski', exact: true }).first();
+    for (let essai = 0; essai < 3; essai++) {
+      await glisser(page, 'button[aria-label*="changer d\'activité"]', -60, 0, 1200);
+      if (await ski.isVisible().catch(() => false)) break;
+      console.log(`glissé de l'activité sans effet (essai ${essai + 1})`);
+      await toucher(page, { x: 150, y: 470 }, 600);
+    }
+    await toucher(page, ski, 1500);
     await page.keyboard.press('Escape').catch(() => {});
 
     // Scène 2 : la météo en plan large, jusqu'à la tendance.
@@ -163,21 +259,25 @@ async function film() {
     await texte(page, 'On prend du recul : toutes les Alpes du Sud.', 600);
     await main(page, false);
     await va(page, { x: 170, y: 420 }, 300);
-    for (let i = 0; i < 12; i++) { await page.mouse.wheel(0, 160); await page.waitForTimeout(60); }
+    for (let i = 0; i < 4; i++) { await page.mouse.wheel(0, 400); await page.waitForTimeout(160); }
     await page.waitForTimeout(2500);
     await main(page, true);
+    // Filmé le soir : sans ça, la carte n'a que des lunes. L'après-midi montre le temps qu'il fera en course.
+    const am = page.getByRole('button', { name: 'Après-midi', exact: true }).first();
+    if (await am.isVisible().catch(() => false)) await toucher(page, am, 1500);
     await texte(page, 'Les jours suivants : Météo-France pour 4 jours, puis la tendance jusqu\'à 14 jours.', 800);
-    for (let i = 0; i < 6; i++) await toucher(page, 'button[aria-label="Jour suivant"]', 500);
+    for (let i = 0; i < 6; i++) await toucher(page, 'button[aria-label="Jour suivant"]', 350);
     await page.waitForTimeout(1200);
 
-    // Scène 3 : affiner sur un endroit, avec Meteoblue.
-    await texte(page, 'On revient sur le Col Claire, sous la mire au centre…', 600);
-    await main(page, false);
-    await va(page, { x: 170, y: 420 }, 300);
-    for (let i = 0; i < 12; i++) { await page.mouse.wheel(0, -160); await page.waitForTimeout(60); }
-    await page.waitForTimeout(2500);
-    await main(page, true);
-    await texte(page, '… et Meteoblue donne la météo détaillée de cet endroit.', 900);
+    // Scène 3 : la loupe trouve le Col Claire, puis Meteoblue pour cet endroit (Seb, 5/12).
+    await texte(page, 'Pour aller au Col Claire : la loupe.', 600);
+    await toucher(page, 'button[aria-label="Rechercher un lieu"]', 600);
+    await page.keyboard.type('col claire', { delay: 110 });
+    await page.waitForTimeout(3500);
+    await texte(page, 'On touche le bon résultat : la carte y va.', 500);
+    const lieu = page.locator('li, button').filter({ hasText: /col claire/i }).filter({ hasNotText: /topo ·|sortie ·/ }).first();
+    await toucher(page, lieu, 3000);
+    await texte(page, 'Le Col Claire est sous la mire : Meteoblue donne sa météo détaillée.', 900);
     const popup = ctx.waitForEvent('page', { timeout: 15_000 }).catch(() => null);
     await toucher(page, 'button[aria-label="Meteoblue au centre de la carte, ce jour-là"]', 300);
     const mb = await popup;
@@ -194,7 +294,90 @@ async function film() {
       await page.waitForTimeout(3500);
       await page.evaluate(() => window.__film.image(null));
     } else note('Meteoblue : pas de fenêtre ouverte');
-    await texte(page, '', 1500);
+    await page.keyboard.press('Escape').catch(() => {});
+    // Scène 4 : les sorties Skitour récentes, puis les conditions du massif.
+    await texte(page, 'Est-ce que ça passe ? Un toucher sur Ski : les dernières sorties Skitour.', 900);
+    await toucher(page, 'button[aria-label*="changer d\'activité"]', 4500);
+    await texte(page, 'Et les conditions : avalanche, neige, météo du massif.', 700);
+    await toucher(page, 'button[aria-label="Conditions : avalanche, neige et météo"]', 6000);
+    await page.mouse.wheel(0, 500); await page.waitForTimeout(2500);
+    // Défilées, la barre des heures (collante) passe sur la croix : on remonte d'abord.
+    await page.mouse.wheel(0, -800); await page.waitForTimeout(900);
+    // Les conditions s'ouvrent dans leur propre fenêtre, sur la liste Ski : on touche la croix « Fermer »
+    // la plus haute de l'écran tant qu'il en reste une (au plus 3).
+    for (let i = 0; i < 3; i++) {
+      const p = await page.evaluate(() => {
+        const bs = [...document.querySelectorAll('button[aria-label="Fermer"]')].map((b) => b.getBoundingClientRect())
+          .filter((r) => r.width > 0 && r.top >= 0 && r.top < 140).sort((x, y) => x.top - y.top);
+        const tous = [...document.querySelectorAll('button[aria-label="Fermer"]')].map((b) => { const r = b.getBoundingClientRect(); return `${b.className}@${Math.round(r.x)},${Math.round(r.y)},${Math.round(r.width)}`; });
+        const c = bs[0] ? { x: bs[0].x + bs[0].width / 2, y: bs[0].y + bs[0].height / 2 } : null;
+        const sous = c ? document.elementFromPoint(c.x, c.y) : null;
+        return { c, info: `${tous.join(' ')} | sous le doigt : ${sous ? sous.tagName + '.' + sous.className : '-'}` };
+      }).then((r) => { note(`croix ${i} : ${r.info}`); return r.c; });
+      if (!p) break;
+      await toucher(page, p, 900);
+    }
+
+    // Scène 5 : le topo du Col Claire, par la loupe.
+    await texte(page, 'Le topo : la loupe encore. La dernière sortie Skitour au Col Claire y est aussi, avec sa date.', 700);
+    await toucher(page, 'button[aria-label="Rechercher un lieu"]', 600);
+    await page.keyboard.type('col claire', { delay: 110 });
+    await page.waitForTimeout(5000);
+    // La ligne elle-même (li > button), pas la catégorie entière qui contient tout.
+    const topos = page.locator('li:not(.search-cat) > button').filter({ hasText: /col claire/i }).filter({ hasText: /^topo ·|topo ·/ });
+    await topos.first().waitFor({ timeout: 10000 });
+    note(`topos Col Claire : ${(await topos.allInnerTexts()).map((x) => x.replace(/\s+/g, ' ')).join(' | ')}`);
+    const nord = topos.filter({ hasText: /versant nord/i });
+    const topo = (await nord.count()) ? nord.first() : topos.first();
+    await toucher(page, topo, 6000);
+    await page.mouse.wheel(0, 600); await page.waitForTimeout(2000);
+    await texte(page, 'Sur la carte : le départ et l\'itinéraire.', 500);
+    await toucher(page, page.getByRole('button', { name: /Sur la carte/ }).first(), 5000);
+
+    // La météo (allumée depuis la scène 2) cache la carte et le sous-menu Calques : on la ferme.
+    const meteoX = page.locator('button[aria-label="Fermer la météo"]');
+    if (await meteoX.isVisible().catch(() => false)) await toucher(page, meteoX, 900);
+
+    // Scène 6 : on dessine soi-même sa trace sur l'itinéraire du topo, puis le profil (Seb, 5/12).
+    try {
+      const chemin = await itineraireAEcran(page);
+      note(`itinéraire du topo : ${chemin.length} points`);
+      const fermerSki = page.locator('button.ski-tabs-close:visible').first();
+      if (await fermerSki.isVisible().catch(() => false)) await toucher(page, fermerSki, 900);
+      if (chemin.length >= 4) {
+        await texte(page, 'Sa propre trace : Traces, puis appui long et on glisse le doigt sur l\'itinéraire.', 600);
+        await toucher(page, 'button[aria-label="Tracer un parcours au doigt"]', 1200);
+        await va(page, chemin[0], 500);
+        await page.mouse.down(); await page.waitForTimeout(700);
+        for (const q of chemin.slice(1)) { await page.mouse.move(q.x, q.y, { steps: 6 }); await page.waitForTimeout(30); }
+        await page.mouse.up(); ici = chemin[chemin.length - 1];
+        await page.waitForTimeout(2500);
+        await texte(page, 'Le profil : dénivelé, et la pente à chaque pas.', 500);
+        const prof = page.getByLabel('Afficher le profil');
+        if (await prof.isVisible().catch(() => false)) await toucher(page, prof, 5000);
+        else note('profil : case introuvable');
+      }
+    } catch (e) { note(`trace : ${e.message.split('\n')[0]}`); }
+
+    // Scène 7 : pentes et ombres, par le sous-menu Calques.
+    await texte(page, 'Un toucher sur Calques : le sous-menu sort.', 700);
+    await toucher(page, 'button[aria-label="Calques de la carte"]', 1200);
+    await texte(page, 'Les pentes : jaune 30°, orange 35°, rouge 40°, violet 45°.', 500);
+    await toucher(page, 'button[aria-label="Pentes"]', 1000);
+    // Au zoom de la course, les pentes ressortent mieux (Seb : « la pente ne s'est pas vue »).
+    await va(page, { x: 200, y: 420 }, 300);
+    for (let i = 0; i < 3; i++) { await page.mouse.wheel(0, -250); await page.waitForTimeout(250); }
+    await page.waitForTimeout(7000);
+    await texte(page, 'Les ombres, heure par heure : quand le soleil arrive dans la pente.', 500);
+    await toucher(page, 'button[aria-label="Calques de la carte"]', 1000);
+    await toucher(page, 'button[aria-label="Ombres du relief"]', 9000);
+    await toucher(page, 'button[aria-label="Lire le film"]', 9000);
+    await texte(page, 'Et le soleil du mois : au soleil la neige transforme, à l\'ombre elle reste froide.', 500);
+    await toucher(page, 'button[aria-label="Calques de la carte"]', 1000);
+    await toucher(page, 'button[aria-label="Ombres du relief"]', 800);
+    await toucher(page, 'button[aria-label="Calques de la carte"]', 1000);
+    await toucher(page, 'button[aria-label^="Carte Soleil"]', 7000);
+    await texte(page, '', 1200);
   } catch (e) {
     note(`ÉCHEC : ${e.message}`);
     await page.screenshot({ path: path.join(DIR, 'echec.png') }).catch(() => {});
