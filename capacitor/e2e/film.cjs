@@ -70,6 +70,7 @@ function decor() {
     const place = (e) => { m.style.transform = `translate(${e.clientX}px,${e.clientY}px)`; a.style.left = e.clientX + 'px'; a.style.top = e.clientY + 'px'; };
     addEventListener('pointermove', place, true);
     addEventListener('pointerdown', (e) => {
+      if (window.__filmSilence) return;
       place(e);
       const r = document.createElement('div'); r.className = 'film-rond'; r.style.left = e.clientX + 'px'; r.style.top = e.clientY + 'px';
       document.body.append(r); setTimeout(() => r.remove(), 500);
@@ -135,16 +136,87 @@ async function itineraireAEcran(page) {
       }
     }
     if (pts.length < 20) return [];
-    const mx = pts.reduce((a, p) => a + p[0], 0) / pts.length, my = pts.reduce((a, p) => a + p[1], 0) / pts.length;
-    let sxx = 0, sxy = 0, syy = 0;
-    for (const [x, y] of pts) { sxx += (x - mx) ** 2; sxy += (x - mx) * (y - my); syy += (y - my) ** 2; }
-    const a = 0.5 * Math.atan2(2 * sxy, sxx - syy), ux = Math.cos(a), uy = Math.sin(a);
-    const t = pts.map(([x, y]) => (x - mx) * ux + (y - my) * uy), t0 = Math.min(...t), t1 = Math.max(...t);
-    const n = 24, bins = Array.from({ length: n }, () => [0, 0, 0]);
-    pts.forEach(([x, y], i) => { const b = Math.min(n - 1, Math.floor(((t[i] - t0) / (t1 - t0 || 1)) * n)); bins[b][0] += x; bins[b][1] += y; bins[b][2]++; });
-    const out = bins.filter((b) => b[2]).map((b) => ({ x: b[0] / b[2], y: b[1] / b[2] }));
-    return out[0].y < out[out.length - 1].y ? out.reverse() : out;
+    // Essai PC 5/12 (Seb : « ta trace fait des zigzags étonnants ») : les points étaient rangés le long d'un seul axe,
+    // ce qui mélange les lacets. On regroupe en cases de 8 px puis on enchaîne de proche en proche depuis le bas.
+    const cases = new Map();
+    for (const [x, y] of pts) { const c = `${Math.round(x / 8)},${Math.round(y / 8)}`; const v = cases.get(c) || [0, 0, 0]; v[0] += x; v[1] += y; v[2]++; cases.set(c, v); }
+    let reste = [...cases.values()].map((v) => ({ x: v[0] / v[2], y: v[1] / v[2] }));
+    // Départ : le point le plus bas de l'écran, comme avant.
+    reste.sort((a, b) => b.y - a.y);
+    const ch = [reste.shift()];
+    while (reste.length) {
+      const d = ch[ch.length - 1];
+      let k = 0, m = Infinity;
+      reste.forEach((q, i) => { const e = (q.x - d.x) ** 2 + (q.y - d.y) ** 2; if (e < m) { m = e; k = i; } });
+      if (m > 60 * 60) break; // trou trop grand : la suite est un autre morceau (texte, légende)
+      ch.push(reste.splice(k, 1)[0]);
+    }
+    // Lissage léger, puis un point tous les ~12 px.
+    const lisse = ch.map((q, i) => { const w = ch.slice(Math.max(0, i - 2), i + 3); return { x: w.reduce((a, r) => a + r.x, 0) / w.length, y: w.reduce((a, r) => a + r.y, 0) / w.length }; });
+    const out = [lisse[0]];
+    for (const q of lisse) { const d = out[out.length - 1]; if (Math.hypot(q.x - d.x, q.y - d.y) >= 12) out.push(q); }
+    return out;
   }, png);
+}
+
+// Seb, 5/12 : le doigt dessine en suivant les points de la trace GPX du topo, depuis le parking (son premier point),
+// au lieu de relire la ligne verte à l'écran. Carte à plat, nord en haut : la vue (centre, zoom) que l'appli garde dans
+// localStorage « derniereVue » à chaque fin de mouvement suffit pour placer chaque point (Web Mercator, tuiles de 512 px).
+// La montée seulement : la trace du topo est un aller-retour (Seb, essai PC 5/12 : un aller et un retour superposés
+// faisaient une trace bizarre, et le GPS simulé sortait de la trace dessinée : « Hors trace » à la fin de l'acte 2).
+// On coupe au point le plus haut s'il y a l'altitude, sinon au plus loin du départ.
+function montee(trace) {
+  if (!Array.isArray(trace) || trace.length < 2) return [];
+  const [l0, b0] = trace[0];
+  let k = 0, m = -Infinity;
+  trace.forEach((p, i) => {
+    const v = p.length > 2 && Number.isFinite(p[2]) ? p[2] : (p[0] - l0) ** 2 * Math.cos((b0 * Math.PI) / 180) ** 2 + (p[1] - b0) ** 2;
+    if (v > m) { m = v; k = i; }
+  });
+  return trace.slice(0, k + 1);
+}
+// Chaque point GPX placé à l'écran : carte à plat, nord en haut, vue (centre, zoom) gardée par l'appli dans « derniereVue ».
+function projeter(page, trace) {
+  return page.evaluate((tr) => {
+    const v = JSON.parse(localStorage.getItem('derniereVue') || 'null');
+    const cv = document.querySelector('.maplibregl-canvas');
+    if (!v || !cv) return [];
+    const r = cv.getBoundingClientRect(), ws = 512 * 2 ** v.zoom;
+    const mx = (lon) => ((lon + 180) / 360) * ws;
+    const my = (lat) => { const f = (lat * Math.PI) / 180; return ((1 - Math.log(Math.tan(f) + 1 / Math.cos(f)) / Math.PI) / 2) * ws; };
+    const cx = mx(v.lon), cy = my(v.lat);
+    return tr.map(([lon, lat]) => ({ x: r.left + r.width / 2 + mx(lon) - cx, y: r.top + r.height / 2 + my(lat) - cy }));
+  }, trace);
+}
+// Zone où le doigt peut dessiner sans toucher les boutons.
+const ZONE = { x0: 14, x1: 314, y0: 110, y1: 640 };
+// Seb, 5/12 : le doigt dessine en suivant les points de la trace GPX du topo, depuis le parking (son premier point).
+// Avant, la carte est recentrée (glissé) puis dézoomée (molette) pour que toute la montée tienne dans la zone.
+async function cheminDuTopo(page, trace) {
+  const tr = montee(trace);
+  if (tr.length < 2) { note('trace GPX du topo absente : relevé de la ligne verte'); return itineraireAEcran(page); }
+  for (let essai = 0; essai < 5; essai++) {
+    const p = await projeter(page, tr);
+    if (!p.length) break;
+    const xs = p.map((q) => q.x), ys = p.map((q) => q.y);
+    const b = { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+    if (b.x0 >= ZONE.x0 && b.x1 <= ZONE.x1 && b.y0 >= ZONE.y0 && b.y1 <= ZONE.y1) break;
+    const zc = { x: (ZONE.x0 + ZONE.x1) / 2, y: (ZONE.y0 + ZONE.y1) / 2 };
+    const dx = zc.x - (b.x0 + b.x1) / 2, dy = zc.y - (b.y0 + b.y1) / 2;
+    if (Math.hypot(dx, dy) > 20) {
+      await page.mouse.move(zc.x - dx, zc.y - dy); await page.mouse.down();
+      await page.mouse.move(zc.x, zc.y, { steps: 20 }); await page.mouse.up();
+      ici = zc; await page.waitForTimeout(1200);
+    }
+    if (b.x1 - b.x0 > (ZONE.x1 - ZONE.x0) * 0.95 || b.y1 - b.y0 > (ZONE.y1 - ZONE.y0) * 0.95) {
+      await page.mouse.move(zc.x, zc.y); await page.mouse.wheel(0, 200); await page.waitForTimeout(1500);
+    }
+  }
+  const p = (await projeter(page, tr)).filter((q) => q.x >= ZONE.x0 - 6 && q.x <= ZONE.x1 + 6 && q.y >= ZONE.y0 - 6 && q.y <= ZONE.y1 + 6);
+  const out = p.length ? [p[0]] : [];
+  for (const q of p) { const d = out[out.length - 1]; if (Math.hypot(q.x - d.x, q.y - d.y) >= 10) out.push(q); }
+  note(`trace GPX du topo : ${trace.length} points, montée ${tr.length}, ${out.length} dessinés`);
+  return out.length >= 4 ? out : itineraireAEcran(page);
 }
 
 // Acte 2 « Vivre » (Seb, 5/12) : le jour J on suit la trace (GPS simulé le long du topo), puis la batterie et le mode poche.
@@ -159,7 +231,7 @@ async function acte2(page, ctx, trace, t0) {
   const nord = topos.filter({ hasText: /versant nord/i });
   await toucher(page, (await nord.count()) ? nord.first() : topos.first(), 5000);
   await toucher(page, page.getByRole('button', { name: /Sur la carte/ }).first(), 5000);
-  const chemin = await itineraireAEcran(page);
+  const chemin = await cheminDuTopo(page, trace());
   note(`acte 2 : itinéraire ${chemin.length} points écran, trace GPX ${trace().length} points`);
   const bas = await page.evaluate(() => {
     const r = [...document.querySelectorAll('button[aria-label^="Fermer"]')].map((b) => b.getBoundingClientRect())
@@ -177,7 +249,7 @@ async function acte2(page, ctx, trace, t0) {
   note(`acte 2 : début du film à ${Math.round((Date.now() - t0) / 1000)} s`);
 
   // Scène 9 : le jour J, au parking, on commence la trace et on la suit.
-  const pts = trace();
+  const pts = montee(trace());
   if (pts.length < 2) throw new Error('acte 2 : pas de trace GPX du topo pour simuler le GPS');
   await ctx.grantPermissions(['geolocation']);
   await ctx.setGeolocation({ longitude: pts[0][0], latitude: pts[0][1], accuracy: 8 });
@@ -290,6 +362,8 @@ async function film() {
     await page.waitForTimeout(600);
     if (ACTES.includes('1')) {
     // Scène 0 : la beauté de la carte (Seb, 5/12 : « montrer la beauté de la cartographie »).
+    // Seb, 5/12 : dire d'abord ce que montre le film.
+    await texte(page, 'Une sortie de ski de randonnée au Col Claire, dans les Écrins, pour montrer quelques-unes des fonctionnalités de l\'application.', 5000);
     await texte(page, 'Samedi, ski de rando avec Léa. La carte IGN, nette jusqu\'au moindre couloir.', 600);
     await va(page, { x: 200, y: 450 }, 200);
     for (let i = 0; i < 4; i++) { await page.mouse.wheel(0, -150); await page.waitForTimeout(250); }
@@ -324,12 +398,25 @@ async function film() {
     await page.keyboard.press('Escape').catch(() => {});
 
     // Scène 2 : la météo en plan large, jusqu'à la tendance.
-    await texte(page, 'La météo : un toucher sur Météo.', 1200);
-    await toucher(page, 'button[aria-label="Météo et météo montagne"], button[aria-label="Météo sur la carte"]', 2500);
-    // Filmé le soir : sans ça, la carte n'a que des lunes (Seb : « horrible »). Demain après-midi, AVANT de dézoomer.
-    await toucher(page, 'button[aria-label="Jour suivant"]', 700);
+    await texte(page, 'La météo : un toucher sur Météo. Ici, demain après-midi.', 1200);
+    // Filmé le soir : la météo s'ouvre sur la nuit, avec des lunes (Seb : « horrible », 5/12 : « ni lunes ni Nuit »).
+    // L'écran est figé sur le doigt qui touche Météo pendant qu'on passe à demain après-midi, puis il s'efface.
+    const btMeteo = 'button[aria-label="Météo et météo montagne"], button[aria-label="Météo sur la carte"]';
+    await va(page, await centre(page, btMeteo));
+    await page.waitForTimeout(300);
+    const figeM = (await page.screenshot({ type: 'jpeg', quality: 90 })).toString('base64');
+    await page.evaluate((x) => window.__film.image(`data:image/jpeg;base64,${x}`), figeM);
+    await page.waitForTimeout(450);
+    await toucher(page, btMeteo, 1500);
+    await main(page, false);
+    await page.locator('button[aria-label="Jour suivant"]').first().click({ timeout: 5000 }).catch(() => note('météo : pas de Jour suivant'));
+    await page.waitForTimeout(500);
     const am = page.getByRole('button', { name: 'Après-midi', exact: true }).first();
-    if (await am.isEnabled().catch(() => false)) await toucher(page, am, 1200);
+    if (await am.isEnabled().catch(() => false)) await am.click().catch(() => {}); else note('météo : Après-midi indisponible');
+    await page.waitForTimeout(2500);
+    await main(page, true);
+    await page.evaluate(() => window.__film.image(null));
+    await page.waitForTimeout(1200);
     await texte(page, 'On prend du recul : toutes les Alpes du Sud.', 600);
     await main(page, false);
     await va(page, { x: 170, y: 420 }, 300);
@@ -411,17 +498,39 @@ async function film() {
     if (await meteoX.isVisible().catch(() => false)) await toucher(page, meteoX, 900);
 
     // Le col en relief, après la météo fermée : son panneau couvrait « Vue 3D » (essai PC 5/12). (Seb, 5/12 : « montrer la 3D pour bien voir le col »).
+    // Essai PC 5/12 (Seb) : la 3D « pourrie au début » le temps que le relief se charge, et vue du mauvais côté pour un
+    // col nord. L'écran est figé (capture posée par-dessus) pendant que le relief se charge et que la carte tourne vers
+    // le sud (on arrive du parking, au nord) ; puis la capture s'efface sur la 3D prête.
     try {
       await texte(page, 'En relief : Calques › Vue 3D, pour voir le col tel qu\'il est.', 400);
       await toucher(page, 'button[aria-label="Calques de la carte"]', 900);
-      await toucher(page, 'button[aria-label="Vue 3D du relief"]', 7000);
+      await va(page, await centre(page, 'button[aria-label="Vue 3D du relief"]'));
+      await page.waitForTimeout(300);
+      const fige = (await page.screenshot({ type: 'jpeg', quality: 90 })).toString('base64');
+      await page.evaluate((s) => window.__film.image(`data:image/jpeg;base64,${s}`), fige);
+      await page.waitForTimeout(450);
+      await toucher(page, 'button[aria-label="Vue 3D du relief"]', 1500);
+      // Clic droit glissé (rotation de MapLibre, ≈ 0,8° par pixel) : 225 px vers la droite ≈ un demi-tour.
+      const cx = 160, cy = 470;
+      await main(page, false);
+      await page.evaluate(() => { window.__filmSilence = true; });
+      await page.mouse.move(cx, cy); await page.mouse.down({ button: 'right' });
+      for (let i = 1; i <= 15; i++) { await page.mouse.move(cx + i * 15, cy, { steps: 2 }); await page.waitForTimeout(30); }
+      await page.mouse.up({ button: 'right' }); ici = { x: cx + 225, y: cy };
+      await page.waitForLoadState('networkidle', { timeout: 3500 }).catch(() => note('3D : relief encore en chargement après 3,5 s'));
+      await page.waitForTimeout(1200);
+      await page.mouse.move(380, 250); ici = { x: 380, y: 250 };
+      await page.evaluate(() => { window.__filmSilence = false; });
+      await main(page, true);
+      await page.evaluate(() => window.__film.image(null));
+      await page.waitForTimeout(6000);
       await toucher(page, 'button[aria-label="Calques de la carte"]', 900);
       await toucher(page, 'button[aria-label="Vue 3D du relief"]', 2500);
     } catch (e) { note(`3D : ${e.message.split('\n')[0]}`); }
 
     // Scène 6 : on dessine soi-même sa trace sur l'itinéraire du topo, puis le profil (Seb, 5/12).
     try {
-      const chemin = await itineraireAEcran(page);
+      const chemin = await cheminDuTopo(page, traceTopo);
       note(`itinéraire du topo : ${chemin.length} points`);
       // Le panneau des topos (en bas) prendrait le doigt : on le ferme par sa croix la plus basse.
       const bas = await page.evaluate(() => {
@@ -466,7 +575,15 @@ async function film() {
     await toucher(page, 'button[aria-label="Calques de la carte"]', 1000);
     await toucher(page, 'button[aria-label="Ombres du relief"]', 9000);
     await toucher(page, 'button[aria-label="Lire le film"]', 9000);
-    await texte(page, 'Et le soleil du mois : au soleil la neige transforme, à l\'ombre elle reste froide.', 500);
+    // Essai PC 5/12 (Seb) : « arrêter ombre et faire vraiment soleil » : on éteint les ombres, puis on touche Soleil.
+    await texte(page, 'On éteint les ombres et les pentes.', 500);
+    // Les pentes aussi : par-dessus, elles brouillaient les couleurs du soleil.
+    for (const bt of ['Ombres du relief', 'Pentes']) {
+      const b = page.locator(`button[aria-label="${bt}"]`);
+      for (let i = 0; i < 2 && !(await b.isVisible().catch(() => false)); i++) await toucher(page, 'button[aria-label="Calques de la carte"]', 1200);
+      if (await b.isVisible().catch(() => false)) await toucher(page, b, 1500); else note(`${bt} : bouton introuvable pour l'éteindre`);
+    }
+    await texte(page, 'Calques › Soleil : au soleil la neige transforme, à l\'ombre elle reste froide.', 500);
     const soleil = page.locator('button[aria-label^="Carte Soleil"], button[aria-label^="Ensoleillement"]').first();
     for (let i = 0; i < 2 && !(await soleil.isVisible().catch(() => false)); i++) {
       await toucher(page, 'button[aria-label="Calques de la carte"]', 1200);
