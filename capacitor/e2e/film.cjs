@@ -266,7 +266,12 @@ async function film() {
     await toucher(page, 'button[aria-label="Rechercher un lieu"]', 600);
     await page.keyboard.type('col claire', { delay: 110 });
     await page.waitForTimeout(5000);
-    const topo = page.locator('li, button').filter({ hasText: 'Col Claire, versant Nord' }).filter({ hasText: /topo ·/ }).first();
+    // La ligne elle-même (li > button), pas la catégorie entière qui contient tout.
+    const topos = page.locator('li:not(.search-cat) > button').filter({ hasText: /col claire/i }).filter({ hasText: /^topo ·|topo ·/ });
+    await topos.first().waitFor({ timeout: 10000 });
+    note(`topos Col Claire : ${(await topos.allInnerTexts()).map((x) => x.replace(/\s+/g, ' ')).join(' | ')}`);
+    const nord = topos.filter({ hasText: /versant nord/i });
+    const topo = (await nord.count()) ? nord.first() : topos.first();
     await toucher(page, topo, 6000);
     await page.mouse.wheel(0, 600); await page.waitForTimeout(2000);
     await texte(page, 'Sur la carte : le départ et l\'itinéraire.', 500);
