@@ -2632,3 +2632,19 @@ small > .bd-periode { margin: 0 4px 0 0; font-size: 15px; }
   background: #fff3d6; border: 1px solid #e8c56a; color: #5c4300; }
 .acc-bandeau svg { flex: none; }
 @media (prefers-color-scheme: dark) { .acc-bandeau { background: #3a2f12; border-color: #8a6a1f; color: #f3dfa6; } }
+
+/* Légende des pentes à l'écran (Seb, 5/12) : petite pastille, croix en haut à droite, glissée au doigt où l'on veut.
+   Par défaut au milieu du bord opposé à la colonne d'icônes ; une fois glissée, sa place est en left/top. */
+.pentes-legende { position: absolute; z-index: 3; left: 10px; top: 50%; transform: translateY(-50%); touch-action: none; user-select: none;
+  background: color-mix(in srgb, var(--bg) 88%, transparent); border-radius: 12px; padding: 7px 10px 7px 8px; box-shadow: 0 1px 6px #0003;
+  font-size: 14px; font-weight: 700; line-height: 1; color: var(--fg); cursor: grab; }
+.icones-gauche .pentes-legende:not(.placee) { left: auto; right: 10px; }
+.pentes-legende.placee { transform: none; }
+.pentes-legende ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.pentes-legende li { display: flex; align-items: center; gap: 6px; height: 18px; white-space: nowrap; }
+.pentes-legende li i { width: 14px; height: 14px; border-radius: 3px; border: 1px solid #fff9; flex: none; }
+/* Croix : 22 px à l'œil, 40 px sous le doigt. */
+.pentes-legende-x { position: absolute; top: -19px; right: -19px; width: 40px; height: 40px; min-height: 0; padding: 0; border: 0;
+  background: none; display: flex; align-items: center; justify-content: center; color: var(--muted); }
+.pentes-legende-x::before { content: ''; position: absolute; width: 22px; height: 22px; border-radius: 50%; background: var(--bg); box-shadow: 0 1px 4px #0004; }
+.pentes-legende-x svg { position: relative; }

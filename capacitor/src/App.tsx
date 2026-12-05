@@ -121,6 +121,7 @@ import type { LonLat } from './trails/osmTrails';
 import { Versions } from './Versions';
 import { Usage } from './Usage';
 import { ShadeFilm } from './ShadeFilm';
+import { SlopeLegend } from './SlopeLegend';
 import { BarresBas } from './BarresBas';
 import { Survol } from './Survol';
 import { WeatherLayer } from './WeatherLayer';
@@ -189,6 +190,8 @@ export function App() {
   const setOpen = (v: boolean) => { if (v) setBandeau(true); sheet.setCran((c) => (!v ? 0 : c === 0 ? 1 : c)); };
   const [baseLayer, setBaseLayer] = useState<BaseMode>(PLAY ? 'planign' : 'auto');
   const [showSlopes, setShowSlopes] = useState(false);
+  /** Légende des pentes masquée par sa croix ; revient au prochain allumage de Pentes (Seb, 5/12). */
+  const [legendePentes, setLegendePentes] = useState(true);
   const [showDrones, setShowDrones] = useState(false);
   /** Calque « Hors ligne » (Seb, 26/11) : voile sur ce qui n'est pas gardé, traces gardées en vert, place prise en bas. */
   const [showOffline, setShowOffline] = useState(false);
@@ -1947,7 +1950,7 @@ export function App() {
           setBaseLayer(next); setToast(`Fond de carte : ${BASE_MODES[next]}`);
         }}
         pays={pays} fonds={fonds} baseLayer={baseLayer} onPickBaseLayer={(m) => { setBaseLayer(m); setToast(`Fond de carte : ${BASE_MODES[m]}`); }}
-        slopes={showSlopes} onSlopes={setShowSlopes} drones={showDrones} onDrones={setShowDrones} onSommets={() => setSommets(true)} offline={showOffline} onOffline={toggleOffline} shade={showShade} onShade={setShowShade}
+        slopes={showSlopes} onSlopes={(on) => { setShowSlopes(on); if (on) setLegendePentes(true); }} drones={showDrones} onDrones={setShowDrones} onSommets={() => setSommets(true)} offline={showOffline} onOffline={toggleOffline} shade={showShade} onShade={setShowShade}
         tilted={tilted} onTilt3d={() => map?.easeTo({ pitch: 60, duration: 900 })} onFlat={() => map?.easeTo({ pitch: 0, bearing: 0, duration: 700 })}
         forests={forests.length > 0 || forestsLoading} onForests={() => {
           // 🌲 : forêts de la zone affichée sans ouvrir le menu ; un 2e appui les efface.
@@ -2149,6 +2152,8 @@ export function App() {
       {showWeather && map && <BarresBas>
         <WeatherLayer key={meteoCle} map={map} hidden={framing || drawing} onToast={setToast} onClose={() => setShowWeather(false)} />
       </BarresBas>}
+      {/* Légende des pentes tant que le calque est allumé, en France (Seb, 5/12) : croix = masquer, glisser = déplacer. */}
+      {showSlopes && legendePentes && !pays && !framing && !drawing && <SlopeLegend onClose={() => setLegendePentes(false)} />}
       {/* Ombres : panneau en haut, en face du joystick, plus petit (Seb, 4/12, maquette A). */}
       {showShade && map && <div className="barre-haut">
         <ShadeFilm map={map} hidden={framing || drawing} onClose={() => setShowShade(false)} />
