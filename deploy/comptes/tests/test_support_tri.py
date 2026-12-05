@@ -169,3 +169,13 @@ def test_claude_laisse_une_note_que_seul_le_super_user_lit(client, relais):
     assert su["message"] == mid and su["numero"] == 1 and [n["etat"] for n in su["notes"]] == ["corrige", "en_cours"]
     t = client.get("/retours", headers=j).text
     assert f"message {mid} · bug n° 1 « Carte blanche »" in t
+
+
+def test_le_super_user_essaie_lui_meme_le_circuit(client, relais):
+    """Seb, 5/12 : « je vais être un testeur aussi ». Ses messages dans SA discussion de support sont analysés."""
+    gid = support_de(client, sub="seb")
+    mid = ecrire(client, relais, gid, "La carte reste blanche", sub="seb")
+    (b,) = de_bud(client, gid, sub="seb")
+    assert b["repond_a"] == mid and "bug n° 1" in b["texte"]
+    (su,) = client.get(f"/super/support/sujets?groupe={gid}", headers=entete(sub="seb")).json()
+    assert su["numero"] == 1
