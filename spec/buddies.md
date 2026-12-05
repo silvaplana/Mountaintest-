@@ -256,7 +256,11 @@ messages), pas celle des autres. Le Super User voit en plus, pour chacun, sa pla
 **Règle de l'appui long (Seb, 5 décembre)** : un appui long sur une icône affiche sa documentation ; on l'enlève en
 touchant la carte. Seule exception, l'activité (⛷ 🚵 🚴 🚲 🥾), où il faut aller vite : ses variantes s'ouvrent à sa
 gauche, on en choisit une. Le fond de carte suit la règle depuis le 5 décembre (avant : appui long = choisir le fond) :
-un appui passe au fond suivant. Position suit aussi la règle (§7.14).
+un appui passe au fond suivant.
+**Le bouton d'activité (Seb, 5 décembre après-midi)** : l'activité est exclusive, c'est le seul bouton qui marche
+autrement. Un appui ouvre le menu de l'activité. Glisser le doigt dessus (dès 24 px, d'un côté ou de l'autre) sort toutes
+les activités à côté de lui, on en touche une ; ce glissé ne change donc pas la marche des icônes. Son appui long
+affiche sa documentation, comme pour toutes les icônes : il n'y a plus d'exception à la règle de l'appui long. Position suit aussi la règle (§7.14).
 **Place de la documentation (Seb, 5/12)** : elle ne va que sur la carte, jamais sur une icône. L'appli mesure les icônes
 à l'écran (colonne et sous-menu ouvert) : la bulle se met à côté d'elles s'il reste au moins 160 px de large, sinon
 dessous, sur toute la largeur ; elle défile si elle est plus haute que la place.
