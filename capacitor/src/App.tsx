@@ -91,6 +91,7 @@ import { defaultTraceName, deleteTrace, importTraces, listTraces, readLien, read
 import { TraceEdit } from './TraceEdit';
 import { PinLayer } from './PinLayer';
 import { BandeauATrier, PointsPhotos, TriPhotos } from './TriPhotos';
+import { SommetsCamera } from './sommets/SommetsCamera';
 import { photosDeLaTrace } from './trails/photosPrises';
 import { aTrier, deLaTrace, faconPhoto, jourDeLaTrace, lirePhotos, oublierTrace, PHOTOS_TRACE_CHANGED, rattacher, type PhotoTrace } from './trails/photosTrace';
 import { SelectBox, type Prise } from './SelectBox';
@@ -705,6 +706,8 @@ export function App() {
    */
   const [partageQui, setPartageQui] = useState(false);
   const [positionQui, setPositionQui] = useState(false);
+  /** Sommets dans la caméra (Seb, 5/12, spec/sommets-camera.md). */
+  const [sommets, setSommets] = useState(false);
   const partagerCarte = () => {
     const a = appelEnCours();
     if (a?.jeMontre) { montrerMaCarte(false); setToast('Tu ne montres plus ta carte'); return; }
@@ -1824,6 +1827,8 @@ export function App() {
       {map && recording && !triTrace && <PointsPhotos map={map} photos={deLaTrace(photosTraces, null)} />}
       {bandeauTri && !triTrace && <BandeauATrier n={deLaTrace(photosTraces, bandeauTri.id).length} nom={bandeauTri.name}
         onTrier={() => { setTriTrace(bandeauTri); setBandeauTri(null); }} onPlusTard={() => setBandeauTri(null)} />}
+      {sommets && <SommetsCamera position={position} onClose={() => setSommets(false)}
+        onShowOnMap={(lon, lat) => { setSommets(false); map?.flyTo({ center: [lon, lat], zoom: Math.max(map.getZoom(), 14) }); }} />}
       {triTrace && <TriPhotos trace={triTrace} map={map} onFermer={() => setTriTrace(null)} onToast={setToast} />}
       {map && <PinLayer map={map} trails={trails.filter((t) => isMine(t.id) && t.pins?.length || t.id === selected?.id)}
         pique={pique && traceMenu && !modifier && !survol} targetId={traceMenu && selected && isMine(selected.id) ? selected.id : null}
@@ -1889,7 +1894,7 @@ export function App() {
           setBaseLayer(next); setToast(`Fond de carte : ${BASE_MODES[next]}`);
         }}
         pays={pays} fonds={fonds} baseLayer={baseLayer} onPickBaseLayer={(m) => { setBaseLayer(m); setToast(`Fond de carte : ${BASE_MODES[m]}`); }}
-        slopes={showSlopes} onSlopes={setShowSlopes} drones={showDrones} onDrones={setShowDrones} offline={showOffline} onOffline={toggleOffline} shade={showShade} onShade={setShowShade}
+        slopes={showSlopes} onSlopes={setShowSlopes} drones={showDrones} onDrones={setShowDrones} onSommets={() => setSommets(true)} offline={showOffline} onOffline={toggleOffline} shade={showShade} onShade={setShowShade}
         tilted={tilted} onTilt3d={() => map?.easeTo({ pitch: 60, duration: 900 })} onFlat={() => map?.easeTo({ pitch: 0, bearing: 0, duration: 700 })}
         forests={forests.length > 0 || forestsLoading} onForests={() => {
           // 🌲 : forêts de la zone affichée sans ouvrir le menu ; un 2e appui les efface.
