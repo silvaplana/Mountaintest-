@@ -415,6 +415,33 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
       onClickCapture: (e: React.MouseEvent) => { if (tipPress.current.long) { tipPress.current.long = false; e.stopPropagation(); e.preventDefault(); } },
     };
   };
+  // Geste du pouce (Seb, 5/12) : glisser sur une icône de la colonne vers le milieu de l'écran = une marche de plus,
+  // vers le bord = une de moins, comme le joystick (gardé : tout rangé, il n'y a plus rien à glisser). Un glissé ne
+  // déclenche ni l'icône ni son appui long ; le joystick et la flèche gardent leur propre geste.
+  const glisse = useRef<{ id: number; x: number; y: number; fait: boolean } | null>(null);
+  const gesteDebut = (e: React.PointerEvent) => {
+    const t = e.target as Element;
+    if (help || !t.closest?.('button') || t.closest('.joystick, .toggle')) { glisse.current = null; return; }
+    glisse.current = { id: e.pointerId, x: e.clientX, y: e.clientY, fait: false };
+    // Le doigt reste à l'icône même si la colonne rétrécit sous lui.
+    try { (t.closest('button') as HTMLElement).setPointerCapture(e.pointerId); } catch { /* ignoré */ }
+  };
+  const gesteBouge = (e: React.PointerEvent) => {
+    const g = glisse.current;
+    if (!g || g.id !== e.pointerId || g.fait) return;
+    const dx = e.clientX - g.x, dy = e.clientY - g.y;
+    if (Math.abs(dx) < 40 || Math.abs(dx) < 1.5 * Math.abs(dy)) return;
+    if (tipPress.current.timer) { clearTimeout(tipPress.current.timer); tipPress.current.timer = null; }
+    const vers = (dx < 0) !== iconesAGauche() ? 1 : -1;
+    const n = Math.max(0, Math.min(2, niveauIcones() + vers)) as Niveau;
+    if (n !== niveauIcones()) { try { navigator.vibrate?.(10); } catch { /* ignoré */ } choisirNiveau(n); }
+    // Une marche par glissé, même long : on sait toujours où on arrive.
+    g.fait = true;
+  };
+  const gesteClic = (e: React.MouseEvent) => {
+    if (!glisse.current?.fait) return;
+    glisse.current = null; e.stopPropagation(); e.preventDefault();
+  };
   // Règle (Seb, 5/12) : appui long sur une icône = sa documentation. Seule exception, l'activité (il faut aller vite) :
   // ses variantes s'ouvrent à sa gauche, on en touche une ; toucher ailleurs ferme.
   const [pick, setPick] = useState<{ kind: 'activity' | 'layer'; top: number; right?: number; left?: number } | null>(null);
@@ -473,7 +500,8 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
       </div>
     </div>}
     {help && <div className="help-close" onClick={() => setHelp(false)}><p className="help-haut">Touche n'importe où pour fermer l'aide</p></div>}
-    <div className={`quick${help ? ' help' : ''}${facon === 'joystick' ? ' joy' : ''}`} onContextMenu={(e) => e.preventDefault()}>
+    <div className={`quick${help ? ' help' : ''}${facon === 'joystick' ? ' joy' : ''}`} onContextMenu={(e) => e.preventDefault()}
+      onPointerDown={gesteDebut} onPointerMove={gesteBouge} onClickCapture={gesteClic}>
       {facon === 'joystick' ? <Joystick nomBas="Buddies" help={help} onFermerAide={() => setHelp(false)} onAide={() => setHelp(true)}
         bas={<><BuddiesIcon />{nouveautes > 0 && <span className="nb-dot">{nouveautes}</span>}</>} onZone={(z: Zone) => {
         if (z === 'haut') { fermer(); return; }

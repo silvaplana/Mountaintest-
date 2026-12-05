@@ -108,6 +108,9 @@ que le Super User a mise pour tout le monde (onglet Actus, GET /reglages, PUT /s
   lus ; Messages quitte alors la colonne), gauche = sortir les icônes puis leurs mots, droite = l'inverse ; les mots
   sont la même marche que sur la carte. Appui simple sur une zone, ou appui long puis glisser (la
   boule suit le doigt) ; appui long sans bouger = l'aide.
+- **Geste du pouce (Seb, 5 décembre)** : sur la carte, glisser le pouce sur une icône de la colonne vers le milieu de
+  l'écran = une marche de plus, vers le bord = une de moins (une marche par glissé). Le glissé ne déclenche pas l'icône.
+  Le joystick reste : tout rangé, il n'y a plus d'icône à glisser et c'est lui qui les fait revenir.
 
 **Anciennes ou nouvelles icônes (Seb, 26 novembre)** : case « Nouvelles icônes dans Buddies » dans 👤 Mon compte
 (Paramètres), gardée sur le téléphone. Décochée (par défaut) : les anciennes, émojis en couleur 📞 💬 📅 📸 🚗 👤
