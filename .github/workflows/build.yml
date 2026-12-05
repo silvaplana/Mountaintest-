@@ -3,11 +3,11 @@ name: Construire les APK et le site web
 on:
   push:
     branches: [main]
-  # PR : tests, build web et captures, sans APK ni publication (APK, release et site : main seulement).
+  # Le VPS n'a qu'un runner : il ne compile que main (Seb, 5/12). Les fils lancent les tests eux-mêmes avant de
+  # fusionner. Une PR ne passe ici que si on lui pose l'étiquette « captures » (build web + captures de la carte).
   pull_request:
     branches: [main]
-    # « labeled » : poser l'étiquette « captures » relance la PR avec les captures.
-    types: [opened, synchronize, reopened, labeled]
+    types: [labeled]
   workflow_dispatch:
 
 permissions:
@@ -22,6 +22,7 @@ concurrency:
 jobs:
   serveur:
     name: Serveur des comptes (tests Python)
+    if: github.event_name != 'pull_request'
     runs-on: [self-hosted, vps]
     defaults: { run: { working-directory: deploy/comptes } }
     steps:
@@ -35,6 +36,7 @@ jobs:
 
   web:
     name: Site web (proto React)
+    if: github.event_name != 'pull_request' || github.event.label.name == 'captures'
     runs-on: [self-hosted, vps]
     defaults: { run: { working-directory: capacitor } }
     steps:
@@ -58,9 +60,8 @@ jobs:
     # le cloud de Claude non. Rouge si un pays reste sans carte. Images dans l'artefact « captures ».
     name: Captures de la carte
     needs: web
-    # À la demande seulement (9 min sur le VPS, qui n'a qu'un runner) : étiquette « captures » sur la PR,
-    # ou lancement à la main (workflow_dispatch). Sans ça, une PR ne fait que les tests et le build web.
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'captures')
+    # À la demande seulement (9 min sur le VPS) : étiquette « captures » posée sur la PR, ou lancement à la main.
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'captures'
     runs-on: [self-hosted, vps]
     defaults: { run: { working-directory: capacitor } }
     steps:
@@ -88,6 +89,7 @@ jobs:
     # Créée au premier passage avec le mot de passe du secret SIGNING_PASSWORD, puis rangée dans
     # signing/prototypes.p12 (fichier chiffré par ce mot de passe). Sans secret : signature debug.
     name: Clé de signature
+    if: github.ref == 'refs/heads/main'
     runs-on: [self-hosted, vps]
     outputs:
       ok: ${{ steps.cle.outputs.ok }}
@@ -117,8 +119,7 @@ jobs:
   apk-capacitor:
     name: APK Capacitor (React)
     needs: cle
-    # Main seulement : sur une PR, tests et build web suffisent (l'APK prenait ~6 min sur le VPS à chaque poussée).
-    if: github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/main'
     runs-on: [self-hosted, vps]
     env:
       SIGNING_PASSWORD: '${{ secrets.SIGNING_PASSWORD }}'
@@ -166,7 +167,7 @@ jobs:
   release:
     name: Mettre les APK en téléchargement
     needs: [apk-capacitor]
-    if: github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/main'
     runs-on: [self-hosted, vps]
     steps:
       - run: cp /partage/$GITHUB_RUN_ID/mountain-buddies-capacitor.apk /partage/$GITHUB_RUN_ID/mountain-buddies-play.aab .
@@ -186,7 +187,7 @@ jobs:
     # (le VPS la récupère toutes les 5 minutes, voir deploy/README.md).
     name: Préparer le site pour le VPS
     needs: [serveur, web, apk-capacitor]
-    if: github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/main'
     runs-on: [self-hosted, vps]
     steps:
       - uses: actions/checkout@v4
