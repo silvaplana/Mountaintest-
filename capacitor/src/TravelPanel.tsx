@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useSheet } from './useSheet';
 import { searchPlaces, type Place } from './search';
 import { costLine } from './trails/webHikes';
+import { lire } from './compte/auth';
 import { addToGroup, loadGroups, money } from './expenses/expenses';
 import {
   carRoutes, DEFAULT_CONSO, ENERGIES, euros, routeLine, searchCars, tripCost, unitFor,
@@ -13,12 +14,21 @@ interface Spot { label: string; lon: number; lat: number }
 const KEY = 'voyage';
 interface Saved { tolls: boolean; car: string; energy: Energy; conso: number }
 function load(): Saved {
+  let v: Saved = { tolls: true, car: '', energy: 'essence', conso: DEFAULT_CONSO.essence };
   try {
-    const v = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Saved | null;
-    if (v && v.energy in ENERGIES) return v;
+    const l = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Saved | null;
+    if (l && l.energy in ENERGIES) v = l;
   } catch { /* ignoré */ }
-  return { tolls: true, car: '', energy: 'essence', conso: DEFAULT_CONSO.essence };
+  // Profil › Ma voiture (Seb, 5/12) : modèle, énergie et consommation du profil passent avant ceux d'un voyage d'avant.
+  const p = lire().profil;
+  if (p?.voiture_energie && p.voiture_energie in ENERGIES && p.voiture_conso) {
+    v = { ...v, car: p.voiture_modele ?? '', energy: p.voiture_energie as Energy, conso: p.voiture_conso };
+  }
+  return v;
 }
+
+/** Pourcentage d'usure de Profil › Ma voiture (0 % par défaut), ajouté au coût de l'énergie. */
+const usureDuProfil = () => lire().profil?.voiture_usure ?? 0;
 
 /** Champ de lieu avec suggestions (Géoplateforme IGN). */
 function PlaceField({ label, value, onChange }: { label: string; value: Spot | null; onChange: (s: Spot | null) => void }) {
@@ -99,7 +109,12 @@ export function TravelPanel({ here, password, routes, selected, onRoutes, onClos
     const tick = setInterval(() => setElapsed(Math.round((Date.now() - t0) / 1000)), 1000);
     const ctrl = new AbortController();
     const stop = setTimeout(() => ctrl.abort(), 240_000);
-    try { setCost(await tripCost({ depart: from.label, arrivee: to.label, route: r, voiture: s.car, energie: s.energy, conso: s.conso }, password, ctrl.signal)); }
+    try {
+      const c = await tripCost({ depart: from.label, arrivee: to.label, route: r, voiture: s.car, energie: s.energy, conso: s.conso }, password, ctrl.signal);
+      const usure = usureDuProfil();
+      const plus = Math.round(c.cout_energie * usure) / 100;
+      setCost(usure ? { ...c, cout_energie: c.cout_energie + plus, total: Math.round(c.total + plus), usure } : c);
+    }
     catch (e) {
       const m = (e as Error).name === 'AbortError' ? 'pas de réponse en 4 minutes' : (e as Error).message || String(e);
       setError(`Calcul impossible : ${m}`);
@@ -169,7 +184,7 @@ export function TravelPanel({ here, password, routes, selected, onRoutes, onClos
       {cost && <div className="cost">
         <p className="total">{euros(cost.total)}</p>
         <p>⛽ Prix moyen {ENERGIES[s.energy].toLowerCase()} : <b>{cost.prix_unitaire.toFixed(2).replace('.', ',')} {cost.unite_prix}</b></p>
-        <p>{routes[selected] ? `${Math.round(routes[selected].km)} km` : ''} · {ENERGIES[s.energy].toLowerCase()} {euros(cost.cout_energie)} · péages {euros(cost.peages)}</p>
+        <p>{routes[selected] ? `${Math.round(routes[selected].km)} km` : ''} · {ENERGIES[s.energy].toLowerCase()}{cost.usure ? ` et usure ${cost.usure} %` : ''} {euros(cost.cout_energie)} · péages {euros(cost.peages)}</p>
         {cost.peages_detail && <p className="hint">{cost.peages_detail}</p>}
         <p className="hint">{cost.explication}</p>
         <p className="hint">{costLine({ cout: cost.cout_usd ?? 0, mois: cost.cumul_mois_usd ?? 0, total: cost.cumul_total_usd ?? 0 }, !!cost.cache).replace('Zone déjà cherchée', 'Déjà calculé')}</p>

@@ -35,8 +35,11 @@ export type Profil = {
   wero?: boolean; wero_numero?: string | null;
   /** 🚗 Ma voiture (Seb, 27/11) : marque et modèle, silhouette et couleur, vus par mes buddies sur la carte. */
   voiture_modele?: string | null; voiture_forme?: string | null; voiture_couleur?: string | null;
+  /** Frais aux 100 km (Seb, 5/12) : énergie, consommation et pourcentage d'usure, pour moi seul. */
+  voiture_energie?: string | null; voiture_conso?: number | null; voiture_usure?: number;
 };
-export type MaVoitureInfos = { voiture_modele: string; voiture_forme: string; voiture_couleur: string };
+export type MaVoitureInfos = { voiture_modele: string; voiture_forme: string; voiture_couleur: string;
+  voiture_energie?: string; voiture_conso?: number; voiture_usure?: number };
 /** Ce qui se change dans la fiche ; une chaîne vide efface le téléphone ou l'IBAN. */
 export type Infos = { prenom?: string; nom?: string; telephone?: string; iban?: string; wero_numero?: string };
 export type Config = { logto: string; ressource: string; appId: string; fournisseurs?: string[] };
@@ -263,7 +266,7 @@ export async function synchroniser(): Promise<Etat> {
     p = await api<Profil>('PUT', '/moi', attente);
     // Ce qui a changé pendant l'envoi reste en attente pour la prochaine fois ; ce que le serveur ne connaît pas
     // encore (champ absent de sa réponse : ma voiture avant sa mise à jour, Seb 27/11) aussi.
-    const reste: Record<string, string | boolean | undefined> = { ...lire().attente };
+    const reste: Record<string, unknown> = { ...lire().attente };
     for (const [k, v] of Object.entries(attente)) if (reste[k] === v && k in p) delete reste[k];
     ecrire({ ...lire(), attente: reste });
   } else {
@@ -354,7 +357,10 @@ export async function changerTelephoneBuddies(oui: boolean): Promise<Etat> {
 export async function changerVoiture(v: MaVoitureInfos): Promise<Etat> {
   const propre = { ...v, voiture_modele: v.voiture_modele.replace(/\s+/g, ' ').trim().slice(0, 60) };
   const e = lire();
-  const profil = e.profil && { ...e.profil, voiture_modele: propre.voiture_modele || null, voiture_forme: propre.voiture_forme || null, voiture_couleur: propre.voiture_couleur || null };
+  const profil = e.profil && { ...e.profil, voiture_modele: propre.voiture_modele || null, voiture_forme: propre.voiture_forme || null, voiture_couleur: propre.voiture_couleur || null,
+    ...(propre.voiture_energie !== undefined ? { voiture_energie: propre.voiture_energie || null } : {}),
+    ...(propre.voiture_conso !== undefined ? { voiture_conso: propre.voiture_conso || null } : {}),
+    ...(propre.voiture_usure !== undefined ? { voiture_usure: propre.voiture_usure } : {}) };
   ecrire({ ...e, profil, attente: { ...e.attente, ...propre } });
   try { return await synchroniser(); } catch { return lire(); }
 }

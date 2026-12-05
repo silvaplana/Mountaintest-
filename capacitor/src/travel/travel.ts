@@ -111,6 +111,8 @@ export async function searchCars(text: string, password: string, signal?: AbortS
 export interface TripCost {
   prix_unitaire: number; unite_prix: string; cout_energie: number; peages: number; peages_detail: string;
   total: number; explication: string; cache?: boolean; cout_usd?: number; cumul_mois_usd?: number; cumul_total_usd?: number;
+  /** Pourcentage d'usure de Ma voiture ajouté au coût de l'énergie par l'appli (Seb, 5/12). */
+  usure?: number;
 }
 
 export function tripCost(t: { depart: string; arrivee: string; route: CarRoute; voiture: string; energie: Energy; conso: number },
