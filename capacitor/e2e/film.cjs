@@ -354,14 +354,6 @@ async function film() {
     await texte(page, 'On touche le bon résultat : la carte y va.', 500);
     const lieu = page.locator('li, button').filter({ hasText: /col claire/i }).filter({ hasNotText: /topo ·|sortie ·/ }).first();
     await toucher(page, lieu, 3000);
-    // Le col en relief (Seb, 5/12 : « montrer la 3D pour bien voir le col »).
-    try {
-      await texte(page, 'En relief : Calques › Vue 3D, pour voir le col tel qu\'il est.', 400);
-      await toucher(page, 'button[aria-label="Calques de la carte"]', 900);
-      await toucher(page, 'button[aria-label="Vue 3D du relief"]', 7000);
-      await toucher(page, 'button[aria-label="Calques de la carte"]', 900);
-      await toucher(page, 'button[aria-label="Vue 3D du relief"]', 2500);
-    } catch (e) { note(`3D : ${e.message.split('\n')[0]}`); }
     await texte(page, 'Le Col Claire est sous la mire : Meteoblue donne sa météo détaillée.', 900);
     const popup = ctx.waitForEvent('page', { timeout: 15_000 }).catch(() => null);
     await toucher(page, 'button[aria-label="Meteoblue au centre de la carte, ce jour-là"]', 300);
@@ -422,6 +414,15 @@ async function film() {
     // La météo (allumée depuis la scène 2) cache la carte et le sous-menu Calques : on la ferme.
     const meteoX = page.locator('button[aria-label="Fermer la météo"]');
     if (await meteoX.isVisible().catch(() => false)) await toucher(page, meteoX, 900);
+
+    // Le col en relief, après la météo fermée : son panneau couvrait « Vue 3D » (essai PC 5/12). (Seb, 5/12 : « montrer la 3D pour bien voir le col »).
+    try {
+      await texte(page, 'En relief : Calques › Vue 3D, pour voir le col tel qu\'il est.', 400);
+      await toucher(page, 'button[aria-label="Calques de la carte"]', 900);
+      await toucher(page, 'button[aria-label="Vue 3D du relief"]', 7000);
+      await toucher(page, 'button[aria-label="Calques de la carte"]', 900);
+      await toucher(page, 'button[aria-label="Vue 3D du relief"]', 2500);
+    } catch (e) { note(`3D : ${e.message.split('\n')[0]}`); }
 
     // Scène 6 : on dessine soi-même sa trace sur l'itinéraire du topo, puis le profil (Seb, 5/12).
     try {
