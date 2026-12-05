@@ -21,6 +21,8 @@ import { CameraIcon } from './TriPhotos';
 import { IconeSuisCarte } from './buddies/IconeSuisCarte';
 import { PositionIcon } from './buddies/Positions';
 import { EpingleOndesIcon, VoitureOndesIcon } from './buddies/EpinglePartagee';
+import { CroixFermer } from './CroixFermer';
+import { useDeplacer } from './deplacer';
 /** Plugin natif (shared/Weather.java) : ouvre l'appli Météo-France, ou sa page Météo montagne. */
 const Weather = registerPlugin<{ open(o: { mountain: boolean }): Promise<void> }>('Weather');
 const BatterySettings = registerPlugin<{ open(o: { what: string }): Promise<void>; airplane(): Promise<{ on: boolean }> }>('BatterySettings');
@@ -424,6 +426,7 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
   const wx = useRef<{ timer: ReturnType<typeof setTimeout> | null; long: boolean }>({ timer: null, long: false });
   // Appui long sur une icône : bulle d'aide à sa gauche (pour ⛰, la légende des couleurs en degrés) ; toucher ailleurs la ferme.
   const [tip, setTip] = useState<{ key: IconKey; top: number; right?: number; left?: number; maxWidth: number; maxHeight?: number } | null>(null);
+  const deplaceTip = useDeplacer(tip?.key);
   const tipPress = useRef<{ timer: ReturnType<typeof setTimeout> | null; long: boolean }>({ timer: null, long: false });
   /** Calques qui ne marchent qu'en France : grisés ailleurs, un appui le dit (Seb, 3/12). */
   const franceSeule = (nom: string) => onToast(`${nom} : en France seulement pour l'instant`);
@@ -493,7 +496,9 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
     const g = glisse.current;
     if (!g || g.id !== e.pointerId || g.fait) return;
     const dx = e.clientX - g.x, dy = e.clientY - g.y;
-    if (auGlisse) {
+    // Seb, 5/12 18 h 15 : avec le joystick aussi, glisser sur une icône vers le haut fait la croix et vers le bas
+    // Buddies, comme pousser le joystick ; ses côtés marchaient déjà.
+    if (auGlisse || facon === 'joystick') {
       const vertical = Math.abs(dy) > Math.abs(dx);
       const sens: Geste = vertical ? (dy < 0 ? 'haut' : 'bas') : ((dx < 0) !== iconesAGauche() ? 'plus' : 'moins');
       // Dès 12 px on montre où va le geste ; il part à 24 px de côté, 36 px vers le bas, et 48 px vers le haut : fermer
@@ -582,8 +587,10 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
     <>
     {tip && <div className="tip-close" onPointerDown={() => setTip(null)} onContextMenu={(e) => e.preventDefault()}>
       {/* Seb, 5/12 : seul un toucher en dehors la ferme, pour pouvoir faire défiler une documentation longue. */}
-      <div className="icon-tip" onPointerDown={(e) => e.stopPropagation()} style={{ top: tip.top, right: tip.right, left: tip.left, maxWidth: tip.maxWidth, maxHeight: tip.maxHeight }}>
+      <div className="icon-tip" {...deplaceTip.props} onPointerDown={(e) => { e.stopPropagation(); deplaceTip.props.onPointerDown(e); }}
+        style={{ top: tip.top, right: tip.right, left: tip.left, maxWidth: tip.maxWidth, maxHeight: tip.maxHeight, ...deplaceTip.style }}>
         <b>{ICON_HELP[tip.key].title}</b>
+        <CroixFermer onClick={() => setTip(null)} />
         <p>{ICON_HELP[tip.key].text}</p>
         {tip.key === 'slopes' && <>
           <ul className="slope-legend">

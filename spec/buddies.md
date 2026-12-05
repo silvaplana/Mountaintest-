@@ -143,6 +143,13 @@ le partage ouvre toujours les mêmes rangées, dans cet ordre (écrans 22, 23) :
 
 On peut cocher plusieurs destinataires. Un seul bouton « Partager ».
 
+**Une trace vise la discussion (Seb, 5/12)** : après un essai à deux téléphones (« la trace partagée dans un groupe
+n'apparaît pas dans le chat du groupe »), le panneau d'une trace dit où elle arrive : « Dans la discussion d'un
+groupe », « À une personne » (la discussion à deux, créée au besoin, avec mes buddies de groupes), puis « Dans la
+discussion d'une sortie ». Là où la même trace de moi est déjà (même règle anti-doublon que §7, PR #510), la tuile
+affiche « déjà dedans » et ne se coche pas : avant, l'envoi était ignoré sans rien dire. L'hébergement garde
+« Dans une sortie » seulement.
+
 ### 3.5 Vie privée
 
 - On n'invite que des gens qu'on connaît (contacts, mail, téléphone, QR code). Pas
@@ -1119,6 +1126,9 @@ Pas de message vocal : la messagerie d'AppBase n'en a pas.
   a réglé « Au choix de chacun ». Dans
   Buddies, ces deux façons gardent pour l'instant la flèche. À voir à l'usage : faire disparaître les repères une fois
   les gestes acquis.
+- **Joystick : glisser sur les icônes vers le haut ou le bas (Seb, 5/12 18 h 15)** : en façon Joystick, glisser sur une
+  icône vers le haut fait la croix et vers le bas ouvre Buddies, comme pousser le joystick ; mêmes distances que les
+  façons au glissé (48 px vers le haut, 36 px vers le bas). Le joystick reste.
 - **Calques : le sous-menu se referme après un choix (Seb, 5/12 16 h 51 : « une fois qu'on a cliqué sur un calque, il
   faut que ça disparaisse les boutons »)** : toucher un calque l'allume ou l'éteint et referme le sous-menu. Un appui
   long (documentation) le laisse ouvert.
@@ -1953,7 +1963,7 @@ désignés : tout le monde a la même chose.
 - La discussion avec le Super User (§7.22) s'appelle **« Support Seb »** chez tout le monde (avant : « Mountain
   Buddies »), dans l'appli et dans ses notifications. Chez le Super User : toujours « Support · Prénom Nom (surnom) ».
 - **Capture d'écran du téléphone** (bouton marche + volume bas ; Android 14 ou plus, `DETECT_SCREEN_CAPTURE`) : l'appli
-  l'apprend et montre en bas, 6 secondes, la pastille **« Écrire au support ? »** avec une croix à droite. Touchée, elle
+  l'apprend et montre tout en haut de l'écran (Seb, 5/12 au soir : en bas elle gênait), 6 secondes, la pastille **« Écrire au support ? »** avec une croix à droite. Touchée, elle
   ouvre « Support Seb » ; ignorée, elle s'en va (on capture aussi sa carte pour un copain) et la capture reste dans
   la galerie comme d'habitude.
 - **Volume + et − ensemble, ou trois doigts posés** : ouvrent « Support Seb » directement (le geste est voulu).

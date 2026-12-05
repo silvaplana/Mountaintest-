@@ -660,7 +660,8 @@ def partager_trace(s: Session, u: Utilisateur, op: dict) -> None:
                         mot=propre(op.get("mot"), 300), par=u.id))
     toucher(so or g)
     qui = participants(s, so) if so else set(s.scalars(select(Membre.utilisateur_id).where(Membre.groupe_id == g.id)))
-    prevenir(s, u, list(qui), so or g, (so or g).nom, f"a partagé la trace « {propre(op.get('nom'), 80) or 'Trace'} »")
+    # Discussion à deux (Seb, 5/12 : partager à une personne) : elle n'a pas de nom, la notification porte le mien.
+    prevenir(s, u, list(qui), so or g, (so or g).nom or personne(u)["pseudo"], f"a partagé la trace « {propre(op.get('nom'), 80) or 'Trace'} »")
 
 
 def longueur_m(points: list[list[float]]) -> float:
