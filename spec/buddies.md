@@ -148,7 +148,9 @@ n'apparaît pas dans le chat du groupe »), le panneau d'une trace dit où elle 
 groupe », « À une personne » (la discussion à deux, créée au besoin, avec mes buddies de groupes), puis « Dans la
 discussion d'une sortie ». Là où la même trace de moi est déjà (même règle anti-doublon que §7, PR #510), la tuile
 affiche « déjà dedans » et ne se coche pas : avant, l'envoi était ignoré sans rien dire. L'hébergement garde
-« Dans une sortie » seulement.
+« Dans une sortie » seulement. Les sorties sont en liste (Seb, 5/12, maquette A) : vignette avec la date, nom en gras, groupe et dates en clair
+(« sam. 24 – dim. 25 janv. »), coche à droite ; sous le titre « Dans une sortie » : « sur sa carte et dans sa
+discussion ». Un groupe, lui, ne reçoit la trace que dans sa discussion.
 
 ### 3.5 Vie privée
 

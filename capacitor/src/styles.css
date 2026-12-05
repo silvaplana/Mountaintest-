@@ -989,6 +989,16 @@ body:has(.sel-barre, .sel-panneau) .draw-banner { display: none; }
 .bd-tuile.rond { width: 72px; }
 .bd-tuile small { font-size: 14px; color: var(--fg); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bd-tuile.oui .bd-carre, .bd-tuile.oui .bd-visage { box-shadow: 0 0 0 3px var(--accent); }
+/* Partage (Seb, 5/12) : dans la feuille, les rangées ne se tassent plus (les noms sous les ronds étaient coupés) et
+   le mois de la date d'une sortie reste orange. */
+.bd-partage .bd-defile, .bd-partage .pt-sorties { flex: none; }
+.bd-partage .bd-tuile.rond { width: 84px; }
+.bd-tuile .bd-date small { color: #e0592a; font-size: 9px; }
+.pt-sous { color: var(--muted); font-size: 15px; margin-top: -8px; }
+.pt-sorties .pa-ligne { border-bottom: 1px solid var(--line); padding: 6px 0; }
+.pt-sorties .pa-nom b { font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pt-sorties .pa-nom small { font-size: 15px; }
+.pt-deja { opacity: 0.5; }
 .bd-plus button { min-width: 0; padding: 8px 10px; gap: 6px; font-size: 18px; }
 .bd-plus .bd-plus-texte { font-size: 15px; }
 .bd-plus .bd-plus-texte b { white-space: nowrap; }
