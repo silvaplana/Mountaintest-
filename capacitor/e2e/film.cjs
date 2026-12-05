@@ -258,7 +258,10 @@ async function film() {
   const brut = path.join(DIR, 'images');
   fs.rmSync(brut, { recursive: true, force: true });
   fs.mkdirSync(brut, { recursive: true });
-  const nav = await chromium.launch();
+  // FILM_GPU=1 (PC de Seb sous WSL, avec GALLIUM_DRIVER=d3d12 et LD_LIBRARY_PATH=/usr/lib/wsl/lib) :
+  // le navigateur dessine avec la vraie carte graphique au lieu de SwiftShader. Sans la variable, rien ne change.
+  const nav = await chromium.launch(process.env.FILM_GPU
+    ? { args: ['--use-angle=gl', '--ignore-gpu-blocklist', '--enable-gpu'] } : {});
   const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'fr-FR', timezoneId: 'Europe/Paris', hasTouch: false });
   await ctx.addInitScript((v) => {
     localStorage.setItem('derniereVue', JSON.stringify(v));
