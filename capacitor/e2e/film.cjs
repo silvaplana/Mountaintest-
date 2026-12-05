@@ -113,6 +113,36 @@ function monter(images, dir, sortie) {
     '-c:v', 'libx264', '-preset', 'slow', '-crf', '20', '-movflags', '+faststart', path.resolve(sortie)], { cwd: dir });
 }
 
+// L'itinéraire du topo (tirets verts #2e9d4f) relevé sur une capture de l'écran : une suite de points (pixels CSS),
+// du bout le plus bas au plus haut, pour que la main le suive en dessinant.
+async function itineraireAEcran(page) {
+  const png = (await page.screenshot({ type: 'png' })).toString('base64');
+  return page.evaluate(async (b64) => {
+    const img = new Image(); img.src = `data:image/png;base64,${b64}`; await img.decode();
+    const k = img.width / innerWidth, c = document.createElement('canvas');
+    c.width = img.width; c.height = img.height;
+    const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+    const d = g.getImageData(0, 0, c.width, c.height).data, pts = [];
+    for (let y = 0; y < c.height; y += 2) for (let x = 0; x < c.width; x += 2) {
+      const i = (y * c.width + x) * 4;
+      if (Math.abs(d[i] - 46) < 30 && Math.abs(d[i + 1] - 157) < 30 && Math.abs(d[i + 2] - 79) < 30) {
+        const px = x / k, py = y / k;
+        if (px < innerWidth - 70 && py > 100 && py < innerHeight - 190) pts.push([px, py]);
+      }
+    }
+    if (pts.length < 20) return [];
+    const mx = pts.reduce((a, p) => a + p[0], 0) / pts.length, my = pts.reduce((a, p) => a + p[1], 0) / pts.length;
+    let sxx = 0, sxy = 0, syy = 0;
+    for (const [x, y] of pts) { sxx += (x - mx) ** 2; sxy += (x - mx) * (y - my); syy += (y - my) ** 2; }
+    const a = 0.5 * Math.atan2(2 * sxy, sxx - syy), ux = Math.cos(a), uy = Math.sin(a);
+    const t = pts.map(([x, y]) => (x - mx) * ux + (y - my) * uy), t0 = Math.min(...t), t1 = Math.max(...t);
+    const n = 24, bins = Array.from({ length: n }, () => [0, 0, 0]);
+    pts.forEach(([x, y], i) => { const b = Math.min(n - 1, Math.floor(((t[i] - t0) / (t1 - t0 || 1)) * n)); bins[b][0] += x; bins[b][1] += y; bins[b][2]++; });
+    const out = bins.filter((b) => b[2]).map((b) => ({ x: b[0] / b[2], y: b[1] / b[2] }));
+    return out[0].y < out[out.length - 1].y ? out.reverse() : out;
+  }, png);
+}
+
 async function centre(page, sel) {
   const loc = typeof sel === 'string' ? page.locator(sel).first() : sel;
   await loc.waitFor({ state: 'visible', timeout: 10_000 });
@@ -184,9 +214,30 @@ async function film() {
   const cam = await camera(page, brut);
   try {
     await page.waitForTimeout(600);
-    // Scène 1 : l'activité. Appui long = l'icône s'explique ; glisser = changer d'activité.
-    await texte(page, 'Samedi, ski de rando avec Léa. Un doute sur une icône ? Appui long : elle s\'explique.', 1600);
+    // Scène 0 : la beauté de la carte (Seb, 5/12 : « montrer la beauté de la cartographie »).
+    await texte(page, 'Samedi, ski de rando avec Léa. La carte IGN, nette jusqu\'au moindre couloir.', 600);
+    await va(page, { x: 200, y: 450 }, 200);
+    for (let i = 0; i < 4; i++) { await page.mouse.wheel(0, -150); await page.waitForTimeout(250); }
+    await page.mouse.down(); await page.mouse.move(120, 380, { steps: 40 }); await page.mouse.up();
+    await page.waitForTimeout(2500);
+    try {
+      await toucher(page, 'button[aria-label="Calques de la carte"]', 800);
+      await toucher(page, 'button[aria-label="Vue 3D du relief"]', 5000);
+      await toucher(page, 'button[aria-label="Calques de la carte"]', 800);
+      await toucher(page, 'button[aria-label="Vue 3D du relief"]', 1500);
+    } catch (e) { note(`3D : ${e.message.split('\n')[0]}`); }
+    for (let i = 0; i < 4; i++) { await page.mouse.wheel(0, 150); await page.waitForTimeout(200); }
+    await page.waitForTimeout(1200);
+
+    // Scène 0 bis : naviguer dans les icônes. Pouce vers le milieu = les mots ; vers le bord = icônes seules.
     await main(page, true);
+    await texte(page, 'Les icônes : glisse le pouce vers le milieu, chacune dit son nom.', 400);
+    await glisser(page, 'button[aria-label="Calques de la carte"]', -70, 0, 2800);
+    await texte(page, 'Vers le bord : retour aux icônes seules, la carte reprend sa place.', 400);
+    await glisser(page, 'button[aria-label="Calques de la carte"]', 70, 0, 1500);
+
+    // Scène 1 : l'activité. Appui long = l'icône s'explique ; glisser = changer d'activité.
+    await texte(page, 'Un doute sur une icône ? Appui long : elle s\'explique.', 600);
     await appuiLong(page, 'button[aria-label*="changer d\'activité"]', 900, 3500);
     await texte(page, 'Un toucher sur la carte referme l\'explication.', 600);
     await toucher(page, { x: 150, y: 470 }, 900);
@@ -208,9 +259,12 @@ async function film() {
     await texte(page, 'On prend du recul : toutes les Alpes du Sud.', 600);
     await main(page, false);
     await va(page, { x: 170, y: 420 }, 300);
-    for (let i = 0; i < 6; i++) { await page.mouse.wheel(0, 400); await page.waitForTimeout(160); }
+    for (let i = 0; i < 4; i++) { await page.mouse.wheel(0, 400); await page.waitForTimeout(160); }
     await page.waitForTimeout(2500);
     await main(page, true);
+    // Filmé le soir : sans ça, la carte n'a que des lunes. L'après-midi montre le temps qu'il fera en course.
+    const am = page.getByRole('button', { name: 'Après-midi', exact: true }).first();
+    if (await am.isVisible().catch(() => false)) await toucher(page, am, 1500);
     await texte(page, 'Les jours suivants : Météo-France pour 4 jours, puis la tendance jusqu\'à 14 jours.', 800);
     for (let i = 0; i < 6; i++) await toucher(page, 'button[aria-label="Jour suivant"]', 350);
     await page.waitForTimeout(1200);
@@ -280,14 +334,40 @@ async function film() {
     await texte(page, 'Sur la carte : le départ et l\'itinéraire.', 500);
     await toucher(page, page.getByRole('button', { name: /Sur la carte/ }).first(), 5000);
 
-    // Scène 7 : pentes et ombres, par le sous-menu Calques.
-    // La météo (allumée depuis la scène 2) cache le sous-menu Calques : on la ferme d'abord.
+    // La météo (allumée depuis la scène 2) cache la carte et le sous-menu Calques : on la ferme.
     const meteoX = page.locator('button[aria-label="Fermer la météo"]');
     if (await meteoX.isVisible().catch(() => false)) await toucher(page, meteoX, 900);
+
+    // Scène 6 : on dessine soi-même sa trace sur l'itinéraire du topo, puis le profil (Seb, 5/12).
+    try {
+      const chemin = await itineraireAEcran(page);
+      note(`itinéraire du topo : ${chemin.length} points`);
+      const fermerSki = page.locator('button.ski-tabs-close:visible').first();
+      if (await fermerSki.isVisible().catch(() => false)) await toucher(page, fermerSki, 900);
+      if (chemin.length >= 4) {
+        await texte(page, 'Sa propre trace : Traces, puis appui long et on glisse le doigt sur l\'itinéraire.', 600);
+        await toucher(page, 'button[aria-label="Tracer un parcours au doigt"]', 1200);
+        await va(page, chemin[0], 500);
+        await page.mouse.down(); await page.waitForTimeout(700);
+        for (const q of chemin.slice(1)) { await page.mouse.move(q.x, q.y, { steps: 6 }); await page.waitForTimeout(30); }
+        await page.mouse.up(); ici = chemin[chemin.length - 1];
+        await page.waitForTimeout(2500);
+        await texte(page, 'Le profil : dénivelé, et la pente à chaque pas.', 500);
+        const prof = page.getByLabel('Afficher le profil');
+        if (await prof.isVisible().catch(() => false)) await toucher(page, prof, 5000);
+        else note('profil : case introuvable');
+      }
+    } catch (e) { note(`trace : ${e.message.split('\n')[0]}`); }
+
+    // Scène 7 : pentes et ombres, par le sous-menu Calques.
     await texte(page, 'Un toucher sur Calques : le sous-menu sort.', 700);
     await toucher(page, 'button[aria-label="Calques de la carte"]', 1200);
     await texte(page, 'Les pentes : jaune 30°, orange 35°, rouge 40°, violet 45°.', 500);
-    await toucher(page, 'button[aria-label="Pentes"]', 5000);
+    await toucher(page, 'button[aria-label="Pentes"]', 1000);
+    // Au zoom de la course, les pentes ressortent mieux (Seb : « la pente ne s'est pas vue »).
+    await va(page, { x: 200, y: 420 }, 300);
+    for (let i = 0; i < 3; i++) { await page.mouse.wheel(0, -250); await page.waitForTimeout(250); }
+    await page.waitForTimeout(7000);
     await texte(page, 'Les ombres, heure par heure : quand le soleil arrive dans la pente.', 500);
     await toucher(page, 'button[aria-label="Calques de la carte"]', 1000);
     await toucher(page, 'button[aria-label="Ombres du relief"]', 9000);
