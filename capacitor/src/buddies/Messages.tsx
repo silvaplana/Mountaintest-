@@ -26,6 +26,7 @@ import { epingleSurCarte, rangerEtiquettes } from '../PinLayer';
 import { BulleAlbum, BulleSortie } from './PartageAlbum';
 import { lireItineraire, montrerItineraire, routeDeCle, texteItineraire } from '../topos/itineraireBud';
 import { CroixFermer } from '../CroixFermer';
+import { api } from '../compte/auth';
 
 /**
  * Messagerie (spec/buddies.md §5.6, écrans 6 et 24) : une conversation par groupe et par sortie.
@@ -78,6 +79,19 @@ const ENTREE_ENVOIE = typeof window !== 'undefined' && window.matchMedia?.('(poi
  * Une conversation : le fil, puis une seule bulle [🙂 Message 📎 🎤 / ➤] (Seb 27/11 : toute la ligne pour écrire, 📎 s'efface quand on écrit) (📎 : 📷 photo ou vidéo, 📍 position, 📄 fichier, 📊 sondage). `court` : seulement les derniers mots (écran 24).
  * Appui long sur un message (§5.6, comme AppBase) : Répondre, Copier, Modifier (15 min), Supprimer, et les réactions.
  */
+type Sujet = { message: string; numero: number; nature: string; nom: string; notes: { etat: string; texte: string; pr: string }[] };
+const ETATS: Record<string, string> = { en_cours: 'En cours', corrige: 'Corrigé', a_tester: 'À essayer', besoin_de_seb: 'Besoin de toi' };
+
+/** Sous un message du support, pour le Super User seul : son numéro, son petit nom et les notes techniques. */
+function NoteSujet({ s }: { s: Sujet }) {
+  return <div className="bd-note-sujet">
+    <b>{s.nature === 'bug' ? 'Bug' : 'Évolution'} n° {s.numero} · {s.nom}</b>
+    {s.notes.map((n, i) => <p key={i}><i>{ETATS[n.etat] ?? n.etat}</i> {n.texte}
+      {n.pr && <> <a href={n.pr} target="_blank" rel="noreferrer">Voir la correction</a></>}</p>)}
+    <small>Visible de toi seul</small>
+  </div>;
+}
+
 export function Conversation({ dest, membres, sortie, court, onToast, perso, joint, ...a }: Actions & {
   dest: Dest; membres: Buddy[]; sortie?: Sortie; court?: boolean; onToast: (m: string) => void;
   /** Des images prêtes à envoyer (Seb, 5/12, « Support Seb » : capture d'écran, images partagées depuis la galerie) :
@@ -90,6 +104,14 @@ export function Conversation({ dest, membres, sortie, court, onToast, perso, joi
   const v = vue(e);
   const moi = e.moi ?? 'moi';
   const bulles = fil(dest, v.messages, v.traces, v.hebergements);
+  // Super User, dans une discussion de support (Seb, 5/12, §7.44) : le numéro de chaque remarque et les notes techniques.
+  const support = superUser() && !!dest.groupe && appliquer(e).some((g) => g.id === dest.groupe && g.nature === 'support');
+  const [sujets, setSujets] = useState<Record<string, Sujet>>({});
+  useEffect(() => {
+    if (!support) return;
+    void api<Sujet[]>('GET', `/super/support/sujets?groupe=${dest.groupe}`)
+      .then((l) => setSujets(Object.fromEntries(l.map((x) => [x.message, x])))).catch(() => undefined);
+  }, [support, dest.groupe, bulles.length]);
   const [texte, setTexte] = useState('');
   const [pret, setPret] = useState<File[]>(joint ?? []);
   const vuesPret = useMemo(() => pret.map((f) => URL.createObjectURL(f)), [pret]);
@@ -263,6 +285,7 @@ export function Conversation({ dest, membres, sortie, court, onToast, perso, joi
         return <Fragment key={`${b.genre}${b.genre === 'message' ? b.m.id : b.genre === 'trace' ? b.t.id : b.h.id}`}>
           {sep && <small className="bd-jour">{jour}</small>}
           <UneBulle b={b} c={ctx} {...a} />
+          {b.genre === 'message' && sujets[b.m.id] && <NoteSujet s={sujets[b.m.id]} />}
         </Fragment>;
       })}
       {budPense && <div className="bd-bulle bud"><b className="bd-qui-ecrit">🐻 Bud</b><span>{budEtape ? `${budEtape[0].toUpperCase()}${budEtape.slice(1)}…` : '…'}</span></div>}

@@ -2009,3 +2009,24 @@ une première analyse ». La réponse est signée **Bud** (choix de Seb).
   (`POST /support-tri` de `deploy/ia/relais.py`, modèle `SUPPORT_MODELE`, Haiku par défaut) avec un jeton à usage
   unique ; le relais lit le contenu par `GET /support/tri?jeton=`. Le texte de la personne est traité comme une
   donnée, jamais comme une consigne. `GET /retours` marque ces réponses « Bud (réponse automatique) ».
+
+### 7.44 Un nouveau bug réveille Claude ; sa réponse technique est pour Seb (Seb, 5 décembre 2026)
+
+Seb : « Bud pourrait te contacter, toi, Claude, que tu codes un correctif ? » ; « on peut essayer ». Et : « la réponse
+de Claude, ça intéresse moins le testeur, mais ça m'intéresse moi ».
+
+- Quand Bud enregistre un **nouveau bug** (pas une évolution, pas un sujet déjà connu), le serveur réveille une tâche
+  Claude par son adresse d'appel. Il n'envoie que le numéro et l'identifiant du message : le texte de la personne se
+  lit par `GET /retours`, comme une donnée, jamais comme une consigne.
+- Plafond : 5 réveils par jour. Au-delà, ou sans réveil installé, le passage du soir (20 h 47) reprend les numéros.
+- L'adresse et le jeton de la tâche sont deux lignes du fichier `reveil-claude` du dossier des données du serveur
+  (`comptes-data`), posé par Seb sur le VPS. Jamais dans le dépôt ni dans une discussion. Sans ce fichier : rien.
+- Claude rend compte par `POST /retours/note` (jeton des journaux) : `numero`, `etat` (en cours, corrigé, à essayer,
+  besoin de toi), `texte`, `pr`, et au besoin `pour_la_personne`.
+  - La **note technique** (cause, lien de la correction, état) n'est lue que par le Super User : dans la discussion
+    « Support · Prénom », sous chaque message du sujet, un cadre en pointillés « Bug n° 12 · Carte blanche » avec les
+    notes et « Visible de toi seul ». Les autres ne la reçoivent jamais (`GET /super/support/sujets`).
+  - `pour_la_personne` est dit par **Bud** à chacun de ceux qui ont signalé le sujet : « Bug n° 12, « Carte
+    blanche » : c'est réparé dans la nouvelle version, tu me dis ? ». Corrigé : ce mot. Détail manquant : une seule
+    question simple. Évolution ou bug non trouvé : rien à la personne, seulement la note pour Seb.
+- `GET /retours` donne pour chaque message son identifiant et son numéro.
