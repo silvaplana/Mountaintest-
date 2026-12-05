@@ -438,6 +438,10 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
     // Une marche par glissé, même long : on sait toujours où on arrive.
     g.fait = true;
   };
+  // Tout rangé : une languette large au milieu du bord (Seb, 5/12 : « on a des gants ») ; la tirer vers le milieu, ou
+  // la toucher, ressort les icônes.
+  const languette = useRef<{ id: number; x: number } | null>(null);
+  const sortir = () => { languette.current = null; try { navigator.vibrate?.(10); } catch { /* ignoré */ } choisirNiveau(1); };
   const gesteClic = (e: React.MouseEvent) => {
     if (!glisse.current?.fait) return;
     glisse.current = null; e.stopPropagation(); e.preventDefault();
@@ -672,6 +676,11 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
         {nouveautes > 0 && <span className="nb-dot">{nouveautes}</span>}</button>}
       </div>
     </div>
+    {niveau === 0 && !help && <button className="languette" aria-label="Sortir les icônes" data-help="Tirer pour sortir les icônes"
+      onPointerDown={(e) => { languette.current = { id: e.pointerId, x: e.clientX }; try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* ignoré */ } }}
+      onPointerMove={(e) => { const l = languette.current; if (l && l.id === e.pointerId && Math.abs(e.clientX - l.x) > 30) sortir(); }}
+      onPointerCancel={() => { languette.current = null; }}
+      onClick={() => { if (languette.current) sortir(); }}><span><i /><i /></span></button>}
     </>
   );
 }
