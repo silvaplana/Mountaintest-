@@ -244,7 +244,11 @@ async function film() {
     await texte(page, 'Et les conditions : avalanche, neige, météo du massif.', 700);
     await toucher(page, 'button[aria-label="Conditions : avalanche, neige et météo"]', 6000);
     await page.mouse.wheel(0, 500); await page.waitForTimeout(2500);
-    await toucher(page, 'button.ski-tabs-close', 1200);
+    // Les conditions s'ouvrent dans leur propre fenêtre (croix .close), puis la liste Ski (.ski-tabs-close).
+    for (const croix of ['button.close[aria-label="Fermer"]', 'button.ski-tabs-close']) {
+      const c = page.locator(`${croix}:visible`).first();
+      if (await c.isVisible().catch(() => false)) await toucher(page, c, 900);
+    }
 
     // Scène 5 : le topo du Col Claire, par la loupe.
     await texte(page, 'Le topo : la loupe encore. La dernière sortie Skitour au Col Claire y est aussi, avec sa date.', 700);
