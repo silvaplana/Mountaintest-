@@ -10,6 +10,7 @@ import { api } from '../compte/auth';
 import { envoyerMessage, synchroniser } from './store';
 import { ecouterFlux } from './evenements';
 import type { EcranMontre } from './ecranMontre';
+import type { EditionMontree } from './editionMontree';
 
 export type Dest = { groupe?: string; sortie?: string };
 type Reponse = { id: string; groupe: string | null; sortie: string | null; en_ligne: string[]; url: string; jeton: string; nouveau?: boolean };
@@ -35,7 +36,17 @@ export type EtatAppel = {
 };
 
 /** Les calques de la carte, les mêmes chez ceux qui suivent. */
-export type Calques = { pente: boolean; ombres: boolean; drones: boolean; meteo: boolean };
+export type Calques = {
+  pente: boolean; ombres: boolean; drones: boolean; meteo: boolean;
+  /** Carte Soleil allumée : sa mesure et son mois (null : éteinte) ; légende des pentes ; types de chemin (Seb, 5/12). */
+  soleil?: { m: 'energie' | 'duree'; mois: number } | null; legPentes?: boolean; chemins?: boolean;
+};
+
+/**
+ * Le menu de MA trace ouvert chez celui qui montre (Seb, 5/12 : « si on clique sur afficher le profil, il faut que ça
+ * le fasse ») : chez ceux qui suivent, le même menu s'ouvre, en lecture seule, avec les mêmes cases cochées.
+ */
+export type MenuTrace = { pente: boolean; profil: boolean };
 
 /** Ce qui passe entre les téléphones pour « Suis ma carte » (spec/buddies.md §7.10). */
 export type MsgCarte = (
@@ -44,9 +55,11 @@ export type MsgCarte = (
   /** Le trait que je dessine, en direct ([] : fini). */
   | { trait: [number, number][] }
   /** La trace dont j'ai ouvert le profil (null : fermé). */
-  | { profil: { id: number; nom: string; couleur: string; ligne: [number, number][] } | null }
+  | { profil: { id: number; nom: string; couleur: string; ligne: [number, number][]; menu?: MenuTrace | null } | null }
   /** L'écran d'activité ouvert, sa fiche, ses filtres et où il en est (ecranMontre.ts). */
   | { ecran: EcranMontre }
+  /** Le panneau « Modifier » d'une trace, ouvert chez celui qui montre (editionMontree.ts ; null : fermé). */
+  | { edition: EditionMontree | null }
   | { carteFin: true }
   /** Posés à l'envoi : `s`, l'époque de cette carte (une par « j'allume ») ; `n`, le numéro du message dans l'époque. */
 ) & { s?: number; n?: number };
@@ -157,6 +170,8 @@ const VraiAppel = registerPlugin<{
 if (Capacitor.getPlatform() === 'android') void VraiAppel.addListener('essai', (x) => noter('vrai appel', x.texte)).catch(() => undefined);
 /** Je suis dans une salle (LiveKit) ou sur une carte par le serveur. */
 const branche = () => !!salle || !!parServeur;
+/** La carte passe par le serveur (REST + SSE) : les messages peuvent être plus gros que dans une salle LiveKit. */
+export const carteParServeur = () => !!parServeur;
 /** Qui je suis dans la salle, ou sur la carte par le serveur. */
 const moi = (): Voix => parServeur?.moi ?? { id: String(salle?.localParticipant.identity ?? ''), pseudo: salle?.localParticipant.name || 'Moi' };
 let minuteur: ReturnType<typeof setTimeout> | undefined;
@@ -327,11 +342,11 @@ async function entrer(r: Reponse, nom: string, muette?: { carte: string; montre:
     .on(RoomEvent.TrackUnsubscribed, (t: RemoteTrack) => { t.detach().forEach((el) => el.remove()); })
     .on(RoomEvent.DataReceived, (data: Uint8Array, p?: Participant) => {
       try {
-        const m = JSON.parse(new TextDecoder().decode(data)) as { doigt?: [number, number] | null; dn?: number } & Partial<Record<'carte' | 'traces' | 'carteFin' | 'trait' | 'profil' | 'ecran', unknown>>;
+        const m = JSON.parse(new TextDecoder().decode(data)) as { doigt?: [number, number] | null; dn?: number } & Partial<Record<'carte' | 'traces' | 'carteFin' | 'trait' | 'profil' | 'ecran' | 'edition', unknown>>;
         const k = natureDe(m);
         if (k !== 'carte' || ((m as { n?: number }).n ?? 0) % 4 === 0) noterDetail('←', k, `${data.length}o`, p?.name, `n${(m as { n?: number }).n ?? ''}`);
         if (p && 'doigt' in m) recevoirDoigt(m.doigt ?? null, m.dn ?? 0, { id: p.identity, pseudo: p.name || '?' });
-        if (p && (m.carte || m.traces || m.carteFin || m.trait || 'profil' in m || m.ecran)) recevoirCarte(m as MsgCarte, { id: p.identity, pseudo: p.name || '?' });
+        if (p && (m.carte || m.traces || m.carteFin || m.trait || 'profil' in m || m.ecran || 'edition' in m)) recevoirCarte(m as MsgCarte, { id: p.identity, pseudo: p.name || '?' });
       } catch { /* message inconnu : ignoré */ }
     })
     .on(RoomEvent.Disconnected, (r?: unknown) => { noter('salle déconnectée', String(r ?? '')); if (salle === room) fini(); })

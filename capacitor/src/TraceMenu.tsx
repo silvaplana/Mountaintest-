@@ -27,7 +27,7 @@ function hours(h: number) {
  * Menu du bas de la trace violette (tracée au doigt ou chargée) : on y coche la pente et le profil,
  * on l'enregistre sur le téléphone ou on l'efface de la carte. Même menu côté Kotlin.
  */
-export function TraceMenu({ trail, onFilm, onEdit, lien, onAssocier, pique, onPique, pin, onPinText, onPinDone, onPinDelete, elevated, slopes, onSlopes, showProfile, onShowProfile, cursor, onCursor, savedId, onSave, onDelete, onShare, onClose, navigating, onNavigate, onStopNav, paused, onPause, onResume, offline, onOffline, onGo, onTopo, vtt, ways, wayTypes, onWayTypes, runs }: {
+export function TraceMenu({ trail, onFilm, onEdit, lien, onAssocier, pique, onPique, pin, onPinText, onPinDone, onPinDelete, elevated, slopes, onSlopes, showProfile, onShowProfile, cursor, onCursor, savedId, onSave, onDelete, onShare, onClose, navigating, onNavigate, onStopNav, paused, onPause, onResume, offline, onOffline, onGo, onTopo, vtt, ways, wayTypes, onWayTypes, runs, vu }: {
   trail: Trail; elevated: ElevatedTrail | 'loading' | 'error' | null;
   /** 🎥 Survol 3D le long de la trace (grisé tant que la trace n'a pas deux points). */
   onFilm: () => void;
@@ -57,12 +57,14 @@ export function TraceMenu({ trail, onFilm, onEdit, lien, onAssocier, pique, onPi
   /** 🚵 Mode VTT : durée à vélo, pente en %, et case « type de chemin » (carte + bande sous le profil + légende). */
   vtt: boolean; /** Coche « Type de chemin » : en 🚵 et 🥾, pas en ⛷. */ ways: boolean; wayTypes: boolean; onWayTypes: (v: boolean) => void;
   runs: WayRun[] | 'loading' | 'error' | null;
+  /** 🗺 Chez celui qui suit une carte montrée : le menu de la trace de celui qui montre, en lecture seule (Seb, 5/12). */
+  vu?: boolean;
 }) {
   const el = elevated && typeof elevated === 'object' ? elevated : null;
   const wait = elevated === 'loading' ? '…' : '—';
   const sheet = useSheet('trace');
   return (
-    <section className={`trace-menu${sheet.classe}`}>
+    <section className={`trace-menu${sheet.classe}${vu ? ' vu' : ''}`} inert={vu || undefined}>
       <div {...sheet.prise}><div className="handle" />
       <div className="head">
         {/* Pas de titre (Seb 25/11) : l'onglet de saisie au-dessus suffit. */}

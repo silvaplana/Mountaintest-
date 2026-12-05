@@ -937,6 +937,14 @@ Un bloc = une PR, dans les deux applis (Capacitor et Kotlin), chacun utilisable 
   (`GET /cartes/{id}/etat`) en arrivant et à chaque réouverture du flux. Repères : `POST /cartes/{id}/doigt`. Choix
   provisoire (Super User › Utilisateurs › Journaux) : « par le serveur » (par défaut) ou « par la salle des appels » ;
   le mode choisi par celui qui montre est porté par le message (texte `sse`) et suivi par les autres.
+- **Toute ma vision chez celui qui suit (Seb, 5/12 : « toutes les fenêtres que j'ouvre […] ça s'ouvre chez la personne
+  aussi », « avec les mêmes options »)** : en plus de la vue, des traces et des écrans d'activité, partent aussi : la
+  carte Soleil (mois, énergie ou durée, sa légende), la légende des pentes, les types de chemin ; le menu de MA trace
+  (mêmes cases « Afficher la pente / le profil ») ; le panneau « Modifier » (nature `edition` : trace en cours, outil,
+  bornes, aperçu du recollage, rond qui glisse) ; la météo sur la carte (jour, moment, temps ou vent, carte simple,
+  stations, page des bulletins avalanche) ; ma trace en cours d'enregistrement. Chez celui qui suit, ces menus et
+  panneaux s'ouvrent en lecture seule. Traces envoyées : d'abord la trace ouverte, puis celles de l'écran, puis mes
+  traces hors de l'écran (30 traces et 3 000 points par le serveur, 15 et 500 pendant un appel LiveKit).
 - **Écrans d'activité montrés avec la carte (Seb, 2/12 : « que les écrans activité (ski, etc.) soient partageables,
   comme la carte »)** : quand je montre ma carte (par le serveur ou pendant un appel), l'écran d'activité que j'ouvre
   s'ouvre chez ceux qui suivent : Sorties, Carte sorties, Topos, Carte topos, Conditions (par-dessus), itinéraires
