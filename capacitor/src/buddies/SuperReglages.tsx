@@ -5,7 +5,7 @@ import { RELAIS_URL } from '../trails/webHikes';
 import { choisirTransportCarte, retenirAppelsImposes, transportCarte, type AppelsImposes } from './appel';
 
 type Modele = 'sonnet' | 'opus' | 'haiku';
-type Reglages = { facon_icones: Facon; avis_testeurs: boolean; appels: AppelsImposes; bud_modele?: Modele };
+type Reglages = { facon_icones: Facon; appels: AppelsImposes; bud_modele?: Modele };
 type BudMois = { questions: number; cout_usd: number };
 
 const usd = (n: number) => `${n.toFixed(2).replace('.', ',')} $`;
@@ -33,7 +33,7 @@ function Partie({ titre, resume, aide, children }: { titre: string; resume: stri
 
 /**
  * Onglet Réglages de l'espace Super User (Seb, 5/12, maquette appels-impose v2) : tout ce qui vaut pour tout le monde,
- * au même endroit, en parties dépliables : Bud, Appels, Bouton des icônes, Phase de test, Montrer ma carte.
+ * au même endroit, en parties dépliables : Bud, Appels, Bouton des icônes, Montrer ma carte.
  */
 export function SuperReglages({ onToast }: { onToast: (t: string) => void }) {
   const [r, setR] = useState<Reglages | null | 'erreur'>(null);
@@ -92,12 +92,6 @@ export function SuperReglages({ onToast }: { onToast: (t: string) => void }) {
       <p className="su-aide">Par défaut pour tout le monde ; chacun peut changer dans son profil.</p>
     </Partie>
 
-    <Partie titre="Phase de test" resume={r.avis_testeurs ? 'Avis montrés' : 'Avis cachés'} aide="Montrer ou cacher Un souci et Un avis">
-      <label className="bd-coche"><input type="checkbox" checked={r.avis_testeurs}
-        onChange={(e) => void changer({ avis_testeurs: e.target.checked }, e.target.checked ? 'Un souci et Un avis : montrés' : 'Un souci et Un avis : cachés')} />
-        Montrer « Un souci » et « Un avis » à tout le monde</label>
-      <p className="su-aide">Ils apparaissent avec les mots, sous la météo. Les messages arrivent dans le support.</p>
-    </Partie>
 
     {/* 🗺 Choix provisoire (Seb, 29/11), venu de « Journaux pour Claude » : vaut pour les cartes que ce téléphone montre. */}
     <Partie titre="Montrer ma carte" resume={transport === 'sse' ? 'Par le serveur' : 'Par la salle des appels'} aide="Par où passe la carte que je montre">

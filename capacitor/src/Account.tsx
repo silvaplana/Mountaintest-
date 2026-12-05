@@ -159,8 +159,8 @@ function ChoixMain() {
         : 'Les photos restent dans la galerie. Le soir, tu choisis celles du jour, puis tu tries.'}</p>
       <label className="acc-case acc-interrupteur"><input type="checkbox" checked={n} onChange={(ev) => { choisirNouvellesIcones(ev.target.checked); setN(ev.target.checked); }} />Nouvelles icônes Buddies</label>
       <label className="acc-case acc-interrupteur"><input type="checkbox" checked={aide} onChange={(ev) => { choisirAideAOuverture(ev.target.checked); setAide(ev.target.checked); }} />Aide à l'ouverture</label>
-      {/* Phase de test (Seb, 3/12) : les deux boutons de volume ensemble, ou trois doigts posés, ouvrent « Un souci » avec la capture de l'écran. */}
-      <label className="acc-case acc-interrupteur"><input type="checkbox" checked={volumes} onChange={(ev) => { choisirVolumes(ev.target.checked); setVolumes(ev.target.checked); }} />Volume + et − ensemble, ou trois doigts posés : signaler un souci</label>
+      {/* Seb, 5/12 : une capture d'écran, les deux boutons de volume ensemble ou trois doigts posés ouvrent « Support Seb » avec la capture. */}
+      <label className="acc-case acc-interrupteur"><input type="checkbox" checked={volumes} onChange={(ev) => { choisirVolumes(ev.target.checked); setVolumes(ev.target.checked); }} />Une capture d'écran ouvre « Support Seb »</label>
     </div>
   );
 }

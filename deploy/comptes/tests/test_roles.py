@@ -221,7 +221,7 @@ def test_super_user_ecrit_a_tous_ou_a_un(client, monkeypatch):
     rendre_super_user("seb")
     r = client.post("/super/message", json={"texte": "Nouvelle version demain"}, headers=entete(sub="seb"))
     assert r.json() == {"envoyes": 2}
-    assert sorted(q for qui, _ in sonne for q in qui) == sorted([julie, luc]) and {t for _, t in sonne} == {"Mountain Buddies"}
+    assert sorted(q for qui, _ in sonne for q in qui) == sorted([julie, luc]) and {t for _, t in sonne} == {"Support Seb"}
     gj = str(uuid.uuid5(buddies.ESPACE_DUO, f"support:{julie}"))
     rj = sync(client, sub="julie")
     assert [m["texte"] for m in rj["messages"] if m["groupe"] == gj] == ["Nouvelle version demain"]

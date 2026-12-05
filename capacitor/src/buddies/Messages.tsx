@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { EpingleOndesIcon } from './EpinglePartagee';
 import type { Map as MlMap } from 'maplibre-gl';
 import { Capacitor } from '@capacitor/core';
@@ -78,8 +78,10 @@ const ENTREE_ENVOIE = typeof window !== 'undefined' && window.matchMedia?.('(poi
  * Une conversation : le fil, puis une seule bulle [🙂 Message 📎 🎤 / ➤] (Seb 27/11 : toute la ligne pour écrire, 📎 s'efface quand on écrit) (📎 : 📷 photo ou vidéo, 📍 position, 📄 fichier, 📊 sondage). `court` : seulement les derniers mots (écran 24).
  * Appui long sur un message (§5.6, comme AppBase) : Répondre, Copier, Modifier (15 min), Supprimer, et les réactions.
  */
-export function Conversation({ dest, membres, sortie, court, onToast, perso, ...a }: Actions & {
+export function Conversation({ dest, membres, sortie, court, onToast, perso, joint, ...a }: Actions & {
   dest: Dest; membres: Buddy[]; sortie?: Sortie; court?: boolean; onToast: (m: string) => void;
+  /** Une capture d'écran prête à envoyer (Seb, 5/12, « Support Seb ») : elle part avec le message, ou ✕ pour l'enlever. */
+  joint?: File;
   /** 🐻 Ma conversation perso avec Bud (Seb, 4/12) : il répond à chaque message, sans « Bud, … ». */
   perso?: boolean;
 }) {
@@ -88,6 +90,9 @@ export function Conversation({ dest, membres, sortie, court, onToast, perso, ...
   const moi = e.moi ?? 'moi';
   const bulles = fil(dest, v.messages, v.traces, v.hebergements);
   const [texte, setTexte] = useState('');
+  const [pret, setPret] = useState<File | null>(joint ?? null);
+  const vuePret = useMemo(() => (pret ? URL.createObjectURL(pret) : ''), [pret]);
+  useEffect(() => () => { if (vuePret) URL.revokeObjectURL(vuePret); }, [vuePret]);
   const [occupe, setOccupe] = useState(false);
   const [selection, setSelection] = useState<string[]>([]);
   const [reponse, setReponse] = useState<MessageBuddy | null>(null);
@@ -155,8 +160,14 @@ export function Conversation({ dest, membres, sortie, court, onToast, perso, ...
     setBudPense(false);
   };
   const envoyer = () => {
-    if (!texte.trim()) return;
-    if (edition) {
+    if (!texte.trim() && !pret) return;
+    if (pret && !edition) {
+      // La capture part avec le texte, comme une photo jointe (réduite, envoyée au retour du réseau).
+      const f = pret, t = texte, r = reponse?.id;
+      void preparer(f).then((fichier) => { envoyerMessage(dest, { nature: 'fichier', fichier, texte: t, repond_a: r }); void synchroniser().catch(() => undefined); })
+        .catch((err) => onToast((err as Error).message));
+      setPret(null); setReponse(null);
+    } else if (edition) {
       if (Date.now() - Date.parse(edition.cree_le) > DELAI_MODIFIER) onToast('Ce message ne peut plus être modifié.');
       else if (texte.trim() !== edition.texte) modifierMessage(edition.id, texte);
       setEdition(null);
@@ -262,6 +273,11 @@ export function Conversation({ dest, membres, sortie, court, onToast, perso, ...
         <small>{resume((edition ?? reponse)!)}</small></span>
       <button aria-label="Renoncer" onClick={() => { if (edition) setTexte(''); setReponse(null); setEdition(null); }}>✕</button>
     </div>}
+    {pret && <div className="bd-rappel-saisie">
+      <img className="bd-pret" src={vuePret} alt="" />
+      <span className="bd-texte"><b>Capture prête</b><small>Écris ou dicte, puis envoie</small></span>
+      <button aria-label="Enlever la capture" onClick={() => setPret(null)}>✕</button>
+    </div>}
     {menu && <div className="bd-joindre">
       <button onClick={() => { setMenu(false); (sortie ? fichier : media).current?.click(); }}><span>📷</span>{sortie ? 'Photo' : 'Photo, vidéo'}</button>
       <button disabled={occupe} onClick={() => { setMenu(false); void point(); }}><span>📍</span>Ma position</button>
@@ -284,10 +300,10 @@ export function Conversation({ dest, membres, sortie, court, onToast, perso, ...
           onChange={(ev) => { setTexte(ev.target.value); signalerEcrit(k); ev.target.style.height = 'auto'; ev.target.style.height = `${Math.min(ev.target.scrollHeight, 140)}px`; }}
           onFocus={() => { setEmojis(false); setMenu(false); }}
           onKeyDown={(ev) => { if (ENTREE_ENVOIE && ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); envoyer(); } }} />
-        {!edition && !texte.trim() && <button aria-label="Joindre" className={menu ? 'actif' : ''} disabled={occupe} onClick={() => { setMenu(!menu); setEmojis(false); }}><TromboneIcon /></button>}
+        {!edition && !texte.trim() && !pret && <button aria-label="Joindre" className={menu ? 'actif' : ''} disabled={occupe} onClick={() => { setMenu(!menu); setEmojis(false); }}><TromboneIcon /></button>}
       </>}
-      {texte.trim() && !dictee.ecoute ? <button className="bd-envoyer" aria-label={edition ? 'Enregistrer' : 'Envoyer'} onClick={envoyer}>{edition ? '✓' : <EnvoyerIcon />}</button>
-        : <button className={dictee.ecoute ? 'bd-ecoute' : 'micro'} aria-label={dictee.ecoute ? 'Arrêter la dictée' : 'Dicter'} onClick={() => void dictee.basculer()}>{dictee.ecoute ? '■' : <MicIcon />}</button>}
+      {(!texte.trim() || dictee.ecoute) && <button className={dictee.ecoute ? 'bd-ecoute' : 'micro'} aria-label={dictee.ecoute ? 'Arrêter la dictée' : 'Dicter'} onClick={() => void dictee.basculer()}>{dictee.ecoute ? '■' : <MicIcon />}</button>}
+      {(texte.trim() || pret) && !dictee.ecoute && <button className="bd-envoyer" aria-label={edition ? 'Enregistrer' : 'Envoyer'} onClick={envoyer}>{edition ? '✓' : <EnvoyerIcon />}</button>}
       <input ref={media} type="file" accept="image/*,video/*" multiple hidden onChange={(ev) => void joindre(ev.target.files).finally(() => { ev.target.value = ''; })} />
       <input ref={piece} type="file" multiple hidden onChange={(ev) => void joindre(ev.target.files).finally(() => { ev.target.value = ''; })} />
       {sortie && <input ref={fichier} type="file" accept="image/*" multiple hidden onChange={(ev) => {
