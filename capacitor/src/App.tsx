@@ -28,7 +28,7 @@ import { API_URL } from './compte/auth';
 import { connecte } from './compte/auth';
 import { BandeauSortie, Buddies, ecouterBuddies, PartagePanel, useBuddies, type CarteBuddies, type DepartBuddies } from './buddies/Buddies';
 import { PointSurCarte } from './buddies/Messages';
-import { basculerPosition, BuddiesVisiblesSurCarte, PositionIcon, PositionsBuddiesSurCarte, useEpingle, VoituresSurCarte } from './buddies/Positions';
+import { basculerPosition, basculerVoiture, BuddiesVisiblesSurCarte, PositionIcon, PositionsBuddiesSurCarte, useEpingle, VoituresSurCarte } from './buddies/Positions';
 import { BarreAppel, DoigtsSurCarte, EcranSonnerie, PropositionCarteAppli, useAppel, useSonnerie } from './buddies/Appel';
 import { CarteSuivie, envoyerTrait } from './buddies/CarteSuivie';
 import { AvantAppel } from './buddies/AvantAppel';
@@ -39,7 +39,7 @@ import { partagerMaCarteAvec } from './buddies/Buddies';
 import { IconeSuisCarte } from './buddies/IconeSuisCarte';
 import { EcranSuivi } from './buddies/EcranSuivi';
 import { noterEcran, useEcranRecu } from './buddies/ecranMontre';
-import { appliquer as groupesBuddies, aujourdhui, lire as lireBuddies, envoyerMessage, mesEpingles, synchroniser, nouveautes, ouvrirSupport, reponsesSupport, partagerTrace, vue as vueBuddies, type Sortie, type TraceBuddy } from './buddies/store';
+import { appliquer as groupesBuddies, aujourdhui, lire as lireBuddies, envoyerMessage, maVoiture, mesEpingles, synchroniser, nouveautes, ouvrirSupport, reponsesSupport, partagerTrace, vue as vueBuddies, type Sortie, type TraceBuddy } from './buddies/store';
 import { AssocierPanel } from './buddies/Associer';
 import { jourIso, meteoblueUrl, setJourSortie } from './weather/liensCourse';
 import { MeteoIcon, ouvrirDansAppli } from './LiensCourse';
@@ -1937,6 +1937,7 @@ export function App() {
         positionOn={mesEpingles(buddiesEtat).length > 0}
         onPosition={() => (mesEpingles(buddiesEtat).length ? void basculerPosition(buddiesEtat, { cibles: [], nom: '' }, setToast) : setPositionQui(true))}
         onPositionLong={() => { setBuddiesDepart({ ecran: 'position', sortie: carteSortie?.sortie.id, groupe: carteSortie?.sortie.groupe }); setCarteSortie(null); setBuddies(true); }}
+        voitureOn={!!maVoiture(buddiesEtat)} onVoiture={() => void basculerVoiture(setToast)}
         onBaseLayer={() => {
           // Fond de carte : Carte auto → SCAN 25 → Plan IGN → …
           const next = fonds[(fonds.indexOf(baseLayer) + 1) % fonds.length];

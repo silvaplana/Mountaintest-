@@ -760,6 +760,18 @@ def lire_photo_voiture(u: Utilisateur = Depends(moi_requis)):
     return FileResponse(_photo_voiture(u), media_type="image/png")
 
 
+@app.get("/buddies/voitures/{qui}/photo")
+def lire_photo_voiture_buddy(qui: str, u: Utilisateur = Depends(moi_requis), s: Session = Depends(db)):
+    """La photo détourée de la voiture d'un buddy (membre d'un de mes groupes), pour sa voiture garée sur la carte."""
+    try:
+        v = s.get(Utilisateur, uuid.UUID(qui))
+    except ValueError as e:
+        raise HTTPException(404, "Pas de photo") from e
+    if v is None or not buddies.voit_ma_voiture(s, u, v.id):
+        raise HTTPException(404, "Pas de photo")
+    return lire_photo_voiture(v)
+
+
 @app.put("/buddies/photos/{pid}/{taille}")
 async def envoyer_photo(pid: str, taille: str, req: Request, j: dict = Depends(jeton_requis), s: Session = Depends(db)):
     """Le fichier d'une photo annoncée par la synchro (seul l'auteur l'envoie ; renvoyer remplace)."""

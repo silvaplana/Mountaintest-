@@ -1,9 +1,9 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import type { Map as MlMap } from 'maplibre-gl';
 import { Capacitor } from '@capacitor/core';
 import { EcoLocation } from '../gps/ecoLocation';
-import { initialesDe, lire as lireCompte } from '../compte/auth';
+import { apiFichier, initialesDe, lire as lireCompte } from '../compte/auth';
 import { epingleSurCarte, rangerEtiquettes } from '../PinLayer';
 import { couleur, Natif, useBuddies, Visage } from './Buddies';
 import { maPosition } from './Messages';
@@ -132,6 +132,17 @@ function useTous() {
  * Ma position (choix P1 de Seb, 26/11) : un point et des ondes de chaque côté, immobiles (Seb) ; éteinte, les ondes
  * sont grisées ; allumée, en gras bien marqué.
  */
+/** Voiture au trait ; garée, une épingle posée dessus (choix de Seb, 26/11). */
+export function VoitureIcon({ garee = false }: { garee?: boolean }) {
+  return <svg width="30" height="30" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+    <g transform={garee ? 'translate(0 8)' : 'translate(0 3)'}>
+      <path d="M8 33v-7l4-9a4 4 0 0 1 3.7-2.5h16.6A4 4 0 0 1 36 17l4 9v7a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2v-1H14v1a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2zM11 26h26" />
+      <circle cx="15" cy="29.5" r="1.4" fill="currentColor" /><circle cx="33" cy="29.5" r="1.4" fill="currentColor" />
+    </g>
+    {garee && <path d="M24 22s-6-5.5-6-10a6 6 0 0 1 12 0c0 4.5-6 10-6 10zM24 10.2a1.8 1.8 0 1 0 0 3.6a1.8 1.8 0 1 0 0-3.6" fill="currentColor" fillRule="evenodd" stroke="none" />}
+  </svg>;
+}
+
 export function PositionIcon({ on, size = 30 }: { on: boolean; size?: number }) {
   return <svg viewBox="0 0 48 48" width={size} height={size} aria-hidden="true" fill="none" stroke="currentColor"
     strokeWidth="2.6" strokeLinecap="round" overflow="visible">
@@ -252,6 +263,9 @@ export async function basculerVoiture(onToast: (m: string) => void) {
   } catch { onToast('Position introuvable : autorise la localisation et réessaie'); }
 }
 
+/** Photos détourées des voitures déjà lues (qui:version → adresse locale ; null : en cours). */
+const PHOTOS_VOITURES = new Map<string, string | null>();
+
 /** Les voitures garées sur la carte : chacun sa voiture (silhouette et couleur du profil), badge des initiales, heure
  * au-dessus ; un appui montre à qui elle est, la marque et le modèle (Seb, 27/11, maquette voiture-modele, style A). */
 export function VoituresSurCarte({ map }: { map: MlMap | null }) {
@@ -260,8 +274,19 @@ export function VoituresSurCarte({ map }: { map: MlMap | null }) {
   const gens = new Map([...appliquer(e).flatMap((g) => g.membres), ...vue(e).sorties.flatMap((x) => x.participants)].map((b) => [b.id, b]));
   // Ma voiture : celle de mon profil sur ce téléphone, sans attendre le serveur.
   const p = lireCompte().profil;
-  const vs = voitures(e).map((v) => v.qui === moi && p ? { ...v, modele: p.voiture_modele, forme: p.voiture_forme, couleur: p.voiture_couleur } : v);
-  const cle = vs.map((v) => `${v.qui}${v.lat}${v.lon}${v.garee_le}${v.modele}${v.forme}${v.couleur}`).join();
+  const vs = voitures(e).map((v) => v.qui === moi && p ? { ...v, modele: p.voiture_modele, forme: p.voiture_forme, couleur: p.voiture_couleur, photo: p.voiture_photo } : v);
+  // Les photos détourées (Seb, 5/12) arrivent après coup : la voiture est redessinée quand une photo est lue.
+  const [, setPhotosLues] = useState(0);
+  useEffect(() => {
+    for (const v of vs) if (v.photo && !PHOTOS_VOITURES.has(`${v.qui}:${v.photo}`)) {
+      PHOTOS_VOITURES.set(`${v.qui}:${v.photo}`, null);
+      apiFichier('GET', v.qui === moi ? '/moi/voiture/photo' : `/buddies/voitures/${v.qui}/photo`)
+        .then((b) => { PHOTOS_VOITURES.set(`${v.qui}:${v.photo}`, URL.createObjectURL(b)); setPhotosLues((n) => n + 1); })
+        .catch(() => PHOTOS_VOITURES.delete(`${v.qui}:${v.photo}`));
+    }
+  });
+  const photoDe = (v: { qui: string; photo?: number | null }) => (v.photo ? PHOTOS_VOITURES.get(`${v.qui}:${v.photo}`) ?? null : null);
+  const cle = vs.map((v) => `${v.qui}${v.lat}${v.lon}${v.garee_le}${v.modele}${v.forme}${v.couleur}${photoDe(v) ?? ''}`).join();
   useEffect(() => {
     if (!map || !vs.length) return;
     const ms = vs.map((v) => {
@@ -271,8 +296,10 @@ export function VoituresSurCarte({ map }: { map: MlMap | null }) {
       auto.className = 'bd-auto';
       const forme = FORMES.includes(v.forme as Forme) ? v.forme as Forme : null;
       const couleur = (v.couleur && v.couleur in COULEURS ? v.couleur : 'rouge') as Couleur;
-      // Sans silhouette choisie : la voiture rouge d'avant.
-      if (forme) { auto.classList.add('dessin'); auto.innerHTML = dessinVoiture(forme, couleur, 96); } else auto.textContent = '🚗';
+      // La photo détourée d'abord ; sinon la silhouette ; sans silhouette choisie : la voiture rouge d'avant.
+      const photo = photoDe(v);
+      if (photo) { auto.classList.add('photo'); const img = document.createElement('img'); img.src = photo; img.alt = ''; auto.append(img); }
+      else if (forme) { auto.classList.add('dessin'); auto.innerHTML = dessinVoiture(forme, couleur, 96); } else auto.textContent = '🚗';
       const badge = document.createElement('i');
       if (v.qui === moi) badge.className = 'moi';
       const b = gens.get(v.qui) ?? (v.qui === moi ? moiBuddy(e) : undefined);

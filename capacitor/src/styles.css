@@ -1193,6 +1193,8 @@ div.bd-rembourser { background: var(--card); border-radius: 16px; padding: 10px 
 /* Ma voiture du profil (Seb, 27/11) : silhouette dessinée, touchable ; l'appui montre à qui elle est et le modèle. */
 .bd-voiture-carte .bd-auto { pointer-events: auto; cursor: pointer; }
 .bd-voiture-carte .bd-auto.dessin { font-size: 0; }
+.bd-voiture-carte .bd-auto.photo { font-size: 0; }
+.bd-voiture-carte .bd-auto.photo img { width: 104px; max-height: 64px; object-fit: contain; filter: drop-shadow(0 0 2px #fff) drop-shadow(0 2px 3px #0006); }
 .bd-voiture-carte .bd-auto.dessin svg { display: block; }
 .bd-voiture-carte .bd-auto.dessin i { top: -10px; right: -10px; }
 .bd-voiture-carte em { display: none; font-style: normal; background: #fff; color: #16222f; font-size: 17px; line-height: 1.35;
