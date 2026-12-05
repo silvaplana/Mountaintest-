@@ -4,15 +4,15 @@ from test_serveur import client, entete  # noqa: F401  (fixture partagée)
 
 
 def test_facon_des_icones_lue_sans_connexion_et_choisie_par_le_super_user(client):
-    assert client.get("/reglages").json() == {"facon_icones": "fleche", "avis_testeurs": True}
+    assert client.get("/reglages").json() == {"facon_icones": "fleche", "avis_testeurs": True, "bud_modele": "sonnet"}
     client.get("/moi", headers=entete())
     assert client.put("/super/reglages", json={"facon_icones": "joystick"}, headers=entete()).status_code == 403
     rendre_super_user("u1")
     assert client.put("/super/reglages", json={"facon_icones": "manette"}, headers=entete()).status_code == 422
     assert client.put("/super/reglages", json={"facon_icones": "joystick"}, headers=entete()).json()["facon_icones"] == "joystick"
     assert client.get("/reglages").json()["facon_icones"] == "joystick"
-    client.put("/super/reglages", json={"facon_icones": "fleche", "avis_testeurs": True}, headers=entete())
-    assert client.get("/reglages").json() == {"facon_icones": "fleche", "avis_testeurs": True}
+    client.put("/super/reglages", json={"facon_icones": "fleche", "avis_testeurs": True, "bud_modele": "sonnet"}, headers=entete())
+    assert client.get("/reglages").json() == {"facon_icones": "fleche", "avis_testeurs": True, "bud_modele": "sonnet"}
 
 
 def test_un_souci_un_avis_montres_jusqu_a_ce_que_le_super_user_les_cache(client):
@@ -21,6 +21,17 @@ def test_un_souci_un_avis_montres_jusqu_a_ce_que_le_super_user_les_cache(client)
     client.get("/moi", headers=entete())
     rendre_super_user("u1")
     assert client.put("/super/reglages", json={"avis_testeurs": False}, headers=entete()).json() == {
-        "facon_icones": "fleche", "avis_testeurs": False}
+        "facon_icones": "fleche", "avis_testeurs": False, "bud_modele": "sonnet"}
     client.put("/super/reglages", json={"facon_icones": "joystick"}, headers=entete())
-    assert client.get("/reglages").json() == {"facon_icones": "joystick", "avis_testeurs": False}
+    assert client.get("/reglages").json() == {"facon_icones": "joystick", "avis_testeurs": False, "bud_modele": "sonnet"}
+
+
+def test_modele_de_bud_choisi_par_le_super_user_pour_tout_le_monde(client):
+    """Cerveau de Bud (Seb, 5/12) : Sonnet par défaut ; seul le Super User le change, et ça vaut pour tous."""
+    assert client.get("/reglages").json()["bud_modele"] == "sonnet"
+    client.get("/moi", headers=entete())
+    assert client.put("/super/reglages", json={"bud_modele": "opus"}, headers=entete()).status_code == 403
+    rendre_super_user("u1")
+    assert client.put("/super/reglages", json={"bud_modele": "gpt"}, headers=entete()).status_code == 422
+    assert client.put("/super/reglages", json={"bud_modele": "opus"}, headers=entete()).json()["bud_modele"] == "opus"
+    assert client.get("/reglages").json() == {"facon_icones": "fleche", "avis_testeurs": True, "bud_modele": "opus"}

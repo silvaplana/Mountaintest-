@@ -45,9 +45,17 @@ DOSSIER = os.environ.get("RELAIS_DOSSIER", "/data")
 CACHE_JOURS = 7
 MAX_ZONE_DEG = 0.4
 
-# Prix en dollars (tarif Anthropic, novembre 2026) : par million de jetons, et par recherche web.
-# Si un autre modèle est choisi (RELAIS_MODELE), adapter ces prix.
-PRIX = {"entree": 4.00, "sortie": 20.00, "cache_lecture": 0.20, "cache_ecriture": 5.00, "recherche_web": 0.01}
+# Prix en dollars (tarif Anthropic vérifié le 5/12/2026) : par million de jetons, et par recherche web.
+PRIX_MODELES = {
+    "claude-opus-5-5": {"entree": 4.00, "sortie": 20.00, "cache_lecture": 0.20, "cache_ecriture": 5.00, "recherche_web": 0.01},
+    "claude-sonnet-5-5": {"entree": 2.00, "sortie": 10.00, "cache_lecture": 0.10, "cache_ecriture": 2.50, "recherche_web": 0.01},
+    # Haiku : prix des demandes de moins de 100 000 jetons (celles de Bud).
+    "claude-haiku-5-5": {"entree": 0.10, "sortie": 0.50, "cache_lecture": 0.01, "cache_ecriture": 0.125, "recherche_web": 0.01},
+}
+PRIX = PRIX_MODELES.get(MODELE, PRIX_MODELES["claude-opus-5-5"])
+# Cerveau de Bud, choisi par le Super User pour tout le monde (Seb, 5/12) : réglage « bud_modele » du serveur des comptes.
+MODELES_BUD = {"sonnet": "claude-sonnet-5-5", "opus": "claude-opus-5-5", "haiku": "claude-haiku-5-5"}
+BUD_DEFAUT = "sonnet"
 
 client = anthropic.Anthropic()  # lit ANTHROPIC_API_KEY
 verrou = threading.Lock()
@@ -2574,18 +2582,39 @@ def _texte(v) -> str:
     return t.replace("\xa0", " ").strip()
 
 
+_bud_reglage = {"t": 0.0, "v": BUD_DEFAUT}
+
+
+def modele_bud() -> str:
+    """Nom court du cerveau de Bud (sonnet, opus, haiku) lu sur le serveur des comptes, gardé 60 s ; Sonnet s'il est injoignable."""
+    if time.time() - _bud_reglage["t"] > 60:
+        try:
+            with urllib.request.urlopen(f"{COMPTES_URL}/reglages", timeout=5) as r:
+                v = json.loads(r.read()).get("bud_modele")
+            _bud_reglage["v"] = v if v in MODELES_BUD else BUD_DEFAUT
+        except Exception:  # noqa: BLE001 (serveur des comptes injoignable : on garde le dernier choix connu)
+            pass
+        _bud_reglage["t"] = time.time()
+    return _bud_reglage["v"]
+
+
 def appeler(consigne: str, demande: str, outil: dict, recherches: int = 4, domaines: list | None = None, locaux: dict | None = None,
-            progres=None):
+            progres=None, modele: str = MODELE):
     """Un échange avec Claude (recherche web permise) jusqu'à l'appel de l'outil final. Renvoie (entrée de l'outil, coût, jetons).
     locaux : outils lus ici (nom → (définition, fonction(entrée) → résultat)), par exemple chercher dans skitour pour Bud.
-    progres : fonction(texte) appelée à chaque étape (Bud la montre dans l'appli)."""
+    progres : fonction(texte) appelée à chaque étape (Bud la montre dans l'appli).
+    modele : identifiant Claude (Bud suit le réglage du Super User, les autres demandes MODELE)."""
     locaux = locaux or {}
+    prix = PRIX_MODELES.get(modele, PRIX)
+    # Haiku n'a pas de repli automatique en cas de refus : on n'envoie le paramètre qu'aux autres.
+    repli = {} if "haiku" in modele else {"betas": ["server-side-fallback-2026-07-01"], "fallbacks": "default"}
     messages = [{"role": "user", "content": demande}]
     cout, jetons = 0.0, {"entree": 0, "sortie": 0, "recherches_web": 0}
     for _ in range(7):
         r = client.beta.messages.create(
-            model=MODELE, max_tokens=8000,
-            betas=["server-side-fallback-2026-07-01"], fallbacks="default",
+            model=modele, max_tokens=8000, **repli,
+            # Cache des prompts : consigne, outils et tours précédents relus à 5 % du prix (5 min).
+            cache_control={"type": "ephemeral"},
             output_config={"effort": "low"},
             system=consigne,
             tools=[{"type": "web_search_20260209", "name": "web_search", "max_uses": recherches,
@@ -2598,8 +2627,8 @@ def appeler(consigne: str, demande: str, outil: dict, recherches: int = 4, domai
         lec, ecr = getattr(u, "cache_read_input_tokens", 0) or 0, getattr(u, "cache_creation_input_tokens", 0) or 0
         stu = getattr(u, "server_tool_use", None)
         rech = (getattr(stu, "web_search_requests", 0) or 0) if stu else 0
-        cout += (ent * PRIX["entree"] + sor * PRIX["sortie"] + lec * PRIX["cache_lecture"] + ecr * PRIX["cache_ecriture"]) / 1e6 \
-            + rech * PRIX["recherche_web"]
+        cout += (ent * prix["entree"] + sor * prix["sortie"] + lec * prix["cache_lecture"] + ecr * prix["cache_ecriture"]) / 1e6 \
+            + rech * prix["recherche_web"]
         jetons["entree"] += ent + lec + ecr; jetons["sortie"] += sor; jetons["recherches_web"] += rech
         appel = next((b for b in r.content if b.type == "tool_use" and b.name == outil["name"]), None)
         if appel:
@@ -3088,6 +3117,27 @@ def cumuls():
     return {"cumul_mois_usd": round(du_mois, 4), "cumul_total_usd": round(total, 4), "recherches_payantes": n}
 
 
+def bud_mois() -> dict:
+    """Questions à Bud du mois en cours et leur coût, en tout et par cerveau (rubrique Bud des réglages du Super User)."""
+    mois, t = time.strftime("%Y-%m"), {"questions": 0, "cout_usd": 0.0, "par_modele": {}}
+    try:
+        with open(_fichier("couts.jsonl")) as f:
+            for l in f:
+                try:
+                    c = json.loads(l)
+                except ValueError:
+                    continue
+                if c.get("type") != "bud" or not c.get("date", "").startswith(mois):
+                    continue
+                # Avant le 5/12, Bud tournait toujours sur Opus (pas de champ « modele »).
+                m = t["par_modele"].setdefault(c.get("modele", "opus"), {"questions": 0, "cout_usd": 0.0})
+                for d in (t, m):
+                    d["questions"] += 1; d["cout_usd"] = round(d["cout_usd"] + c.get("cout_usd", 0), 4)
+    except OSError:
+        pass
+    return t
+
+
 def detail_couts():
     """Cumul par usage (randos, voiture, voyage, hebergement, facture…) pour l'écran « Usage IA et mémoire » de l'appli."""
     par = {}
@@ -3140,7 +3190,7 @@ class Relais(BaseHTTPRequestHandler):
 
     def do_GET(self):
         # Page d'état : modèle et cumul des coûts (aucune donnée sensible).
-        self._json(200, {"ok": True, "modele": MODELE, "routes": ["randos", "bud", "voiture", "voyage", "invitation", "hebergement", "facture", "photos-choix", "skitour", "skitour-liste", "skitour-sortie", "skitour-massifs", "skitour-photo", "skitour-tout", "skitour-details", "skitour-topo", "skitour-topos", "visugpx-liste", "visugpx-trace", "geotrek-liste", "geotrek-trace", "refuges", "skitour-chercher", "bera", "bera-pdf", "bera-zone", "bera-image", "stations-meteo", "eaws"], "eaws": EAWS_ETAT, "meteofrance": bool(METEOFRANCE_CLE or METEOFRANCE_APP), "geotrek": GEOTREK_ETAT, "skitour": bool(SKITOUR_CLE), "visugpx": bool(VISUGPX_CLE), "visugpx_champs": sorted(VISUGPX_CHAMPS), **appels_visugpx(), "skitour_champs": sorted(CHAMPS_VUS), "skitour_depart": sorted(CHAMPS_DEPART), "mail": MAIL_ACTIF, **cumuls(), **detail_couts(), **appels_skitour(), "skitour_topo_brut": TOPO_BRUT})
+        self._json(200, {"ok": True, "modele": MODELE, "routes": ["randos", "bud", "voiture", "voyage", "invitation", "hebergement", "facture", "photos-choix", "skitour", "skitour-liste", "skitour-sortie", "skitour-massifs", "skitour-photo", "skitour-tout", "skitour-details", "skitour-topo", "skitour-topos", "visugpx-liste", "visugpx-trace", "geotrek-liste", "geotrek-trace", "refuges", "skitour-chercher", "bera", "bera-pdf", "bera-zone", "bera-image", "stations-meteo", "eaws"], "eaws": EAWS_ETAT, "meteofrance": bool(METEOFRANCE_CLE or METEOFRANCE_APP), "geotrek": GEOTREK_ETAT, "skitour": bool(SKITOUR_CLE), "visugpx": bool(VISUGPX_CLE), "visugpx_champs": sorted(VISUGPX_CHAMPS), **appels_visugpx(), "skitour_champs": sorted(CHAMPS_VUS), "skitour_depart": sorted(CHAMPS_DEPART), "mail": MAIL_ACTIF, **cumuls(), **detail_couts(), "bud_mois": bud_mois(), "bud_modele": modele_bud(), **appels_skitour(), "skitour_topo_brut": TOPO_BRUT})
 
     def _visugpx(self, liste: bool):
         if not VISUGPX_CLE:
@@ -3634,21 +3684,22 @@ class Relais(BaseHTTPRequestHandler):
                 return self._json(429, {"erreur": f"Bud a assez parlé pour aujourd'hui ({MAX_PAR_JOUR} demandes)"})
             _ecrire("quota.json", {jour: quota.get(jour, 0) + 1})
         etape(suivi, "je lis ta question")
+        cerveau = modele_bud()
         try:
             r, cout, jetons = appeler(CONSIGNE_BUD, f"Aujourd'hui : {jour}\n\n{contexte}\n\n" + (f"Sites à regarder en priorité pour un hébergement : {', '.join(sites)}\n\n" if sites else "") + f"Question : {question}", OUTIL_BUD, 4,
                                       locaux={"chercher_skitour": (OUTIL_SKITOUR, lambda e: (etape(suivi, f"je cherche « {str(e.get('nom', ''))[:60]} » dans skitour"),
                                                                                              skitour_chercher(str(e.get("nom", ""))[:80], 5))[1]),
                                               "chercher_itineraires": (OUTIL_ITINERAIRES, lambda e: chercher_itineraires(e, jeton, lambda t: etape(suivi, t)))},
-                                      progres=lambda t: etape(suivi, t))
+                                      progres=lambda t: etape(suivi, t), modele=MODELES_BUD[cerveau])
         except anthropic.APIError as e:
             return self._json(502, {"erreur": message_simple(e)})
         except Exception as e:  # noqa: BLE001
             return self._json(502, {"erreur": f"Bud ne répond pas : {e}"})
         with verrou:
             with open(_fichier("couts.jsonl"), "a") as f:
-                f.write(json.dumps({"date": time.strftime("%Y-%m-%d %H:%M:%S"), "type": "bud", "cout_usd": cout, **jetons}) + "\n")
-        print(f"{jour} bud : {cout:.3f} $", flush=True)
-        self._json(200, {**r, "cout_usd": cout, **cumuls()})
+                f.write(json.dumps({"date": time.strftime("%Y-%m-%d %H:%M:%S"), "type": "bud", "modele": cerveau, "cout_usd": cout, **jetons}) + "\n")
+        print(f"{jour} bud ({cerveau}) : {cout:.3f} $", flush=True)
+        self._json(200, {**r, "modele": MODELES_BUD[cerveau], "cout_usd": cout, **cumuls()})
 
     def _invitation(self):
         if not MAIL_ACTIF:

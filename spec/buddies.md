@@ -420,6 +420,12 @@ panneau du §3.4 **(Seb)**.
 - **Bud dit où il en est** (Seb, 4/12) : pendant qu'il réfléchit, sa bulle « … » montre l'étape en cours (« je cherche
   les itinéraires autour de Ceillac », « 47 trouvés, 18 gardés », « je mesure les traces : 5 / 12 », « je réfléchis à ce
   que j'ai trouvé »). L'appli envoie un numéro de suivi dans `/bud` et lit `/bud-etat` toutes les 2 s (gardé 10 min, en mémoire).
+- **Cerveau de Bud** (Seb, 5/12) : Sonnet par défaut ; le Super User choisit Sonnet, Opus ou Haiku dans Super User ›
+  Réglages › Bud, **pour tout le monde**. Serveur des comptes : `GET /reglages` rend `bud_modele`
+  (`sonnet|opus|haiku`), `PUT /super/reglages {bud_modele}`. Le relais IA le relit toutes les 60 s (Sonnet s'il est
+  injoignable), garde les consignes en cache 5 min et compte le coût au prix du modèle utilisé ; `GET /mountaintest-ia/`
+  rend `bud_mois` (questions et coût du mois, en tout et par modèle). Coût estimé par question : Sonnet ≈ 0,05 $,
+  Opus ≈ 0,09 $, Haiku < 0,01 $.
 
 ## 6. Données (première esquisse)
 

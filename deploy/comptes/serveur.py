@@ -1037,18 +1037,23 @@ def reglages(s: Session = Depends(db)):
     r = s.get(Reglage, "facon_icones")
     # « Un souci » / « Un avis » (Seb, 1/12) : montrés pendant la phase de test, jusqu'à ce que le Super User les cache.
     a = s.get(Reglage, "avis_testeurs")
-    return {"facon_icones": r.valeur if r else "fleche", "avis_testeurs": a.valeur != "0" if a else True}
+    # Modèle de Bud pour tout le monde (Seb, 5/12) : lu par le relais IA à chaque question, Sonnet par défaut.
+    b = s.get(Reglage, "bud_modele")
+    return {"facon_icones": r.valeur if r else "fleche", "avis_testeurs": a.valeur != "0" if a else True,
+            "bud_modele": b.valeur if b else "sonnet"}
 
 
 class NouveauxReglages(BaseModel):
     facon_icones: str | None = Field(default=None, pattern="^(fleche|joystick)$")
     avis_testeurs: bool | None = None
+    bud_modele: str | None = Field(default=None, pattern="^(sonnet|opus|haiku)$")
 
 
 @app.put("/super/reglages")
 def changer_reglages(n: NouveauxReglages, _u: Utilisateur = Depends(super_user_requis), s: Session = Depends(db)):
     for cle, valeur in (("facon_icones", n.facon_icones),
-                        ("avis_testeurs", None if n.avis_testeurs is None else "1" if n.avis_testeurs else "0")):
+                        ("avis_testeurs", None if n.avis_testeurs is None else "1" if n.avis_testeurs else "0"),
+                        ("bud_modele", n.bud_modele)):
         if valeur is None:
             continue
         r = s.get(Reglage, cle)
