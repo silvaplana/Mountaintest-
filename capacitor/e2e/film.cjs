@@ -54,6 +54,7 @@ function decor() {
     font:600 19px/1.3 system-ui,sans-serif;padding:12px 14px;border-radius:16px;box-shadow:0 4px 14px #0005;
     transition:opacity .35s, transform .35s}
   #film-texte.cache{opacity:0;transform:translateY(-8px)}
+  #film-texte.bas{top:auto;bottom:120px}
   #film-image{position:fixed;inset:0;z-index:2147483640;background:#fff center/cover no-repeat;opacity:0;transition:opacity .4s;pointer-events:none}
   #film-image.on{opacity:1}`;
   const main = '<svg viewBox="0 0 58 72" width="58" height="72"><path fill="#fff" stroke="#16222f" stroke-width="2.6" stroke-linejoin="round" d="M19 3c3.3 0 6 2.7 6 6v20c1-2.5 3.5-3.6 6-2.8 2.4.8 3.6 2.6 3.6 5 1-1.8 3.3-2.6 5.4-1.8 2.4.9 3.4 2.8 3.4 5.2 1.8-1 4.3-.8 5.6 1 1.4 1.8 1.5 3.6 1.5 6.2v10.5c0 9.5-6.4 16.7-16.5 16.7h-5.2c-7 0-10.6-3.4-14-8.6L5.6 46.6c-1.7-2.7-1-5.4.9-6.6 2.6-1.6 5.3-.8 7 1.6L17 46V9c0-3.3 0-6 2-6z"/></svg>';
@@ -74,6 +75,7 @@ function decor() {
     }, true);
     addEventListener('pointerup', () => a.classList.remove('on'), true);
     window.__film = {
+      bas: (on) => t.classList.toggle('bas', on),
       texte: (s) => { t.classList.add('cache'); setTimeout(() => { t.textContent = s; if (s) t.classList.remove('cache'); }, s && t.textContent ? 350 : 0); },
       main: (on) => { m.style.opacity = on ? '1' : '0'; },
       image: (src) => { if (src) im.style.backgroundImage = `url(${src})`; im.classList.toggle('on', !!src); },
@@ -251,19 +253,19 @@ async function film() {
     // Scène 2 : la météo en plan large, jusqu'à la tendance.
     await texte(page, 'La météo : un toucher sur Météo.', 1200);
     await toucher(page, 'button[aria-label="Météo et météo montagne"], button[aria-label="Météo sur la carte"]', 2500);
+    // Filmé le soir : sans ça, la carte n'a que des lunes (Seb : « horrible »). Demain après-midi, AVANT de dézoomer.
+    await toucher(page, 'button[aria-label="Jour suivant"]', 700);
+    const am = page.getByRole('button', { name: 'Après-midi', exact: true }).first();
+    if (await am.isEnabled().catch(() => false)) await toucher(page, am, 1200);
     await texte(page, 'On prend du recul : toutes les Alpes du Sud.', 600);
     await main(page, false);
     await va(page, { x: 170, y: 420 }, 300);
-    for (let i = 0; i < 4; i++) { await page.mouse.wheel(0, 400); await page.waitForTimeout(160); }
-    await page.waitForTimeout(2500);
+    for (let i = 0; i < 3; i++) { await page.mouse.wheel(0, 400); await page.waitForTimeout(160); }
+    // Le VPS charge lentement les tuiles : on attend une carte pleine.
+    await page.waitForTimeout(6000);
     await main(page, true);
-    // Filmé le soir : sans ça, la carte n'a que des lunes. L'après-midi montre le temps qu'il fera en course.
-    // L'après-midi du jour est passé (bouton grisé) : on prend celui de demain.
-    await toucher(page, 'button[aria-label="Jour suivant"]', 900);
-    const am = page.getByRole('button', { name: 'Après-midi', exact: true }).first();
-    if (await am.isEnabled().catch(() => false)) await toucher(page, am, 1500);
     await texte(page, 'Les jours suivants : Météo-France pour 4 jours, puis la tendance jusqu\'à 14 jours.', 800);
-    for (let i = 0; i < 5; i++) await toucher(page, 'button[aria-label="Jour suivant"]', 350);
+    for (let i = 0; i < 4; i++) await toucher(page, 'button[aria-label="Jour suivant"]', 350);
     await page.waitForTimeout(1200);
 
     // Scène 3 : la loupe trouve le Col Claire, puis Meteoblue pour cet endroit (Seb, 5/12).
@@ -274,6 +276,14 @@ async function film() {
     await texte(page, 'On touche le bon résultat : la carte y va.', 500);
     const lieu = page.locator('li, button').filter({ hasText: /col claire/i }).filter({ hasNotText: /topo ·|sortie ·/ }).first();
     await toucher(page, lieu, 3000);
+    // Le col en relief (Seb, 5/12 : « montrer la 3D pour bien voir le col »).
+    try {
+      await texte(page, 'En relief : Calques › Vue 3D, pour voir le col tel qu\'il est.', 400);
+      await toucher(page, 'button[aria-label="Calques de la carte"]', 900);
+      await toucher(page, 'button[aria-label="Vue 3D du relief"]', 7000);
+      await toucher(page, 'button[aria-label="Calques de la carte"]', 900);
+      await toucher(page, 'button[aria-label="Vue 3D du relief"]', 2500);
+    } catch (e) { note(`3D : ${e.message.split('\n')[0]}`); }
     await texte(page, 'Le Col Claire est sous la mire : Meteoblue donne sa météo détaillée.', 900);
     const popup = ctx.waitForEvent('page', { timeout: 15_000 }).catch(() => null);
     await toucher(page, 'button[aria-label="Meteoblue au centre de la carte, ce jour-là"]', 300);
@@ -376,15 +386,20 @@ async function film() {
     await va(page, { x: 200, y: 420 }, 300);
     for (let i = 0; i < 3; i++) { await page.mouse.wheel(0, -250); await page.waitForTimeout(250); }
     await page.waitForTimeout(7000);
+    // La barre des ombres est en haut : le texte descend pour ne pas la cacher (Seb, 5/12).
+    await page.evaluate(() => window.__film.bas(true));
     await texte(page, 'Les ombres, heure par heure : quand le soleil arrive dans la pente.', 500);
     await toucher(page, 'button[aria-label="Calques de la carte"]', 1000);
     await toucher(page, 'button[aria-label="Ombres du relief"]', 9000);
     await toucher(page, 'button[aria-label="Lire le film"]', 9000);
     await texte(page, 'Et le soleil du mois : au soleil la neige transforme, à l\'ombre elle reste froide.', 500);
-    await toucher(page, 'button[aria-label="Calques de la carte"]', 1000);
-    await toucher(page, 'button[aria-label="Ombres du relief"]', 800);
-    await toucher(page, 'button[aria-label="Calques de la carte"]', 1000);
-    await toucher(page, 'button[aria-label^="Carte Soleil"]', 7000);
+    const soleil = page.locator('button[aria-label^="Carte Soleil"]');
+    for (let i = 0; i < 2 && !(await soleil.isVisible().catch(() => false)); i++) {
+      await toucher(page, 'button[aria-label="Calques de la carte"]', 1200);
+      note(`Calques ouvert : ${(await page.locator('.sous button').evaluateAll((bs) => bs.map((b) => b.getAttribute('aria-label')))).join(' | ')}`);
+    }
+    await toucher(page, soleil, 8000);
+    await page.evaluate(() => window.__film.bas(false));
     await texte(page, '', 1200);
   } catch (e) {
     note(`ÉCHEC : ${e.message}`);
