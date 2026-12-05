@@ -55,7 +55,8 @@ import { CroixFermer } from '../CroixFermer';
 export const Natif = registerPlugin<{
   pickContact(): Promise<{ nom: string; telephone: string }>;
   /** 🎤 Dictée dans l'appli (SpeechRecognizer d'Android, sans sa fenêtre) : phrases en cours et finies, niveau du son. */
-  ecouter(): Promise<void>;
+  /** continu : on n'arrête pas après deux silences (messagerie, comme Claude : on finit par la flèche). */
+  ecouter(o?: { continu?: boolean }): Promise<void>;
   arreterEcoute(): Promise<void>;
   /** Ouvre un fichier du cache de l'appli avec l'appli du téléphone (PDF…). */
   ouvrirFichier(o: { chemin: string; mime: string }): Promise<void>;

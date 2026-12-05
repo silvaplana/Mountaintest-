@@ -18,7 +18,7 @@ const Reconnaissance = (window as unknown as { SpeechRecognition?: new () => SR;
   ?? (window as unknown as { webkitSpeechRecognition?: new () => SR }).webkitSpeechRecognition;
 
 /** `ajouter` reçoit chaque phrase finie ; `partiel` : la phrase en cours ; `niveau` : 0 à 1, pour l'onde. */
-export function useDictee(ajouter: (t: string) => void, onToast: (m: string) => void) {
+export function useDictee(ajouter: (t: string) => void, onToast: (m: string) => void, continu = false) {
   const [ecoute, setEcoute] = useState(false);
   const [partiel, setPartiel] = useState('');
   const [niveau, setNiveau] = useState(0);
@@ -28,12 +28,17 @@ export function useDictee(ajouter: (t: string) => void, onToast: (m: string) => 
   // Bug n° 3 (5/12) : onToast change à chaque rendu de l'appli ; s'il relançait l'effet, son nettoyage coupait la dictée.
   const toast = useRef(onToast);
   toast.current = onToast;
+  // Après « finir » (la flèche de la messagerie), la phrase qu'Android rend encore en s'arrêtant est déjà partie.
+  const ignorer = useRef(false);
+  const partielRef = useRef('');
+  partielRef.current = partiel;
 
   // Android : les phrases et le niveau du son arrivent en événements.
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
     const hs = [
       Natif.addListener('dictee', (x) => {
+        if (ignorer.current) return;
         if (x.fini) { setPartiel(''); if (x.texte.trim()) ajout.current(x.texte.trim()); } else setPartiel(x.texte);
       }),
       // rms en dB, à peu près de -2 (silence) à 10 (voix forte).
@@ -52,15 +57,17 @@ export function useDictee(ajouter: (t: string) => void, onToast: (m: string) => 
       if (Capacitor.isNativePlatform()) void Natif.arreterEcoute().catch(() => undefined); else sr.current?.stop();
       return;
     }
+    ignorer.current = false;
     if (Capacitor.isNativePlatform()) {
       setEcoute(true);
-      try { await Natif.ecouter(); } catch (e) { setEcoute(false); onToast((e as Error).message === 'micro' ? 'Autorise le micro pour dicter' : 'Dictée indisponible : touche 🎤 sur le clavier'); }
+      try { await Natif.ecouter(continu ? { continu } : undefined); } catch (e) { setEcoute(false); onToast((e as Error).message === 'micro' ? 'Autorise le micro pour dicter' : 'Dictée indisponible : touche 🎤 sur le clavier'); }
       return;
     }
     if (!Reconnaissance) { onToast('Touche 🎤 sur le clavier pour dicter'); return; }
     const r = new Reconnaissance();
     r.lang = 'fr-FR'; r.continuous = true; r.interimResults = true;
     r.onresult = (ev) => {
+      if (ignorer.current) return;
       let p = '';
       for (let i = ev.resultIndex; i < ev.results.length; i++) {
         if (ev.results[i].isFinal) ajout.current(ev.results[i][0].transcript.trim()); else p += ev.results[i][0].transcript;
@@ -71,8 +78,16 @@ export function useDictee(ajouter: (t: string) => void, onToast: (m: string) => 
     r.onend = () => { setEcoute(false); setPartiel(''); setNiveau(0); };
     sr.current = r; r.start(); setEcoute(true);
   };
+  /** Finir tout de suite (la flèche) : arrête l'écoute et rend la phrase en cours, qui ne s'ajoutera plus. */
+  const finir = () => {
+    const p = partielRef.current.trim();
+    ignorer.current = true;
+    setEcoute(false); setPartiel(''); setNiveau(0);
+    if (Capacitor.isNativePlatform()) void Natif.arreterEcoute().catch(() => undefined); else sr.current?.stop();
+    return p;
+  };
   useEffect(() => () => sr.current?.stop(), []);
-  return { ecoute, partiel, niveau, basculer };
+  return { ecoute, partiel, niveau, basculer, finir };
 }
 
 /**

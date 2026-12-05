@@ -35,3 +35,17 @@ describe('dictée sur le téléphone', () => {
     await act(async () => { racine.unmount(); });
   });
 });
+
+describe('dictée continue de la messagerie (comme Claude, 5/12)', () => {
+  it('demande au téléphone de ne pas s’arrêter sur les silences', async () => {
+    natif.ecouter.mockClear();
+    let d!: ReturnType<typeof useDictee>;
+    function Continu() { d = useDictee(() => undefined, () => undefined, true); return null; }
+    document.body.innerHTML = '<div id="r"></div>';
+    const racine = createRoot(document.getElementById('r')!);
+    await act(async () => { racine.render(<Continu />); });
+    await act(async () => { await d.basculer(); });
+    expect(natif.ecouter).toHaveBeenCalledWith({ continu: true });
+    await act(async () => { racine.unmount(); });
+  });
+});

@@ -254,6 +254,8 @@ public class BuddiesPlugin extends Plugin {
     private boolean voulue;
     private int silences;
     private static final int SILENCES_MAX = 2;
+    /** Messagerie (comme Claude, 5/12) : pas d'arrêt sur les silences, on finit par la flèche ou ■. */
+    private boolean continu;
 
     @PluginMethod
     public void ecouter(PluginCall call) {
@@ -274,6 +276,7 @@ public class BuddiesPlugin extends Plugin {
                 reco.setRecognitionListener(ecouteur);
             }
             voulue = true;
+            continu = call.getBoolean("continu", false);
             silences = 0;
             lancer();
             call.resolve();
@@ -303,7 +306,7 @@ public class BuddiesPlugin extends Plugin {
     }
 
     private void suite() {
-        if (voulue && silences < SILENCES_MAX) { lancer(); return; }
+        if (voulue && (continu || silences < SILENCES_MAX)) { lancer(); return; }
         voulue = false;
         prevenir("dicteeFin", new JSObject());
     }
