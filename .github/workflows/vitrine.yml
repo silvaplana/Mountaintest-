@@ -1,13 +1,12 @@
 name: Captures pour la vitrine
 
 # Captures de l'animation « Préparer ta sortie à plusieurs » (couloirs Davin et Col Claire, 23 avril).
-# Lancé à la main, ou quand le script change sur une branche claude/. Les images vont dans la branche
+# Les images vont dans la branche
 # « captures-vitrine » (le cloud de Claude ne peut pas télécharger les artefacts).
+# Lancé à la main seulement (5/12) : le VPS n'a qu'un runner, et 13 min de captures à chaque poussée faisaient
+# attendre la compilation de main.
 on:
   workflow_dispatch:
-  push:
-    branches: ['claude/**']
-    paths: ['capacitor/e2e/vitrine-*.cjs', '.github/workflows/vitrine.yml']
 
 permissions:
   contents: write
