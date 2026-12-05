@@ -1,0 +1,1522 @@
+{
+ "documents": [
+  {
+   "document_id": 1971653,
+   "version": 1,
+   "locales": [
+    {
+     "version": 1,
+     "lang": "fr",
+     "title": "Bonhomme du Tsapi : Depuis Bourg St-Pierre",
+     "summary": null
+    }
+   ],
+   "quality": "fine",
+   "geometry": {
+    "version": 1,
+    "geom": "{\"type\": \"Point\", \"coordinates\": [804226.077995, 5773575.472342]}",
+    "has_geom_detail": false
+   },
+   "activities": [
+    "skitouring"
+   ],
+   "condition_rating": "average",
+   "date_end": "2026-12-04",
+   "date_start": "2026-12-04",
+   "elevation_max": 2802,
+   "height_diff_up": 1150,
+   "public_transport": false,
+   "ski_rating": "2.3",
+   "labande_global_rating": "PD",
+   "available_langs": [
+    "fr"
+   ],
+   "areas": [
+    {
+     "document_id": 14437,
+     "version": 6,
+     "locales": [
+      {
+       "version": 8,
+       "lang": "fr",
+       "title": "Valais W - Alpes Pennines W"
+      }
+     ],
+     "area_type": "range",
+     "available_langs": null,
+     "protected": false,
+     "type": "a"
+    },
+    {
+     "document_id": 14067,
+     "version": 11,
+     "locales": [
+      {
+       "version": 1,
+       "lang": "fr",
+       "title": "Suisse"
+      }
+     ],
+     "area_type": "country",
+     "available_langs": null,
+     "protected": false,
+     "type": "a"
+    },
+    {
+     "document_id": 14384,
+     "version": 9,
+     "locales": [
+      {
+       "version": 12,
+       "lang": "fr",
+       "title": "Valais"
+      }
+     ],
+     "area_type": "admin_limits",
+     "available_langs": null,
+     "protected": false,
+     "type": "a"
+    }
+   ],
+   "author": {
+    "name": "meije_23",
+    "user_id": 460329,
+    "created_at": "2026-12-04T16:56:45.378801+00:00"
+   },
+   "protected": false,
+   "type": "o",
+   "img_count": 5,
+   "license": {
+    "id": "CC-BY-NC-ND-3.0",
+    "url": "https://creativecommons.org/licenses/by-nc-nd/3.0/",
+    "attribution_url": "https://www.camptocamp.org/outings/history/1971653/fr"
+   }
+  },
+  {
+   "document_id": 1970950,
+   "version": 2,
+   "locales": [
+    {
+     "version": 2,
+     "lang": "fr",
+     "title": "Direction Mont de Vertosan - Sommet S par le vallon de Verrogne ",
+     "summary": null
+    }
+   ],
+   "quality": "fine",
+   "geometry": {
+    "version": 1,
+    "geom": "{\"type\": \"Point\", \"coordinates\": [798874.209554, 5743069.191679]}",
+    "has_geom_detail": true
+   },
+   "activities": [
+    "skitouring"
+   ],
+   "condition_rating": "good",
+   "date_end": "2026-12-01",
+   "date_start": "2026-12-01",
+   "elevation_max": 2630,
+   "height_diff_up": 850,
+   "public_transport": false,
+   "ski_rating": "2.3",
+   "labande_global_rating": "PD+",
+   "available_langs": [
+    "fr"
+   ],
+   "areas": [
+    {
+     "document_id": 280072,
+     "version": 1,
+     "locales": [
+      {
+       "version": 5,
+       "lang": "fr",
+       "title": "Vallée d'Aoste"
+      }
+     ],
+     "area_type": "admin_limits",
+     "available_langs": null,
+     "protected": false,
+     "type": "a"
+    },
+    {
+     "document_id": 14270,
+     "version": 9,
+     "locales": [
+      {
+       "version": 2,
+       "lang": "fr",
+       "title": "Italie"
+      }
+     ],
+     "area_type": "country",
+     "available_langs": null,
+     "protected": false,
+     "type": "a"
+    },
+    {
+     "document_id": 14437,
+     "version": 6,
+     "locales": [
+      {
+       "version": 8,
+       "lang": "fr",
+       "title": "Valais W - Alpes Pennines W"
+      }
+     ],
+     "area_type": "range",
+     "available_langs": null,
+     "protected": false,
+     "type": "a"
+    }
+   ],
+   "author": {
+    "name": "Christian",
+    "user_id": 256,
+    "created_at": "2026-12-01T20:14:17.869325+00:00"
+   },
+   "protected": false,
+   "type": "o",
+   "img_count": 7,
+   "license": {
+    "id": "CC-BY-NC-ND-3.0",
+    "url": "https://creativecommons.org/licenses/by-nc-nd/3.0/",
+    "attribution_url": "https://www.camptocamp.org/outings/history/1970950/fr"
+   }
+  },
+  {
+   "document_id": 1971108,
+   "version": 1,
+   "locales": [
+    {
+     "version": 1,
+     "lang": "fr",
+     "title": "Crêtet de la Gouille : en circuit",
+     "summary": null
+    }
+   ],
+   "quality": "fine",
+   "geometry": {
+    "version": 1,
+    "geom": "{\"type\": \"Point\", \"coordinates\": [790018.340493, 5767064.37457]}",
+    "has_geom_detail": false
+   },
+   "activities": [
+    "skitouring"
+   ],
+   "condition_rating": "excellent",
+   "date_end": "2026-11-30",
+   "date_start": "2026-11-30",
+   "elevation_max": 2078,
+   "height_diff_up": 500,
+   "public_transport": false,
+   "ski_rating": "2.1",
+   "labande_global_rating": "PD-",
+   "available_langs": [
+    "fr"
+   ],
+   "areas": [
+    {
+     "document_id": 14437,
+     "version": 6,
+     "locales": [
+      {
+       "version": 8,
+       "lang": "fr",
+       "title": "Valais W - Alpes Pennines W"
+      }
+     ],
+     "area_type": "range",
+     "available_langs": null,
+     "protected": false,
+     "type": "a"
+    },
+    {
+     "document_id": 14384,
+     "version": 9,
+     "locales": [
+      {
+       "version": 12,
+       "lang": "fr",
+       "title": "Valais"
+      }
+     ],
+     "area_type": "admin_limits",
+     "available_langs": null,
+     "protected": false,
+     "type": "a"
+    },
+    {
+     "document_id": 14067,
+     "version": 11,
+     "locales": [
+      {
+       "version": 1,
+       "lang": "fr",
+       "title": "Suisse"
+      }
+     ],
+     "area_type": "country",
+     "available_langs": null,
+     "protected": false,
+     "type": "a"
+    }
+   ],
+   "author": {
+    "name": "Sapphorain Pétermann",
+    "user_id": 5708,
+    "created_at": "2026-12-02T10:22:09.453701+00:00"
+   },
+   "protected": false,
+   "type": "o",
+   "img_count": 7,
+   "license": {
+    "id": "CC-BY-NC-ND-3.0",
+    "url": "https://creativecommons.org/licenses/by-nc-nd/3.0/",
+    "attribution_url": "https://www.camptocamp.org/outings/history/1971108/fr"
+   }
+  },
+  {
+   "document_id": 1970617,
+   "version": 3,
+   "locales": [
+    {
+     "version": 4,
+     "lang": "fr",
+     "title": "Becca Colinta : Pt 2781, à l'E du sommet, par la Chaux de la Lette",
+     "summary": null
+    }
+   ],
+   "quality": "fine",
+   "geometry": {
+    "version": 1,
+    "geom": "{\"type\": \"Point\", \"coordinates\": [797765.453476, 5768594.930711]}",
+    "has_geom_detail": false
+   },
+   "activities": [
+    "skitouring"
+   ],
+   "condition_rating": "excellent",
+   "date_end": "2026-11-30",
+   "date_start": "2026-11-30",
+   "elevation_max": 2781,
+   "height_diff_up": 1100,
+   "public_transport": true,
+   "ski_rating": "2.1",
+   "labande_global_rating": "PD-",
+   "available_langs": [
+    "fr"
+   ],
+   "areas": [
+    {
+     "document_id": 14437,
+     "version": 6,
+     "locales": [
+      {
+       "version": 8,
+       "lang": "fr",
+       "title": "Valais W - Alpes Pennines W"
+      }
+     ],
+     "area_type": "range",
+     "available_langs": null,
+     "protected": false,
+     "type": "a"
+    },
+    {
+     "document_id": 14067,
+     "version": 11,
+     "locales": [
+      {
+       "version": 1,
+       "lang": "fr",
+       "title": "Suisse"
+      }
+     ],
+     "area_type": "country",
+     "available_langs": null,
+     "protected": false,
+     "type": "a"
+    },
+    {
+     "document_id": 14384,
+     "version": 9,
+     "locales": [
+      {
+       "version": 12,
+       "lang": "fr",
+       "title": "Valais"
+      }
+     ],
+     "area_type": "admin_limits",
+     "available_langs": null,
+     "protected": false,
+     "type": "a"
+    }
+   ],
+   "author": {
+    "name": "Nils Høimyr",
+    "user_id": 622,
+    "created_at": "2026-11-30T16:16:03.014002+00:00"
+   },
+   "protected": false,
+   "type": "o",
+   "img_count": 8,
+   "license": {
+    "id": "CC-BY-NC-ND-3.0",
+    "url": "https://creativecommons.org/licenses/by-nc-nd/3.0/",
+    "attribution_url": "https://www.camptocamp.org/outings/history/1970617/fr"
+   }
+  },
+  {
+   "document_id": 1971091,
+   "version": 1,
+   "locales": [
+    {
+     "version": 1,
+     "lang": "fr",
+     "title": " Eperon sur l'Eau de Javelle: par la Reuse de l'A Neuve",
+     "summary": null
+    }
+   ],
+   "quality": "fine",
+   "geometry": {
+    "version": 1,
+    "geom": "{\"type\": \"Point\", \"coordinates\": [787409.845816, 5770250.986684]}",
+    "has_geom_detail": false
+   },
+   "activities": [
+    "skitouring"
+   ],
+   "condition_rating": "excellent",
+   "date_end": "2026-11-29",
+   "date_start": "2026-11-29",
+   "elevation_max": 2090,
+   "height_diff_up": 500,
+   "public_transport": false,
+   "ski_rating": "2.3",
+   "labande_global_rating": "PD+",
+   "available_langs": [
+    "fr"
+   ],
+   "areas": [
+    {
+     "document_id": 14067,
+     "version": 11,
+     "locales": [
+      {
+       "version": 1,
+       "lang": "fr",
+       "title": "Suisse"
+      }
+     ],
+     "area_type": "country",
+     "available_langs": null,
+     "protected": false,
+     "type": "a"
+    },
+    {
+     "document_id": 14384,
+     "version": 9,
+     "locales": [
+      {
+       "version": 12,
+       "lang": "fr",
+       "title": "Valais"
+      }
+     ],
+     "area_type": "admin_limits",
+     "available_langs": null,
+     "protected": false,
+     "type": "a"
+    },
+    {
+     "document_id": 14410,
+     "version": 19,
+     "locales": [
+      {
+       "version": 44,
+       "lang": "fr",
+       "title": "Mont-Blanc"
+      }
+     ],
+     "area_type": "range",
+     "available_langs": null,
+     "protected": false,
+     "type": "a"
+    }
+   ],
+   "author": {
+    "name": "Sapphorain Pétermann",
+    "user_id": 5708,
+    "created_at": "2026-12-02T09:24:12.163265+00:00"
+   },
+   "protected": false,
+   "type": "o",
+   "img_count": 8,
+   "license": {
+    "id": "CC-BY-NC-ND-3.0",
+    "url": "https://creativecommons.org/licenses/by-nc-nd/3.0/",
+    "attribution_url": "https://www.camptocamp.org/outings/history/1971091/fr"
+   }
+  },
+  {
+   "document_id": 1970135,
+   "version": 1,
+   "locales": [
+    {
+     "version": 1,
+     "lang": "fr",
+     "title": "Pointe des Trois Lacs : Par la Combe de Drône",
+     "summary": null
+    }
+   ],
+   "quality": "fine",
+   "geometry": {
+    "version": 1,
+    "geom": "{\"type\": \"Point\", \"coordinates\": [798563.558565, 5763192.713141]}",
+    "has_geom_detail": false
+   },
+   "activities": [
+    "skitouring"
+   ],
+   "condition_rating": "excellent",
+   "date_end": "2026-11-28",
+   "date_start": "2026-11-28",
+   "elevation_max": 2796,
+   "height_diff_up": 869,
+   "public_transport": false,
+   "ski_rating": "3.2",
+   "labande_global_rating": "AD-",
+   "available_langs": [
+    "fr"
+   ],
+   "areas": [
+    {
+     "document_id": 14384,
+     "version": 9,
+     "locales": [
+      {
+       "version": 12,
+       "lang": "fr",
+       "title": "Valais"
+      }
+     ],
+     "area_type": "admin_limits",
+     "available_langs": null,
+     "protected": false,
+     "type": "a"
+    },
+    {
+     "document_id": 14067,
+     "version": 11,
+     "locales": [
+      {
+       "version": 1,
+       "lang": "fr",
+       "title": "Suisse"
+      }
+     ],
+     "area_type": "country",
+     "available_langs": null,
+     "protected": false,
+     "type": "a"
+    },
+    {
+     "document_id": 14437,
+     "version": 6,
+     "locales": [
+      {
+       "version": 8,
+       "lang": "fr",
+       "title": "Valais W - Alpes Pennines W"
+      }
+     ],
+     "area_type": "range",
+     "available_langs": null,
+     "protected": false,
+     "type": "a"
+    }
+   ],
+   "author": {
+    "name": "Serge Naoux",
+    "user_id": 13718,
+    "created_at": "2026-11-29T14:00:03.843608+00:00"
+   },
+   "protected": false,
+   "type": "o",
+   "img_count": 3,
+   "license": {
+    "id": "CC-BY-NC-ND-3.0",
+    "url": "https://creativecommons.org/licenses/by-nc-nd/3.0/",
+    "attribution_url": "https://www.camptocamp.org/outings/history/1970135/fr"
+   }
+  },
+  {
+   "document_id": 1970019,
+   "version": 1,
+   "locales": [
+    {
+     "version": 1,
+     "lang": "fr",
+     "title": "Aiguillette des Houches : Couloir NW la Vogealle après un tricotage en sud ",
+     "summary": null
+    }
+   ],
+   "quality": "fine",
+   "geometry": {
+    "version": 1,
+    "geom": "{\"type\": \"Point\", \"coordinates\": [757644.09178, 5767715.427185]}",
+    "has_geom_detail": true
+   },
+   "activities": [
+    "skitouring"
+   ],
+   "condition_rating": "excellent",
+   "date_end": "2026-11-28",
+   "date_start": "2026-11-28",
+   "elevation_max": 2285,
+   "height_diff_up": 1220,
+   "public_transport": false,
+   "ski_rating": "3.3",
+   "labande_global_rating": "AD",
+   "available_langs": [
+    "fr"
+   ],
+   "areas": [
+    {
+     "document_id": 14274,
+     "version": 12,
+     "locales": [
+      {
+       "version": 6,
+       "lang": "fr",
+       "title": "France"
+      }
+     ],
+     "area_type": "country",
+     "available_langs": null,
+     "protected": false,
+     "type": "a"
+    },
+    {
+     "document_id": 14366,
+     "version": 3,
+     "locales": [
+      {
+       "version": 3,
+       "lang": "fr",
+       "title": "Haute-Savoie"
+      }
+     ],
+     "area_type": "admin_limits",
+     "available_langs": null,
+     "protected": false,
+     "type": "a"
+    },
+    {
+     "document_id": 14404,
+     "version": 5,
+     "locales": [
+      {
+       "version": 8,
+       "lang": "fr",
+       "title": "Haut Giffre - Aiguilles Rouges - Fiz"
+      }
+     ],
+     "area_type": "range",
+     "available_langs": null,
+     "protected": false,
+     "type": "a"
+    }
+   ],
+   "author": {
+    "name": "Zorglub",
+    "user_id": 1227292,
+    "created_at": "2026-11-28T23:21:01.064418+00:00"
+   },
+   "protected": false,
+   "type": "o",
+   "img_count": 0,
+   "license": {
+    "id": "CC-BY-NC-ND-3.0",
+    "url": "https://creativecommons.org/licenses/by-nc-nd/3.0/",
+    "attribution_url": "https://www.camptocamp.org/outings/history/1970019/fr"
+   }
+  },
+  {
+   "document_id": 1969987,
+   "version": 1,
+   "locales": [
+    {
+     "version": 4,
+     "lang": "it",
+     "title": "Quota 2736m della Costa Serena",
+     "summary": null
+    }
+   ],
+   "quality": "fine",
+   "geometry": {
+    "version": 1,
+    "geom": "{\"type\": \"Point\", \"coordinates\": [791531.673311, 5750597.31699]}",
+    "has_geom_detail": true
+   },
+   "activities": [
+    "skitouring"
+   ],
+   "condition_rating": "excellent",
+   "date_end": "2026-11-28",
+   "date_start": "2026-11-28",
+   "elevation_max": 2736,
+   "height_diff_up": 1100,
+   "public_transport": false,
+   "ski_rating": null,
+   "labande_global_rating": "AD-",
+   "available_langs": [
+    "it"
+   ],
+   "areas": [
+    {
+     "document_id": 280072,
+     "version": 1,
+     "locales": [
+      {
+       "version": 5,
+       "lang": "fr",
+       "title": "Vallée d'Aoste"
+      }
+     ],
+     "area_type": "admin_limits",
+     "available_langs": null,
+     "protected": false,
+     "type": "a"
+    },
+    {
+     "document_id": 14437,
+     "version": 6,
+     "locales": [
+      {
+       "version": 8,
+       "lang": "fr",
+       "title": "Valais W - Alpes Pennines W"
+      }
+     ],
+     "area_type": "range",
+     "available_langs": null,
+     "protected": false,
+     "type": "a"
+    },
+    {
+     "document_id": 14270,
+     "version": 9,
+     "locales": [
+      {
+       "version": 2,
+       "lang": "fr",
+       "title": "Italie"
+      }
+     ],
+     "area_type": "country",
+     "available_langs": null,
+     "protected": false,
+     "type": "a"
+    }
+   ],
+   "author": {
+    "name": "Riccardo Ugo",
+    "user_id": 157781,
+    "created_at": "2026-11-28T22:19:41.394151+00:00"
+   },
+   "protected": false,
+   "type": "o",
+   "img_count": 11,
+   "license": {
+    "id": "CC-BY-NC-ND-3.0",
+    "url": "https://creativecommons.org/licenses/by-nc-nd/3.0/",
+    "attribution_url": "https://www.camptocamp.org/outings/history/1969987/it"
+   }
+  },
+  {
+   "document_id": 1969745,
+   "version": 1,
+   "locales": [
+    {
+     "version": 1,
+     "lang": "fr",
+     "title": "Aiguille du Clapet : Traversée SW > S",
+     "summary": null
+    }
+   ],
+   "quality": "fine",
+   "geometry": {
+    "version": 1,
+    "geom": "{\"type\": \"Point\", \"coordinates\": [759153.787157, 5724516.519784]}",
+    "has_geom_detail": false
+   },
+   "activities": [
+    "skitouring"
+   ],
+   "condition_rating": "excellent",
+   "date_end": "2026-11-28",
+   "date_start": "2026-11-28",
+   "elevation_max": 2615,
+   "height_diff_up": 1230,
+   "public_transport": false,
+   "ski_rating": null,
+   "labande_global_rating": "PD",
+   "available_langs": [
+    "fr"
+   ],
+   "areas": [
+    {
+     "document_id": 14274,
+     "version": 12,
+     "locales": [
+      {
+       "version": 6,
+       "lang": "fr",
+       "title": "France"
+      }
+     ],
+     "area_type": "country",
+     "available_langs": null,
+     "protected": false,
+     "type": "a"
+    },
+    {
+     "document_id": 14295,
+     "version": 2,
+     "locales": [
+      {
+       "version": 2,
+       "lang": "fr",
+       "title": "Savoie"
+      }
+     ],
+     "area_type": "admin_limits",
+     "available_langs": null,
+     "protected": false,
+     "type": "a"
+    },
+    {
+     "document_id": 14424,
+     "version": 5,
+     "locales": [
+      {
+       "version": 5,
+       "lang": "fr",
+       "title": "Alpes Grées - Charbonnel"
+      }
+     ],
+     "area_type": "range",
+     "available_langs": null,
+     "protected": false,
+     "type": "a"
+    }
+   ],
+   "author": {
+    "name": "hosanniere",
+    "user_id": 281918,
+    "created_at": "2026-11-28T15:45:14.906856+00:00"
+   },
+   "protected": false,
+   "type": "o",
+   "img_count": 14,
+   "license": {
+    "id": "CC-BY-NC-ND-3.0",
+    "url": "https://creativecommons.org/licenses/by-nc-nd/3.0/",
+    "attribution_url": "https://www.camptocamp.org/outings/history/1969745/fr"
+   }
+  },
+  {
+   "document_id": 1970029,
+   "version": 1,
+   "locales": [
+    {
+     "version": 1,
+     "lang": "fr",
+     "title": "Col W de Barasson : Versant NE",
+     "summary": null
+    }
+   ],
+   "quality": "fine",
+   "geometry": {
+    "version": 1,
+    "geom": "{\"type\": \"Point\", \"coordinates\": [799853.405156, 5758094.277958]}",
+    "has_geom_detail": false
+   },
+   "activities": [
+    "skitouring"
+   ],
+   "condition_rating": "good",
+   "date_end": "2026-11-27",
+   "date_start": "2026-11-27",
+   "elevation_max": 2635,
+   "height_diff_up": 700,
+   "public_transport": false,
+   "ski_rating": "1.3",
+   "labande_global_rating": "F",
+   "available_langs": [
+    "fr"
+   ],
+   "areas": [
+    {
+     "document_id": 14384,
+     "version": 9,
+     "locales": [
+      {
+       "version": 12,
+       "lang": "fr",
+       "title": "Valais"
+      }
+     ],
+     "area_type": "admin_limits",
+     "available_langs": null,
+     "protected": false,
+     "type": "a"
+    },
+    {
+     "document_id": 14437,
+     "version": 6,
+     "locales": [
+      {
+       "version": 8,
+       "lang": "fr",
+       "title": "Valais W - Alpes Pennines W"
+      }
+     ],
+     "area_type": "range",
+     "available_langs": null,
+     "protected": false,
+     "type": "a"
+    },
+    {
+     "document_id": 280072,
+     "version": 1,
+     "locales": [
+      {
+       "version": 5,
+       "lang": "fr",
+       "title": "Vallée d'Aoste"
+      }
+     ],
+     "area_type": "admin_limits",
+     "available_langs": null,
+     "protected": false,
+     "type": "a"
+    },
+    {
+     "document_id": 14067,
+     "version": 11,
+     "locales": [
+      {
+       "version": 1,
+       "lang": "fr",
+       "title": "Suisse"
+      }
+     ],
+     "area_type": "country",
+     "available_langs": null,
+     "protected": false,
+     "type": "a"
+    }
+   ],
+   "author": {
+    "name": "Bourdot",
+    "user_id": 1168832,
+    "created_at": "2026-11-29T07:45:42.011442+00:00"
+   },
+   "protected": false,
+   "type": "o",
+   "img_count": 3,
+   "license": {
+    "id": "CC-BY-NC-ND-3.0",
+    "url": "https://creativecommons.org/licenses/by-nc-nd/3.0/",
+    "attribution_url": "https://www.camptocamp.org/outings/history/1970029/fr"
+   }
+  },
+  {
+   "document_id": 1969593,
+   "version": 2,
+   "locales": [
+    {
+     "version": 2,
+     "lang": "fr",
+     "title": "Pointe Fetita : De Challancin par le col de Bard",
+     "summary": null
+    }
+   ],
+   "quality": "fine",
+   "geometry": {
+    "version": 5,
+    "geom": "{\"type\": \"Point\", \"coordinates\": [791168.701477483, 5743532.774560962]}",
+    "has_geom_detail": true
+   },
+   "activities": [
+    "skitouring"
+   ],
+   "condition_rating": "good",
+   "date_end": "2026-11-27",
+   "date_start": "2026-11-27",
+   "elevation_max": 2623,
+   "height_diff_up": 1000,
+   "public_transport": false,
+   "ski_rating": "2.1",
+   "labande_global_rating": "PD",
+   "available_langs": [
+    "fr"
+   ],
+   "areas": [
+    {
+     "document_id": 14270,
+     "version": 9,
+     "locales": [
+      {
+       "version": 2,
+       "lang": "fr",
+       "title": "Italie"
+      }
+     ],
+     "area_type": "country",
+     "available_langs": null,
+     "protected": false,
+     "type": "a"
+    },
+    {
+     "document_id": 14437,
+     "version": 6,
+     "locales": [
+      {
+       "version": 8,
+       "lang": "fr",
+       "title": "Valais W - Alpes Pennines W"
+      }
+     ],
+     "area_type": "range",
+     "available_langs": null,
+     "protected": false,
+     "type": "a"
+    },
+    {
+     "document_id": 280072,
+     "version": 1,
+     "locales": [
+      {
+       "version": 5,
+       "lang": "fr",
+       "title": "Vallée d'Aoste"
+      }
+     ],
+     "area_type": "admin_limits",
+     "available_langs": null,
+     "protected": false,
+     "type": "a"
+    }
+   ],
+   "author": {
+    "name": "Christian",
+    "user_id": 256,
+    "created_at": "2026-11-27T18:16:51.094680+00:00"
+   },
+   "protected": false,
+   "type": "o",
+   "img_count": 11,
+   "license": {
+    "id": "CC-BY-NC-ND-3.0",
+    "url": "https://creativecommons.org/licenses/by-nc-nd/3.0/",
+    "attribution_url": "https://www.camptocamp.org/outings/history/1969593/fr"
+   }
+  },
+  {
+   "document_id": 1968852,
+   "version": 1,
+   "locales": [
+    {
+     "version": 2,
+     "lang": "fr",
+     "title": "Pointe de la Pierre : Voie Normale",
+     "summary": null
+    }
+   ],
+   "quality": "fine",
+   "geometry": {
+    "version": 1,
+    "geom": "{\"type\": \"Point\", \"coordinates\": [807683.846968, 5729006.481798]}",
+    "has_geom_detail": false
+   },
+   "activities": [
+    "skitouring"
+   ],
+   "condition_rating": "good",
+   "date_end": "2026-11-23",
+   "date_start": "2026-11-23",
+   "elevation_max": 2653,
+   "height_diff_up": 1163,
+   "public_transport": false,
+   "ski_rating": "2.2",
+   "labande_global_rating": "PD-",
+   "available_langs": [
+    "fr"
+   ],
+   "areas": [
+    {
+     "document_id": 14427,
+     "version": 8,
+     "locales": [
+      {
+       "version": 9,
+       "lang": "fr",
+       "title": "Grand Paradis"
+      }
+     ],
+     "area_type": "range",
+     "available_langs": null,
+     "protected": false,
+     "type": "a"
+    },
+    {
+     "document_id": 280072,
+     "version": 1,
+     "locales": [
+      {
+       "version": 5,
+       "lang": "fr",
+       "title": "Vallée d'Aoste"
+      }
+     ],
+     "area_type": "admin_limits",
+     "available_langs": null,
+     "protected": false,
+     "type": "a"
+    },
+    {
+     "document_id": 14270,
+     "version": 9,
+     "locales": [
+      {
+       "version": 2,
+       "lang": "fr",
+       "title": "Italie"
+      }
+     ],
+     "area_type": "country",
+     "available_langs": null,
+     "protected": false,
+     "type": "a"
+    }
+   ],
+   "author": {
+    "name": "Henry Bizot",
+    "user_id": 8753,
+    "created_at": "2026-11-23T16:22:07.704282+00:00"
+   },
+   "protected": false,
+   "type": "o",
+   "img_count": 0,
+   "license": {
+    "id": "CC-BY-NC-ND-3.0",
+    "url": "https://creativecommons.org/licenses/by-nc-nd/3.0/",
+    "attribution_url": "https://www.camptocamp.org/outings/history/1968852/fr"
+   }
+  },
+  {
+   "document_id": 1968772,
+   "version": 1,
+   "locales": [
+    {
+     "version": 1,
+     "lang": "fr",
+     "title": "Crêta de Vella : Depuis Bourg St-Pierre",
+     "summary": null
+    }
+   ],
+   "quality": "fine",
+   "geometry": {
+    "version": 1,
+    "geom": "{\"type\": \"Point\", \"coordinates\": [798698.817884, 5773385.295453]}",
+    "has_geom_detail": false
+   },
+   "activities": [
+    "skitouring"
+   ],
+   "condition_rating": "excellent",
+   "date_end": "2026-11-21",
+   "date_start": "2026-11-21",
+   "elevation_max": 2519,
+   "height_diff_up": 950,
+   "public_transport": false,
+   "ski_rating": "2.1",
+   "labande_global_rating": "PD",
+   "available_langs": [
+    "fr"
+   ],
+   "areas": [
+    {
+     "document_id": 14384,
+     "version": 9,
+     "locales": [
+      {
+       "version": 12,
+       "lang": "fr",
+       "title": "Valais"
+      }
+     ],
+     "area_type": "admin_limits",
+     "available_langs": null,
+     "protected": false,
+     "type": "a"
+    },
+    {
+     "document_id": 14067,
+     "version": 11,
+     "locales": [
+      {
+       "version": 1,
+       "lang": "fr",
+       "title": "Suisse"
+      }
+     ],
+     "area_type": "country",
+     "available_langs": null,
+     "protected": false,
+     "type": "a"
+    },
+    {
+     "document_id": 14437,
+     "version": 6,
+     "locales": [
+      {
+       "version": 8,
+       "lang": "fr",
+       "title": "Valais W - Alpes Pennines W"
+      }
+     ],
+     "area_type": "range",
+     "available_langs": null,
+     "protected": false,
+     "type": "a"
+    }
+   ],
+   "author": {
+    "name": "aspahr",
+    "user_id": 1580739,
+    "created_at": "2026-11-23T07:48:18.675918+00:00"
+   },
+   "protected": false,
+   "type": "o",
+   "img_count": 5,
+   "license": {
+    "id": "CC-BY-NC-ND-3.0",
+    "url": "https://creativecommons.org/licenses/by-nc-nd/3.0/",
+    "attribution_url": "https://www.camptocamp.org/outings/history/1968772/fr"
+   }
+  },
+  {
+   "document_id": 1968534,
+   "version": 2,
+   "locales": [
+    {
+     "version": 1,
+     "lang": "fr",
+     "title": "Col W de Barasson : Versant NE",
+     "summary": null
+    }
+   ],
+   "quality": "fine",
+   "geometry": {
+    "version": 2,
+    "geom": "{\"type\": \"Point\", \"coordinates\": [799913.4100864375, 5758254.764795562]}",
+    "has_geom_detail": true
+   },
+   "activities": [
+    "skitouring"
+   ],
+   "condition_rating": "excellent",
+   "date_end": "2026-11-21",
+   "date_start": "2026-11-21",
+   "elevation_max": 2635,
+   "height_diff_up": 1000,
+   "public_transport": false,
+   "ski_rating": "1.3",
+   "labande_global_rating": "F",
+   "available_langs": [
+    "fr"
+   ],
+   "areas": [
+    {
+     "document_id": 14437,
+     "version": 6,
+     "locales": [
+      {
+       "version": 8,
+       "lang": "fr",
+       "title": "Valais W - Alpes Pennines W"
+      }
+     ],
+     "area_type": "range",
+     "available_langs": null,
+     "protected": false,
+     "type": "a"
+    },
+    {
+     "document_id": 14067,
+     "version": 11,
+     "locales": [
+      {
+       "version": 1,
+       "lang": "fr",
+       "title": "Suisse"
+      }
+     ],
+     "area_type": "country",
+     "available_langs": null,
+     "protected": false,
+     "type": "a"
+    },
+    {
+     "document_id": 14270,
+     "version": 9,
+     "locales": [
+      {
+       "version": 2,
+       "lang": "fr",
+       "title": "Italie"
+      }
+     ],
+     "area_type": "country",
+     "available_langs": null,
+     "protected": false,
+     "type": "a"
+    },
+    {
+     "document_id": 14384,
+     "version": 9,
+     "locales": [
+      {
+       "version": 12,
+       "lang": "fr",
+       "title": "Valais"
+      }
+     ],
+     "area_type": "admin_limits",
+     "available_langs": null,
+     "protected": false,
+     "type": "a"
+    },
+    {
+     "document_id": 280072,
+     "version": 1,
+     "locales": [
+      {
+       "version": 5,
+       "lang": "fr",
+       "title": "Vallée d'Aoste"
+      }
+     ],
+     "area_type": "admin_limits",
+     "available_langs": null,
+     "protected": false,
+     "type": "a"
+    }
+   ],
+   "author": {
+    "name": "dereuxromain",
+    "user_id": 1415098,
+    "created_at": "2026-11-22T10:03:49.262559+00:00"
+   },
+   "protected": false,
+   "type": "o",
+   "img_count": 9,
+   "license": {
+    "id": "CC-BY-NC-ND-3.0",
+    "url": "https://creativecommons.org/licenses/by-nc-nd/3.0/",
+    "attribution_url": "https://www.camptocamp.org/outings/history/1968534/fr"
+   }
+  },
+  {
+   "document_id": 1968489,
+   "version": 1,
+   "locales": [
+    {
+     "version": 1,
+     "lang": "fr",
+     "title": "Col du Bastillon : Combe de Drône",
+     "summary": null
+    }
+   ],
+   "quality": "fine",
+   "geometry": {
+    "version": 1,
+    "geom": "{\"type\": \"Point\", \"coordinates\": [798269.248385, 5762386.911445]}",
+    "has_geom_detail": false
+   },
+   "activities": [
+    "skitouring"
+   ],
+   "condition_rating": "good",
+   "date_end": "2026-11-21",
+   "date_start": "2026-11-21",
+   "elevation_max": 2753,
+   "height_diff_up": 827,
+   "public_transport": false,
+   "ski_rating": "2.1",
+   "labande_global_rating": "F",
+   "available_langs": [
+    "fr"
+   ],
+   "areas": [
+    {
+     "document_id": 14067,
+     "version": 11,
+     "locales": [
+      {
+       "version": 1,
+       "lang": "fr",
+       "title": "Suisse"
+      }
+     ],
+     "area_type": "country",
+     "available_langs": null,
+     "protected": false,
+     "type": "a"
+    },
+    {
+     "document_id": 14437,
+     "version": 6,
+     "locales": [
+      {
+       "version": 8,
+       "lang": "fr",
+       "title": "Valais W - Alpes Pennines W"
+      }
+     ],
+     "area_type": "range",
+     "available_langs": null,
+     "protected": false,
+     "type": "a"
+    },
+    {
+     "document_id": 14384,
+     "version": 9,
+     "locales": [
+      {
+       "version": 12,
+       "lang": "fr",
+       "title": "Valais"
+      }
+     ],
+     "area_type": "admin_limits",
+     "available_langs": null,
+     "protected": false,
+     "type": "a"
+    }
+   ],
+   "author": {
+    "name": "Serge Naoux",
+    "user_id": 13718,
+    "created_at": "2026-11-21T20:52:55.250919+00:00"
+   },
+   "protected": false,
+   "type": "o",
+   "img_count": 3,
+   "license": {
+    "id": "CC-BY-NC-ND-3.0",
+    "url": "https://creativecommons.org/licenses/by-nc-nd/3.0/",
+    "attribution_url": "https://www.camptocamp.org/outings/history/1968489/fr"
+   }
+  },
+  {
+   "document_id": 1968432,
+   "version": 1,
+   "locales": [
+    {
+     "version": 1,
+     "lang": "en",
+     "title": "Lancement à La Fouly",
+     "summary": null
+    }
+   ],
+   "quality": "fine",
+   "geometry": {
+    "version": 1,
+    "geom": "{\"type\": \"Point\", \"coordinates\": [790400.129153, 5769016.593649]}",
+    "has_geom_detail": true
+   },
+   "activities": [
+    "skitouring"
+   ],
+   "condition_rating": "excellent",
+   "date_end": "2026-11-21",
+   "date_start": "2026-11-21",
+   "elevation_max": 2765,
+   "height_diff_up": 1400,
+   "public_transport": true,
+   "ski_rating": "3.1",
+   "labande_global_rating": "PD+",
+   "available_langs": [
+    "en"
+   ],
+   "areas": [
+    {
+     "document_id": 14384,
+     "version": 9,
+     "locales": [
+      {
+       "version": 12,
+       "lang": "fr",
+       "title": "Valais"
+      }
+     ],
+     "area_type": "admin_limits",
+     "available_langs": null,
+     "protected": false,
+     "type": "a"
+    },
+    {
+     "document_id": 14067,
+     "version": 11,
+     "locales": [
+      {
+       "version": 1,
+       "lang": "fr",
+       "title": "Suisse"
+      }
+     ],
+     "area_type": "country",
+     "available_langs": null,
+     "protected": false,
+     "type": "a"
+    },
+    {
+     "document_id": 14437,
+     "version": 6,
+     "locales": [
+      {
+       "version": 8,
+       "lang": "fr",
+       "title": "Valais W - Alpes Pennines W"
+      }
+     ],
+     "area_type": "range",
+     "available_langs": null,
+     "protected": false,
+     "type": "a"
+    }
+   ],
+   "author": {
+    "name": "flints7one",
+    "user_id": 1669097,
+    "created_at": "2026-11-21T18:24:39.000051+00:00"
+   },
+   "protected": false,
+   "type": "o",
+   "img_count": 7,
+   "license": {
+    "id": "CC-BY-NC-ND-3.0",
+    "url": "https://creativecommons.org/licenses/by-nc-nd/3.0/",
+    "attribution_url": "https://www.camptocamp.org/outings/history/1968432/en"
+   }
+  }
+ ],
+ "total": 16
+}

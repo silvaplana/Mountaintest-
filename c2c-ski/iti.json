@@ -1,0 +1,424 @@
+{
+ "document_id": 1915707,
+ "version": 2,
+ "locales": [
+  {
+   "version": 2,
+   "lang": "fr",
+   "title": "versant N",
+   "description": "En fin de saison, lorsque la route est ouverte, de la cabane Brunet en AR par les écuries de Sery et la buvette de Pindin, puis Pron Sery et les Plans. \n2 options ensuite, soit par la combe N sous les Avouillons et une selle vers 2850 qui permet de rejoindre le glacier inférieur sans nom, soit par le vallon adjacent à l'W et un \"magic\" couloir W visible au dernier moment. \nDu glacier inférieur, viser une facette raide évidente mi-rocheuse mi-glaciaire qui mène à la large croupe que constitue le glacier supérieur puis à la crête un peu à l'E du pt 3374. Le bastion sommital rocheux de ce dernier ne se skie pas.",
+   "summary": "Jolie alternative aux faces N du petit si elles ne sont pas en condis",
+   "slope": "47° max",
+   "remarks": null,
+   "gear": "Piolet, crampons, matériel glacier pas nécessaire",
+   "external_resources": null,
+   "route_history": null,
+   "title_prefix": "Les Follâts - pt 3374",
+   "topic_id": null
+  }
+ ],
+ "quality": "draft",
+ "geometry": {
+  "version": 1,
+  "geom": "{\"type\": \"Point\", \"coordinates\": [809706.095913, 5778624.532422]}",
+  "geom_detail": "{\"type\": \"LineString\", \"coordinates\": [[809804.723606, 5778731.15986], [809741.917642, 5778823.268516], [809813.560718, 5779339.70379], [809743.673166, 5779516.966142], [809598.44501, 5780050.224133], [809537.330683, 5780099.111982], [809420.340557, 5780114.825932], [809308.799441, 5780502.009309], [809312.949967, 5781310.705434]]}"
+ },
+ "main_waypoint_id": 1915698,
+ "activities": [
+  "skitouring"
+ ],
+ "elevation_min": 2103,
+ "elevation_max": 3320,
+ "height_diff_up": 1300,
+ "height_diff_down": 1300,
+ "route_length": null,
+ "durations": [
+  "1"
+ ],
+ "calculated_duration": 0.21666666666666665,
+ "height_diff_access": 800,
+ "height_diff_difficulties": 500,
+ "route_types": [
+  "return_same_way"
+ ],
+ "orientations": [
+  "N"
+ ],
+ "glacier_gear": "no",
+ "configuration": [
+  "face",
+  "corridor"
+ ],
+ "lift_access": null,
+ "ski_rating": "4.3",
+ "ski_exposition": "E2",
+ "labande_ski_rating": "S5",
+ "labande_global_rating": "D",
+ "public_transportation_rating": "unknown service",
+ "available_langs": [
+  "fr"
+ ],
+ "associations": {
+  "waypoints": [
+   {
+    "document_id": 112724,
+    "version": 8,
+    "locales": [
+     {
+      "version": 13,
+      "lang": "fr",
+      "title": "Cabane Marcel Brunet",
+      "summary": "Pas de local d'hiver, tout est fermé hors période de gardiennage(Juin 2019)."
+     }
+    ],
+    "quality": "medium",
+    "geometry": {
+     "version": 6,
+     "geom": "{\"type\": \"Point\", \"coordinates\": [809759.4606919945, 5785215.286029886]}"
+    },
+    "waypoint_type": "hut",
+    "elevation": 2103,
+    "available_langs": [
+     "fr"
+    ],
+    "areas": [
+     {
+      "document_id": 14067,
+      "version": 11,
+      "locales": [
+       {
+        "version": 1,
+        "lang": "fr",
+        "title": "Suisse"
+       }
+      ],
+      "area_type": "country",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     },
+     {
+      "document_id": 14384,
+      "version": 9,
+      "locales": [
+       {
+        "version": 12,
+        "lang": "fr",
+        "title": "Valais"
+       }
+      ],
+      "area_type": "admin_limits",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     },
+     {
+      "document_id": 14437,
+      "version": 6,
+      "locales": [
+       {
+        "version": 8,
+        "lang": "fr",
+        "title": "Valais W - Alpes Pennines W"
+       }
+      ],
+      "area_type": "range",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     }
+    ],
+    "protected": false,
+    "type": "w",
+    "hut_category": "wardened",
+    "license": {
+     "id": "CC-BY-SA-3.0",
+     "url": "https://creativecommons.org/licenses/by-sa/3.0/",
+     "attribution_url": "https://www.camptocamp.org/waypoints/history/112724/fr"
+    }
+   },
+   {
+    "document_id": 1915698,
+    "version": 1,
+    "locales": [
+     {
+      "version": 1,
+      "lang": "fr",
+      "title": "Les Follâts - pt 3374",
+      "summary": null
+     }
+    ],
+    "quality": "draft",
+    "geometry": {
+     "version": 1,
+     "geom": "{\"type\": \"Point\", \"coordinates\": [809706.095913, 5778624.532422]}"
+    },
+    "waypoint_type": "summit",
+    "elevation": 3374,
+    "available_langs": [
+     "fr"
+    ],
+    "areas": [
+     {
+      "document_id": 14067,
+      "version": 11,
+      "locales": [
+       {
+        "version": 1,
+        "lang": "fr",
+        "title": "Suisse"
+       }
+      ],
+      "area_type": "country",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     },
+     {
+      "document_id": 14384,
+      "version": 9,
+      "locales": [
+       {
+        "version": 12,
+        "lang": "fr",
+        "title": "Valais"
+       }
+      ],
+      "area_type": "admin_limits",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     },
+     {
+      "document_id": 14437,
+      "version": 6,
+      "locales": [
+       {
+        "version": 8,
+        "lang": "fr",
+        "title": "Valais W - Alpes Pennines W"
+       }
+      ],
+      "area_type": "range",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     }
+    ],
+    "protected": false,
+    "type": "w",
+    "license": {
+     "id": "CC-BY-SA-3.0",
+     "url": "https://creativecommons.org/licenses/by-sa/3.0/",
+     "attribution_url": "https://www.camptocamp.org/waypoints/history/1915698/fr"
+    }
+   }
+  ],
+  "routes": [],
+  "images": [],
+  "articles": [],
+  "books": [],
+  "xreports": [],
+  "recent_outings": {
+   "documents": [
+    {
+     "document_id": 1915712,
+     "version": 2,
+     "locales": [
+      {
+       "version": 10,
+       "lang": "fr",
+       "title": "Les Follâts - pt 3374 : versant N",
+       "summary": null
+      }
+     ],
+     "quality": "fine",
+     "geometry": {
+      "version": 3,
+      "geom": "{\"type\": \"Point\", \"coordinates\": [809769.8585917884, 5778799.883875358]}",
+      "has_geom_detail": true
+     },
+     "activities": [
+      "skitouring"
+     ],
+     "condition_rating": "excellent",
+     "date_end": "2026-06-13",
+     "date_start": "2026-06-13",
+     "elevation_max": 3320,
+     "height_diff_up": 1300,
+     "public_transport": false,
+     "ski_rating": "4.3",
+     "labande_global_rating": "D",
+     "available_langs": [
+      "fr"
+     ],
+     "areas": [
+      {
+       "document_id": 14437,
+       "version": 6,
+       "locales": [
+        {
+         "version": 8,
+         "lang": "fr",
+         "title": "Valais W - Alpes Pennines W"
+        }
+       ],
+       "area_type": "range",
+       "available_langs": null,
+       "protected": false,
+       "type": "a"
+      },
+      {
+       "document_id": 14384,
+       "version": 9,
+       "locales": [
+        {
+         "version": 12,
+         "lang": "fr",
+         "title": "Valais"
+        }
+       ],
+       "area_type": "admin_limits",
+       "available_langs": null,
+       "protected": false,
+       "type": "a"
+      },
+      {
+       "document_id": 14067,
+       "version": 11,
+       "locales": [
+        {
+         "version": 1,
+         "lang": "fr",
+         "title": "Suisse"
+        }
+       ],
+       "area_type": "country",
+       "available_langs": null,
+       "protected": false,
+       "type": "a"
+      }
+     ],
+     "author": {
+      "name": "steph3668",
+      "user_id": 1049846,
+      "created_at": "2026-06-15T07:04:07.974431+00:00"
+     },
+     "protected": false,
+     "type": "o",
+     "img_count": 15,
+     "license": {
+      "id": "CC-BY-NC-ND-3.0",
+      "url": "https://creativecommons.org/licenses/by-nc-nd/3.0/",
+      "attribution_url": "https://www.camptocamp.org/outings/history/1915712/fr"
+     }
+    }
+   ],
+   "total": 1
+  }
+ },
+ "maps": [
+  {
+   "document_id": 104631,
+   "version": 1,
+   "locales": [
+    {
+     "version": 1,
+     "lang": "fr",
+     "title": "Val de Bagnes"
+    }
+   ],
+   "editor": "Swisstopo",
+   "code": "46",
+   "available_langs": null,
+   "protected": false,
+   "type": "m"
+  },
+  {
+   "document_id": 104640,
+   "version": 1,
+   "locales": [
+    {
+     "version": 1,
+     "lang": "fr",
+     "title": "Arolla"
+    }
+   ],
+   "editor": "Swisstopo",
+   "code": "283",
+   "available_langs": null,
+   "protected": false,
+   "type": "m"
+  },
+  {
+   "document_id": 104832,
+   "version": 1,
+   "locales": [
+    {
+     "version": 1,
+     "lang": "fr",
+     "title": "Chanrion"
+    }
+   ],
+   "editor": "Swisstopo",
+   "code": "1346",
+   "available_langs": null,
+   "protected": false,
+   "type": "m"
+  }
+ ],
+ "areas": [
+  {
+   "document_id": 14067,
+   "version": 11,
+   "locales": [
+    {
+     "version": 1,
+     "lang": "fr",
+     "title": "Suisse"
+    }
+   ],
+   "area_type": "country",
+   "available_langs": null,
+   "protected": false,
+   "type": "a"
+  },
+  {
+   "document_id": 14384,
+   "version": 9,
+   "locales": [
+    {
+     "version": 12,
+     "lang": "fr",
+     "title": "Valais"
+    }
+   ],
+   "area_type": "admin_limits",
+   "available_langs": null,
+   "protected": false,
+   "type": "a"
+  },
+  {
+   "document_id": 14437,
+   "version": 6,
+   "locales": [
+    {
+     "version": 8,
+     "lang": "fr",
+     "title": "Valais W - Alpes Pennines W"
+    }
+   ],
+   "area_type": "range",
+   "available_langs": null,
+   "protected": false,
+   "type": "a"
+  }
+ ],
+ "protected": false,
+ "type": "r",
+ "license": {
+  "id": "CC-BY-SA-3.0",
+  "url": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "attribution_url": "https://www.camptocamp.org/routes/history/1915707/fr"
+ }
+}

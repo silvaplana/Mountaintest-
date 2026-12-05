@@ -1,0 +1,904 @@
+{
+ "document_id": 1971653,
+ "version": 1,
+ "locales": [
+  {
+   "version": 1,
+   "lang": "fr",
+   "title": "Bonhomme du Tsapi : Depuis Bourg St-Pierre",
+   "description": "Ce val d Entremont est moins enneigé que le val Ferret\nIl va falloir Qu il reneige🙏 ",
+   "summary": null,
+   "access_comment": null,
+   "avalanches": null,
+   "conditions": "Ce secteur est peu enneigé\nBon enneigement à partir de 2400m\nHeureusement Qu il y a un chemin 4x4 ",
+   "conditions_levels": null,
+   "hut_comment": null,
+   "participants": "Francis, Jacques",
+   "route_description": "Bourg St Pierre, Azerin, Challand d en haut, Six noir",
+   "timing": "9h30\nSommet13h\nRetour a 14h30",
+   "weather": "Légère couverture nuageuse sur le sud\n",
+   "topic_id": null
+  }
+ ],
+ "quality": "fine",
+ "geometry": {
+  "version": 1,
+  "geom": "{\"type\": \"Point\", \"coordinates\": [804226.077995, 5773575.472342]}",
+  "geom_detail": null
+ },
+ "access_condition": "cleared",
+ "activities": [
+  "skitouring"
+ ],
+ "avalanche_signs": [],
+ "condition_rating": "average",
+ "date_end": "2026-12-04",
+ "date_start": "2026-12-04",
+ "elevation_access": 1642,
+ "elevation_down_snow": 1642,
+ "elevation_max": 2802,
+ "elevation_min": 1659,
+ "elevation_up_snow": 1642,
+ "frequentation": "quiet",
+ "glacier_rating": null,
+ "height_diff_down": 1150,
+ "height_diff_up": 1150,
+ "hut_status": null,
+ "length_total": null,
+ "lift_status": null,
+ "partial_trip": false,
+ "participant_count": 5,
+ "public_transport": false,
+ "snow_quality": "average",
+ "snow_quantity": "average",
+ "disable_comments": false,
+ "ski_rating": "2.3",
+ "labande_global_rating": "PD",
+ "available_langs": [
+  "fr"
+ ],
+ "associations": {
+  "routes": [
+   {
+    "document_id": 45586,
+    "version": 7,
+    "locales": [
+     {
+      "version": 6,
+      "lang": "fr",
+      "title": "Depuis Bourg St-Pierre",
+      "summary": null,
+      "title_prefix": "Bonhomme du Tsapi"
+     }
+    ],
+    "quality": "medium",
+    "geometry": {
+     "version": 7,
+     "geom": "{\"type\": \"Point\", \"coordinates\": [804226.0779949747, 5773575.472341695]}",
+     "has_geom_detail": true
+    },
+    "activities": [
+     "skitouring"
+    ],
+    "elevation_min": 1659,
+    "elevation_max": 2802,
+    "height_diff_up": 1150,
+    "height_diff_down": 1150,
+    "durations": [
+     "1"
+    ],
+    "calculated_duration": null,
+    "height_diff_difficulties": null,
+    "orientations": [
+     "SW"
+    ],
+    "ski_rating": "2.3",
+    "ski_exposition": "E1",
+    "labande_ski_rating": "S3",
+    "labande_global_rating": "PD",
+    "public_transportation_rating": null,
+    "available_langs": [
+     "fr"
+    ],
+    "areas": [
+     {
+      "document_id": 14067,
+      "version": 11,
+      "locales": [
+       {
+        "version": 1,
+        "lang": "fr",
+        "title": "Suisse"
+       }
+      ],
+      "area_type": "country",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     },
+     {
+      "document_id": 14384,
+      "version": 9,
+      "locales": [
+       {
+        "version": 12,
+        "lang": "fr",
+        "title": "Valais"
+       }
+      ],
+      "area_type": "admin_limits",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     },
+     {
+      "document_id": 14437,
+      "version": 6,
+      "locales": [
+       {
+        "version": 8,
+        "lang": "fr",
+        "title": "Valais W - Alpes Pennines W"
+       }
+      ],
+      "area_type": "range",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     }
+    ],
+    "protected": false,
+    "type": "r",
+    "license": {
+     "id": "CC-BY-SA-3.0",
+     "url": "https://creativecommons.org/licenses/by-sa/3.0/",
+     "attribution_url": "https://www.camptocamp.org/routes/history/45586/fr"
+    }
+   }
+  ],
+  "route_waypoints": [
+   {
+    "document_id": 37624,
+    "version": 2,
+    "locales": [
+     {
+      "version": 1,
+      "lang": "fr",
+      "title": "Bonhomme du Tsapi",
+      "summary": null
+     }
+    ],
+    "quality": "medium",
+    "geometry": {
+     "version": 2,
+     "geom": "{\"type\": \"Point\", \"coordinates\": [805259.0363182056, 5774481.979597083]}"
+    },
+    "waypoint_type": "summit",
+    "elevation": 2802,
+    "available_langs": [
+     "fr"
+    ],
+    "areas": [
+     {
+      "document_id": 14067,
+      "version": 11,
+      "locales": [
+       {
+        "version": 1,
+        "lang": "fr",
+        "title": "Suisse"
+       }
+      ],
+      "area_type": "country",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     },
+     {
+      "document_id": 14384,
+      "version": 9,
+      "locales": [
+       {
+        "version": 12,
+        "lang": "fr",
+        "title": "Valais"
+       }
+      ],
+      "area_type": "admin_limits",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     },
+     {
+      "document_id": 14437,
+      "version": 6,
+      "locales": [
+       {
+        "version": 8,
+        "lang": "fr",
+        "title": "Valais W - Alpes Pennines W"
+       }
+      ],
+      "area_type": "range",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     }
+    ],
+    "protected": false,
+    "type": "w",
+    "license": {
+     "id": "CC-BY-SA-3.0",
+     "url": "https://creativecommons.org/licenses/by-sa/3.0/",
+     "attribution_url": "https://www.camptocamp.org/waypoints/history/37624/fr"
+    }
+   },
+   {
+    "document_id": 112525,
+    "version": 4,
+    "locales": [
+     {
+      "version": 18,
+      "lang": "fr",
+      "title": "Bourg-Saint-Pierre",
+      "summary": null
+     }
+    ],
+    "quality": "medium",
+    "geometry": {
+     "version": 4,
+     "geom": "{\"type\": \"Point\", \"coordinates\": [802691.4522630582, 5772340.302358788]}"
+    },
+    "waypoint_type": "access",
+    "elevation": 1664,
+    "public_transportation_rating": "good service",
+    "available_langs": [
+     "it",
+     "fr"
+    ],
+    "areas": [
+     {
+      "document_id": 14067,
+      "version": 11,
+      "locales": [
+       {
+        "version": 1,
+        "lang": "fr",
+        "title": "Suisse"
+       }
+      ],
+      "area_type": "country",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     },
+     {
+      "document_id": 14384,
+      "version": 9,
+      "locales": [
+       {
+        "version": 12,
+        "lang": "fr",
+        "title": "Valais"
+       }
+      ],
+      "area_type": "admin_limits",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     },
+     {
+      "document_id": 14437,
+      "version": 6,
+      "locales": [
+       {
+        "version": 8,
+        "lang": "fr",
+        "title": "Valais W - Alpes Pennines W"
+       }
+      ],
+      "area_type": "range",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     }
+    ],
+    "protected": false,
+    "type": "w",
+    "license": {
+     "id": "CC-BY-SA-3.0",
+     "url": "https://creativecommons.org/licenses/by-sa/3.0/",
+     "attribution_url": "https://www.camptocamp.org/waypoints/history/112525/fr"
+    }
+   }
+  ],
+  "users": [
+   {
+    "document_id": 1817,
+    "version": 1,
+    "locales": [
+     {
+      "version": 1,
+      "lang": "fr"
+     }
+    ],
+    "activities": null,
+    "categories": null,
+    "available_langs": [
+     "fr"
+    ],
+    "areas": [],
+    "protected": false,
+    "type": "u",
+    "name": "Alain Gegout",
+    "forum_username": "Gegout",
+    "license": {
+     "id": "CC-BY-NC-ND-3.0",
+     "url": "https://creativecommons.org/licenses/by-nc-nd/3.0/",
+     "attribution_url": "https://www.camptocamp.org/profiles/history/1817/fr"
+    }
+   },
+   {
+    "document_id": 460329,
+    "version": 2,
+    "locales": [
+     {
+      "version": 2,
+      "lang": "fr"
+     }
+    ],
+    "activities": [
+     "skitouring",
+     "hiking"
+    ],
+    "categories": [
+     "amateur"
+    ],
+    "available_langs": [
+     "fr"
+    ],
+    "areas": [
+     {
+      "document_id": 14274,
+      "version": 12,
+      "locales": [
+       {
+        "version": 6,
+        "lang": "fr",
+        "title": "France"
+       }
+      ],
+      "area_type": "country",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     },
+     {
+      "document_id": 14366,
+      "version": 3,
+      "locales": [
+       {
+        "version": 3,
+        "lang": "fr",
+        "title": "Haute-Savoie"
+       }
+      ],
+      "area_type": "admin_limits",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     },
+     {
+      "document_id": 14411,
+      "version": 5,
+      "locales": [
+       {
+        "version": 12,
+        "lang": "fr",
+        "title": "Chablais"
+       }
+      ],
+      "area_type": "range",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     }
+    ],
+    "protected": false,
+    "type": "u",
+    "name": "meije_23",
+    "forum_username": "meije_23",
+    "license": {
+     "id": "CC-BY-NC-ND-3.0",
+     "url": "https://creativecommons.org/licenses/by-nc-nd/3.0/",
+     "attribution_url": "https://www.camptocamp.org/profiles/history/460329/fr"
+    }
+   },
+   {
+    "document_id": 907211,
+    "version": 1,
+    "locales": [
+     {
+      "version": 1,
+      "lang": "fr"
+     }
+    ],
+    "activities": null,
+    "categories": [
+     "amateur"
+    ],
+    "available_langs": [
+     "fr"
+    ],
+    "areas": [],
+    "protected": false,
+    "type": "u",
+    "name": "perraudin",
+    "forum_username": "Atoz",
+    "license": {
+     "id": "CC-BY-NC-ND-3.0",
+     "url": "https://creativecommons.org/licenses/by-nc-nd/3.0/",
+     "attribution_url": "https://www.camptocamp.org/profiles/history/907211/fr"
+    }
+   }
+  ],
+  "images": [
+   {
+    "document_id": 1971654,
+    "version": 1,
+    "locales": [
+     {
+      "version": 1,
+      "lang": "fr",
+      "title": ""
+     }
+    ],
+    "geometry": {
+     "version": 1,
+     "geom": "{\"type\": \"Point\", \"coordinates\": [804226.077995, 5773575.472342]}"
+    },
+    "image_type": "collaborative",
+    "author": null,
+    "height": 1600,
+    "width": 1200,
+    "filename": "1796403416_6323623996.jpg",
+    "camera_name": null,
+    "date_time": null,
+    "available_langs": [
+     "fr"
+    ],
+    "areas": [
+     {
+      "document_id": 14067,
+      "version": 11,
+      "locales": [
+       {
+        "version": 1,
+        "lang": "fr",
+        "title": "Suisse"
+       }
+      ],
+      "area_type": "country",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     },
+     {
+      "document_id": 14384,
+      "version": 9,
+      "locales": [
+       {
+        "version": 12,
+        "lang": "fr",
+        "title": "Valais"
+       }
+      ],
+      "area_type": "admin_limits",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     },
+     {
+      "document_id": 14437,
+      "version": 6,
+      "locales": [
+       {
+        "version": 8,
+        "lang": "fr",
+        "title": "Valais W - Alpes Pennines W"
+       }
+      ],
+      "area_type": "range",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     }
+    ],
+    "protected": false,
+    "type": "i",
+    "license": {
+     "id": "CC-BY-SA-3.0",
+     "url": "https://creativecommons.org/licenses/by-sa/3.0/",
+     "attribution_url": "https://www.camptocamp.org/images/history/1971654/fr"
+    }
+   },
+   {
+    "document_id": 1971655,
+    "version": 1,
+    "locales": [
+     {
+      "version": 1,
+      "lang": "fr",
+      "title": "Challand d en haut"
+     }
+    ],
+    "geometry": {
+     "version": 1,
+     "geom": "{\"type\": \"Point\", \"coordinates\": [804226.077995, 5773575.472342]}"
+    },
+    "image_type": "collaborative",
+    "author": null,
+    "height": 1200,
+    "width": 1600,
+    "filename": "1796403437_3404565976.jpg",
+    "camera_name": null,
+    "date_time": null,
+    "available_langs": [
+     "fr"
+    ],
+    "areas": [
+     {
+      "document_id": 14067,
+      "version": 11,
+      "locales": [
+       {
+        "version": 1,
+        "lang": "fr",
+        "title": "Suisse"
+       }
+      ],
+      "area_type": "country",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     },
+     {
+      "document_id": 14384,
+      "version": 9,
+      "locales": [
+       {
+        "version": 12,
+        "lang": "fr",
+        "title": "Valais"
+       }
+      ],
+      "area_type": "admin_limits",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     },
+     {
+      "document_id": 14437,
+      "version": 6,
+      "locales": [
+       {
+        "version": 8,
+        "lang": "fr",
+        "title": "Valais W - Alpes Pennines W"
+       }
+      ],
+      "area_type": "range",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     }
+    ],
+    "protected": false,
+    "type": "i",
+    "license": {
+     "id": "CC-BY-SA-3.0",
+     "url": "https://creativecommons.org/licenses/by-sa/3.0/",
+     "attribution_url": "https://www.camptocamp.org/images/history/1971655/fr"
+    }
+   },
+   {
+    "document_id": 1971656,
+    "version": 1,
+    "locales": [
+     {
+      "version": 1,
+      "lang": "fr",
+      "title": ""
+     }
+    ],
+    "geometry": {
+     "version": 1,
+     "geom": "{\"type\": \"Point\", \"coordinates\": [804226.077995, 5773575.472342]}"
+    },
+    "image_type": "collaborative",
+    "author": null,
+    "height": 1200,
+    "width": 1600,
+    "filename": "1796403486_9168505864.jpg",
+    "camera_name": null,
+    "date_time": null,
+    "available_langs": [
+     "fr"
+    ],
+    "areas": [
+     {
+      "document_id": 14067,
+      "version": 11,
+      "locales": [
+       {
+        "version": 1,
+        "lang": "fr",
+        "title": "Suisse"
+       }
+      ],
+      "area_type": "country",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     },
+     {
+      "document_id": 14384,
+      "version": 9,
+      "locales": [
+       {
+        "version": 12,
+        "lang": "fr",
+        "title": "Valais"
+       }
+      ],
+      "area_type": "admin_limits",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     },
+     {
+      "document_id": 14437,
+      "version": 6,
+      "locales": [
+       {
+        "version": 8,
+        "lang": "fr",
+        "title": "Valais W - Alpes Pennines W"
+       }
+      ],
+      "area_type": "range",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     }
+    ],
+    "protected": false,
+    "type": "i",
+    "license": {
+     "id": "CC-BY-SA-3.0",
+     "url": "https://creativecommons.org/licenses/by-sa/3.0/",
+     "attribution_url": "https://www.camptocamp.org/images/history/1971656/fr"
+    }
+   },
+   {
+    "document_id": 1971657,
+    "version": 1,
+    "locales": [
+     {
+      "version": 1,
+      "lang": "fr",
+      "title": "Les requins sont la😱 "
+     }
+    ],
+    "geometry": {
+     "version": 1,
+     "geom": "{\"type\": \"Point\", \"coordinates\": [804226.077995, 5773575.472342]}"
+    },
+    "image_type": "collaborative",
+    "author": null,
+    "height": 1200,
+    "width": 1600,
+    "filename": "1796403502_6581992318.jpg",
+    "camera_name": null,
+    "date_time": null,
+    "available_langs": [
+     "fr"
+    ],
+    "areas": [
+     {
+      "document_id": 14067,
+      "version": 11,
+      "locales": [
+       {
+        "version": 1,
+        "lang": "fr",
+        "title": "Suisse"
+       }
+      ],
+      "area_type": "country",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     },
+     {
+      "document_id": 14384,
+      "version": 9,
+      "locales": [
+       {
+        "version": 12,
+        "lang": "fr",
+        "title": "Valais"
+       }
+      ],
+      "area_type": "admin_limits",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     },
+     {
+      "document_id": 14437,
+      "version": 6,
+      "locales": [
+       {
+        "version": 8,
+        "lang": "fr",
+        "title": "Valais W - Alpes Pennines W"
+       }
+      ],
+      "area_type": "range",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     }
+    ],
+    "protected": false,
+    "type": "i",
+    "license": {
+     "id": "CC-BY-SA-3.0",
+     "url": "https://creativecommons.org/licenses/by-sa/3.0/",
+     "attribution_url": "https://www.camptocamp.org/images/history/1971657/fr"
+    }
+   },
+   {
+    "document_id": 1971658,
+    "version": 1,
+    "locales": [
+     {
+      "version": 1,
+      "lang": "fr",
+      "title": "Le Velan"
+     }
+    ],
+    "geometry": {
+     "version": 1,
+     "geom": "{\"type\": \"Point\", \"coordinates\": [804226.077995, 5773575.472342]}"
+    },
+    "image_type": "collaborative",
+    "author": null,
+    "height": 1600,
+    "width": 1200,
+    "filename": "1796403559_8379226537.jpg",
+    "camera_name": null,
+    "date_time": null,
+    "available_langs": [
+     "fr"
+    ],
+    "areas": [
+     {
+      "document_id": 14067,
+      "version": 11,
+      "locales": [
+       {
+        "version": 1,
+        "lang": "fr",
+        "title": "Suisse"
+       }
+      ],
+      "area_type": "country",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     },
+     {
+      "document_id": 14384,
+      "version": 9,
+      "locales": [
+       {
+        "version": 12,
+        "lang": "fr",
+        "title": "Valais"
+       }
+      ],
+      "area_type": "admin_limits",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     },
+     {
+      "document_id": 14437,
+      "version": 6,
+      "locales": [
+       {
+        "version": 8,
+        "lang": "fr",
+        "title": "Valais W - Alpes Pennines W"
+       }
+      ],
+      "area_type": "range",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     }
+    ],
+    "protected": false,
+    "type": "i",
+    "license": {
+     "id": "CC-BY-SA-3.0",
+     "url": "https://creativecommons.org/licenses/by-sa/3.0/",
+     "attribution_url": "https://www.camptocamp.org/images/history/1971658/fr"
+    }
+   }
+  ],
+  "articles": [],
+  "xreports": []
+ },
+ "areas": [
+  {
+   "document_id": 14067,
+   "version": 11,
+   "locales": [
+    {
+     "version": 1,
+     "lang": "fr",
+     "title": "Suisse"
+    }
+   ],
+   "area_type": "country",
+   "available_langs": null,
+   "protected": false,
+   "type": "a"
+  },
+  {
+   "document_id": 14384,
+   "version": 9,
+   "locales": [
+    {
+     "version": 12,
+     "lang": "fr",
+     "title": "Valais"
+    }
+   ],
+   "area_type": "admin_limits",
+   "available_langs": null,
+   "protected": false,
+   "type": "a"
+  },
+  {
+   "document_id": 14437,
+   "version": 6,
+   "locales": [
+    {
+     "version": 8,
+     "lang": "fr",
+     "title": "Valais W - Alpes Pennines W"
+    }
+   ],
+   "area_type": "range",
+   "available_langs": null,
+   "protected": false,
+   "type": "a"
+  }
+ ],
+ "author": {
+  "name": "meije_23",
+  "user_id": 460329,
+  "created_at": "2026-12-04T16:56:45.378801+00:00"
+ },
+ "protected": false,
+ "type": "o",
+ "license": {
+  "id": "CC-BY-NC-ND-3.0",
+  "url": "https://creativecommons.org/licenses/by-nc-nd/3.0/",
+  "attribution_url": "https://www.camptocamp.org/outings/history/1971653/fr"
+ }
+}
