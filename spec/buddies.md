@@ -1344,6 +1344,18 @@ aussi pour une voiture.
   trace en cours » en fait un point de la trace, gardé avec elle à la fin. Elle part en message de nature `epingle`
   (texte + point) dans la discussion choisie ; chez tous, elle reste sur la carte jusqu'à minuit, étiquette
   « texte · pseudo heure ».
+- **Avec qui d'abord, puis la pose** (Seb, 5 décembre, maquette « Partager une épingle ou ma voiture », options
+  « Épingle A, voiture C ») : Épingle et Voiture commencent comme Carte et Position, par la feuille « avec qui ? ».
+  - Épingle : un bandeau en haut « Pose ton doigt où tu veux l'épingle » (croix ronde). Le doigt posé fait apparaître
+    l'épingle 70 px au-dessus du doigt, reliée par un pointillé ; elle suit tant qu'on glisse ; doigt levé, elle est
+    piquée. Un nouvel appui la repose. À deux doigts, la carte bouge comme d'habitude.
+  - Voiture : déjà garée à ma position (la carte s'y centre) ; on la glisse du doigt si ce n'est pas là. Garée, un
+    appui sur Voiture l'enlève. Seuls le groupe, la sortie (ses participants) ou le buddy choisis la voient
+    (`voitures.groupe_id` / `sortie_id` ; sans rien, tous mes groupes, pour les anciens téléphones).
+  - Puis le petit panneau du nom, en bas, qui ne cache pas la carte : titre, « pour Les Écrins », champ facultatif,
+    mots tout prêts (épingle : Rendez-vous, Parking, Départ, Attention ; voiture : Parking du haut, Clés sous la roue,
+    Au départ), un seul bouton « Partager », croix ronde, plus d'Annuler. Le mot de la voiture (`voitures.texte`)
+    s'affiche à l'appui sur elle.
 
 ### 7.20 Buddy counts de groupe et de sortie (Seb, 26 novembre 2026)
 

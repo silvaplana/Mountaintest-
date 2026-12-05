@@ -417,6 +417,11 @@ class Voiture(Base):
     lat: Mapped[float] = mapped_column(Float, nullable=False)
     garee_le: Mapped[int] = mapped_column(BigInteger, nullable=False)
     jusqu: Mapped[int] = mapped_column(BigInteger, nullable=False)  # minuit, ou l'heure où on l'a enlevée
+    # Avec qui (Seb, 5/12 : « avec qui » d'abord, comme la position) : un groupe (ou une discussion à deux) ou une
+    # sortie ; aucun des deux = tous mes groupes (voitures garées avant).
+    groupe_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("groupes.id", ondelete="CASCADE"))
+    sortie_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("sorties.id", ondelete="CASCADE"))
+    texte: Mapped[str | None] = mapped_column(String(80))  # « Parking du haut »
     modifie_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=maintenant, index=True)
 
 

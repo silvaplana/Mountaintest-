@@ -123,6 +123,8 @@ export type Lecture = { qui: string; vu_le: string | null; lus: Record<string, s
 export type Voiture = { qui: string; lat: number; lon: number; garee_le: number; jusqu: number;
   /** Ma voiture du profil (Seb, 27/11) : marque et modèle, silhouette, couleur ; absentes = la voiture rouge. */
   modele?: string | null; forme?: string | null; couleur?: string | null;
+  /** Avec qui (Seb, 5/12) et son mot : « Parking du haut ». */
+  groupe?: string | null; sortie?: string | null; texte?: string | null;
   /** Photo détourée de la voiture (version), lue par GET /buddies/voitures/{qui}/photo (Seb, 5/12). */
   photo?: number | null };
 /** 📍 Position d'un buddy dans une sortie (§5.9) ou, hors sortie, dans un groupe (§7.14) : son épingle (ms)
@@ -863,8 +865,10 @@ export const maVoiture = (e: Etat = lire(), t = heureServeur(e)) => voitures(e, 
 /** Minuit ce soir : la voiture ne dure qu'une journée (Seb, 26/11). */
 const minuit = (t: number) => { const d = new Date(t); d.setHours(24, 0, 0, 0); return d.getTime(); };
 /** 🚗 Garer ma voiture ici (appui long) ; vue par mes buddies jusqu'à minuit. */
-export function garerVoiture(p: { lat: number; lon: number }, t = heureServeur()) {
-  ajouter({ type: 'voiture', garee: true, lat: Math.round(p.lat * 1e6) / 1e6, lon: Math.round(p.lon * 1e6) / 1e6, garee_le: t, jusqu: minuit(t) });
+/** `dest` : avec qui (Seb, 5/12), sinon tous mes groupes ; `texte` : « Parking du haut ». */
+export function garerVoiture(p: { lat: number; lon: number }, t = heureServeur(), dest: { groupe?: string; sortie?: string } = {}, texte = '') {
+  ajouter({ type: 'voiture', garee: true, lat: Math.round(p.lat * 1e6) / 1e6, lon: Math.round(p.lon * 1e6) / 1e6, garee_le: t, jusqu: minuit(t),
+    ...dest, ...(texte ? { texte } : {}) });
 }
 export function enleverVoiture(t = heureServeur()) { ajouter({ type: 'voiture', garee: false, quand: t }); }
 /** 📍 Enfoncer l'épingle dans cette sortie ou ces groupes (et la relever ailleurs : une seule épingle à la fois). */
@@ -881,7 +885,7 @@ export function releverEpingle(c?: CiblePosition, t = heureServeur()) {
 }
 /** Une position du GPS pendant que l'épingle est enfoncée : seule la dernière attend le réseau, vers chaque cible. */
 /** Mes dernières positions envoyées, pour savoir si je roule. */
-const CLE_FIXES = 'positions-recentes';
+const CLE_FIXES = 'mes-positions-envoyees';
 export function envoyerPosition(f: { lat: number; lon: number; alt?: number | null; t: number }) {
   const ps = mesEpingles(lire(), f.t);
   if (!ps.length) return;
