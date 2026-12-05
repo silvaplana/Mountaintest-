@@ -260,6 +260,15 @@ sont « solides » : aucun ne passe sur un autre. Les icônes et leurs sous-menu
 place libre la plus proche. Premier cas : la pastille « Rechercher des itinéraires » ne recouvre jamais une icône ; elle
 glisse sur sa ligne s'il y a la place, sinon plus bas, et revient quand le sous-menu se referme (`HorsIcones.tsx`,
 déplacement animé). Les autres éléments flottants sont à passer un par un.
+**Fermer une pastille (Seb, 5/12)** : ce qui passe part au toucher, ce qui reste a une croix. Une pastille
+d'information (documentation, bulle d'un lieu, message qui passe ; fond sombre) se ferme en touchant la carte, sans
+croix ; toucher l'intérieur ne la ferme pas, pour la faire défiler. Une pastille cliquable (« Rechercher des
+itinéraires », barre des ombres, météo, légende gardée ; fond clair) reste quand on touche ou bouge la carte, jusqu'à sa
+croix, toujours au bout à droite (48 px). Un sous-menu se referme par son bouton ou en touchant ailleurs.
+**Déplacer une pastille au doigt (Seb, 5/12, à l'essai sur « Rechercher des itinéraires »)** : un doigt qui bouge de
+moins de 10 px est un appui ; au-delà la pastille suit le doigt. Lâchée, elle se pose à la place libre la plus proche
+(jamais sur une icône) et s'en souvient ; un sous-menu qui s'ouvre dessus l'écarte, elle revient ensuite. Les écrans, les
+panneaux du bas (qui ont leur poignée) et les icônes ne se déplacent pas.
 
 ### 5.2 La liste Buddies (écran 2)
 

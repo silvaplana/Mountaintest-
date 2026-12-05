@@ -2023,7 +2023,7 @@ export function App() {
       {/* ⛷ En ski de rando (Seb, 4/12) : le même bouton, pour les itinéraires balisés seulement, quand Skitour n'est pas ouvert. */}
       {!c2c && (activity !== 'ski' || (!skiOn && !skiText && !skiSheet && !topoText && !topoMapOn && !conditions)) && !open && !travel && !lodging && !searching && !framing && map && !traceMenu && navId == null && !freeRec
         && (!c2cDone || (!!c2cView && !isCovered(c2cDone, c2cView))) && !rechercheEnlevee
-        && <HorsIcones className="search-here alone avec-croix">
+        && <HorsIcones className="search-here alone avec-croix" cle="rechercheItineraires">
           <button onClick={() => openC2c(isBike(activity) ? 'mountain_biking' : 'hiking', isBike(activity) ? activity as Bike : undefined, true, activity === 'ski')}>
             ↻ Rechercher des itinéraires</button>
           {/* ✕ (Seb, 4/12) : « si on l'enlève, il ne revient pas » (gardé sur le téléphone). Pour chercher ensuite :
