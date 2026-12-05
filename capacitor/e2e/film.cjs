@@ -220,12 +220,7 @@ async function film() {
     for (let i = 0; i < 4; i++) { await page.mouse.wheel(0, -150); await page.waitForTimeout(250); }
     await page.mouse.down(); await page.mouse.move(120, 380, { steps: 40 }); await page.mouse.up();
     await page.waitForTimeout(2500);
-    try {
-      await toucher(page, 'button[aria-label="Calques de la carte"]', 800);
-      await toucher(page, 'button[aria-label="Vue 3D du relief"]', 3000);
-      await toucher(page, 'button[aria-label="Calques de la carte"]', 800);
-      await toucher(page, 'button[aria-label="Vue 3D du relief"]', 1500);
-    } catch (e) { note(`3D : ${e.message.split('\n')[0]}`); }
+    // La 3D est trop lente et capricieuse sur le VPS (5/12) : la carte à plat seulement.
     for (let i = 0; i < 4; i++) { await page.mouse.wheel(0, 150); await page.waitForTimeout(200); }
     await page.waitForTimeout(1200);
 
