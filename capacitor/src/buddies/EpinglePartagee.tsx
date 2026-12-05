@@ -12,12 +12,22 @@ import { appliquer, envoyerMessage, moiBuddy, synchroniser, vue, type MessageBud
 
 const MOTS = ['Rendez-vous', 'Parking', 'Source', 'Attention'];
 
-/** L'épingle des traces (aiguille et tête ronde) avec les petites ondes du partage, au trait. */
-export function EpingleOndesIcon({ size = 30 }: { size?: number }) {
-  return <svg viewBox="0 0 48 48" width={size} height={size} aria-hidden="true" fill="none" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M24 26 13 37" stroke="currentColor" strokeWidth="2.6" />
-    <circle cx="28" cy="20" r="7.5" stroke="currentColor" strokeWidth="2.6" />
-    <path d="M10 13a17 17 0 0 0 0 20M38 6a17 17 0 0 1 3 20" stroke="#8a97a5" strokeWidth="2.6" />
+/** Les petites ondes qui partent vers la droite, en bas à droite : les mêmes que Carte (Seb, 5/12 : « toutes les
+ * icônes de Partages pareilles que Carte et Position »). */
+const ONDES = <><path d="M17 14a3 3 0 0 1 3 3" /><path d="M17 11a6 6 0 0 1 6 6" /><circle cx="17.5" cy="17.5" r="0.8" /></>;
+
+/** Un petit drapeau piqué dans le sol (Seb, 5/12 : « qu'on voit qui est piqué, avec un petit drapeau »)
+ * et les ondes du partage, au trait comme Carte. */
+export function EpingleOndesIcon({ size = 26 }: { size?: number }) {
+  return <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M6 21V3h8l-2.2 3 2.2 3H6" /><path d="M2.5 21h7" />{ONDES}
+  </svg>;
+}
+
+/** La voiture au trait avec les ondes du partage, pour Partages › Voiture (même style que Carte). */
+export function VoitureOndesIcon({ size = 26 }: { size?: number }) {
+  return <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M2 14v-3l1.7-3.8A1.7 1.7 0 0 1 5.3 6h6.4a1.7 1.7 0 0 1 1.6 1.2L15 11v3h-2.4v-1H4.4v1zM3.2 11h10.6" />{ONDES}
   </svg>;
 }
 
