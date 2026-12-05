@@ -493,7 +493,9 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
     const g = glisse.current;
     if (!g || g.id !== e.pointerId || g.fait) return;
     const dx = e.clientX - g.x, dy = e.clientY - g.y;
-    if (auGlisse) {
+    // Seb, 5/12 18 h 15 : avec le joystick aussi, glisser sur une icône vers le haut fait la croix et vers le bas
+    // Buddies, comme pousser le joystick ; ses côtés marchaient déjà.
+    if (auGlisse || facon === 'joystick') {
       const vertical = Math.abs(dy) > Math.abs(dx);
       const sens: Geste = vertical ? (dy < 0 ? 'haut' : 'bas') : ((dx < 0) !== iconesAGauche() ? 'plus' : 'moins');
       // Dès 12 px on montre où va le geste ; il part à 24 px de côté, 36 px vers le bas, et 48 px vers le haut : fermer

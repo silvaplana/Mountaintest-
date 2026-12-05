@@ -1118,6 +1118,9 @@ Pas de message vocal : la messagerie d'AppBase n'en a pas.
   a réglé « Au choix de chacun ». Dans
   Buddies, ces deux façons gardent pour l'instant la flèche. À voir à l'usage : faire disparaître les repères une fois
   les gestes acquis.
+- **Joystick : glisser sur les icônes vers le haut ou le bas (Seb, 5/12 18 h 15)** : en façon Joystick, glisser sur une
+  icône vers le haut fait la croix et vers le bas ouvre Buddies, comme pousser le joystick ; mêmes distances que les
+  façons au glissé (48 px vers le haut, 36 px vers le bas). Le joystick reste.
 - **Calques : le sous-menu se referme après un choix (Seb, 5/12 16 h 51 : « une fois qu'on a cliqué sur un calque, il
   faut que ça disparaisse les boutons »)** : toucher un calque l'allume ou l'éteint et referme le sous-menu. Un appui
   long (documentation) le laisse ouvert.
