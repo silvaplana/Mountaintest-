@@ -71,3 +71,11 @@ describe('📷 photos partagées : la trace de ce moment-là', () => {
     expect(traceAuMoment([loin, pres], [h(10)], () => ({ lon: 6.4, lat: 45 }))).toBe(h(15));
   });
 });
+
+describe('📷 photos prises en rafale (Seb, 5/12 : 3 photos, une seule gardée)', () => {
+  it('des ajouts qui se chevauchent ne s’écrasent pas', async () => {
+    prefs.clear();
+    await Promise.all([ajouterPhotos([ph('r1', '13:00')]), ajouterPhotos([ph('r2', '13:01')]), ajouterPhotos([ph('r3', '13:02')])]);
+    expect((await lirePhotos()).map((p) => p.id).sort()).toEqual(['r1', 'r2', 'r3']);
+  });
+});

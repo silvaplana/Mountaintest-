@@ -11,6 +11,7 @@ import { choisirPhotos, garder, lireFichiers, preparer } from '../buddies/album'
 import { Photo } from '../buddies/photoPrise';
 import { heurePhoto, lireHistorique, ouEtaisJe } from '../track/historique';
 import { ajouterPhotos, faconPhoto, type PhotoTrace } from './photosTrace';
+import { noter } from '../buddies/journal';
 
 const Appareil = registerPlugin<{ prendre(o: { lon?: number; lat?: number }): Promise<{ chemins: string[] }> }>('Appareil');
 
@@ -30,6 +31,7 @@ export async function ajouterFichiers(files: File[], trace: number | null, ici: 
     } catch { /* photo illisible : on passe */ }
   }
   await ajouterPhotos(l, trace);
+  noter('📷', `${files.length} photo(s) reçue(s), ${l.length} gardée(s)`, trace == null ? 'trace en cours' : `trace ${trace}`);
   return l.length;
 }
 
