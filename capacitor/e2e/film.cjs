@@ -465,7 +465,7 @@ async function film() {
     await toucher(page, 'button[aria-label="Ombres du relief"]', 9000);
     await toucher(page, 'button[aria-label="Lire le film"]', 9000);
     await texte(page, 'Et le soleil du mois : au soleil la neige transforme, à l\'ombre elle reste froide.', 500);
-    const soleil = page.locator('button[aria-label^="Carte Soleil"]');
+    const soleil = page.locator('button[aria-label^="Carte Soleil"], button[aria-label^="Ensoleillement"]').first();
     for (let i = 0; i < 2 && !(await soleil.isVisible().catch(() => false)); i++) {
       await toucher(page, 'button[aria-label="Calques de la carte"]', 1200);
       note(`Calques ouvert : ${(await page.locator('.sous button').evaluateAll((bs) => bs.map((b) => b.getAttribute('aria-label')))).join(' | ')}`);
