@@ -1090,6 +1090,12 @@ Pas de message vocal : la messagerie d'AppBase n'en a pas.
 - **Ombres en haut (Seb, 4/12)** : le panneau des ombres (▶, curseur, date, ✕) passe en haut de l'écran, en face du
   joystick, en plus petit (boutons de 40 px), même forme arrondie ; l'heure pend sous le curseur. L'échelle et
   « Rechercher des itinéraires » descendent sous lui. La barre de la météo reste en bas.
+- **Soleil en un point (Seb, 5/12)** : Ombres allumées, toucher la carte pose un rond blanc cerclé de rouge et
+  écrit sous la barre des ombres « Ici le 15/2 : soleil de 14 h 00 à 15 h 04 / 1 h 04 de soleil, vaut 14 min de
+  plein soleil » pour le jour du film (ou « pas de soleil direct ce jour-là »). Calcul sur le téléphone : horizon du
+  point tiré du relief chargé (jusqu'à 25 km), course du soleil toutes les 2 min, pente du point comptée ; « plein
+  soleil » = énergie reçue, soleil de face et haut (atténuation de l'air pour le soleil bas). Un 2e toucher enlève le
+  point (pastille d'info). « Rechercher des itinéraires » évite la barre agrandie.
 - **Arrêter la recherche d'itinéraires (Seb, 4/12)** : pendant la recherche, le bouton devient « ■ Arrêter la
   recherche » (pointillé + 3 points qui sautent, plus de clignotement) ; un appui l'arrête et garde les tracés déjà
   dessinés. Toucher la carte n'arrête rien. Le bouton est sous le bandeau (Liste, Komoot, ✕), jamais dessus, et ne
