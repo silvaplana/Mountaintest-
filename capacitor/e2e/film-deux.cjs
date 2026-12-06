@@ -455,13 +455,23 @@ async function scèneActe3(page, T, L) {
   await t('Filmer un survol 3D de la trace : les photos de la sortie y sont posées.', 400);
   await touche(page, 'tom', filmer3d, 2500, 'Filmer un survol');
   await photo(page, 'survol');
-  await touche(page, 'tom', T.locator('button[aria-label="Filmer"]'), 1000, 'Filmer');
+  await touche(page, 'tom', T.locator('button[aria-label="Filmer"]'), 4000, 'Filmer');
+  F.couper(true); // la fabrication du film est coupée au montage
   for (let i = 0; i < 40; i++) {
     await page.waitForTimeout(3000);
     if (await T.locator('button[aria-label="Revoir le film"], button[aria-label="Plein écran"]').first().isVisible().catch(() => false)) { F.note(`acte 3 : film 3D prêt en ${3 * (i + 1)} s`); break; }
     if (i === 3) await photo(page, 'survol-en-cours');
   }
+  F.couper(false);
   await photo(page, 'survol-fini');
+  const revoir = T.locator('button[aria-label="Revoir le film"]').first();
+  if (await revoir.isVisible().catch(() => false)) {
+    await zoomSur(page, 'tom');
+    await t('Le film de la journée, avec les photos posées sur la trace.', 300);
+    await touche(page, 'tom', revoir, 12000, 'Revoir le film');
+    await photo(page, 'survol-lecture');
+    await zoomSur(page, null);
+  }
   const ranger = T.getByText(/Album « Col Claire »|Ranger dans un album/).first();
   if (await ranger.isVisible().catch(() => false)) { await t('Le film rejoint l\'album de la sortie.', 300); await touche(page, 'tom', ranger, 2000, 'Ranger'); }
   await fermerTout(page, T, 'tom');
@@ -471,16 +481,21 @@ async function scèneActe3(page, T, L) {
   await ouvrirBuddies(page, T, 'tom');
   await touche(page, 'tom', T.locator('button[aria-label="Buddy count"]'), 1500, 'Buddy count');
   await photo(page, 'count');
-  for (const nom of [/Buddy count de sortie/, /^＋ Buddy count/]) {
-    const b = T.getByText(nom).first();
-    if (await b.isVisible().catch(() => false)) { await touche(page, 'tom', b, 1500, 'nouveau count'); break; }
+  // « ＋ Buddy count de sortie », puis la sortie (Col Claire).
+  const deSortie = T.locator('button').filter({ hasText: /de sortie/ }).filter({ hasText: /Buddy count/ }).first();
+  if (await deSortie.isVisible().catch(() => false)) {
+    await touche(page, 'tom', deSortie, 1500, 'Buddy count de sortie');
+    await touche(page, 'tom', T.locator('button, li').filter({ hasText: /Col Claire/ }).last(), 1800, 'sortie Col Claire');
+  } else {
+    const ligne = T.locator('button, li').filter({ hasText: /Col Claire/ }).first();
+    if (await ligne.isVisible().catch(() => false)) await touche(page, 'tom', ligne, 1800, 'count Col Claire');
   }
   await photo(page, 'count-2');
   await touche(page, 'tom', T.getByText(/＋ Dépense/).first(), 1200, 'Dépense');
   await photo(page, 'depense');
   const quoi = T.locator('input[placeholder^="Gîte, essence"]');
   if (await quoi.isVisible().catch(() => false)) { await touche(page, 'tom', quoi, 300, 'Quoi'); await page.keyboard.type('Essence et péage', { delay: 50 }); }
-  const combien = T.getByLabel(/Combien/).first();
+  const combien = T.locator('input.bd-montant').first();
   if (await combien.isVisible().catch(() => false)) { await touche(page, 'tom', combien, 300, 'Combien'); await page.keyboard.type('46', { delay: 80 }); }
   await photo(page, 'depense-remplie');
   await touche(page, 'tom', T.getByRole('button', { name: 'Enregistrer' }).first(), 1500, 'Enregistrer');
@@ -494,7 +509,7 @@ async function scèneActe3(page, T, L) {
   await fermerTout(page, T, 'tom'); await fermerTout(page, L, 'lea');
 
   // 4. L'hébergement : Airbnb, Booking, Gîtes de France, gîtes de groupe, refuges… jusqu'au refuge du Lauzet.
-  await t('Et pour dormir ? Buddies › Logement : Airbnb, Booking, Gîtes de France, gîtes de groupe, refuges.', 900);
+  await t('Et la prochaine sortie ? Pour dormir : Buddies › Hébergement (Airbnb, Booking, Gîtes de France, gîtes de groupe, refuges).', 900);
   await ouvrirBuddies(page, T, 'tom');
   await touche(page, 'tom', T.locator('button[aria-label="Hébergement"]'), 1500, 'Hébergement');
   await photo(page, 'heberg');
@@ -513,13 +528,34 @@ async function scèneActe3(page, T, L) {
   await photo(page, 'heberg-form');
   await touche(page, 'tom', T.getByRole('button', { name: /🔍 Chercher$/ }).first(), 4000, 'Chercher');
   await photo(page, 'heberg-carte');
-  const lauzet = T.locator('button[aria-label="Refuge du Lauzet"]');
+  await t('Les idées sont sur la carte ; ☰ Liste pour les voir toutes.', 2500);
+  await touche(page, 'tom', T.getByText('☰ Liste').first(), 2500, 'Liste');
+  await photo(page, 'heberg-liste');
+  const lauzet = T.locator('li').filter({ hasText: 'Refuge du Lauzet' }).first();
   if (await lauzet.isVisible().catch(() => false)) {
-    await t('Le refuge du Lauzet : Proposer à mes buddies.', 300);
-    await touche(page, 'tom', lauzet, 1500, 'Lauzet');
-    await touche(page, 'tom', T.getByText('👥 Proposer à mes buddies').first(), 1500, 'Proposer');
+    await lauzet.scrollIntoViewIfNeeded().catch(() => {});
+    await t('Le refuge du Lauzet : Proposer à mes buddies.', 600);
+    await touche(page, 'tom', lauzet.getByText('👥 Proposer à mes buddies'), 2500, 'Proposer');
     await photo(page, 'proposer');
-  } else F.note(`acte 3 : pas de marqueur Lauzet ; boutons : ${await labels(page, 'tom')}`);
+    // La feuille « Partager » : cocher la sortie, puis Partager.
+    await touche(page, 'tom', T.locator('label.pa-ligne').filter({ hasText: 'Col Claire' }).first(), 900, 'cocher Col Claire');
+    F.note(`acte 3 : sortie cochée ${await T.locator('label.pa-ligne input').first().isChecked().catch(() => '?')}`);
+    await touche(page, 'tom', T.getByRole('button', { name: 'Partager', exact: true }).first(), 2500, 'Partager');
+    await photo(page, 'partage');
+  } else F.note(`acte 3 : pas de Lauzet dans la liste ; boutons : ${await labels(page, 'tom')}`);
+  await fermerTout(page, T, 'tom');
+  // Chez Léa : l'idée arrive dans Buddies › Hébergement ; elle met un ♥.
+  await t('Chez Léa : l\'idée arrive, elle met un ♥.', 300);
+  await ouvrirBuddies(page, L, 'lea');
+  // L'idée est dans la sortie : Buddies › Col Claire › « Où on dort ? ».
+  await touche(page, 'lea', L.locator('button, li').filter({ hasText: /^\s*DÉC?\s*\d*\s*Col Claire|Col Claire/ }).last(), 2000, 'sortie Col Claire Léa');
+  await touche(page, 'lea', L.locator('button').filter({ hasText: /Où on dort|idée/ }).first(), 2500, 'Où on dort Léa');
+  const coeur = L.locator('button[aria-label="Mettre un ♥"]').first();
+  if (await coeur.isVisible().catch(() => false)) await touche(page, 'lea', coeur, 2000, '♥ Léa');
+  else F.note(`acte 3 : pas de ♥ chez Léa ; boutons : ${await labels(page, 'lea')}`);
+  await photo(page, 'heberg-lea');
+  await t('Rendez-vous au refuge du Lauzet !', 3500);
+  await t('', 500);
 }
 
 async function fermerTout(page, X, qui) {
@@ -573,7 +609,7 @@ async function tourner() {
   if (SCENE === 'voiture') await preparerVoiture(page, T, L, ctx);
   // Les deux cartes sur les Écrins avant de filmer (sinon l'appli s'ouvre loin, sur la France entière).
   if (SCENE !== 'voiture') {
-    for (const [X, lieu] of [[T, 'Villar-d\'Arêne'], [L, 'La Grave']]) {
+    for (const [X, lieu] of [[T, 'Villar-d\'Arêne'], [L, SCENE === 'acte3' ? 'Villar-d\'Arêne' : 'La Grave']]) {
       await X.locator('button[aria-label="Rechercher un lieu"]').click().catch(() => F.note('départ : pas de loupe'));
       await page.keyboard.type(lieu, { delay: 20 });
       await page.waitForTimeout(3000);

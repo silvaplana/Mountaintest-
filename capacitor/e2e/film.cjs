@@ -119,7 +119,9 @@ function monter(images, dir, sortie) {
   // ffmpeg concat : chaque image dure jusqu'à la suivante ; la dernière 1 s.
   const lignes = [];
   images.forEach((im, i) => {
-    const d = i + 1 < images.length ? Math.max(0.001, images[i + 1].t - im.t) : 1;
+    // Une coupe entre deux images retire aussi son temps : sans ça, l'image d'avant restait à l'écran pendant la coupe.
+    const coupe = (a0, b0) => coupes.reduce((s, [a, b]) => s + Math.max(0, Math.min(b, b0) - Math.max(a, a0)), 0);
+    const d = i + 1 < images.length ? Math.max(0.001, images[i + 1].t - im.t - coupe(im.t, images[i + 1].t)) : 1;
     lignes.push(`file '${path.basename(im.f)}'`, `duration ${d.toFixed(3)}`);
   });
   lignes.push(`file '${path.basename(images[images.length - 1].f)}'`);
@@ -554,6 +556,9 @@ async function film() {
     try {
       await texte(page, 'On s\'approche du col par le vallon, au nord.', 300);
       // Le panneau des topos reste ouvert : il garde l'itinéraire vert du topo sur la carte (zoom au clavier).
+      // L'étiquette « Col Claire » de la recherche, en 3D, ferait un voile gris sur le col : on l'enlève.
+      const etiquette = page.locator('button[aria-label="Enlever l\'étiquette"]').first();
+      if (await etiquette.isVisible().catch(() => false)) await toucher(page, etiquette, 800);
       await cadrer3D(page);
       await page.waitForTimeout(1500);
       await texte(page, 'En relief : Calques › Vue 3D, pour voir le col tel qu\'il est.', 400);
@@ -563,7 +568,8 @@ async function film() {
       const fige = (await page.screenshot({ type: 'jpeg', quality: 90 })).toString('base64');
       await page.evaluate((s) => window.__film.image(`data:image/jpeg;base64,${s}`), fige);
       await page.waitForTimeout(450);
-      await toucher(page, 'button[aria-label="Vue 3D du relief"]', 1500);
+      await toucher(page, 'button[aria-label="Vue 3D du relief"]', 600);
+      couper(true); // écran figé : la mise en relief et le demi-tour se font dessous, coupés au montage
       // Clic droit glissé (rotation de MapLibre, ≈ 0,8° par pixel) : 225 px vers la droite ≈ un demi-tour.
       const cx = 160, cy = 470;
       await main(page, false);
@@ -572,7 +578,6 @@ async function film() {
       for (let i = 1; i <= 15; i++) { await page.mouse.move(cx + i * 15, cy, { steps: 2 }); await page.waitForTimeout(30); }
       await page.mouse.up({ button: 'right' }); ici = { x: cx + 225, y: cy };
       // Seb, 6/12 : attendre que le relief soit chargé ; l'attente (écran figé) est coupée au montage.
-      couper(true);
       await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => note('3D : relief encore en chargement après 15 s'));
       await page.waitForTimeout(2500);
       couper(false);

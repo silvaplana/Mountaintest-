@@ -26,6 +26,8 @@ if BASE.exists():
     BASE.unlink()
 
 LOGTO = "https://auth.demo.test"
+# Date de la sortie (acte 3 : le jour même, pour que l'album soit ouvert).
+SORTIE = os.environ.get("FILM_SORTIE", "2026-12-12")
 os.environ["DB_URL"] = f"sqlite+pysqlite:///{BASE}"
 os.environ["LOGTO_ENDPOINT"] = LOGTO
 os.environ["COMPTES_DOSSIER"] = str(DOSSIER)
@@ -84,7 +86,7 @@ def remplir():
     sync("tom", [op("creer_groupe", groupe=gid, nom="Ski de rando"),
                  op("inviter", groupe=gid, invitation=str(uuid.uuid4()), code=code, canal="lien", nom="Léa")])
     lea = sync("lea", [op("rejoindre", code=code)])["moi"]
-    tom = sync("tom", [op("creer_sortie", groupe=gid, sortie=sid, nom="Col Claire", debut="2026-12-12", fin="2026-12-12",
+    tom = sync("tom", [op("creer_sortie", groupe=gid, sortie=sid, nom="Col Claire", debut=SORTIE, fin=SORTIE,
                           lieu="Villar-d'Arêne", participants=[lea])])["moi"]
     return {"adresse": ADRESSE, "groupe": gid, "sortie": sid,
             "comptes": {sub: {"jeton": jeton(sub), "id": (tom if sub == "tom" else lea), "profil": profils[sub]} for sub in profils}}
