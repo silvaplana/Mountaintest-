@@ -1162,6 +1162,9 @@ Pas de message vocal : la messagerie d'AppBase n'en a pas.
   gauche (au lieu de 10-14 px). Les panneaux sombres de la météo et des ombres se déplacent en les glissant du doigt,
   même en partant d'un bouton (un simple toucher reste un toucher) ; pas depuis un curseur ou un champ. Place oubliée
   à la fermeture. Pas de sélection de texte (« Copier / Traduire ») sur ces panneaux.
+- **Bandeau de sélection en haut (Seb, 6/12)** : « Étire le rectangle sur des traces ou des 📍 » (poubelle, ✕) et
+  « Effacé · Annuler » sont tout en haut de l'écran, pour ne pas gêner les traces ; l'échelle et « Rechercher des
+  itinéraires » descendent dessous le temps de la sélection.
 - **Soleil en un point (Seb, 5/12)** : Ombres allumées, toucher la carte pose un rond blanc cerclé de rouge et
   écrit sous la barre des ombres « Ici le 15/2 : soleil de 14 h 00 à 15 h 04 / 1 h 04 de soleil, vaut 14 min de
   plein soleil » pour le jour du film (ou « pas de soleil direct ce jour-là »). Calcul sur le téléphone : horizon du

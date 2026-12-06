@@ -191,7 +191,7 @@ export function SelectBox({ map, depart, trails, onFin, onEffacer, offline }: {
   }, [annuler]);
 
   if (annuler) return (
-    <div className={offline ? 'sel-barre sel-haut' : 'sel-barre'}>
+    <div className="sel-barre sel-haut">
       <span>Effacé</span>
       <button className="primary" onClick={() => { annuler(); onFin(); }}>↶ Annuler</button>
     </div>
@@ -259,7 +259,7 @@ export function SelectBox({ map, depart, trails, onFin, onEffacer, offline }: {
               onClick={() => setAnnuler(() => offline.onDeleteTraces(sel.traces))}><TrashIcon size={24} /></button>
           </div>}
         </div>
-      ) : <div className="sel-barre">
+      ) : <div className="sel-barre sel-haut">{/* Tout en haut, loin des traces (Seb, 6/12). */}
         <span>{rien ? 'Étire le rectangle sur des traces ou des 📍'
           : [prise.traces.length && `${prise.traces.length} trace${prise.traces.length > 1 ? 's' : ''}`,
             prise.pins.length && `${prise.pins.length} 📍`].filter(Boolean).join(' · ')}</span>
