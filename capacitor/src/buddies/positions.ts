@@ -70,8 +70,9 @@ export function reperesTous(ps: Position[], gens: Buddy[], moi: string, t = heur
   return [...par.values()].sort((a, c) => Number(c.actif) - Number(a.actif) || c.p.prise_le - a.p.prise_le);
 }
 
-/** 🚗 Il roule (Seb, 5/12) : sa voiture à la place de son épingle, tant que sa position est fraîche. */
-export const roule = (r: Repere) => (!r.moi && r.actif && r.age <= SANS_NOUVELLES_MIN ? r.p.voiture : undefined);
+/** 🚗 Il roule (Seb, 5/12) : sa voiture à la place de son épingle, tant que sa position est fraîche ; moi aussi, je
+ * vois ma voiture quand je roule (Seb, 6/12). */
+export const roule = (r: Repere) => (r.actif && r.age <= SANS_NOUVELLES_MIN ? r.p.voiture : undefined);
 
 /** Une seule voiture par personne (Seb, 6/12 : deux voitures de Benoît à l'écran) : quand il roule, sa voiture
  * garée n'est plus là où il l'avait laissée, on ne la montre plus. */
