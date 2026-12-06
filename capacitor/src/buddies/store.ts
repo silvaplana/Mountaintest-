@@ -11,7 +11,7 @@
  */
 import { distanceM } from '../gps/adaptive';
 import { enVoiture, type Fix } from './enVoiture';
-import { noter } from './journal';
+import { envoyerAuServeur, noter, verifierDiagnostic } from './journal';
 import { envoyer as envoyerFichier, oublier as oublierFichier } from './album';
 import { envoyer as envoyerFichierMessage, oublier as oublierFichierMessage } from './fichiers';
 import { api, connecte, initiales, lire as lireCompte, nomAffiche, suivre as suivreCompte } from '../compte/auth';
@@ -927,7 +927,9 @@ export function envoyerPosition(f: { lat: number; lon: number; alt?: number | nu
     alt: f.alt == null ? null : Math.round(f.alt), prise_le: f.t, ...(roule ? { en_voiture: true } : {}), id: uuid(), t: Date.now() }) as Op);
   ecrire({ ...lire(), attente: [...lire().attente.filter((o) => o.type !== 'position'), ...ops] });
   void synchroniser().then(() => noter('📍 point envoyé', lire().attente.some((o) => o.type === 'position') ? '(encore en attente)' : ''))
-    .catch((x) => noter('📍 point pas parti', x instanceof Error ? `${x.name} ${x.message}` : String(x)));
+    .catch((x) => noter('📍 point pas parti', x instanceof Error ? `${x.name} ${x.message}` : String(x)))
+    // Hors appel aussi (Seb, 6/12) : en mode diagnostic, le journal part au serveur à chaque point.
+    .then(() => verifierDiagnostic()).then(() => envoyerAuServeur('position partagée')).catch(() => undefined);
 }
 /** 🏨 Proposer un hébergement (trouvé par la recherche) dans un ou plusieurs sorties. */
 export function proposerHebergement(sorties: string[], h: { nom: string; nature: string; prix_nuit: number | null; adresse: string; url: string;

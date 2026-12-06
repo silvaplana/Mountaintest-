@@ -458,6 +458,20 @@ describe('Position des buddies (bloc 7)', () => {
     expect(positions(lire())[0].lat).toBe(44.61);
   });
 
+  it('mode diagnostic : chaque point GPS s’écrit au journal, qui part au serveur hors appel aussi (Seb, 6/12)', async () => {
+    localStorage.setItem('buddies', JSON.stringify({ moi: 'u-seb', serveur: [], sorties: [x], traces: [], plannings: [], photos: [], attente: [] }));
+    _reinitialiser();
+    reseau((a) => a.url.endsWith('/journaux/mode') ? { diagnostic_jusqua: Date.now() / 1000 + 3600 }
+      : a.url.endsWith('/journaux') ? { ok: true } : { curseur: '2026-12-06T09:00:00+00:00', moi: 'u-seb', ids: [], refus: [], groupes: [] });
+    const t = Date.now();
+    enfoncerEpingle([{ sortie: 's1' }], t);
+    envoyerPosition({ lat: 43.46, lon: 5.86, t: t + 1000 });
+    await vi.waitFor(() => expect(appels.some((a) => a.url.endsWith('/journaux'))).toBe(true));
+    const texte = (appels.find((a) => a.url.endsWith('/journaux'))!.corps as unknown as { texte: string }).texte;
+    expect(texte).toContain('📍 point GPS');
+    expect(texte).toContain('📍 point envoyé');
+  });
+
   it('visages, heures et détails ; une seule épingle à la fois', () => {
     const ps = [
       { sortie: 's1', qui: 'u-seb', depuis: T - 3600e3, jusqu: T + 3600e3, lat: 44.6, lon: 6.7, alt: 2100, prise_le: T - 60_000 },
