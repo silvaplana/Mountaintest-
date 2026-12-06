@@ -30,8 +30,8 @@ export function soleilLayer(m: Mesure, mois: number): LayerDef {
   const id = `soleil-${m}-${String(mois).padStart(2, '0')}`;
   let l = layers.get(id);
   if (!l) {
-    l = { id, label: `Carte Soleil, ${MOIS[mois - 1]} (${m === 'energie' ? 'énergie' : 'durée'})`, wmtsLayer: id, format: 'image/png', ext: 'png',
-      needsKey: false, maxNativeZoom: SOLEIL_MAX_ZOOM, attribution: 'Soleil : calcul Mountain Buddies sur relief IGN' };
+    l = { id, label: `Ensoleillement, ${MOIS[mois - 1]} (${m === 'energie' ? 'énergie' : 'durée'})`, wmtsLayer: id, format: 'image/png', ext: 'png',
+      needsKey: false, maxNativeZoom: SOLEIL_MAX_ZOOM, attribution: 'Ensoleillement : calcul Mountain Buddies sur relief IGN' };
     layers.set(id, l);
   }
   return l;
@@ -119,13 +119,15 @@ async function pixels(buf: ArrayBuffer): Promise<Uint8ClampedArray | null> {
 export async function loadSoleilTile(m: Mesure, mois: number, t: TileCoord, signal?: AbortSignal): Promise<Uint8ClampedArray | null> {
   const store = await getTileStore(soleilLayer(m, mois));
   const local = await store.read(t).catch(() => null);
-  if (local) return local.byteLength ? pixels(local) : null;
+  // Une tuile vide gardée par une version d'avant (calcul pas encore fait) est redemandée.
+  if (local?.byteLength) return pixels(local);
   const res = await fetch(soleilUrl(m, mois)(t), { signal }).catch((e) => { if (signal?.aborted) throw e; return null; });
   if (!res || !res.ok) return null;
-  // 204 (rien ici) : gardé vide, pour ne pas redemander.
-  const buf = res.status === 200 ? await res.arrayBuffer() : new ArrayBuffer(0);
+  // 204 (rien ici, ou pas encore calculé) : rien de gardé, pour la reprendre une fois le calcul fait.
+  if (res.status !== 200) return null;
+  const buf = await res.arrayBuffer();
   await store.put(t, buf).catch(() => {});
-  return buf.byteLength ? pixels(buf) : null;
+  return pixels(buf);
 }
 
 /** Valeur (minutes par jour) d'un point, lue dans la tuile du zoom 13 ; null sans donnée. */
@@ -159,5 +161,5 @@ export function registerSoleilProtocol() {
 export const soleilTiles = (m: Mesure, mois: number) => [`soleil://${m}/${mois}/{z}/{x}/{y}`];
 export const SOLEIL_SOURCE: maplibregl.RasterSourceSpecification = {
   type: 'raster', tiles: soleilTiles('energie', 1), tileSize: TILE, minzoom: SOLEIL_MIN_ZOOM, maxzoom: SOLEIL_MAX_ZOOM,
-  attribution: 'Soleil : calcul Mountain Buddies sur relief IGN',
+  attribution: 'Ensoleillement : calcul Mountain Buddies sur relief IGN',
 };

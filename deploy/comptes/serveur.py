@@ -1451,6 +1451,13 @@ def noter_un_sujet(n: NoteDeClaude, x_journal_jeton: str = Header(""), s: Sessio
     return {"ok": True}
 
 
+@app.get("/retours/sujets", response_class=PlainTextResponse)
+def sujets_a_traiter(x_journal_jeton: str = Header(""), s: Session = Depends(db)):
+    """Pour Claude, avec le jeton des journaux (§7.44) : chaque sujet numéroté, son état et ses messages."""
+    jeton_ok(x_journal_jeton)
+    return support_tri.a_traiter(s)
+
+
 @app.get("/super/support/sujets")
 def sujets_du_support(groupe: uuid.UUID, _u: Utilisateur = Depends(super_user_requis), s: Session = Depends(db)):
     """Super User : les messages numérotés d'une discussion de support et leurs notes techniques (§7.44)."""

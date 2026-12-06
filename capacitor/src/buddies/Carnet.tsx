@@ -13,7 +13,10 @@ import {
 import { euros } from './count';
 import { LAYERS, wmtsTileUrl } from '../config';
 import { getTileStore } from '../tiles/offlineStore';
-import { enregistrerCarnet, ficheVide, lire, type Depense, type Fiche, type PhotoBuddy, type Sortie, type TraceBuddy } from './store';
+import { Etoile, Etoiles, NoterParcours } from '../trails/NoterParcours';
+import { jourDeTrace } from '../trails/noteParcours';
+import { listTraces, noterTrace } from '../trails/savedTraces';
+import { enregistrerCarnet, ficheVide, lire, noterParcours, type Depense, type Fiche, type PhotoBuddy, type Sortie, type TraceBuddy } from './store';
 
 /**
  * Carnet d'une sortie (spec/buddies.md §5.8) : le souvenir (écrans 12 et 13) et l'écriture (14).
@@ -179,6 +182,7 @@ export function UnCarnet({ x, photos, traces, depenses, onRetour, onEcrire, onCh
       <span className="bd-signe"><Visage b={r.par} taille={26} /><small>{r.par.pseudo}{r.attente ? ' · 🕓' : ''}</small></span>
     </div>)}
     {!c.recits.length && <button className="bd-recit vide" onClick={onEcrire}>🎤 Raconte la sortie : chacun ajoute son texte, à la voix ou au clavier.</button>}
+    <NotesDuParcours x={x} jours={jours} onToast={onToast} />
     {tc.length > 0 && <>
       <div className="bd-section bd-entre"><b>〰 La trace</b><small>{[dist?.v, montee?.v].filter(Boolean).join(' · ')}</small></div>
       <PetitPlan traces={tc} onCarte={onCarte} />
@@ -204,6 +208,39 @@ export function UnCarnet({ x, photos, traces, depenses, onRetour, onEcrire, onCh
       <button className="primary" onClick={() => setPartage(true)}>Partager</button>
     </div>
     {partage && <PartageAlbum x={x} nPhotos={photos.length - nFilms} onFermer={() => setPartage(false)} onToast={onToast} onTexte={() => void partager()} />}
+  </div>;
+}
+
+/** ⭐ Le parcours (Seb, 5/12) : la note de chacun, la moyenne, et « Noter le parcours » tant que ce n'est pas clos (7 jours après). */
+function NotesDuParcours({ x, jours, onToast }: { x: Sortie; jours: string[]; onToast: (m: string) => void }) {
+  const c = carnetDe(x);
+  const notes = c.notes ?? [];
+  const moi = lire().moi ?? 'moi';
+  const [noter, setNoter] = useState<string | null>(null);
+  if (c.notes_closes && !notes.length) return null;
+  const moyenne = notes.length ? notes.reduce((n, y) => n + y.note, 0) / notes.length : 0;
+  const plusieurs = jours.length > 1;
+  const mienne = (j: string) => notes.find((y) => y.par.id === moi && y.jour === j);
+  const garder = async (j: string, n: number, mot: string) => {
+    setNoter(null);
+    noterParcours(x.id, j, n, mot);
+    // Ma trace de ce jour-là dans cette sortie garde la même note (📂 Mes traces).
+    const t = (await listTraces()).find((y) => y.lien?.sortie === x.id && jourDeTrace(y.id) === j);
+    if (t) await noterTrace(t.id, { etoiles: n, mot });
+    onToast(navigator.onLine ? '⭐ Note gardée' : '⭐ Note gardée : elle partira au retour du réseau 🕓');
+  };
+  return <div className="np-carnet">
+    <div className="np-carnet-tete"><b>Le parcours</b>
+      {notes.length > 0 && <span><Etoile pleine size={22} /> <b>{moyenne.toFixed(1).replace('.', ',')}</b> · {notes.length} note{notes.length > 1 ? 's' : ''}</span>}</div>
+    {notes.map((y) => <div key={`${y.par.id}-${y.jour}`} className="np-ligne">
+      <Visage b={y.par} taille={40} />
+      <div><Etoiles n={y.note} />{plusieurs && <small> · {jourLong(y.jour)}</small>}{y.attente ? ' 🕓' : ''}
+        {y.avis && <p>{y.avis}</p>}</div>
+    </div>)}
+    {!c.notes_closes && jours.map((j) => <button key={j} className="np-noter" onClick={() => setNoter(j)}>
+      <Etoile pleine={!!mienne(j)} size={24} />{mienne(j) ? 'Changer ma note' : 'Noter le parcours'}{plusieurs ? ` · ${jourLong(j)}` : ''}</button>)}
+    {noter && <NoterParcours nom={x.nom} sousTitre={jourLong(noter)} avant={mienne(noter) ? { etoiles: mienne(noter)!.note, mot: mienne(noter)!.avis } : null}
+      onFermer={() => setNoter(null)} onToast={onToast} onGarder={(n, mot) => void garder(noter, n, mot)} />}
   </div>;
 }
 

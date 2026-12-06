@@ -86,7 +86,7 @@ export function SoleilLegend({ map, mois, onMois, mesure, onMesure, onClose }: {
         <b>Ici :</b> {ici.valeur == null ? 'pas encore calculé' : valeur(ici.valeur)}
         <div className={ici.heures ? '' : 'soleil-calcul'}>{ici.heures ? `le 15 : ${ici.heures}` : 'heures du soleil…'}</div>
       </div>}
-      <CroixPastille label="Enlever la carte Soleil" onClose={onClose} />
+      <CroixPastille label="Enlever l’ensoleillement" onClose={onClose} />
     </div>
   );
 }

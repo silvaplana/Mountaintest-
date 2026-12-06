@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { Etoile, Etoiles } from './trails/NoterParcours';
+import { jourDeTrace, noteClose } from './trails/noteParcours';
 import { CameraIcon as AppareilPhoto } from './TriPhotos';
 import { Profile, WayLegend } from './Profile';
 import type { ElevatedTrail } from './trails/elevation';
@@ -117,7 +119,7 @@ export function TraceMenu({ trail, onFilm, onEdit, lien, onAssocier, pique, onPi
 }
 
 /** 📂 Charger des traces : 📥 un fichier du téléphone, ou une de Mes traces (toucher pour l'afficher, 🗑 pour l'effacer). */
-export function TraceList({ traces, onPick, onDelete, onShare, onRename, onClose, onFile, onFolder, onChanged, aTrier, onTrier, recentes }: {
+export function TraceList({ traces, onPick, onDelete, onShare, onRename, onClose, onFile, onFolder, onChanged, aTrier, onTrier, recentes, onNoter }: {
   traces: SavedTrace[];
   /** Photos à trier par trace (§7.41) : pastille appareil photo + nombre, qui ouvre le tri. */
   aTrier?: Map<number | null, number>; onTrier?: (t: SavedTrace) => void;
@@ -133,6 +135,8 @@ export function TraceList({ traces, onPick, onDelete, onShare, onRename, onClose
   onFolder: () => void;
   /** 📁 Dossiers changés (trace rangée, dossier créé, renommé, supprimé) : relire Mes traces. */
   onChanged: () => void;
+  /** ⭐ Noter le parcours (appui long ; Seb, 5/12), tant que ce n'est pas clos. */
+  onNoter?: (t: SavedTrace) => void;
 }) {
   // 📁 Dossiers (Seb, 4/12, maquettes/dossiers-traces) : un seul niveau ; appui long sur une trace = « Ranger dans… »,
   // sur un dossier = Renommer / Supprimer (ses traces reviennent hors dossier).
@@ -213,7 +217,8 @@ export function TraceList({ traces, onPick, onDelete, onShare, onRename, onClose
           <li key={t.id}>
             <button {...long(() => setChoix({ trace: t }))} onClick={touche(() => onPick(t))}>
               <i style={{ background: '#7b3fe4' }} />
-              <span><b>{t.name}</b><small>{formatKm(traceLengthM(t))}{t.onPaths ? ' · recalée sur les chemins' : ''}</small></span>
+              <span><b>{t.name}</b><small>{formatKm(traceLengthM(t))}{t.onPaths ? ' · recalée sur les chemins' : ''}{t.note ? <> · <Etoiles n={t.note.etoiles} size={15} /></> : ''}</small>
+                {t.note?.mot && <small className="np-mot-liste">« {t.note.mot} »</small>}</span>
             </button>
             {(!!aTrier?.get(t.id) || (recentes && Date.now() - t.id < 48 * 3600e3)) && onTrier && <button className="del photos-a-trier" onClick={() => onTrier(t)} aria-label={`Trier les photos de ${t.name}`}>
               <AppareilPhoto size={24} />{!!aTrier?.get(t.id) && <span className="photo-compte">{aTrier.get(t.id)}</span>}</button>}
@@ -226,6 +231,8 @@ export function TraceList({ traces, onPick, onDelete, onShare, onRename, onClose
       {choix && <div className="dossier-voile" onClick={() => setChoix(null)}>
         <div className="dossier-choix" onClick={(e) => e.stopPropagation()}>
           {'trace' in choix ? <>
+            {onNoter && !noteClose(jourDeTrace(choix.trace.id)) && <button onClick={() => { const t = choix.trace; setChoix(null); onNoter(t); }}>
+              <Etoile pleine={!!choix.trace.note} size={28} />{choix.trace.note ? 'Changer ma note du parcours' : 'Noter le parcours'}</button>}
             <h3>Ranger « {choix.trace.name} » dans…</h3>
             {dossiers.map((d) => (
               <button key={d} className={choix.trace.dossier === d ? 'sel' : ''} onClick={() => changer(rangerTrace(choix.trace.id, d))}>

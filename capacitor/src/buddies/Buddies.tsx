@@ -55,7 +55,8 @@ import { CroixFermer } from '../CroixFermer';
 export const Natif = registerPlugin<{
   pickContact(): Promise<{ nom: string; telephone: string }>;
   /** 🎤 Dictée dans l'appli (SpeechRecognizer d'Android, sans sa fenêtre) : phrases en cours et finies, niveau du son. */
-  ecouter(): Promise<void>;
+  /** continu : on n'arrête pas après deux silences (messagerie, comme Claude : on finit par la flèche). */
+  ecouter(o?: { continu?: boolean }): Promise<void>;
   arreterEcoute(): Promise<void>;
   /** Ouvre un fichier du cache de l'appli avec l'appli du téléphone (PDF…). */
   ouvrirFichier(o: { chemin: string; mime: string }): Promise<void>;
@@ -1735,6 +1736,15 @@ function longueur(l: [number, number][]) {
 
 // ------------------------------------------------------------------ panneau de partage (écran 22, spec §3.4)
 
+/** « aujourd'hui », « sam. 24 janv. » ou « sam. 24 – dim. 25 janv. » (Seb, 5/12 : reconnaître ses sorties). */
+export function joursSortie(x: { debut: string; fin: string }, auj: string): string {
+  const fin = x.fin && x.fin > x.debut ? x.fin : x.debut;
+  if (x.debut === auj && fin === auj) return 'aujourd’hui';
+  const f = (d: string, mois = true) => new Date(`${d}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', ...(mois ? { month: 'short' } : {}) });
+  if (fin === x.debut) return f(x.debut);
+  return `${f(x.debut, x.debut.slice(0, 7) !== fin.slice(0, 7))} – ${f(fin)}`;
+}
+
 /**
  * Le même panneau partout. Une trace part dans une discussion (Seb, 5/12 : « ça vise bien le chat ») : celle d'un
  * groupe, d'une personne (discussion à deux, créée au besoin) ou d'une sortie, puis un petit mot, un seul bouton
@@ -1784,6 +1794,8 @@ export function PartagePanel({ nom, ligne, hebergement, onAilleurs, onFermer, on
     } catch (err) { onToast((err as Error).message); }
   };
   return <div className="bd-voile" onClick={onFermer}><div className="bd-feuille bd-partage" onClick={(ev) => ev.stopPropagation()}>
+    {/* Croix ronde en haut à droite = la fermeture (Seb, 5/12, règle #652). */}
+    <CroixFermer onClick={onFermer} />
     <div className="xp-head"><h3>Partager « {nom} »</h3><small className="bd-quand">{hebergement ? prixHebergement(hebergement)
       : `${(longueur(ligne) / 1000).toFixed(1)} km`}</small></div>
     {connecte(compte) ? <>
@@ -1798,9 +1810,15 @@ export function PartagePanel({ nom, ligne, hebergement, onAilleurs, onFermer, on
             <Visage b={b} taille={56} /><small>{dedans ? 'déjà dedans' : b.pseudo}</small></button>;
         })}
           {!tousBuddies && buddies.length > 5 && <button className="bd-tuile rond" onClick={() => setTousBuddies(true)}><span className="bd-ajout">⋯</span><small>Tous</small></button>}</div></>}
-      {actives.length > 0 && <><h3 className="bd-section">{hebergement ? 'Dans une sortie' : 'Dans la discussion d\'une sortie'} <small>les plus actives</small></h3>
-        <div className="bd-defile">{actives.map((x) => <button key={x.id} className={`bd-tuile${choix.has(x.id) ? ' oui' : ''}`} disabled={deja.has(x.id)} onClick={() => basculer(x.id)}>
-          <Carre x={x} taille={88} /><small>{deja.has(x.id) ? 'déjà dedans' : x.nom}</small></button>)}</div></>}
+      {/* Sorties en liste (Seb, 5/12, maquette A) : nom, groupe et dates en clair, coche à droite. */}
+      {actives.length > 0 && <><h3 className="bd-section">Dans une sortie</h3>
+        {!hebergement && <small className="pt-sous">sur sa carte et dans sa discussion</small>}
+        <div className="pt-sorties">{actives.map((x) => {
+          const g = appliquer(e).find((y) => y.id === x.groupe && y.nature === 'bande');
+          return <label key={x.id} className={`pa-ligne${deja.has(x.id) ? ' pt-deja' : ''}`}><Carre x={x} taille={56} />
+            <span className="pa-nom"><b>{x.nom}</b><small>{deja.has(x.id) ? 'déjà dedans' : [g?.nom, joursSortie(x, auj)].filter(Boolean).join(' · ')}</small></span>
+            <input type="checkbox" checked={choix.has(x.id)} disabled={deja.has(x.id)} onChange={() => basculer(x.id)} /></label>;
+        })}</div></>}
       {!actives.length && !groupes.length && <p className="hint">{hebergement ? 'Crée une sortie (👥) pour y proposer un hébergement à tes buddies.'
         : 'Crée un groupe ou une sortie (👥) pour y partager tes traces.'}</p>}
       <input value={mot} maxLength={300} placeholder="Un petit mot (facultatif)…" onChange={(ev) => setMot(ev.target.value)} />

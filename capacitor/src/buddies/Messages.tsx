@@ -135,7 +135,8 @@ export function Conversation({ dest, membres, sortie, court, onToast, perso, joi
   const [transfert, setTransfert] = useState<MessageBuddy[] | null>(null);
   const [aSignaler, setASignaler] = useState<MessageBuddy | null>(null);
   const k = cle(dest);
-  const dictee = useDictee((t) => setTexte((x) => `${x}${x && !x.endsWith(' ') ? ' ' : ''}${t}`), onToast);
+  // Micro comme Claude (Seb, 5/12) : un toucher lance la dictée, elle continue, la flèche finit et envoie.
+  const dictee = useDictee((t) => setTexte((x) => `${x}${x && !x.endsWith(' ') ? ' ' : ''}${t}`), onToast, true);
   const nom = (id: string) => membres.find((b) => b.id === id)?.pseudo ?? '?';
   const autres = membres.map((b) => b.id).filter((id) => id !== moi && id !== 'moi');
   const groupe = appliquer(e).find((g) => g.id === (sortie?.groupe ?? dest.groupe));
@@ -182,7 +183,12 @@ export function Conversation({ dest, membres, sortie, court, onToast, perso, joi
     } catch (err) { onToast((err as Error).message); }
     setBudPense(false);
   };
+  // Pendant la dictée, la flèche finit : la phrase en cours part avec le reste.
   const envoyer = () => {
+    const p = dictee.ecoute ? dictee.finir() : '';
+    envoyerTexte(p ? `${texte}${texte && !texte.endsWith(' ') ? ' ' : ''}${p}` : texte);
+  };
+  const envoyerTexte = (texte: string) => {
     if (!texte.trim() && !pret.length) return;
     if (pret.length && !edition) {
       // Les images partent comme des photos jointes (réduites, envoyées au retour du réseau) ; le texte avec la première.
@@ -328,8 +334,8 @@ export function Conversation({ dest, membres, sortie, court, onToast, perso, joi
           onKeyDown={(ev) => { if (ENTREE_ENVOIE && ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); envoyer(); } }} />
         {!edition && !texte.trim() && !pret.length && <button aria-label="Joindre" className={menu ? 'actif' : ''} disabled={occupe} onClick={() => { setMenu(!menu); setEmojis(false); }}><TromboneIcon /></button>}
       </>}
-      {(!texte.trim() || dictee.ecoute) && <button className={dictee.ecoute ? 'bd-ecoute' : 'micro'} aria-label={dictee.ecoute ? 'Arrêter la dictée' : 'Dicter'} onClick={() => void dictee.basculer()}>{dictee.ecoute ? '■' : <MicIcon />}</button>}
-      {(texte.trim() || pret.length > 0) && !dictee.ecoute && <button className="bd-envoyer" aria-label={edition ? 'Enregistrer' : 'Envoyer'} onClick={envoyer}>{edition ? '✓' : <EnvoyerIcon />}</button>}
+      {(!texte.trim() || dictee.ecoute) && <button className={dictee.ecoute ? 'micro bd-micro-actif' : 'micro'} aria-label={dictee.ecoute ? 'Arrêter la dictée' : 'Dicter'} onClick={() => void dictee.basculer()}><MicIcon /></button>}
+      {(texte.trim() || pret.length > 0 || dictee.ecoute) && <button className="bd-envoyer" aria-label={edition ? 'Enregistrer' : 'Envoyer'} onClick={envoyer}>{edition ? '✓' : <EnvoyerIcon />}</button>}
       <input ref={media} type="file" accept="image/*,video/*" multiple hidden onChange={(ev) => void joindre(ev.target.files).finally(() => { ev.target.value = ''; })} />
       <input ref={piece} type="file" multiple hidden onChange={(ev) => void joindre(ev.target.files).finally(() => { ev.target.value = ''; })} />
       {sortie && <input ref={fichier} type="file" accept="image/*" multiple hidden onChange={(ev) => {

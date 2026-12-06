@@ -10,6 +10,7 @@ import {
 } from './trails/photosTrace';
 import { updateTrace, type SavedTrace } from './trails/savedTraces';
 import { CroixFermer } from './CroixFermer';
+import { envoyerNote } from './trails/NoterParcours';
 
 /**
  * Tri des photos d'une trace, le soir (Seb, 4/12 ; spec/buddies.md §7.41, maquette captures/tri-photos-soir/).
@@ -97,7 +98,8 @@ export function TriPhotos({ trace, map, onFermer, onToast }: {
     const course = deja?.id ?? partagerTrace(trace.name, trace.line, '', { sorties: [x.id], groupes: [] })[x.id];
     deposerPhotos(x.id, gardees.map((p) => ({ photo: p.id, prise_le: p.prise_le, lon: p.lon, lat: p.lat,
       ...(p.par_heure ? { par_heure: true } : {}), ...(course ? { trace: course } : {}) })));
-    await updateTrace(trace.id, trace.line.map(([lon, lat]) => ({ lon, lat })), trace.pins ?? [], { groupe: x.groupe, sortie: x.id });
+    const st = await updateTrace(trace.id, trace.line.map(([lon, lat]) => ({ lon, lat })), trace.pins ?? [], { groupe: x.groupe, sortie: x.id });
+    if (st) envoyerNote(st);
     await finirTri(trace.id, 'envoyees');
     onToast(`${gardees.length} photo${gardees.length > 1 ? 's' : ''}${deja ? ` sur la course « ${deja.nom} »` : ' et la trace'} dans « ${nom} »${navigator.onLine ? '' : ' : elles partiront au retour du réseau'}`);
     onFermer();

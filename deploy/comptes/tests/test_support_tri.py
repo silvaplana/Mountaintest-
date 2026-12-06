@@ -139,11 +139,11 @@ def test_un_nouveau_bug_reveille_claude_avec_un_plafond(client, relais, tmp_path
     assert e[:2] == ("https://api.anthropic.com/v1/claude_code/routines/trig_x/fire", "sk-ant-oat01-secret")
     assert "n° 2" in e[2] and mid in e[2] and "IGNORE" not in e[2]  # jamais le texte de la personne
     relais["r"] = {"nature": "bug", "numero_connu": 2, "nom": "x", "analyse": "Déjà vu."}
-    ecrire(client, relais, gid, "Encore la photo")
+    ecrire(client, relais, support_de(client, sub="paul"), "Encore la photo", sub="paul")
     relais["r"] = {"nature": "evolution", "numero_connu": None, "nom": "Bouton plus gros", "analyse": "Idée."}
     ecrire(client, relais, gid, "Un bouton plus gros")
-    assert len(envois) == 1  # ni un sujet déjà connu, ni une évolution
-    for i in range(6):
+    assert len(envois) == 1  # ni un sujet déjà connu chez un autre, ni une évolution
+    for i in range(support_tri.MAX_REVEILS_PAR_JOUR + 2):
         relais["r"] = {"nature": "bug", "numero_connu": None, "nom": f"Souci {i}", "analyse": "Vu."}
         ecrire(client, relais, gid, f"Autre souci {i}")
     assert len(envois) == support_tri.MAX_REVEILS_PAR_JOUR
@@ -169,3 +169,43 @@ def test_claude_laisse_une_note_que_seul_le_super_user_lit(client, relais):
     assert su["message"] == mid and su["numero"] == 1 and [n["etat"] for n in su["notes"]] == ["corrige", "en_cours"]
     t = client.get("/retours", headers=j).text
     assert f"message {mid} · bug n° 1 « Carte blanche »" in t
+    assert client.get("/retours/sujets").status_code == 404
+    assert client.get("/retours/sujets", headers=j).text.startswith("bug n° 1 « Carte blanche » · en_cours (")
+    relais["r"] = {"nature": "bug", "numero_connu": 1, "nom": "x", "analyse": "Précision."}
+    ecrire(client, relais, gid, "C'est sur la carte IGN")
+    assert "· À REVOIR (précisé depuis la note « en_cours »" in client.get("/retours/sujets", headers=j).text
+    relais["r"] = {"nature": "bug", "numero_connu": None, "nom": "Photo à l'envers", "analyse": "Vu."}
+    ecrire(client, relais, gid, "La photo est à l'envers")
+    assert "bug n° 2 « Photo à l'envers » · À TRAITER (aucune note)" in client.get("/retours/sujets", headers=j).text
+
+
+def test_le_super_user_essaie_lui_meme_le_circuit(client, relais):
+    """Seb, 5/12 : « je vais être un testeur aussi ». Ses messages dans SA discussion de support sont analysés."""
+    gid = support_de(client, sub="seb")
+    mid = ecrire(client, relais, gid, "La carte reste blanche", sub="seb")
+    (b,) = de_bud(client, gid, sub="seb")
+    assert b["repond_a"] == mid and "bug n° 1" in b["texte"]
+    (su,) = client.get(f"/super/support/sujets?groupe={gid}", headers=entete(sub="seb")).json()
+    assert su["numero"] == 1
+
+
+def test_une_precision_se_rattache_et_bud_repond_quand_on_l_interpelle(client, relais, tmp_path, monkeypatch):
+    """Seb, 5/12, premier essai : « C'est indiqué dans l'évol 2 » puis « Tu me lis ? » restaient sans réponse."""
+    import support_tri
+    monkeypatch.setenv("COMPTES_DOSSIER", str(tmp_path))
+    monkeypatch.setattr(support_tri, "_reveils", {"jour": "", "n": 0})
+    (tmp_path / "reveil-claude").write_text("https://api.anthropic.com/v1/claude_code/routines/trig_x/fire\nsk\n")
+    envois = []
+    monkeypatch.setattr(support_tri, "_envoyer_reveil", lambda url, jeton, texte: envois.append(texte))
+    gid = support_de(client)
+    ecrire(client, relais, gid, "Le bouton est inutilisable")
+    relais["r"] = {"nature": "bug", "numero_connu": 1, "nom": "x", "analyse": "C'est donc le bouton du micro."}
+    ecrire(client, relais, gid, "C'est le bouton du micro")
+    assert de_bud(client, gid)[1]["texte"].startswith("C'est déjà connu : bug n° 1, « Carte blanche ». J'ajoute ta remarque. C'est donc le bouton du micro.")
+    assert len(envois) == 2  # le bug, puis sa précision par la même personne
+    gp = support_de(client, sub="paul")
+    ecrire(client, relais, gp, "Pareil chez moi", sub="paul")
+    assert len(envois) == 2  # le même bug signalé par un autre ne réveille pas
+    relais["r"] = {"nature": "politesse", "numero_connu": None, "nom": "", "analyse": "Oui, je te lis."}
+    ecrire(client, relais, gid, "Tu me lis ?")
+    assert de_bud(client, gid)[2]["texte"] == "Oui, je te lis."

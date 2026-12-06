@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist';
+import { getDocument, GlobalWorkerOptions, type PDFDocumentLoadingTask } from 'pdfjs-dist';
 import PdfWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?worker';
 import { chargerPdfBera, pdfBeraGarde } from './weather/bera';
 
@@ -7,6 +7,18 @@ import { chargerPdfBera, pdfBeraGarde } from './weather/bera';
 let travailleur: Worker | null = null;
 const preparer = () => { if (!travailleur) { travailleur = new PdfWorker(); GlobalWorkerOptions.workerPort = travailleur; } };
 const ZOOM_MAX = 4;
+
+// pdf.js refuse d'ouvrir un PDF tant que le précédent se ferme (« PDFWorker.fromPort - the worker is being destroyed »,
+// écran de plantage vu le 3/12 quand le bulletin gardé est aussitôt remplacé par le bulletin frais) : on attend la fin
+// des fermetures en cours avant d'ouvrir.
+let fermetures: Promise<unknown> = Promise.resolve();
+export async function ouvrirPdf(data: ArrayBuffer, stop: () => boolean): Promise<PDFDocumentLoadingTask | null> {
+  await fermetures;
+  return stop() ? null : getDocument({ data });
+}
+export function fermerPdf(tache: PDFDocumentLoadingTask | null) {
+  if (tache) fermetures = Promise.all([fermetures, tache.destroy()]).catch(() => undefined);
+}
 
 /**
  * Bulletin avalanche Météo-France d'un massif : le PDF officiel, dessiné dans l'appli (pdf.js), zoomable à deux doigts
@@ -36,10 +48,10 @@ export function BulletinPdf({ massif, onClose }: { massif: { n: number; nom: str
   useEffect(() => {
     const el = pages.current, c = cadre.current;
     if (!pdf || !el || !c) return;
-    let stop = false;
+    let stop = false, tache: PDFDocumentLoadingTask | null = null;
     preparer();
-    const tache = getDocument({ data: pdf.slice(0) });
-    void tache.promise.then(async (doc) => {
+    void ouvrirPdf(pdf.slice(0), () => stop).then((t) => { tache = t; return t?.promise; }).then(async (doc) => {
+      if (!doc) return;
       el.replaceChildren();
       const px = Math.min(c.clientWidth * 3 * Math.min(window.devicePixelRatio || 1, 2), 3200);
       for (let i = 1; i <= doc.numPages && !stop; i++) {
@@ -51,7 +63,7 @@ export function BulletinPdf({ massif, onClose }: { massif: { n: number; nom: str
         await page.render({ canvasContext: cv.getContext('2d')!, viewport: vue }).promise;
       }
     }).catch((e) => setMsg(`Bulletin illisible : ${(e as Error).message}`));
-    return () => { stop = true; void tache.destroy(); };
+    return () => { stop = true; fermerPdf(tache); };
   }, [pdf]);
 
   // Pincer pour zoomer : le point sous les doigts reste en place. Double appui : ×2,5 ou retour à 1.

@@ -20,6 +20,8 @@ export interface SavedTrace {
   fichier?: boolean;
   /** 📁 Dossier de Mes traces où elle est rangée (un seul niveau ; Seb, 4/12). Sauvegardé avec la trace sur le serveur. */
   dossier?: string | null;
+  /** ⭐ Ma note du parcours (Seb, 5/12) : 1 à 5 étoiles et un petit mot. Privée (copiée sur le serveur avec la trace). */
+  note?: { etoiles: number; mot: string } | null;
 }
 
 const KEY = 'tracesEnregistrees';
@@ -74,6 +76,16 @@ export async function importTraces(files: { name: string; line: LonLat[] }[]) {
 }
 
 /** ✏ / 📍 Trace enregistrée modifiée : on garde la nouvelle forme et ses points (même identifiant). */
+/** ⭐ Noter le parcours d'une trace (ou changer sa note). */
+export async function noterTrace(id: number, note: SavedTrace['note']): Promise<SavedTrace | null> {
+  const all = await listTraces();
+  const t = all.find((x) => x.id === id);
+  if (!t) return null;
+  t.note = note;
+  await write(all);
+  return t;
+}
+
 export async function updateTrace(id: number, line: LonLat[], pins: Pin[], lien: SavedTrace['lien'] = null): Promise<SavedTrace | null> {
   const all = await listTraces();
   const t = all.find((x) => x.id === id);

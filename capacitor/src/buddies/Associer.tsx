@@ -6,6 +6,7 @@ import { longueur } from './carnet';
 import { aDeux, appliquer, aujourdhui, creerSortie, partagerTrace, vue as vueSorties, type Sortie, type TraceBuddy } from './store';
 import { listTraces, readPins, traceLengthM, traceLine, updateTrace, type SavedTrace } from '../trails/savedTraces';
 import { NouvelleSortie } from '../TriPhotos';
+import { envoyerNote } from '../trails/NoterParcours';
 import { derniersOuverts, nomLien, parDernierOuvert, type LienBuddy } from './recents';
 
 /**
@@ -115,7 +116,7 @@ function ChoisirMaTrace({ x, onFermer, onToast }: { x: Sortie; onFermer: () => v
   useEffect(() => { void listTraces().then(setL); }, []);
   const associer = (t: SavedTrace) => {
     partagerTrace(t.name, t.line, '', { sorties: [x.id], groupes: [] });
-    void updateTrace(t.id, traceLine(t), readPins(t.pins), { groupe: x.groupe, sortie: x.id });
+    void updateTrace(t.id, traceLine(t), readPins(t.pins), { groupe: x.groupe, sortie: x.id }).then((st) => { if (st) envoyerNote(st); });
     onToast(navigator.onLine ? `✓ « ${t.name} » est dans « ${x.nom} »` : `« ${t.name} » ira dans « ${x.nom} » au retour du réseau 🕓`);
     onFermer();
   };

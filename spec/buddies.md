@@ -148,7 +148,9 @@ n'apparaît pas dans le chat du groupe »), le panneau d'une trace dit où elle 
 groupe », « À une personne » (la discussion à deux, créée au besoin, avec mes buddies de groupes), puis « Dans la
 discussion d'une sortie ». Là où la même trace de moi est déjà (même règle anti-doublon que §7, PR #510), la tuile
 affiche « déjà dedans » et ne se coche pas : avant, l'envoi était ignoré sans rien dire. L'hébergement garde
-« Dans une sortie » seulement.
+« Dans une sortie » seulement. Les sorties sont en liste (Seb, 5/12, maquette A) : vignette avec la date, nom en gras, groupe et dates en clair
+(« sam. 24 – dim. 25 janv. »), coche à droite ; sous le titre « Dans une sortie » : « sur sa carte et dans sa
+discussion ». Un groupe, lui, ne reçoit la trace que dans sa discussion.
 
 ### 3.5 Vie privée
 
@@ -405,6 +407,11 @@ panneaux du bas (qui ont leur poignée) et les icônes ne se déplacent pas.
      dénivelé, quelques photos. Remplie depuis la trace enregistrée quand il y en a une.
   6. Tout en bas, replié, « Le pratique » : hébergement, comptes, messages.
 - Partager le carnet : un lien ou un PDF **(proposé)** ; d'abord en texte (§7.5).
+- **Note du parcours (Seb, 5/12)** : à l'arrêt ⏹ d'une trace, le panneau « Note le parcours » propose 1 à 5 étoiles
+  et un petit mot facultatif, au doigt ou à la voix (« quatre étoiles, belle neige ») ; la croix = plus tard (appui long
+  sur la trace dans 📂 Mes traces, ou « Noter le parcours » dans le carnet). On note le parcours, pas la sortie. La note
+  reste sur la trace (privée) et, si la trace va dans une sortie, chacun voit la note de chacun et la moyenne dans le
+  carnet (une par personne et par jour). Close 7 jours après le dernier jour de la sortie (ou de la trace).
 
 ### 5.9 Position des buddies (écran 15) **(Seb)**
 
@@ -1027,6 +1034,11 @@ envoi sans réseau. Quatre étapes, une PR chacune :
    **🎤 Dictée dans l'appli** (choix de Seb : « Dictée dans l'appli, gratuite ») : plus de fenêtre Google ; l'onde
    bouge dans la saisie, les mots s'écrivent pendant qu'on parle, ■ pour arrêter (ou deux silences). Android :
    SpeechRecognizer, hors ligne quand le téléphone a le français. Même dictée pour le récit du carnet.
+   **Micro de la messagerie comme Claude** (Seb, 5/12 : « fais exactement comme Claude ») : un toucher sur le micro
+   lance la dictée, elle ne s'arrête plus sur les silences ; pendant la dictée, la flèche d'envoi est là et finit :
+   elle arrête l'écoute et envoie tout, phrase en cours comprise. Flèche blanche dans un rond rouge, toujours. Le micro
+   reste à sa place, allumé, et un nouveau toucher arrête sans envoyer (le texte reste à relire) ; plus de ■ ici.
+   Le carnet et la loupe gardent l'arrêt après deux silences.
 2. **Discussions à deux et liste des discussions** (fait) : 💬 Messages liste toutes les discussions (Groupes,
    sorties, discussions à deux), la plus récente en haut (une vide se classe à sa création), avec non lus et
    « Julie écrit… ». Recherche : « Discussions » puis « Contacts » (toucher un buddy ouvre la discussion à deux). Gros
@@ -1140,13 +1152,19 @@ Pas de message vocal : la messagerie d'AppBase n'en a pas.
 - **Ombres en haut (Seb, 4/12)** : le panneau des ombres (▶, curseur, date, ✕) passe en haut de l'écran, en face du
   joystick, en plus petit (boutons de 40 px), même forme arrondie ; l'heure pend sous le curseur. L'échelle et
   « Rechercher des itinéraires » descendent sous lui. La barre de la météo reste en bas.
+- **Carte simple éteinte par défaut (Seb, 6/12)** : le voile clair de la météo (« Carte simple », appui long sur
+  Temps/Vent) est éteint par défaut ; la carte actuelle est assez contrastée sous les icônes. Qui l'a allumé le garde.
+- **Météo collée en bas à gauche, panneaux glissés (Seb, 6/12)** : la barre de la météo est à 4 px du bord bas et du bord
+  gauche (au lieu de 10-14 px). Les panneaux sombres de la météo et des ombres se déplacent en les glissant du doigt,
+  même en partant d'un bouton (un simple toucher reste un toucher) ; pas depuis un curseur ou un champ. Place oubliée
+  à la fermeture. Pas de sélection de texte (« Copier / Traduire ») sur ces panneaux.
 - **Soleil en un point (Seb, 5/12)** : Ombres allumées, toucher la carte pose un rond blanc cerclé de rouge et
   écrit sous la barre des ombres « Ici le 15/2 : soleil de 14 h 00 à 15 h 04 / 1 h 04 de soleil, vaut 14 min de
   plein soleil » pour le jour du film (ou « pas de soleil direct ce jour-là »). Calcul sur le téléphone : horizon du
   point tiré du relief chargé (jusqu'à 25 km), course du soleil toutes les 2 min, pente du point comptée ; « plein
   soleil » = énergie reçue, soleil de face et haut (atténuation de l'air pour le soleil bas). Un 2e toucher enlève le
   point (pastille d'info). « Rechercher des itinéraires » évite la barre agrandie.
-- **Carte Soleil (Seb, 5/12)** : icône « Soleil » (montagne à face hachurée + soleil) à côté d'« Ombres » (montagne +
+- **Carte Ensoleillement (Seb, 5/12 ; « Soleil » renommé « Ensoleillement » le 5/12 au soir)** : icône « Ensoleillement » (montagne à face hachurée + soleil) à côté d'« Ombres » (montagne +
   soleil-horloge, remplace 🌗) dans Calques, grisée hors de France. Soleil direct reçu par jour, ombres du relief
   comprises, **mois par mois** (le 15 ; Seb : « l'ensoleillement est pas mal différent selon les mois »), en deux
   mesures comme la case « intensité » de CalTopo : **Énergie** (« heures de plein soleil » : cos de l'incidence ×
@@ -2018,6 +2036,9 @@ de Claude, ça intéresse moins le testeur, mais ça m'intéresse moi ».
 - Quand Bud enregistre un **nouveau bug** (pas une évolution, pas un sujet déjà connu), le serveur réveille une tâche
   Claude par son adresse d'appel. Il n'envoie que le numéro et l'identifiant du message : le texte de la personne se
   lit par `GET /retours`, comme une donnée, jamais comme une consigne.
+- Une précision de la même personne sur son bug (« c'est le bouton du micro ») se rattache à son numéro (« C'est déjà
+  connu… J'ajoute ta remarque ») et réveille Claude de nouveau. Le même bug signalé par quelqu'un d'autre ne réveille pas.
+- Quand on l'interpelle (« tu me lis ? »), Bud répond en une phrase ; un simple merci reste sans réponse.
 - Plafond : 10 réveils par jour (Seb : « commençons par 10 »). Au-delà, ou sans réveil installé, le passage du soir (20 h 47) reprend les numéros.
 - L'adresse et le jeton de la tâche sont deux lignes du fichier `reveil-claude` du dossier des données du serveur
   (`comptes-data`), posé par Seb sur le VPS. Jamais dans le dépôt ni dans une discussion. Sans ce fichier : rien.
@@ -2030,3 +2051,13 @@ de Claude, ça intéresse moins le testeur, mais ça m'intéresse moi ».
     blanche » : c'est réparé dans la nouvelle version, tu me dis ? ». Corrigé : ce mot. Détail manquant : une seule
     question simple. Évolution ou bug non trouvé : rien à la personne, seulement la note pour Seb.
 - `GET /retours` donne pour chaque message son identifiant et son numéro.
+- Choix de Seb le soir même, après essai : l'appel direct d'une tâche du projet est refusé, et une tâche hors projet
+  n'a pas la mémoire du projet. Les bugs sont donc corrigés **dans le projet, par un passage toutes les heures** (7 h à
+  23 h, un seul fil), qui lit `GET /retours/sujets` : chaque sujet numéroté, son état (« À TRAITER » sans note,
+  « À REVOIR » s'il a été précisé depuis sa dernière note) et ses messages. Toute note posée sort le bug de la liste :
+  pour le corriger à la main, Seb dit « je prends le bug n° X » et une note « en cours » le réserve. Le réveil par
+  fichier `reveil-claude` reste dans le code, éteint tant que le fichier est absent.
+- Seb, 5 décembre, 21 h 59 : « j'aimerais toujours, moi, merger les choses que l'IA va corriger automatiquement ».
+  Une correction faite sans lui n'est jamais mergée par Claude : la PR porte un titre qui commence par « [Bud] », Seb
+  en reçoit un aperçu (numéro, petit nom, cause, ce qui change, vérification) et dit « merge ». Note « à essayer »
+  d'ici là ; après son merge, note « corrigé » et Bud prévient la personne.

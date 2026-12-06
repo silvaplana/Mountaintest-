@@ -314,6 +314,22 @@ class Recit(Base):
     modifie_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=maintenant)
 
 
+class NoteParcours(Base):
+    """Note du parcours (Seb, 5/12) : à l'arrêt de la trace ou au débriefing, chacun note le parcours qu'il a fait
+    (1 à 5 étoiles + un petit mot), une note par personne et par jour de la sortie. Privée au groupe pour l'instant.
+    Close 7 jours après le dernier jour de la sortie."""
+
+    __tablename__ = "notes_parcours"
+    __table_args__ = (CheckConstraint("note between 1 and 5", name="notes_parcours_note"),)
+
+    sortie_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("sorties.id", ondelete="CASCADE"), primary_key=True)
+    utilisateur_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("utilisateurs.id", ondelete="CASCADE"), primary_key=True)
+    jour: Mapped[str] = mapped_column(String(10), primary_key=True)  # AAAA-MM-JJ
+    note: Mapped[int] = mapped_column(Integer, nullable=False)
+    avis: Mapped[str] = mapped_column(String(500), nullable=False, default="")
+    modifie_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=maintenant)
+
+
 class FicheJour(Base):
     """Carnet : la fiche d'un jour, facultative. Ce qui est tapé à la main ; distance et dénivelé
     viennent de la trace du jour quand ils ne sont pas tapés."""
