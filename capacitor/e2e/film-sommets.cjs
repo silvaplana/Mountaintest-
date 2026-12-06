@@ -65,18 +65,24 @@ async function tourner() {
   note(`première lecture du relief : ${await pret(240)} s`);
   await page.locator('button[aria-label="Fermer"]').first().click().catch(() => note('sommets : pas de croix'));
   await page.waitForTimeout(3000);
+  // L'appli s'ouvre parfois sur la France entière : on se place au col (Me localiser), hors film.
+  await page.locator('button[aria-label="Me localiser"]').click().catch(() => note('pas de bouton Me localiser'));
+  await page.waitForTimeout(6000);
   await page.mouse.move(200, 600);
 
   const cam = await F.camera(page, brut);
   try {
     await page.waitForTimeout(500);
-    await F.texte(page, 'Au col du Lautaret, sur la route : quel est ce sommet ?', 2200);
+    await F.texte(page, 'Au retour, au col du Lautaret : quel est ce sommet ?', 2200);
     await F.texte(page, 'Calques › Sommets dans la caméra.', 300);
     await F.main(page, true);
     await F.toucher(page, 'button[aria-label="Calques de la carte"]', 900);
     await F.toucher(page, 'button[aria-label="Nommer les sommets dans la caméra"]', 300);
     await F.main(page, false);
+    F.couper(true); // « Je lis le relief autour de toi » : coupé au montage (Seb, 6/12)
     note(`deuxième ouverture : noms en ${await pret(60)} s`);
+    await page.waitForTimeout(800);
+    F.couper(false);
     await F.texte(page, 'La caméra montre les sommets avec leur nom, leur altitude et leur distance.', 5500);
     const meije = page.locator('.sommets-pilule').filter({ hasText: /Meije|Doigt de Dieu/ }).first();
     if (await meije.isVisible().catch(() => false)) {
