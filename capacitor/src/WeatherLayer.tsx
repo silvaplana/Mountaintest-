@@ -54,7 +54,7 @@ export function WeatherLayer({ map, hidden, onToast, onClose }: { map: MlMap; hi
   const [loading, setLoading] = useState(false);
   const [mode, setModeState] = useState<Mode>(() => { try { return localStorage.getItem(MODE_KEY) === 'vent' ? 'vent' : 'temps'; } catch { return 'temps'; } });
   const setMode = (m: Mode) => { setModeState(m); try { localStorage.setItem(MODE_KEY, m); } catch { /* ignoré */ } };
-  const [simple, setSimpleState] = useState(() => { try { return localStorage.getItem(SIMPLE_KEY) !== '0'; } catch { return true; } });
+  const [simple, setSimpleState] = useState(() => { try { return localStorage.getItem(SIMPLE_KEY) === '1'; } catch { return false; } });
   const setSimple = (v: boolean) => { setSimpleState(v); try { localStorage.setItem(SIMPLE_KEY, v ? '1' : '0'); } catch { /* ignoré */ } };
   // Stations de montagne Météo-France (mesures réelles), allumées ou non, retenu sur le téléphone.
   const [stations, setStationsState] = useState(() => { try { return localStorage.getItem(STATIONS_KEY) === '1'; } catch { return false; } });
