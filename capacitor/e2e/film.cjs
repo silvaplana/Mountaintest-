@@ -211,7 +211,7 @@ function croixDuBas(page) {
 // Seb, 6/12 (sa capture) : la 3D vue du nord, assez près (échelle ≈ 200 m), le col en haut au milieu et la trace qui
 // monte du bas. Carte encore à plat : un point du vallon final, sous le col, amené au centre, puis zoom jusqu'à Z.
 // Ensuite la vue 3D (inclinée autour du centre) et le demi-tour mettent le sud, donc le col, en haut.
-const VALLON = { lon: 6.3420, lat: 45.0035 }; // dans le vallon final (glacier supérieur du Lautaret), au nord du col (44.9983, 6.3410)
+const VALLON = { lon: 6.3418, lat: 45.0022 }; // dans le vallon final (glacier supérieur du Lautaret), au nord du col (44.9983, 6.3410)
 async function cadrer3D(page, cible = VALLON, z = 14.0) {
   const centreCarte = () => page.evaluate(() => { const r = document.querySelector('.maplibregl-canvas').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
   const c = await centreCarte();
@@ -553,8 +553,7 @@ async function film() {
     // le sud (on arrive du parking, au nord) ; puis la capture s'efface sur la 3D prête.
     try {
       await texte(page, 'On s\'approche du col par le vallon, au nord.', 300);
-      const basTopos = await croixDuBas(page);
-      if (basTopos) await toucher(page, basTopos, 1200); else note('3D : pas de panneau en bas à fermer');
+      // Le panneau des topos reste ouvert : il garde l'itinéraire vert du topo sur la carte (zoom au clavier).
       await cadrer3D(page);
       await page.waitForTimeout(1500);
       await texte(page, 'En relief : Calques › Vue 3D, pour voir le col tel qu\'il est.', 400);
@@ -572,13 +571,18 @@ async function film() {
       await page.mouse.move(cx, cy); await page.mouse.down({ button: 'right' });
       for (let i = 1; i <= 15; i++) { await page.mouse.move(cx + i * 15, cy, { steps: 2 }); await page.waitForTimeout(30); }
       await page.mouse.up({ button: 'right' }); ici = { x: cx + 225, y: cy };
-      await page.waitForLoadState('networkidle', { timeout: 3500 }).catch(() => note('3D : relief encore en chargement après 3,5 s'));
-      await page.waitForTimeout(1200);
+      // Seb, 6/12 : attendre que le relief soit chargé ; l'attente (écran figé) est coupée au montage.
+      couper(true);
+      await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => note('3D : relief encore en chargement après 15 s'));
+      await page.waitForTimeout(2500);
+      couper(false);
       await page.mouse.move(380, 250); ici = { x: 380, y: 250 };
       await page.evaluate(() => { window.__filmSilence = false; });
       await main(page, true);
       await page.evaluate(() => window.__film.image(null));
-      await page.waitForTimeout(6000);
+      await page.waitForTimeout(2500);
+      await texte(page, '', 5500); // la légende cachait le col, en haut
+      await page.screenshot({ path: path.join(DIR, '3d.png') }).catch(() => {});
       await toucher(page, 'button[aria-label="Calques de la carte"]', 900);
       await toucher(page, 'button[aria-label="Vue 3D du relief"]', 2500);
     } catch (e) { note(`3D : ${e.message.split('\n')[0]}`); }

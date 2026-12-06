@@ -166,9 +166,27 @@ async function scèneLea(page, T, L, vignette) {
   await fermerTout(page, T, 'tom');
 
   // Seb, 6/12 : c'est Léa qui allume les ombres et lance le film de la journée, puis lit l'heure du soleil sous le col.
+  // Les calques vont de celui qui montre vers ceux qui suivent : pour que Léa allume les ombres et que Tom les voie,
+  // Léa montre à son tour sa carte à Tom.
+  await zoomSur(page, null);
+  await t('À Léa de montrer sa carte : Partages › Montrer ma carte, puis Tom.', 600);
+  const arreterL = L.locator('button[aria-label^="Arrêter de suivre la carte"]');
+  if (await arreterL.isVisible().catch(() => false)) await touche(page, 'lea', arreterL, 900, 'Arrêter de suivre Léa');
+  await touche(page, 'lea', L.locator('button[aria-label="Partager ma position ou ma carte"]'), 900, 'Partager Léa');
+  await touche(page, 'lea', L.locator('button[aria-label="Montrer ma carte"]'), 1200, 'Montrer ma carte Léa');
+  await touche(page, 'lea', L.locator('button[aria-label="Montrer ma carte à Tom"]'), 1500, 'à Tom');
+  try {
+    const r2 = await fetch(`${DEMO.adresse}/buddies/sync`, { method: 'POST', headers: { Authorization: `Bearer ${DEMO.comptes.tom.jeton}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ ops: [], depuis: null }) });
+    const m2 = (await r2.json()).messages.filter((x) => x.nature === "carte" && x.par !== DEMO.comptes.tom.id).at(-1);
+    if (m2) {
+      await cadre(page, 'tom').evaluate((x) => window.__demoCarte?.({ type: 'carte', message: x.id, groupe: x.groupe ?? undefined, sortie: x.sortie ?? undefined, de: 'Léa', titre: 'Col Claire' }), m2);
+      await t('Chez Tom : « Léa montre sa carte ». Suivre.', 900);
+      await touche(page, 'tom', T.getByRole('button', { name: 'Suivre' }), 2500, 'Suivre Tom');
+    } else F.note('pas de message « carte » de Léa chez Tom');
+  } catch (e) { F.note(`carte de Léa : ${e.message}`); }
+  await photo(page, 'lea-montre');
   await t('Léa : Calques › Ombres du relief, puis le film de la journée.', 400);
   await zoomSur(page, 'lea');
-  const arreterL = L.locator('button[aria-label^="Arrêter de suivre la carte"]');
   await touche(page, 'lea', L.locator('button[aria-label="Calques de la carte"]'), 900, 'Calques Léa');
   await photo(page, 'calques-lea');
   const ombresL = L.locator('button[aria-label="Ombres du relief"]');
@@ -186,34 +204,45 @@ async function scèneLea(page, T, L, vignette) {
   F.note(`ombres prêtes : ${await lire.isVisible().catch(() => false)}`);
   await page.waitForTimeout(500);
   F.couper(false);
+  await t('', 200);
   await touche(page, 'lea', lire, 9000, 'Lire le film');
   const pause = L.locator('button[aria-label="Pause"]');
   if (await pause.isVisible().catch(() => false)) await touche(page, 'lea', pause, 800, 'Pause');
   await photo(page, 'ombres-lea');
   // Un toucher sous le col : « Ici le … : soleil de … à … ».
-  let heure = '11 h';
+  let heure = null, info = '';
   const [sous] = await F.projeter(cadre(page, 'lea'), [[6.3410, 45.0005]]);
   if (sous) {
-    await t('Un toucher sous le col : l\'heure du soleil dans la pente.', 300);
-    await F.toucher(page, versPage('lea', sous), 2500);
-    const info = await L.locator('.soleil-info').first().innerText().catch(() => '');
+    await t('Un toucher sous le col : l\'heure du soleil dans la pente.', 1800);
+    // La légende cache la barre des ombres (en haut) : on l'enlève le temps de lire la réponse.
+    await t('', 200);
+    await F.toucher(page, versPage('lea', sous), 4500);
+    info = await L.locator('.soleil-info').first().innerText().catch(() => '');
     F.note(`ombres, sous le col : ${info.replace(/\s+/g, ' ')}`);
     const m = info.match(/soleil de (.+?) à /);
     if (m) heure = m[1].trim();
   }
   await photo(page, 'soleil-sous-col');
-  if (await arreterL.isVisible().catch(() => false)) F.note('Léa suit encore la carte de Tom');
-  await ecrireMessage(page, L, 'lea', `Le soleil arrive dans la pente vers ${heure}. On part à 7 h ?`);
+  // Le message dit ce que l'écran a dit (Seb, 6/12 : l'heure lue à l'écran ; en décembre, cette pente nord peut rester à l'ombre).
+  const motLea = heure ? `Le soleil arrive dans la pente vers ${heure}. On part à 7 h ?`
+    : /pas de soleil/i.test(info) ? 'Pas de soleil dans la pente ce jour-là : neige dure, prends les couteaux. On part à 7 h ?'
+      : 'On part à 7 h ?';
+  F.note(`message de Léa : ${motLea}`);
+  await t('Léa répond à Tom.', 300);
+  await ecrireMessage(page, L, 'lea', motLea);
   await page.waitForTimeout(2000);
   await photo(page, 'messages');
   await fermerTout(page, L, 'lea');
   await zoomSur(page, 'tom');
+  await t('Tom répond.', 300);
   await ecrireMessage(page, T, 'tom', 'Ok, je télécharge la zone.');
   await page.waitForTimeout(1500);
   await fermerTout(page, T, 'tom');
   await fermerTout(page, L, 'lea');
 
   // Tom garde la zone sur son téléphone (Calques › Hors ligne, puis la zone, puis Ajouter).
+  const arreterT = T.locator('button[aria-label^="Arrêter de suivre la carte"]');
+  if (await arreterT.isVisible().catch(() => false)) await touche(page, 'tom', arreterT, 900, 'Arrêter de suivre Tom');
   await t('Calques › Hors ligne : la zone reste sur le téléphone.', 900);
   await touche(page, 'tom', T.locator('button[aria-label="Calques de la carte"]'), 1000, 'Calques');
   await touche(page, 'tom', T.locator('button[aria-label="Hors ligne : ce qui est gardé sur le téléphone"]'), 2000, 'Hors ligne');
@@ -495,7 +524,8 @@ async function scèneActe3(page, T, L) {
 
 async function fermerTout(page, X, qui) {
   for (let i = 0; i < 4; i++) {
-    const croix = X.locator('button[aria-label="Fermer"], button[aria-label^="Fermer"]').last();
+    let croix = X.locator('button[aria-label="Fermer"], button[aria-label^="Fermer"]').last();
+    if (!(await croix.isVisible().catch(() => false))) croix = X.locator('button:visible').filter({ hasText: /^\s*[✕×]\s*$/ }).last();
     if (!(await croix.isVisible().catch(() => false))) break;
     await croix.click({ timeout: 2000 }).catch(() => {});
     await page.waitForTimeout(500);
