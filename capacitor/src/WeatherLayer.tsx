@@ -190,6 +190,8 @@ export function WeatherLayer({ map, hidden, onToast, onClose }: { map: MlMap; hi
   // Bascule Temps / Vent : un appui bascule ; un appui long ouvre « Carte simple » et la légende du vent.
   const [plus, setPlus] = useState(false);
   const deplacePlus = useDeplacer(plus);
+  // Tout le panneau se glisse du doigt, comme les légendes (Seb, 6/12).
+  const deplace = useDeplacer();
   // Centre de la carte en Italie (relu à chaque rendu : les points se rechargent après chaque déplacement).
   const italie = (() => { const c = map.getCenter(); return inItaly(c.lng, c.lat); })();
   const long = useRef<{ t: ReturnType<typeof setTimeout> | null; fait: boolean }>({ t: null, fait: false });
@@ -214,7 +216,7 @@ export function WeatherLayer({ map, hidden, onToast, onClose }: { map: MlMap; hi
   const alerteStations = stations && /indisponibles|mesures de|rapproche/.test(msgStations);
   // Deux lignes en bas (Seb, 1/12, maquettes/panneaux-discrets) : le jour, la bascule et ✕, puis les moments.
   return (
-    <div className="shade-bar wx-bar" hidden={hidden}>
+    <div className="shade-bar wx-bar" hidden={hidden} {...deplace.props} style={deplace.style}>
       {stations && <StationsMeteo map={map} hidden={hidden} onToast={onToast} onMessage={setMsgStations} />}
       {plus && <div className="wx-plus" {...deplacePlus.props} style={deplacePlus.style}>
         <CroixFermer onClick={() => setPlus(false)} />
