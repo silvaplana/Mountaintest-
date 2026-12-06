@@ -9,7 +9,7 @@ import { exif } from '../src/buddies/album';
 import { placerPhoto } from '../src/buddies/store';
 import { garerVoiture, maVoiture, voitures } from '../src/buddies/store';
 import { compte, euros, icone, lireEuros } from '../src/buddies/count';
-import { detail, etiquette, gareesSansCeuxQuiRoulent, opacite, reperes, reperesTous } from '../src/buddies/positions';
+import { detail, etiquette, gareesSansCeuxQuiRoulent, opacite, reperes, reperesTous, roule } from '../src/buddies/positions';
 import { enfoncerEpingle, envoyerPosition, finEpingle, mesEpingles, monEpingle, positions, releverEpingle } from '../src/buddies/store';
 import { mettreCoeur, proposerHebergement, retenirHebergement, retirerHebergement } from '../src/buddies/store';
 import { iconeHebergement, prixHebergement } from '../src/buddies/Hebergements';
@@ -531,6 +531,10 @@ describe('Position des buddies (bloc 7)', () => {
     // À pied (pas en voiture) : l'épingle et la voiture garée, chacune à sa place.
     rs = reperesTous([pos('u-ben', T - 60_000)], [seb, ben, julie], 'u-seb', T);
     expect(gareesSansCeuxQuiRoulent(garees, rs).map((v) => v.qui)).toEqual(['u-ben', 'u-julie']);
+    // Moi aussi (Seb, 6/12) : quand je roule, ma voiture garée disparaît, je vois ma voiture qui roule.
+    rs = reperesTous([pos('u-seb', T - 60_000, {})], [seb, ben, julie], 'u-seb', T);
+    expect(rs.map((r) => [r.moi, roule(r)?.photo])).toEqual([[true, 3]]);
+    expect(gareesSansCeuxQuiRoulent([...garees, { qui: 'u-seb', lat: 44, lon: 6 }], rs).map((v) => v.qui)).toEqual(['u-ben', 'u-julie']);
   });
 });
 

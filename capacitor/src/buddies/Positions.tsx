@@ -38,7 +38,8 @@ function VisagesSurCarte({ map, rs }: { map: MlMap | null; rs: Repere[] }) {
   const [, setPhotosLues] = useState(0);
   // 🚗 Il roule (Seb, 5/12 : « mets-moi ma voiture ») : sa voiture à la place de l'épingle, tant que la position
   // est fraîche (le téléphone ne le dit que sur une vitesse soutenue, enVoiture.ts ; `roule`, positions.ts).
-  useEffect(() => { for (const r of rs) lirePhotoVoiture(r.b.id, roule(r)?.photo, '', () => setPhotosLues((n) => n + 1)); });
+  const moiId = useBuddies().moi ?? 'moi';
+  useEffect(() => { for (const r of rs) lirePhotoVoiture(r.b.id, roule(r)?.photo, r.moi ? r.b.id : moiId, () => setPhotosLues((n) => n + 1)); });
   const photoDe = (r: Repere) => { const v = roule(r); return v?.photo ? PHOTOS_VOITURES.get(`${r.b.id}:${v.photo}`) ?? null : null; };
   const cle = rs.map((r) => `${r.b.id}${r.b.pseudo}${r.b.photo}${r.b.initiales}${r.p.lat}${r.p.lon}${etiquette(r)}${r.actif}${JSON.stringify(roule(r) ?? '')}${photoDe(r) ?? ''}`).join();
   useEffect(() => {
@@ -51,11 +52,12 @@ function VisagesSurCarte({ map, rs }: { map: MlMap | null; rs: Repere[] }) {
         const { auto } = dessinAuto(v, photoDe(r));
         const badge = document.createElement('i');
         badge.textContent = r.b.initiales || initialesDe(r.b.pseudo);
-        auto.append(badge);
+        if (r.moi) badge.className = 'moi';
+        auto.append(badge, signeVoiture('roule'));
         // Comme une voiture garée : un appui montre « Julie · en voiture · 14 h 05 » et le modèle.
         const info = document.createElement('em');
         const qui = document.createElement('strong');
-        qui.textContent = `${r.b.pseudo} · en voiture · ${heureCourte(r.p.prise_le)}`;
+        qui.textContent = `${r.moi ? 'Moi' : r.b.pseudo} · en voiture · ${heureCourte(r.p.prise_le)}`;
         info.append(qui);
         if (v.modele) info.append(document.createElement('br'), v.modele);
         auto.addEventListener('click', (ev) => { ev.stopPropagation(); el.classList.toggle('ouvert'); });
@@ -199,7 +201,8 @@ export function PositionsBuddiesSurCarte({ map, centre }: { map: MlMap | null; c
  * (Seb, 27/11 : partagée depuis le PC, il ne la voyait pas sur le téléphone sans passer par la liste).
  */
 export function BuddiesVisiblesSurCarte({ map }: { map: MlMap | null }) {
-  const rs = useTous().filter((r) => r.actif && !r.moi);
+  // Moi aussi quand je roule (Seb, 6/12 : « ma voiture n'est pas affichée ») ; à pied, le point bleu suffit.
+  const rs = useTous().filter((r) => r.actif && (!r.moi || roule(r)));
   // Toutes les 2 minutes, appli ouverte : les positions et les voitures garées des buddies arrivent sans rouvrir
   // l'appli (Seb, 27/11 : sa voiture garée n'arrivait pas chez les autres).
   useEffect(() => {
@@ -255,6 +258,16 @@ export async function basculerVoiture(onToast: (m: string) => void) {
   } catch { onToast('Position introuvable : autorise la localisation et réessaie'); }
 }
 
+/** Garée ou qui roule (Seb, 6/12 : « deux signalétiques différentes ») : un panneau P bleu, ou des traits de vitesse
+ * derrière la voiture. */
+function signeVoiture(etat: 'garee' | 'roule') {
+  const el = document.createElement('span');
+  el.className = etat === 'garee' ? 'bd-parking' : 'bd-vitesse';
+  if (etat === 'garee') el.textContent = 'P';
+  else for (let k = 0; k < 3; k++) el.append(document.createElement('span'));
+  return el;
+}
+
 /** Photos détourées des voitures déjà lues (qui:version → adresse locale ; null : en cours). */
 const PHOTOS_VOITURES = new Map<string, string | null>();
 
@@ -305,7 +318,7 @@ export function VoituresSurCarte({ map }: { map: MlMap | null }) {
       const b = gens.get(v.qui) ?? (v.qui === moi ? moiBuddy(e) : undefined);
       const pseudo = b?.pseudo ?? '?';
       badge.textContent = b?.initiales || initiales(pseudo);
-      auto.append(badge);
+      auto.append(badge, signeVoiture('garee'));
       // Un appui : « Julie · garée à 9 h 05 » et « Dacia Duster bleue », quelques secondes.
       const info = document.createElement('em');
       const qui = document.createElement('strong');

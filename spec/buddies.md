@@ -1226,6 +1226,8 @@ aussi pour une voiture.
 Une seule voiture par personne (Seb, 6 décembre 2026 : deux voitures de Benoît à l'écran) : tant qu'il roule, sa
 voiture garée n'est plus montrée (elle n'est plus là où il l'avait laissée) ; elle revient s'il n'est plus « en
 voiture ». Chaque point GPS reçu, envoyé ou resté en attente s'écrit dans le journal de diagnostic (« 📍 »).
+Deux signes (Seb, 6 décembre 2026) : voiture garée = petit panneau P bleu ; voiture qui roule = trois traits de
+vitesse derrière. Tout le monde voit la même chose : je vois aussi ma voiture quand je roule (« Moi · en voiture »).
 
 ### 7.15 👥 Associer une trace à une sortie (Seb, 25 novembre 2026)
 
