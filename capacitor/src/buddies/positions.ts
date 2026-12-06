@@ -70,5 +70,14 @@ export function reperesTous(ps: Position[], gens: Buddy[], moi: string, t = heur
   return [...par.values()].sort((a, c) => Number(c.actif) - Number(a.actif) || c.p.prise_le - a.p.prise_le);
 }
 
+/** 🚗 Il roule (Seb, 5/12) : sa voiture à la place de son épingle, tant que sa position est fraîche. */
+export const roule = (r: Repere) => (!r.moi && r.actif && r.age <= SANS_NOUVELLES_MIN ? r.p.voiture : undefined);
+
+/** Une seule voiture par personne (Seb, 6/12 : deux voitures de Benoît à l'écran) : quand il roule, sa voiture
+ * garée n'est plus là où il l'avait laissée, on ne la montre plus. */
+export function gareesSansCeuxQuiRoulent<V extends { qui: string }>(vs: V[], rs: Repere[]): V[] {
+  return vs.filter((v) => !rs.some((r) => r.b.id === v.qui && roule(r)));
+}
+
 /** Pendant la sortie (le jour même compris) : on peut enfoncer l'épingle. */
 export const pendant = (x: Sortie, auj: string) => x.debut <= auj && auj <= x.fin;
