@@ -26,7 +26,7 @@ async function tourner() {
   const args = ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-video-capture=${VIDEO}`];
   if (process.env.FILM_GPU) args.push('--use-angle=gl', '--ignore-gpu-blocklist', '--enable-gpu');
   const nav = await chromium.launch({ args });
-  const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'fr-FR', timezoneId: 'Europe/Paris',
+  const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'fr-FR', timezoneId: 'Europe/Paris', colorScheme: process.env.FILM_CLAIR ? 'light' : 'dark',
     permissions: ['geolocation', 'camera'], geolocation: ICI });
   await ctx.addInitScript((v) => {
     localStorage.setItem('derniereVue', JSON.stringify(v));

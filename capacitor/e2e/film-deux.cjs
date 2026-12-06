@@ -23,14 +23,17 @@ const SCENE_HTML = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><
   #tom{left:0}#lea{left:${TEL.w}px}
   .nom{position:absolute;top:${HAUT + TEL.h + 18}px;width:${TEL.w}px;text-align:center;font-size:26px}
   .sep{position:absolute;top:${HAUT}px;left:${TEL.w - 2}px;width:4px;height:${TEL.h}px;background:#16222f}
+  #film-texte{font-size:30px!important;left:24px!important;right:24px!important;top:24px!important;padding:16px 20px!important}
   #floup{position:absolute;z-index:10;pointer-events:none;border-radius:18px;background:#fff center/cover no-repeat;
     box-shadow:0 8px 30px #0006;opacity:0}
 </style></head><body>
+  <div id="scene" style="position:absolute;inset:0;transform-origin:0 0;transition:transform .9s ease-in-out">
   <iframe class="tel" id="tom" src="${URL}/" allow="geolocation; camera; microphone"></iframe>
   <iframe class="tel" id="lea" src="${LEA_URL}/" allow="geolocation; camera; microphone"></iframe>
   <div class="sep"></div>
   <div class="nom" style="left:0">Tom</div><div class="nom" style="left:${TEL.w}px">Léa</div>
   <div id="floup"></div>
+  </div>
 </body></html>`;
 
 // « Floup » (Seb, 5/12) : la carte de Tom, en vignette, saute dans le téléphone de Léa.
@@ -51,16 +54,56 @@ async function floup(page, img) {
 
 const cadre = (page, qui) => page.frames().find((f) => (qui === 'tom' ? f.url().startsWith(URL) && !f.url().includes('__deux') : f.url().startsWith(LEA_URL)));
 // La main visible seulement dans le téléphone touché.
+// Seb, 6/12 : on voit d'abord les deux téléphones, puis on peut zoomer sur l'un et passer de l'un à l'autre.
+// Un téléphone (390 × 844) agrandi deux fois remplit exactement l'image (780 × 1688).
+let zoomActuel = null;
+// Un point d'un téléphone (coordonnées du cadre) → coordonnées de la page, avec ou sans gros plan.
+const versPage = (qui, p) => (zoomActuel === qui ? { x: 2 * p.x, y: 2 * p.y } : { x: p.x + (qui === 'lea' ? TEL.w : 0), y: p.y + HAUT });
+async function zoomSur(page, qui) {
+  zoomActuel = qui;
+  await page.evaluate(({ qui, haut, w }) => {
+    const s = document.getElementById('scene');
+    s.style.transform = !qui ? 'none' : `translate(${qui === 'tom' ? 0 : -2 * w}px, ${-2 * haut}px) scale(2)`;
+  }, { qui, haut: HAUT, w: TEL.w });
+  await page.waitForTimeout(1100);
+}
 async function mainSur(page, qui) {
   for (const q of ['tom', 'lea']) await cadre(page, q)?.evaluate((on) => window.__film?.main(on), q === qui).catch(() => {});
 }
 
+
+// 💬 Écrire dans la discussion du groupe « Ski de rando » (Buddies › Messages), puis refermer.
+async function ecrireMessage(page, X, qui, mot) {
+  await ouvrirBuddies(page, X, qui);
+  await touche(page, qui, X.locator('button[aria-label="Messagerie"]'), 1200, `Messagerie ${qui}`);
+  const fil = X.getByText('Ski de rando').first();
+  if (await fil.isVisible().catch(() => false)) await touche(page, qui, fil, 1200, `discussion ${qui}`);
+  const zone = X.locator('textarea').first();
+  if (await touche(page, qui, zone, 300, `saisie ${qui}`)) {
+    await page.keyboard.type(mot, { delay: 40 });
+    await page.waitForTimeout(400);
+    await touche(page, qui, X.locator('button[aria-label="Envoyer"]'), 1800, `Envoyer ${qui}`);
+  }
+}
+
+// Seb, 6/12 (scène Tom et Léa) : Tom appelle Léa ; Montrer ma carte, floup ; Tom pose le doigt sur la pente raide
+// sous le col (le doigt apparaît chez Léa) et écrit ; Léa allume les ombres, lit l'heure du soleil et répond ;
+// Tom télécharge la zone (Calques › Hors ligne).
 async function scèneLea(page, T, L, vignette) {
   const t = (s, ms) => F.texte(page, s, ms);
-  await t('Le soir, Tom prépare la sortie avec Léa : il lui montre sa carte.', 2500);
+  await t('Le soir, Tom et Léa préparent samedi, chacun chez soi.', 2200);
+  await t('Tom appelle Léa : Buddies › 📞.', 300);
+  await ouvrirBuddies(page, T, 'tom');
+  await touche(page, 'tom', T.locator('button[aria-label="Appel"]'), 2500, 'Appel');
+  await photo(page, 'appel');
+  F.note(`appel, boutons chez Tom : ${await labels(page, 'tom')}`);
+  // Pas de serveur d'appel ici : on montre l'écran d'appel du groupe, sans lancer l'appel (sinon « pas encore installés »).
+  await page.waitForTimeout(1500);
+  await fermerTout(page, T, 'tom');
+
+  await t('Partages › Montrer ma carte, puis Léa.', 600);
   await mainSur(page, 'tom');
   await F.toucher(page, await F.centre(page, T.locator('button[aria-label="Partager ma position ou ma carte"]')), 900);
-  await t('Partages › Montrer ma carte, puis Léa.', 600);
   await F.toucher(page, await F.centre(page, T.locator('button[aria-label="Montrer ma carte"]')), 1200);
   const vers = T.locator('button[aria-label="Montrer ma carte à Léa"]');
   await F.toucher(page, await F.centre(page, vers), 300);
@@ -76,37 +119,113 @@ async function scèneLea(page, T, L, vignette) {
   await mainSur(page, 'lea');
   await F.toucher(page, await F.centre(page, L.getByRole('button', { name: 'Suivre' })), 2500);
 
-  // Tom va au Col Claire : la carte de Léa suit.
-  await t('Tout ce que Tom fait sur sa carte, Léa le voit.', 600);
+  // Tom va au Col Claire et allume les pentes : la carte de Léa suit.
+  await t('Tom va au Col Claire ; la carte de Léa suit.', 600);
   await mainSur(page, 'tom');
   await F.toucher(page, await F.centre(page, T.locator('button[aria-label="Rechercher un lieu"]')), 600);
   await page.keyboard.type('col claire', { delay: 90 });
   await page.waitForTimeout(3500);
   const lieu = T.locator('li, button').filter({ hasText: /col claire/i }).filter({ hasNotText: /topo ·|sortie ·/ }).first();
   await F.toucher(page, await F.centre(page, lieu), 4000);
-  // Un glissé et un zoom, suivis chez Léa.
-  await F.va(page, { x: 200, y: HAUT + 450 }, 400);
-  await page.mouse.down(); await page.mouse.move(150, HAUT + 380, { steps: 25 }); await page.mouse.up();
-  await page.waitForTimeout(1500);
   // Après la loupe, la carte est très près : on recule un peu pour voir le vallon et le col.
-  for (let i = 0; i < 3; i++) { await page.mouse.wheel(0, 220); await page.waitForTimeout(400); }
-  await page.waitForTimeout(3500);
+  await F.va(page, { x: 200, y: HAUT + 450 }, 400);
+  for (let i = 0; i < 2; i++) { await page.mouse.wheel(0, 220); await page.waitForTimeout(400); }
+  await page.waitForTimeout(1500);
+  // Un glissé lent de Tom : la carte de Léa bouge avec.
+  await t('Tom bouge sa carte : celle de Léa bouge aussi.', 300);
+  await page.mouse.down(); await page.mouse.move(250, HAUT + 520, { steps: 40 }); await page.mouse.up();
+  await page.waitForTimeout(1800);
+  await page.mouse.move(250, HAUT + 520); await page.mouse.down(); await page.mouse.move(200, HAUT + 450, { steps: 40 }); await page.mouse.up();
+  await page.waitForTimeout(2000);
+  await t('Calques › Pentes.', 300);
+  await touche(page, 'tom', T.locator('button[aria-label="Calques de la carte"]'), 900, 'Calques');
+  await touche(page, 'tom', T.locator('button[aria-label="Pentes"]'), 2500, 'Pentes');
+  await fermerTout(page, T, 'tom');
 
-  // À la fin : Léa garde la zone hors ligne (Calques › Hors ligne, puis la zone, puis Ajouter).
-  await t('Là-haut, pas de réseau : Léa garde la zone sur son téléphone. Calques › Hors ligne.', 900);
-  await mainSur(page, 'lea');
-  // Léa arrête de suivre pour pouvoir toucher sa carte.
-  const arreter = L.locator('button[aria-label^="Arrêter de suivre la carte"]');
-  if (await arreter.isVisible().catch(() => false)) await F.toucher(page, await F.centre(page, arreter), 1200);
-  await F.toucher(page, await F.centre(page, L.locator('button[aria-label="Calques de la carte"]')), 1000);
-  await F.toucher(page, await F.centre(page, L.locator('button[aria-label="Hors ligne : ce qui est gardé sur le téléphone"]')), 2000);
+  // Le doigt de Tom sur la pente raide sous le col ; chez Léa, le repère « Tom montre » arrive.
+  // (Pendant un vrai appel, ça passe par le serveur d'appel, absent ici : le film pose le repère des deux côtés.)
+  await t('Tom pose le doigt sur la pente sous le col : chez Léa, « Tom montre ».', 600);
+  const pente = [[6.3410, 45.0025], [6.3410, 45.0005]];
+  const ecran = await F.projeter(cadre(page, 'tom'), pente);
+  if (ecran.length === pente.length) {
+    await mainSur(page, 'tom');
+    for (let k = 0; k < pente.length; k++) {
+      await F.va(page, { x: ecran[k].x, y: ecran[k].y + HAUT }, k ? 900 : 600);
+      if (!k) { await page.mouse.down(); await page.waitForTimeout(120); await page.mouse.up(); }
+      for (const [qui, moi] of [['tom', true], ['lea', false]]) {
+        await cadre(page, qui).evaluate(({ pos, id, moi }) => window.__demoDoigt?.({ id, qui: 'Tom', pos, moi }), { pos: pente[k], id: DEMO.comptes.tom.id, moi });
+      }
+      await page.waitForTimeout(1500);
+    }
+  } else F.note('doigt : pente hors écran');
+  await photo(page, 'doigt');
+
+  await t('Tom écrit à Léa.', 300);
+  await zoomSur(page, 'tom');
+  await ecrireMessage(page, T, 'tom', 'Là, sous le col, c\'est violet : plus de 40°.');
+  await fermerTout(page, T, 'tom');
+
+  // Seb, 6/12 : c'est Léa qui allume les ombres et lance le film de la journée, puis lit l'heure du soleil sous le col.
+  await t('Léa : Calques › Ombres du relief, puis le film de la journée.', 400);
+  await zoomSur(page, 'lea');
+  const arreterL = L.locator('button[aria-label^="Arrêter de suivre la carte"]');
+  await touche(page, 'lea', L.locator('button[aria-label="Calques de la carte"]'), 900, 'Calques Léa');
+  await photo(page, 'calques-lea');
+  const ombresL = L.locator('button[aria-label="Ombres du relief"]');
+  F.note(`Ombres chez Léa : visible ${await ombresL.isVisible().catch(() => false)}`);
+  await touche(page, 'lea', ombresL, 600, 'Ombres Léa');
+  await photo(page, 'ombres-lea-0');
+  // Le premier calcul des ombres est coupé au montage (Seb, 6/12) : on reprend quand le film est prêt.
+  F.couper(true);
+  const lire = L.locator('button[aria-label="Lire le film"]');
+  for (let i = 0; i < 90; i++) {
+    const pret = await lire.evaluate((b) => !b.disabled && !b.classList.contains('calcul'), null, { timeout: 800 }).catch(() => false);
+    if (pret) break;
+    await page.waitForTimeout(1000);
+  }
+  F.note(`ombres prêtes : ${await lire.isVisible().catch(() => false)}`);
+  await page.waitForTimeout(500);
+  F.couper(false);
+  await touche(page, 'lea', lire, 9000, 'Lire le film');
+  const pause = L.locator('button[aria-label="Pause"]');
+  if (await pause.isVisible().catch(() => false)) await touche(page, 'lea', pause, 800, 'Pause');
+  await photo(page, 'ombres-lea');
+  // Un toucher sous le col : « Ici le … : soleil de … à … ».
+  let heure = '11 h';
+  const [sous] = await F.projeter(cadre(page, 'lea'), [[6.3410, 45.0005]]);
+  if (sous) {
+    await t('Un toucher sous le col : l\'heure du soleil dans la pente.', 300);
+    await F.toucher(page, versPage('lea', sous), 2500);
+    const info = await L.locator('.soleil-info').first().innerText().catch(() => '');
+    F.note(`ombres, sous le col : ${info.replace(/\s+/g, ' ')}`);
+    const m = info.match(/soleil de (.+?) à /);
+    if (m) heure = m[1].trim();
+  }
+  await photo(page, 'soleil-sous-col');
+  if (await arreterL.isVisible().catch(() => false)) F.note('Léa suit encore la carte de Tom');
+  await ecrireMessage(page, L, 'lea', `Le soleil arrive dans la pente vers ${heure}. On part à 7 h ?`);
+  await page.waitForTimeout(2000);
+  await photo(page, 'messages');
+  await fermerTout(page, L, 'lea');
+  await zoomSur(page, 'tom');
+  await ecrireMessage(page, T, 'tom', 'Ok, je télécharge la zone.');
+  await page.waitForTimeout(1500);
+  await fermerTout(page, T, 'tom');
+  await fermerTout(page, L, 'lea');
+
+  // Tom garde la zone sur son téléphone (Calques › Hors ligne, puis la zone, puis Ajouter).
+  await t('Calques › Hors ligne : la zone reste sur le téléphone.', 900);
+  await touche(page, 'tom', T.locator('button[aria-label="Calques de la carte"]'), 1000, 'Calques');
+  await touche(page, 'tom', T.locator('button[aria-label="Hors ligne : ce qui est gardé sur le téléphone"]'), 2000, 'Hors ligne');
   await t('Un toucher sur la carte : la zone à garder.', 500);
-  await F.toucher(page, { x: TEL.w + 170, y: HAUT + 420 }, 2500);
-  const ajouter = L.getByRole('button', { name: /^Ajouter/ }).first();
+  await F.toucher(page, versPage('tom', { x: 170, y: 420 }), 2500);
+  const ajouter = T.getByRole('button', { name: /^Ajouter/ }).first();
   if (await ajouter.isVisible().catch(() => false)) {
     await t('Ajouter : les cartes de la zone sont téléchargées.', 500);
     await F.toucher(page, await F.centre(page, ajouter), 8000);
   } else F.note('hors ligne : pas de bouton Ajouter');
+  await photo(page, 'hors-ligne');
+  await zoomSur(page, null);
   await t('', 1000);
 }
 
@@ -388,8 +507,9 @@ async function tourner() {
   const brut = path.join(DIR, 'images');
   fs.rmSync(brut, { recursive: true, force: true });
   fs.mkdirSync(brut, { recursive: true });
-  const nav = await chromium.launch(process.env.FILM_GPU ? { args: ['--use-angle=gl', '--ignore-gpu-blocklist', '--enable-gpu'] } : {});
-  const ctx = await nav.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, locale: 'fr-FR', timezoneId: 'Europe/Paris' });
+  const media = ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'];
+  const nav = await chromium.launch({ args: process.env.FILM_GPU ? [...media, '--use-angle=gl', '--ignore-gpu-blocklist', '--enable-gpu'] : media });
+  const ctx = await nav.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, locale: 'fr-FR', timezoneId: 'Europe/Paris', colorScheme: process.env.FILM_CLAIR ? 'light' : 'dark' });
   // Chaque téléphone a son compte (Tom ou Léa), connecté d'avance, sur le Col Claire.
   await ctx.addInitScript(({ d, claire, port }) => {
     if (location.pathname.includes('__deux') || location.port !== port) return;
@@ -400,6 +520,7 @@ async function tourner() {
     if (!localStorage.getItem('derniereVue')) localStorage.setItem('derniereVue', JSON.stringify(qui === 'tom' ? { ...claire, zoom: 11.5 } : { lon: 5.93, lat: 45.19, zoom: 11 }));
     localStorage.setItem('iconesNiveau', '1');
     localStorage.setItem('activite', 'rando');
+    localStorage.setItem('meteoCarteSimple', '0');
   }, { d: DEMO, claire: F.CLAIRE, port: PORT });
   await ctx.addInitScript(F.decor);
   // Rien ne part vers la prod des comptes (les adresses restées en dur dans l'appli).
@@ -420,6 +541,16 @@ async function tourner() {
   await page.waitForTimeout(1500);
   await page.mouse.move(200, HAUT + 400);
   if (SCENE === 'voiture') await preparerVoiture(page, T, L, ctx);
+  // Les deux cartes sur les Écrins avant de filmer (sinon l'appli s'ouvre loin, sur la France entière).
+  if (SCENE !== 'voiture') {
+    for (const [X, lieu] of [[T, 'Villar-d\'Arêne'], [L, 'La Grave']]) {
+      await X.locator('button[aria-label="Rechercher un lieu"]').click().catch(() => F.note('départ : pas de loupe'));
+      await page.keyboard.type(lieu, { delay: 20 });
+      await page.waitForTimeout(3000);
+      await X.locator('li, button').filter({ hasText: new RegExp(`^${lieu.slice(0, 6)}`) }).first().click({ timeout: 5000 }).catch(() => F.note(`départ : ${lieu} introuvable`));
+      await page.waitForTimeout(2500);
+    }
+  }
   // La vignette du « floup » : prise avant de filmer (une capture découpée passerait dans le film).
   const vignette = (await page.screenshot({ type: 'jpeg', quality: 80, clip: { x: 0, y: HAUT, width: TEL.w, height: TEL.h } })).toString('base64');
   const cam = await F.camera(page, brut);

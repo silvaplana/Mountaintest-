@@ -264,7 +264,7 @@ export function DoigtsSurCarte({ map, onToast }: { map: MlMap | null; onToast: (
       el.addEventListener('pointerup', fin);
       el.addEventListener('pointercancel', fin);
     };
-    const stop = suivreDoigts((d) => {
+    const surDoigt = (d: Doigt) => {
       if (d.id === '*') { [...reperes.keys()].forEach(enlever); return; }
       if (!d.pos) { enlever(d.id); return; }
       const nouveau = !reperes.has(d.id);
@@ -276,7 +276,12 @@ export function DoigtsSurCarte({ map, onToast }: { map: MlMap | null; onToast: (
         map.easeTo({ center: d.pos, duration: 600 });
         if (nouveau) onToast(`${d.qui} te montre un endroit`);
       }
-    });
+    };
+    const stop = suivreDoigts(surDoigt);
+    // Film de démo seulement (web, build avec VITE_API_URL) : sans serveur d'appel, le film pose lui-même le repère
+    // « Tom montre », chez Tom et chez Léa, comme pendant un appel. Sans VITE_API_URL (prod), rien.
+    const demo = !Capacitor.isNativePlatform() && (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_API_URL;
+    if (demo) (window as unknown as { __demoDoigt?: (d: Doigt) => void }).__demoDoigt = surDoigt;
     return () => { stop(); [...reperes.keys()].forEach(enlever); };
   }, [map, onToast]);
   return null;

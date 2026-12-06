@@ -15,7 +15,8 @@ const ACTES = (process.env.FILM_ACTES || '2').split(',');
 const R = 6378137;
 const lonLat = (x, y) => ({ lon: (x / R) * 180 / Math.PI, lat: (2 * Math.atan(Math.exp(y / R)) - Math.PI / 2) * 180 / Math.PI });
 // Col Claire, versant Nord (camptocamp 46685), comme l'animation de la page publique.
-const CLAIRE = { ...lonLat(707050, 5623800), zoom: 12.6 };
+// Zoom 13.2 (Seb, 6/12 : la carte paraissait délavée) : entre 12 et 13, le SCAN 25 se fond dans le Plan IGN ; au-delà de 13, SCAN 25 seul, éclatant.
+const CLAIRE = { ...lonLat(707050, 5623800), zoom: 13.2 };
 
 
 // Vraies sorties Skitour au Col Claire (Seb, 5/12 : caler la date du scénario sur la dernière en bonne condition).
@@ -104,7 +105,17 @@ async function camera(page, dir) {
   };
 }
 
+// ✂ Seb, 6/12 : couper au montage les attentes (calculs, chargements). Entre couper(true) et couper(false), les images
+// ne sont pas gardées ; l'image d'avant la coupe enchaîne directement sur celle d'après.
+const coupes = [];
+function couper(debut) {
+  const t = Date.now() / 1000;
+  if (debut) coupes.push([t, Infinity]); else if (coupes.length && coupes.at(-1)[1] === Infinity) coupes.at(-1)[1] = t;
+}
 function monter(images, dir, sortie) {
+  const avant = images.length;
+  images = images.filter((im) => !coupes.some(([a, b]) => im.t > a && im.t < b));
+  if (avant !== images.length) note(`montage : ${coupes.length} coupe(s), ${avant - images.length} images retirées`);
   // ffmpeg concat : chaque image dure jusqu'à la suivante ; la dernière 1 s.
   const lignes = [];
   images.forEach((im, i) => {
@@ -189,10 +200,18 @@ function projeter(page, trace) {
   }, trace);
 }
 
+// La croix la plus basse (panneau des topos en bas de l'écran) : il prend la moitié de la carte et la molette.
+function croixDuBas(page) {
+  return page.evaluate(() => {
+    const r = [...document.querySelectorAll('button[aria-label="Fermer"], button[aria-label^="Fermer"]')].map((b) => b.getBoundingClientRect())
+      .filter((x) => x.width > 0 && x.top > innerHeight - 260 && x.bottom <= innerHeight).sort((a, b) => b.top - a.top)[0];
+    return r ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null;
+  });
+}
 // Seb, 6/12 (sa capture) : la 3D vue du nord, assez près (échelle ≈ 200 m), le col en haut au milieu et la trace qui
 // monte du bas. Carte encore à plat : un point du vallon final, sous le col, amené au centre, puis zoom jusqu'à Z.
 // Ensuite la vue 3D (inclinée autour du centre) et le demi-tour mettent le sud, donc le col, en haut.
-const VALLON = { lon: 6.3426, lat: 45.0056 }; // dans le vallon final (glacier supérieur du Lautaret), au nord du col (44.9983, 6.3410)
+const VALLON = { lon: 6.3420, lat: 45.0035 }; // dans le vallon final (glacier supérieur du Lautaret), au nord du col (44.9983, 6.3410)
 async function cadrer3D(page, cible = VALLON, z = 14.0) {
   const centreCarte = () => page.evaluate(() => { const r = document.querySelector('.maplibregl-canvas').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
   const c = await centreCarte();
@@ -203,12 +222,13 @@ async function cadrer3D(page, cible = VALLON, z = 14.0) {
     await page.mouse.move(c.x, c.y, { steps: 20 }); await page.mouse.up();
     ici = c; await page.waitForTimeout(900);
   }
-  for (let i = 0; i < 12; i++) {
+  // Zoom au clavier de MapLibre (« + » : un cran de zoom, centré) : la molette se perdait sous les panneaux.
+  await page.locator('.maplibregl-canvas').first().focus().catch(() => {});
+  for (let i = 0; i < 6; i++) {
     const v = await page.evaluate(() => JSON.parse(localStorage.getItem('derniereVue') || 'null'));
-    if (!v || v.zoom >= z - 0.1) break;
-    await page.mouse.move(c.x, c.y);
-    await page.mouse.wheel(0, -Math.min(200, Math.max(40, (z - v.zoom) * 150)));
-    await page.waitForTimeout(900);
+    if (!v || v.zoom >= z - 0.4) break;
+    await page.keyboard.press('Equal');
+    await page.waitForTimeout(1200);
   }
   const v = await page.evaluate(() => JSON.parse(localStorage.getItem('derniereVue') || 'null'));
   note(`3D cadrée : ${JSON.stringify(v)}`);
@@ -359,11 +379,13 @@ async function film() {
   // le navigateur dessine avec la vraie carte graphique au lieu de SwiftShader. Sans la variable, rien ne change.
   const nav = await chromium.launch(process.env.FILM_GPU
     ? { args: ['--use-angle=gl', '--ignore-gpu-blocklist', '--enable-gpu'] } : {});
-  const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'fr-FR', timezoneId: 'Europe/Paris', hasTouch: false });
+  const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'fr-FR', timezoneId: 'Europe/Paris', colorScheme: process.env.FILM_CLAIR ? 'light' : 'dark', hasTouch: false });
   await ctx.addInitScript((v) => {
     localStorage.setItem('derniereVue', JSON.stringify(v));
     localStorage.setItem('iconesNiveau', '1');
     localStorage.setItem('activite', 'rando');
+    // Seb, 6/12 : la météo sans le voile clair de la « Carte simple ».
+    localStorage.setItem('meteoCarteSimple', '0');
   }, CLAIRE);
   await ctx.addInitScript(decor);
   await chercherClaire(ctx);
@@ -391,11 +413,14 @@ async function film() {
     await texte(page, 'Une sortie de ski de randonnée au Col Claire, dans les Écrins, pour montrer quelques-unes des fonctionnalités de l\'application.', 5000);
     await texte(page, 'Samedi, ski de rando avec Léa. La carte IGN, nette jusqu\'au moindre couloir.', 600);
     await va(page, { x: 200, y: 450 }, 200);
-    for (let i = 0; i < 4; i++) { await page.mouse.wheel(0, -150); await page.waitForTimeout(250); }
-    await page.mouse.down(); await page.mouse.move(120, 380, { steps: 40 }); await page.mouse.up();
-    await page.waitForTimeout(2500);
+    // Seb, 6/12 : zoomer vraiment près, la carte IGN y est encore plus belle.
+    for (let i = 0; i < 9; i++) { await page.mouse.wheel(0, -150); await page.waitForTimeout(350); }
+    await page.waitForLoadState('networkidle', { timeout: 4000 }).catch(() => {});
+    await page.waitForTimeout(1500);
+    await page.mouse.down(); await page.mouse.move(120, 380, { steps: 60 }); await page.mouse.up();
+    await page.waitForTimeout(3000);
     // La 3D est trop lente et capricieuse sur le VPS (5/12) : la carte à plat seulement.
-    for (let i = 0; i < 4; i++) { await page.mouse.wheel(0, 150); await page.waitForTimeout(200); }
+    for (let i = 0; i < 9; i++) { await page.mouse.wheel(0, 150); await page.waitForTimeout(220); }
     await page.waitForTimeout(1200);
 
     // Scène 0 bis : naviguer dans les icônes. Pouce vers le milieu = les mots ; vers le bord = icônes seules.
@@ -528,6 +553,8 @@ async function film() {
     // le sud (on arrive du parking, au nord) ; puis la capture s'efface sur la 3D prête.
     try {
       await texte(page, 'On s\'approche du col par le vallon, au nord.', 300);
+      const basTopos = await croixDuBas(page);
+      if (basTopos) await toucher(page, basTopos, 1200); else note('3D : pas de panneau en bas à fermer');
       await cadrer3D(page);
       await page.waitForTimeout(1500);
       await texte(page, 'En relief : Calques › Vue 3D, pour voir le col tel qu\'il est.', 400);
@@ -561,11 +588,7 @@ async function film() {
       const chemin = await cheminDuTopo(page, traceTopo);
       note(`itinéraire du topo : ${chemin.length} points`);
       // Le panneau des topos (en bas) prendrait le doigt : on le ferme par sa croix la plus basse.
-      const bas = await page.evaluate(() => {
-        const r = [...document.querySelectorAll('button[aria-label="Fermer"], button[aria-label^="Fermer"]')].map((b) => b.getBoundingClientRect())
-          .filter((x) => x.width > 0 && x.top > innerHeight - 260 && x.bottom <= innerHeight).sort((a, b) => b.top - a.top)[0];
-        return r ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null;
-      });
+      const bas = await croixDuBas(page);
       note(`croix du bas : ${JSON.stringify(bas)}`);
       if (bas) await toucher(page, bas, 1200);
       if (chemin.length >= 4) {
@@ -588,29 +611,8 @@ async function film() {
       }
     } catch (e) { note(`trace : ${e.message.split('\n')[0]}`); }
 
-    // Scène 7 : pentes et ombres, par le sous-menu Calques.
-    await texte(page, 'Un toucher sur Calques : le sous-menu sort.', 700);
-    await toucher(page, 'button[aria-label="Calques de la carte"]', 1200);
-    await texte(page, 'Les pentes : jaune 30°, orange 35°, rouge 40°, violet 45°.', 500);
-    await toucher(page, 'button[aria-label="Pentes"]', 1000);
-    // Au zoom de la course, les pentes ressortent mieux (Seb : « la pente ne s'est pas vue »).
-    await va(page, { x: 200, y: 420 }, 300);
-    for (let i = 0; i < 3; i++) { await page.mouse.wheel(0, -250); await page.waitForTimeout(250); }
-    await page.waitForTimeout(7000);
-    // La barre des ombres est en haut : le texte descend pour ne pas la cacher (Seb, 5/12).
+    // Scène 7 (Seb, 6/12) : dans l'acte 1, l'ensoleillement seul ; les pentes et les ombres passent dans la scène Tom et Léa.
     await page.evaluate(() => window.__film.bas(true));
-    await texte(page, 'Les ombres, heure par heure : quand le soleil arrive dans la pente.', 500);
-    await toucher(page, 'button[aria-label="Calques de la carte"]', 1000);
-    await toucher(page, 'button[aria-label="Ombres du relief"]', 9000);
-    await toucher(page, 'button[aria-label="Lire le film"]', 9000);
-    // Essai PC 5/12 (Seb) : « arrêter ombre et faire vraiment soleil » : on éteint les ombres, puis on touche Soleil.
-    await texte(page, 'On éteint les ombres et les pentes.', 500);
-    // Les pentes aussi : par-dessus, elles brouillaient les couleurs du soleil.
-    for (const bt of ['Ombres du relief', 'Pentes']) {
-      const b = page.locator(`button[aria-label="${bt}"]`);
-      for (let i = 0; i < 2 && !(await b.isVisible().catch(() => false)); i++) await toucher(page, 'button[aria-label="Calques de la carte"]', 1200);
-      if (await b.isVisible().catch(() => false)) await toucher(page, b, 1500); else note(`${bt} : bouton introuvable pour l'éteindre`);
-    }
     await texte(page, 'Calques › Soleil : au soleil la neige transforme, à l\'ombre elle reste froide.', 500);
     const soleil = page.locator('button[aria-label^="Carte Soleil"], button[aria-label^="Ensoleillement"]').first();
     for (let i = 0; i < 2 && !(await soleil.isVisible().catch(() => false)); i++) {
@@ -637,4 +639,4 @@ async function film() {
 
 // Lancé directement : le film. Requis (e2e/film-deux.cjs) : les outils de tournage seulement.
 if (require.main === module) film().catch((e) => { console.error(e); process.exit(1); });
-module.exports = { cadrer3D, projeter, decor, camera, monter, va, toucher, appuiLong, glisser, centre, texte, main, note, log, CLAIRE };
+module.exports = { couper, cadrer3D, projeter, decor, camera, monter, va, toucher, appuiLong, glisser, centre, texte, main, note, log, CLAIRE };
