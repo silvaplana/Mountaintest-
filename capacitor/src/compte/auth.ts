@@ -14,7 +14,8 @@
 import { Capacitor } from '@capacitor/core';
 import { PLAY } from '../config';
 
-export const API_URL = 'https://mountainbuddies.silvaplana.cloud/api';
+/** Serveur des comptes. VITE_API_URL ne sert qu'au film de démo (serveur local, comptes fictifs) ; vide = la prod. */
+export const API_URL: string = (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_API_URL || 'https://mountainbuddies.silvaplana.cloud/api';
 /** Identifiant Android : l'APK des copains, ou la version du Play Store (deux applis distinctes). */
 export const SCHEMA = PLAY ? 'cloud.silvaplana.mountainbuddies' : 'fr.assomoutain.rando';
 export const REDIRECT = `${SCHEMA}://callback`;
