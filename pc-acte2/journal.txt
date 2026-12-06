@@ -6,5 +6,5 @@ acte 2 : itinéraire 19 points écran, trace GPX 80 points
 acte 2 : début du film à 32 s
 2579 images
 == sommets ==
-première lecture du relief : 6.807 s
-deuxième ouverture : noms en 1.201 s
+première lecture du relief : 7.245 s
+deuxième ouverture : noms en 0.513 s
