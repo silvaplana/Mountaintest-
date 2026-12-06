@@ -11,6 +11,7 @@
  */
 import { distanceM } from '../gps/adaptive';
 import { enVoiture, type Fix } from './enVoiture';
+import { noter } from './journal';
 import { envoyer as envoyerFichier, oublier as oublierFichier } from './album';
 import { envoyer as envoyerFichierMessage, oublier as oublierFichierMessage } from './fichiers';
 import { api, connecte, initiales, lire as lireCompte, nomAffiche, suivre as suivreCompte } from '../compte/auth';
@@ -920,10 +921,13 @@ export function envoyerPosition(f: { lat: number; lon: number; alt?: number | nu
   fixes = [...fixes.filter((x) => x.t < f.t && f.t - x.t < 30 * 60_000), { lat: f.lat, lon: f.lon, t: f.t }].slice(-3);
   localStorage.setItem(CLE_FIXES, JSON.stringify(fixes));
   const roule = enVoiture(fixes);
+  // Journal (Seb, 6/12 : position de Benoît pas mise à jour en voiture) : chaque point, son âge et s'il part.
+  noter('📍 point GPS', `âge ${Math.round((Date.now() - f.t) / 1000)} s`, roule ? 'en voiture' : '', `${ps.length} cible(s)`);
   const ops = ps.map((p) => ({ type: 'position', ...cible(p), lat: Math.round(f.lat * 1e6) / 1e6, lon: Math.round(f.lon * 1e6) / 1e6,
     alt: f.alt == null ? null : Math.round(f.alt), prise_le: f.t, ...(roule ? { en_voiture: true } : {}), id: uuid(), t: Date.now() }) as Op);
   ecrire({ ...lire(), attente: [...lire().attente.filter((o) => o.type !== 'position'), ...ops] });
-  void synchroniser().catch(() => undefined);
+  void synchroniser().then(() => noter('📍 point envoyé', lire().attente.some((o) => o.type === 'position') ? '(encore en attente)' : ''))
+    .catch((x) => noter('📍 point pas parti', x instanceof Error ? `${x.name} ${x.message}` : String(x)));
 }
 /** 🏨 Proposer un hébergement (trouvé par la recherche) dans un ou plusieurs sorties. */
 export function proposerHebergement(sorties: string[], h: { nom: string; nature: string; prix_nuit: number | null; adresse: string; url: string;

@@ -9,7 +9,7 @@ import { exif } from '../src/buddies/album';
 import { placerPhoto } from '../src/buddies/store';
 import { garerVoiture, maVoiture, voitures } from '../src/buddies/store';
 import { compte, euros, icone, lireEuros } from '../src/buddies/count';
-import { detail, etiquette, opacite, reperes, reperesTous } from '../src/buddies/positions';
+import { detail, etiquette, gareesSansCeuxQuiRoulent, opacite, reperes, reperesTous } from '../src/buddies/positions';
 import { enfoncerEpingle, envoyerPosition, finEpingle, mesEpingles, monEpingle, positions, releverEpingle } from '../src/buddies/store';
 import { mettreCoeur, proposerHebergement, retenirHebergement, retirerHebergement } from '../src/buddies/store';
 import { iconeHebergement, prixHebergement } from '../src/buddies/Hebergements';
@@ -500,6 +500,23 @@ describe('Position des buddies (bloc 7)', () => {
     const rs = reperesTous([{ ...julie2, sortie: 's1', lat: 44, lon: 6, prise_le: T - 600_000 }, { ...julie2, groupe: 'a', lat: 45, lon: 7, prise_le: T - 60_000 }],
       [seb, julie], 'u-seb', T);
     expect(rs.map((r) => [r.b.pseudo, r.p.lat, etiquette(r)])).toEqual([['Julie', 45, 'il y a 1 min']]);
+  });
+
+  it('une seule voiture par personne : celui qui roule n\'a plus sa voiture garée à l\'écran (Seb, 6/12)', () => {
+    const T = Date.UTC(2026, 11, 6, 9, 0);
+    const seb = { id: 'u-seb', pseudo: 'Seb', photo: null }, ben = { id: 'u-ben', pseudo: 'Benoît', photo: null }, julie = { id: 'u-julie', pseudo: 'Julie', photo: null };
+    const garees = [{ qui: 'u-ben', lat: 43.45, lon: 5.6 }, { qui: 'u-julie', lat: 44, lon: 6 }];
+    const pos = (qui: string, prise_le: number, voiture?: object) => ({ qui, groupe: 'a', depuis: T - 3600e3, jusqu: T + 3600e3, alt: null,
+      lat: 43.46, lon: 5.86, prise_le, ...(voiture ? { voiture: { modele: null, forme: null, couleur: null, photo: 3, ...voiture } } : {}) });
+    // Benoît roule (position fraîche, en voiture) : sa voiture garée disparaît ; celle de Julie reste.
+    let rs = reperesTous([pos('u-ben', T - 60_000, {}), pos('u-julie', T - 60_000)], [seb, ben, julie], 'u-seb', T);
+    expect(gareesSansCeuxQuiRoulent(garees, rs).map((v) => v.qui)).toEqual(['u-julie']);
+    // Plus de nouvelles depuis 30 min : son épingle redevient une épingle, sa voiture garée revient.
+    rs = reperesTous([pos('u-ben', T - 30 * 60_000, {})], [seb, ben, julie], 'u-seb', T);
+    expect(gareesSansCeuxQuiRoulent(garees, rs).map((v) => v.qui)).toEqual(['u-ben', 'u-julie']);
+    // À pied (pas en voiture) : l'épingle et la voiture garée, chacune à sa place.
+    rs = reperesTous([pos('u-ben', T - 60_000)], [seb, ben, julie], 'u-seb', T);
+    expect(gareesSansCeuxQuiRoulent(garees, rs).map((v) => v.qui)).toEqual(['u-ben', 'u-julie']);
   });
 });
 

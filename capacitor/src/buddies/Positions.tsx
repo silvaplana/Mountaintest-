@@ -9,7 +9,7 @@ import { couleur, Natif, useBuddies, Visage } from './Buddies';
 import { maPosition } from './Messages';
 import { voitures3d } from './voitures3d';
 import { COULEURS, dessinVoiture, FORMES, NOMS_COULEURS, type Couleur, type Forme } from './voitureDessin';
-import { detail, etiquette, heureCourte, opacite, reperes, reperesTous, SANS_NOUVELLES_MIN, type Repere } from './positions';
+import { detail, etiquette, gareesSansCeuxQuiRoulent, heureCourte, opacite, reperes, reperesTous, roule, type Repere } from './positions';
 import {
   aDeux, appliquer, heureServeur, nomDiscussion, enfoncerEpingle, enleverVoiture, envoyerPosition, finEpingle, garerVoiture, maVoiture, mesEpingles, moiBuddy, monEpingle, positions, releverEpingle, synchroniser, voitures, vue,
   type CiblePosition, type Etat, type Groupe, type Sortie,
@@ -37,8 +37,7 @@ export function PositionsSurCarte({ map, x }: { map: MlMap | null; x: Sortie }) 
 function VisagesSurCarte({ map, rs }: { map: MlMap | null; rs: Repere[] }) {
   const [, setPhotosLues] = useState(0);
   // 🚗 Il roule (Seb, 5/12 : « mets-moi ma voiture ») : sa voiture à la place de l'épingle, tant que la position
-  // est fraîche (le téléphone ne le dit que sur une vitesse soutenue, enVoiture.ts).
-  const roule = (r: Repere) => !r.moi && r.actif && r.age <= SANS_NOUVELLES_MIN ? r.p.voiture : undefined;
+  // est fraîche (le téléphone ne le dit que sur une vitesse soutenue, enVoiture.ts ; `roule`, positions.ts).
   useEffect(() => { for (const r of rs) lirePhotoVoiture(r.b.id, roule(r)?.photo, '', () => setPhotosLues((n) => n + 1)); });
   const photoDe = (r: Repere) => { const v = roule(r); return v?.photo ? PHOTOS_VOITURES.get(`${r.b.id}:${v.photo}`) ?? null : null; };
   const cle = rs.map((r) => `${r.b.id}${r.b.pseudo}${r.b.photo}${r.b.initiales}${r.p.lat}${r.p.lon}${etiquette(r)}${r.actif}${JSON.stringify(roule(r) ?? '')}${photoDe(r) ?? ''}`).join();
@@ -288,7 +287,8 @@ export function VoituresSurCarte({ map }: { map: MlMap | null }) {
   const gens = new Map([...appliquer(e).flatMap((g) => g.membres), ...vue(e).sorties.flatMap((x) => x.participants)].map((b) => [b.id, b]));
   // Ma voiture : celle de mon profil sur ce téléphone, sans attendre le serveur.
   const p = lireCompte().profil;
-  const vs = voitures(e).map((v) => v.qui === moi && p ? { ...v, modele: p.voiture_modele, forme: p.voiture_forme, couleur: p.voiture_couleur, photo: p.voiture_photo } : v);
+  // Une seule voiture par personne : celui qui roule n'a plus sa voiture garée (Seb, 6/12).
+  const vs = gareesSansCeuxQuiRoulent(voitures(e), useTous()).map((v) => v.qui === moi && p ? { ...v, modele: p.voiture_modele, forme: p.voiture_forme, couleur: p.voiture_couleur, photo: p.voiture_photo } : v);
   // Les photos détourées (Seb, 5/12) arrivent après coup : la voiture est redessinée quand une photo est lue.
   const [, setPhotosLues] = useState(0);
   useEffect(() => { for (const v of vs) lirePhotoVoiture(v.qui, v.photo, moi, () => setPhotosLues((n) => n + 1)); });
