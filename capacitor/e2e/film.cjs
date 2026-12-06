@@ -607,4 +607,6 @@ async function film() {
   fs.writeFileSync(path.join(DIR, 'journal.txt'), log.join('\n') + '\n');
 }
 
-film().catch((e) => { console.error(e); process.exit(1); });
+// Lancé directement : le film. Requis (e2e/film-deux.cjs) : les outils de tournage seulement.
+if (require.main === module) film().catch((e) => { console.error(e); process.exit(1); });
+module.exports = { decor, camera, monter, va, toucher, appuiLong, glisser, centre, texte, main, note, log, CLAIRE };

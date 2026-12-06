@@ -152,7 +152,12 @@ export function BarreAppel() {
 export function PropositionCarteAppli({ onToast }: { onToast: (m: string) => void }) {
   const [p, setP] = useState<PropositionCarte | null>(null);
   useEffect(() => {
-    if (!Capacitor.isNativePlatform()) return;
+    if (!Capacitor.isNativePlatform()) {
+      // Film de démo seulement (build avec VITE_API_URL, serveur local) : le navigateur n'a pas la notification du
+      // téléphone, le film pose la proposition comme elle arriverait. Sans VITE_API_URL (prod), rien.
+      if ((import.meta as { env?: Record<string, string | undefined> }).env?.VITE_API_URL) (window as unknown as { __demoCarte?: (x: PropositionCarte) => void }).__demoCarte = setP;
+      return;
+    }
     let h: { remove: () => Promise<void> } | null = null, fini = false;
     void Natif.carteEnAttente().then((r) => { if (!fini && r.carte) setP(r.carte); }).catch(() => undefined);
     void Natif.addListener('carte', (x) => setP(x)).then((r) => { if (fini) void r.remove(); else h = r; }).catch(() => undefined);
