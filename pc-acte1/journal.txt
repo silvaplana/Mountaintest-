@@ -1,14 +1,21 @@
-pc-acte1 = acte 1 (257,9 s) puis scène Léa (65,3 s)
---- acte 1
+== acte 1 ==
 Meteoblue : https://www.meteoblue.com/fr/meteo/semaine/44.998N6.340E_Europe%2FParis?day=6
 croix 0 : ski-tabs-close@336,10,40 close@330,10,48 | sous le doigt : BUTTON.close
 croix 1 : ski-tabs-close@336,10,40 | sous le doigt : BUTTON.ski-tabs-close
 croix 2 :  | sous le doigt : -
 topos Col Claire : Col Claire, versant Nord topo · Ecrins · 1740 m D+ · 5.2
-trace GPX du topo : 80 points, montée 50, 19 dessinés
-itinéraire du topo : 19 points
+3D cadrée : {"lon":6.3420406249044845,"lat":45.00207297409344,"zoom":14.593064918235651}
+trace GPX du topo : 80 points, montée 50, 23 dessinés
+itinéraire du topo : 23 points
 croix du bas : {"x":354,"y":772}
-Calques ouvert : Tracer un parcours au doigt | Pentes | Vue 3D du relief | Ombres du relief | Carte Soleil, hiver ou été | Hors ligne : ce qui est gardé sur le téléphone | Changer de fond de carte | Forêts | Zones drones | Nommer les sommets dans la caméra
-4394 images
---- Léa
-1419 images
+Calques ouvert : Tracer un parcours au doigt | Pentes | Vue 3D du relief | Ombres du relief | Ensoleillement, mois par mois | Hors ligne : ce qui est gardé sur le téléphone | Changer de fond de carte | Forêts | Zones drones | Nommer les sommets dans la caméra
+3787 images
+montage : 1 coupe(s), 31 images retirées
+== Tom et Léa ==
+appel, boutons chez Tom : Y aller : Villar-d'Arêne, 05480 (Google Maps) | Météo Meteoblue : Villar-d'Arêne, 05480 | Enlever l'étiquette | Quitter l'appli | Ajouter les mots | Me localiser | Rechercher un lieu | Prendre une photo | Partager ma position ou ma carte | Batterie : mode avion, mode poche, réglages du suivi | Calques de la carte | Randos (glisser : changer d'activité) | Météo et météo montagne | Buddies | ↻ Rechercher des itinéraires | Enlever ce bouton | Fermer | Ranger les icônes | Appel | Messagerie | Planning | Album photo | Buddy count | Hébergement | Voyage en voiture | Moi : mon compte | Fermer | Appeler Col Claire | Appeler Ski de rando | Appeler Léa | Dans 6 joursCol Claire12/12/20 | ▾Groupes | SDSki de rando03:08 | Filtrer les sorties | DÉC12Col Claire12/12/2026Ski d | ＋ Groupe | ＋ Sortie
+Ombres chez Léa : visible true
+ombres prêtes : true
+ombres, sous le col : Ici le 6/12 : pas de soleil direct ce jour-là
+message de Léa : Pas de soleil dans la pente ce jour-là : neige dure, prends les couteaux. On part à 7 h ?
+7244 images
+montage : 1 coupe(s), 164 images retirées
