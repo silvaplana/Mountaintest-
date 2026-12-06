@@ -1138,6 +1138,10 @@ Pas de message vocal : la messagerie d'AppBase n'en a pas.
   a réglé « Au choix de chacun ». Dans
   Buddies, ces deux façons gardent pour l'instant la flèche. À voir à l'usage : faire disparaître les repères une fois
   les gestes acquis.
+- **Choix d'activité sur une seule ligne (Seb, 6/12 : « pourquoi pas toutes sur une même ligne ? »)** : les activités
+  sortent toujours sur une seule ligne, à la hauteur du bouton d'activité, sans jamais recouvrir un autre bouton. À
+  côté du bouton s'il y a la place ; avec les mots (bouton large) la ligne se pose sur le bouton lui-même, qu'elle
+  remplace le temps du choix. La météo reste affichée pendant le choix : rien ne bouge dans la colonne.
 - **Joystick : glisser sur les icônes vers le haut ou le bas (Seb, 5/12 18 h 15)** : en façon Joystick, glisser sur une
   icône vers le haut fait la croix et vers le bas ouvre Buddies, comme pousser le joystick ; mêmes distances que les
   façons au glissé (48 px vers le haut, 36 px vers le bas). Le joystick reste.
