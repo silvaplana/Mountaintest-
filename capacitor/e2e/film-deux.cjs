@@ -130,7 +130,7 @@ async function preparerVoiture(page, T, L, ctx) {
   await L.locator('li, button').filter({ hasText: /^La Grave/ }).first().click().catch(() => F.note('voiture : La Grave introuvable'));
   await page.waitForTimeout(2500);
   await page.mouse.move(TEL.w + 180, HAUT + 420);
-  for (let i = 0; i < 6; i++) { await page.mouse.wheel(0, 250); await page.waitForTimeout(300); }
+  for (let i = 0; i < 7; i++) { await page.mouse.wheel(0, 250); await page.waitForTimeout(300); }
   // La Grave un peu à droite : toute la route depuis Le Freney tient dans l'écran.
   await page.mouse.down(); await page.mouse.move(TEL.w + 260, HAUT + 420, { steps: 10 }); await page.mouse.up();
   await page.waitForTimeout(1500);
@@ -212,6 +212,177 @@ async function scèneVoiture(page, T, L, ctx) {
   await t('', 800);
 }
 
+
+// 📸 Acte 3, le soir (Seb, 5/12) : l'album et le film 3D, les dépenses, puis l'hébergement, jusqu'au refuge du Lauzet.
+// Photos libres de Wikimedia Commons (jamais celles de Seb), trace GPX de la montée du topo, hébergements d'exemple
+// (le relais IA est remplacé par une réponse fixe : aucun appel réel).
+const ACTE3 = process.env.FILM_ACTE3 || '/home/srichard/DEV/mountaintest-demo';
+const PHOTOS = ['1-photo4.jpg', '2-photo2.jpg', '3-photo1.jpg', '4-photo3.jpg'].map((f) => path.join(ACTE3, 'album', 'exif', f));
+const GPX = path.join(ACTE3, 'trace', 'col-claire.gpx');
+const LIEUX = { "Villar-d'Arêne": [6.3367, 45.0429], 'La Grave': [6.3063, 45.0459], 'le Lauzet': [6.46367, 45.01494], 'Le Chazelet': [6.2905, 45.0545] };
+const HEBERGEMENTS = [
+  { nom: 'Chalet 6 places (Airbnb)', type: 'chalet', prix_nuit: 165, adresse: 'Le Chazelet', url: 'https://www.airbnb.fr/', resume: 'Exemple de location entière, cuisine, poêle à bois.' },
+  { nom: 'Hôtel face à la Meije (Booking)', type: 'hôtel', prix_nuit: 98, adresse: 'La Grave', url: 'https://www.booking.com/', resume: 'Exemple de chambre double, petit déjeuner.' },
+  { nom: 'Gîte Gîtes de France', type: 'gîte', prix_nuit: 120, adresse: "Villar-d'Arêne", url: 'https://www.gites-de-france.com/', resume: 'Exemple de gîte pour 4, linge fourni.' },
+  { nom: 'Gîte de groupe, dortoirs', type: 'gîte de groupe', prix_nuit: 26, adresse: 'La Grave', url: 'https://www.gites-refuges.com/', resume: 'Exemple : dortoirs de 6 à 10 places, demi-pension possible.' },
+  { nom: 'Refuge du Lauzet', type: 'refuge', prix_nuit: null, adresse: 'le Lauzet', url: 'https://www.gites-refuges.com/', resume: 'Au Lauzet, près du col du Lautaret : dortoirs.' },
+];
+async function routesActe3(ctx) {
+  // Le bouton « Chercher » attend un mot de passe du relais : un faux suffit, la réponse est fixe (route ci-dessous).
+  await ctx.addInitScript(() => { try { if (!localStorage.getItem('CapacitorStorage.iaPassword')) localStorage.setItem('CapacitorStorage.iaPassword', 'demo-film'); } catch { /* */ } });
+  await ctx.route(/\/ia\/hebergement$/, (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ hebergements: HEBERGEMENTS, conseil: 'Exemples pour le film.' }) }));
+  await ctx.route(/data\.geopf\.fr\/geocodage\/completion/, (r) => {
+    const q = new globalThis.URL(r.request().url()).searchParams.get('text') || '';
+    const k = Object.keys(LIEUX).find((n) => q.toLowerCase().includes(n.toLowerCase()));
+    const res = k ? [{ x: LIEUX[k][0] + (q.length % 7) * 0.0012, y: LIEUX[k][1] + (q.length % 5) * 0.0009, fulltext: k, kind: 'lieu-dit habité', names: [k] }] : [];
+    return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ status: 'OK', results: res }) });
+  });
+}
+
+let etape = 0;
+async function photo(page, nom) {
+  etape++;
+  await page.screenshot({ path: path.join(DIR, `etape${String(etape).padStart(2, '0')}-${nom}.png`) }).catch(() => {});
+}
+async function labels(page, qui) {
+  return (await cadre(page, qui).evaluate(() => [...document.querySelectorAll('button')].filter((b) => b.offsetParent)
+    .map((b) => b.getAttribute('aria-label') || b.textContent.trim().slice(0, 30)).filter(Boolean).join(' | '))).slice(0, 1500);
+}
+// Un toucher dans un téléphone ; si le bouton manque, le journal dit ce qu'il y avait à l'écran.
+async function touche(page, qui, loc, attente = 1000, nom = '') {
+  await mainSur(page, qui);
+  try {
+    await F.toucher(page, await F.centre(page, loc), attente);
+    return true;
+  } catch (e) {
+    F.note(`acte 3 : ${nom} introuvable chez ${qui} ; boutons : ${await labels(page, qui)}`);
+    await photo(page, `manque-${nom}`);
+    return false;
+  }
+}
+async function ouvrirBuddies(page, X, qui) {
+  if (!(await X.locator('button[aria-label="Album photo"]').isVisible().catch(() => false))) {
+    await touche(page, qui, X.locator('button[aria-label="Buddies"]'), 1200, 'Buddies');
+    const plus = X.locator('button[aria-label="Montrer les icônes"]');
+    if (await plus.isVisible().catch(() => false)) await touche(page, qui, plus, 900, 'Montrer les icônes');
+  }
+}
+
+async function scèneActe3(page, T, L) {
+  const t = (s, ms) => F.texte(page, s, ms);
+  // 1. L'album : Tom dépose ses photos, Léa les voit.
+  await t('Le soir, l\'album de la sortie : chacun dépose ses photos.', 1500);
+  await ouvrirBuddies(page, T, 'tom');
+  await touche(page, 'tom', T.locator('button[aria-label="Album photo"]'), 1500, 'Album photo');
+  await photo(page, 'albums');
+  await touche(page, 'tom', T.getByText('Col Claire').first(), 1500, 'album Col Claire');
+  await photo(page, 'album');
+  const choix = page.waitForEvent('filechooser', { timeout: 8000 }).catch(() => null);
+  await touche(page, 'tom', T.getByText(/Déposer mes photos/).first(), 300, 'Déposer');
+  const fc = await choix;
+  if (fc) await fc.setFiles(PHOTOS); else F.note('acte 3 : pas de choix de fichiers pour les photos');
+  await page.waitForTimeout(6000);
+  await photo(page, 'album-photos');
+  await t('Chez Léa, les photos arrivent dans le même album.', 300);
+  await ouvrirBuddies(page, L, 'lea');
+  await touche(page, 'lea', L.locator('button[aria-label="Album photo"]'), 1500, 'Album photo Léa');
+  await touche(page, 'lea', L.getByText('Col Claire').first(), 3500, 'album Col Claire Léa');
+  await photo(page, 'album-lea');
+  F.note(`acte 3, Tom après album : ${await labels(page, 'tom')}`);
+  await fermerTout(page, T, 'tom'); await fermerTout(page, L, 'lea');
+
+  // 2. Le film 3D : la trace de la journée (GPX), puis « Filmer un survol 3D de la trace ».
+  await t('La trace de la journée en film 3D : Calques › Traces › Charger des traces.', 600);
+  await touche(page, 'tom', T.locator('button[aria-label="Calques de la carte"]'), 900, 'Calques');
+  await touche(page, 'tom', T.locator('button[aria-label="Tracer un parcours au doigt"]'), 1200, 'Traces');
+  await touche(page, 'tom', T.getByText('📂 Charger des traces').first(), 1200, 'Charger des traces');
+  const choixGpx = page.waitForEvent('filechooser', { timeout: 8000 }).catch(() => null);
+  await touche(page, 'tom', T.getByText(/Ouvrir des fichiers/).first(), 300, 'Ouvrir des fichiers');
+  const fg = await choixGpx;
+  if (fg) await fg.setFiles(GPX); else F.note('acte 3 : pas de choix de fichier GPX');
+  await page.waitForTimeout(4000);
+  await photo(page, 'trace');
+  const filmer3d = T.locator('button[aria-label="Filmer un survol 3D de la trace"]');
+  if (!(await filmer3d.isVisible().catch(() => false))) F.note(`acte 3 : menu de trace absent ; boutons : ${await labels(page, 'tom')}`);
+  await t('Filmer un survol 3D de la trace : les photos de la sortie y sont posées.', 400);
+  await touche(page, 'tom', filmer3d, 2500, 'Filmer un survol');
+  await photo(page, 'survol');
+  await touche(page, 'tom', T.locator('button[aria-label="Filmer"]'), 1000, 'Filmer');
+  for (let i = 0; i < 40; i++) {
+    await page.waitForTimeout(3000);
+    if (await T.locator('button[aria-label="Revoir le film"], button[aria-label="Plein écran"]').first().isVisible().catch(() => false)) { F.note(`acte 3 : film 3D prêt en ${3 * (i + 1)} s`); break; }
+    if (i === 3) await photo(page, 'survol-en-cours');
+  }
+  await photo(page, 'survol-fini');
+  const ranger = T.getByText(/Album « Col Claire »|Ranger dans un album/).first();
+  if (await ranger.isVisible().catch(() => false)) { await t('Le film rejoint l\'album de la sortie.', 300); await touche(page, 'tom', ranger, 2000, 'Ranger'); }
+  await fermerTout(page, T, 'tom');
+
+  // 3. Les dépenses : Buddy count de la sortie.
+  await t('Les dépenses : Buddies › Dépenses. Tom a payé l\'essence.', 600);
+  await ouvrirBuddies(page, T, 'tom');
+  await touche(page, 'tom', T.locator('button[aria-label="Buddy count"]'), 1500, 'Buddy count');
+  await photo(page, 'count');
+  for (const nom of [/Buddy count de sortie/, /^＋ Buddy count/]) {
+    const b = T.getByText(nom).first();
+    if (await b.isVisible().catch(() => false)) { await touche(page, 'tom', b, 1500, 'nouveau count'); break; }
+  }
+  await photo(page, 'count-2');
+  await touche(page, 'tom', T.getByText(/＋ Dépense/).first(), 1200, 'Dépense');
+  await photo(page, 'depense');
+  const quoi = T.locator('input[placeholder^="Gîte, essence"]');
+  if (await quoi.isVisible().catch(() => false)) { await touche(page, 'tom', quoi, 300, 'Quoi'); await page.keyboard.type('Essence et péage', { delay: 50 }); }
+  const combien = T.getByLabel(/Combien/).first();
+  if (await combien.isVisible().catch(() => false)) { await touche(page, 'tom', combien, 300, 'Combien'); await page.keyboard.type('46', { delay: 80 }); }
+  await photo(page, 'depense-remplie');
+  await touche(page, 'tom', T.getByRole('button', { name: 'Enregistrer' }).first(), 1500, 'Enregistrer');
+  const equ = T.getByText('Équilibres').first();
+  if (await equ.isVisible().catch(() => false)) await touche(page, 'tom', equ, 2500, 'Équilibres');
+  await photo(page, 'equilibres');
+  await t('Chez Léa aussi : elle sait ce qu\'elle doit à Tom.', 300);
+  await ouvrirBuddies(page, L, 'lea');
+  await touche(page, 'lea', L.locator('button[aria-label="Buddy count"]'), 2500, 'Buddy count Léa');
+  await photo(page, 'count-lea');
+  await fermerTout(page, T, 'tom'); await fermerTout(page, L, 'lea');
+
+  // 4. L'hébergement : Airbnb, Booking, Gîtes de France, gîtes de groupe, refuges… jusqu'au refuge du Lauzet.
+  await t('Et pour dormir ? Buddies › Logement : Airbnb, Booking, Gîtes de France, gîtes de groupe, refuges.', 900);
+  await ouvrirBuddies(page, T, 'tom');
+  await touche(page, 'tom', T.locator('button[aria-label="Hébergement"]'), 1500, 'Hébergement');
+  await photo(page, 'heberg');
+  const chercher1 = T.getByText(/Chercher un hébergement/).first();
+  if (await chercher1.isVisible().catch(() => false)) await touche(page, 'tom', chercher1, 1500, 'Chercher un hébergement');
+  const ville = T.locator('input[placeholder="ex. Chamonix"]');
+  if (await ville.isVisible().catch(() => false)) {
+    await touche(page, 'tom', ville, 300, 'Ville');
+    await page.keyboard.press('Control+A'); await page.keyboard.type("Villar-d'Arêne", { delay: 50 });
+    await cadre(page, 'tom').evaluate(() => {
+      const champ = (txt) => [...document.querySelectorAll('label.field')].find((l) => l.textContent.startsWith(txt))?.querySelector('input,select');
+      const pose = (el, v) => { if (!el) return; const d = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value'); d.set.call(el, v); el.dispatchEvent(new Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true })); };
+      pose(champ('Personnes'), '2'); pose(champ('Prix maxi'), '200'); pose(champ('Distance'), '20');
+    });
+  }
+  await photo(page, 'heberg-form');
+  await touche(page, 'tom', T.getByRole('button', { name: /🔍 Chercher$/ }).first(), 4000, 'Chercher');
+  await photo(page, 'heberg-carte');
+  const lauzet = T.locator('button[aria-label="Refuge du Lauzet"]');
+  if (await lauzet.isVisible().catch(() => false)) {
+    await t('Le refuge du Lauzet : Proposer à mes buddies.', 300);
+    await touche(page, 'tom', lauzet, 1500, 'Lauzet');
+    await touche(page, 'tom', T.getByText('👥 Proposer à mes buddies').first(), 1500, 'Proposer');
+    await photo(page, 'proposer');
+  } else F.note(`acte 3 : pas de marqueur Lauzet ; boutons : ${await labels(page, 'tom')}`);
+}
+
+async function fermerTout(page, X, qui) {
+  for (let i = 0; i < 4; i++) {
+    const croix = X.locator('button[aria-label="Fermer"], button[aria-label^="Fermer"]').last();
+    if (!(await croix.isVisible().catch(() => false))) break;
+    await croix.click({ timeout: 2000 }).catch(() => {});
+    await page.waitForTimeout(500);
+  }
+}
+
 async function tourner() {
   fs.mkdirSync(DIR, { recursive: true });
   const brut = path.join(DIR, 'images');
@@ -234,6 +405,7 @@ async function tourner() {
   // Rien ne part vers la prod des comptes (les adresses restées en dur dans l'appli).
   await ctx.route(/mountainbuddies\.silvaplana\.cloud\/(api|a\/)/, (r) => r.abort());
   await ctx.route(`${URL}/__deux.html`, (r) => r.fulfill({ contentType: 'text/html', body: SCENE_HTML }));
+  if (SCENE === 'acte3') await routesActe3(ctx);
   const page = await ctx.newPage();
   page.on('pageerror', (e) => F.note(`erreur page : ${e.message}`));
   await page.goto(`${URL}/__deux.html`);
@@ -254,6 +426,7 @@ async function tourner() {
   try {
     if (SCENE === 'lea') await scèneLea(page, T, L, vignette);
     if (SCENE === 'voiture') await scèneVoiture(page, T, L, ctx);
+    if (SCENE === 'acte3') await scèneActe3(page, T, L, ctx);
   } catch (e) {
     F.note(`ÉCHEC : ${e.message}`);
     await page.screenshot({ path: path.join(DIR, 'echec.png') }).catch(() => {});

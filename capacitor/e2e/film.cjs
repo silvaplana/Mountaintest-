@@ -188,6 +188,31 @@ function projeter(page, trace) {
     return tr.map(([lon, lat]) => ({ x: r.left + r.width / 2 + mx(lon) - cx, y: r.top + r.height / 2 + my(lat) - cy }));
   }, trace);
 }
+
+// Seb, 6/12 (sa capture) : la 3D vue du nord, assez près (échelle ≈ 200 m), le col en haut au milieu et la trace qui
+// monte du bas. Carte encore à plat : un point du vallon final, sous le col, amené au centre, puis zoom jusqu'à Z.
+// Ensuite la vue 3D (inclinée autour du centre) et le demi-tour mettent le sud, donc le col, en haut.
+const VALLON = { lon: 6.3426, lat: 45.0056 }; // dans le vallon final (glacier supérieur du Lautaret), au nord du col (44.9983, 6.3410)
+async function cadrer3D(page, cible = VALLON, z = 14.0) {
+  const centreCarte = () => page.evaluate(() => { const r = document.querySelector('.maplibregl-canvas').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+  const c = await centreCarte();
+  for (let i = 0; i < 3; i++) {
+    const [q] = await projeter(page, [[cible.lon, cible.lat]]);
+    if (!q || Math.hypot(q.x - c.x, q.y - c.y) < 12) break;
+    await page.mouse.move(q.x, q.y); await page.mouse.down();
+    await page.mouse.move(c.x, c.y, { steps: 20 }); await page.mouse.up();
+    ici = c; await page.waitForTimeout(900);
+  }
+  for (let i = 0; i < 12; i++) {
+    const v = await page.evaluate(() => JSON.parse(localStorage.getItem('derniereVue') || 'null'));
+    if (!v || v.zoom >= z - 0.1) break;
+    await page.mouse.move(c.x, c.y);
+    await page.mouse.wheel(0, -Math.min(200, Math.max(40, (z - v.zoom) * 150)));
+    await page.waitForTimeout(900);
+  }
+  const v = await page.evaluate(() => JSON.parse(localStorage.getItem('derniereVue') || 'null'));
+  note(`3D cadrée : ${JSON.stringify(v)}`);
+}
 // Zone où le doigt peut dessiner sans toucher les boutons.
 const ZONE = { x0: 14, x1: 314, y0: 110, y1: 640 };
 // Seb, 5/12 : le doigt dessine en suivant les points de la trace GPX du topo, depuis le parking (son premier point).
@@ -502,6 +527,9 @@ async function film() {
     // col nord. L'écran est figé (capture posée par-dessus) pendant que le relief se charge et que la carte tourne vers
     // le sud (on arrive du parking, au nord) ; puis la capture s'efface sur la 3D prête.
     try {
+      await texte(page, 'On s\'approche du col par le vallon, au nord.', 300);
+      await cadrer3D(page);
+      await page.waitForTimeout(1500);
       await texte(page, 'En relief : Calques › Vue 3D, pour voir le col tel qu\'il est.', 400);
       await toucher(page, 'button[aria-label="Calques de la carte"]', 900);
       await va(page, await centre(page, 'button[aria-label="Vue 3D du relief"]'));
@@ -609,4 +637,4 @@ async function film() {
 
 // Lancé directement : le film. Requis (e2e/film-deux.cjs) : les outils de tournage seulement.
 if (require.main === module) film().catch((e) => { console.error(e); process.exit(1); });
-module.exports = { decor, camera, monter, va, toucher, appuiLong, glisser, centre, texte, main, note, log, CLAIRE };
+module.exports = { cadrer3D, projeter, decor, camera, monter, va, toucher, appuiLong, glisser, centre, texte, main, note, log, CLAIRE };
