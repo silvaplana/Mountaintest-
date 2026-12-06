@@ -62,6 +62,10 @@ class Utilisateur(Base):
     # SCAN 25 débloqué dans la version du Play Store (spec/play-store.md) : coché par le Super User, pour les
     # membres d'une asso quand l'IGN l'aura accepté par écrit. Personne n'est coché pour l'instant (Seb, 27/11).
     scan25: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # 📍 Position partagée envoyée directement par le service Android, sans la WebView que Samsung endort (Seb, 6/12) :
+    # empreinte SHA-256 d'un jeton propre au partage, valable jusqu'à la fin de l'épingle (ms).
+    jeton_position: Mapped[str | None] = mapped_column(String(64), index=True)
+    jeton_position_jusqu: Mapped[int | None] = mapped_column(BigInteger)
     # Place prise par l'appli sur son téléphone, envoyée par le téléphone (calque Hors ligne, Seb 26/11) :
     # le Super User la voit pour tout le monde.
     telephone_octets: Mapped[int | None] = mapped_column(BigInteger)

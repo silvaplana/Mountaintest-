@@ -3,7 +3,8 @@ import * as maplibregl from 'maplibre-gl';
 import type { Map as MlMap } from 'maplibre-gl';
 import { Capacitor } from '@capacitor/core';
 import { EcoLocation } from '../gps/ecoLocation';
-import { apiFichier, initialesDe, lire as lireCompte } from '../compte/auth';
+import { api, API_URL, apiFichier, initialesDe, lire as lireCompte } from '../compte/auth';
+import { noter } from './journal';
 import { epingleSurCarte, rangerEtiquettes } from '../PinLayer';
 import { couleur, Natif, useBuddies, Visage } from './Buddies';
 import { maPosition } from './Messages';
@@ -229,7 +230,11 @@ export function useEpingle() {
       void (async () => {
         const d = await Natif.derniere().catch(() => ({ position: undefined }));
         if (d.position) envoyerPosition(d.position);
-        await Natif.epingler({ jusqu });
+        // Le service envoie lui-même mes positions, écran verrouillé compris (Seb, 6/12 : sur Samsung la WebView dort) ;
+        // sans réseau maintenant, il les passe seulement à l'appli, comme avant.
+        const j = await api<{ jeton: string }>('POST', '/buddies/jeton-position', { jusqu }).catch(() => null);
+        noter('📍 partage', j ? 'envoi direct par le service' : 'sans envoi direct (pas de jeton)');
+        await Natif.epingler({ jusqu, ...(j ? { jeton: j.jeton, url: API_URL } : {}) });
         const l = await Natif.addListener('position', (p) => envoyerPosition(p));
         if (fini) void l.remove(); else h = l;
       })().catch(() => undefined);

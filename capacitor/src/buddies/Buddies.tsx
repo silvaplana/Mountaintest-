@@ -73,7 +73,8 @@ export const Natif = registerPlugin<{
   sms(o: { numero: string; texte: string }): Promise<void>;
   mail(o: { adresse: string; sujet: string; texte: string }): Promise<void>;
   /** 📍 Service de position (EpingleService.java) : une position toutes les 5 minutes jusqu'à `jusqu` (ms). */
-  epingler(o: { jusqu: number }): Promise<void>;
+  /** `jeton`, `url` : le service envoie lui-même chaque position au serveur (Seb, 6/12 : Samsung endort la WebView). */
+  epingler(o: { jusqu: number; jeton?: string; url?: string }): Promise<void>;
   relever(): Promise<void>;
   derniere(): Promise<{ position?: PositionNative }>;
   addListener(e: 'position', f: (p: PositionNative) => void): Promise<{ remove: () => Promise<void> }>;

@@ -1648,3 +1648,29 @@ def test_note_du_parcours(client):
     # Close 7 jours après le dernier jour.
     x = SimpleNamespace(fin="2026-12-06")
     assert not buddies.note_close(x, "2026-12-13") and buddies.note_close(x, "2026-12-14")
+
+
+def test_position_directe_du_service_android(client):
+    """Seb, 6/12 : sur le Samsung de Benoît, écran verrouillé, la WebView dort ; le service Android envoie lui-même
+    ses positions avec un jeton propre au partage, valable jusqu'à la fin de l'épingle."""
+    import time
+    gid, julie = bande_avec_julie(client)
+    t = int(time.time() * 1000)
+    sync(client, ops=[op("epingle", groupe=gid, enfoncee=True, quand=t - 60_000, jusqu=t + 3600_000)])
+    jeton = client.post("/buddies/jeton-position", json={"jusqu": t + 3600_000}, headers=entete(sub="seb")).json()["jeton"]
+    # Sans jeton ou avec un faux : refusé.
+    assert client.post("/buddies/position-directe", json={"lat": 43.4, "lon": 5.8, "t": t}).status_code == 401
+    assert client.post("/buddies/position-directe", json={"lat": 43.4, "lon": 5.8, "t": t}, headers={"X-Jeton-Position": "faux"}).status_code == 401
+    r = client.post("/buddies/position-directe", json={"lat": 43.4, "lon": 5.8, "t": t, "en_voiture": True}, headers={"X-Jeton-Position": jeton})
+    assert r.status_code == 200 and r.json()["posees"] == 1
+    p, = sync(client, sub="julie")["positions"]
+    assert (p["lat"], p["lon"], p["prise_le"]) == (43.4, 5.8, t) and "voiture" in p
+    # Une position plus ancienne (renvoyée, ou passée aussi par la WebView) n'écrase rien.
+    assert client.post("/buddies/position-directe", json={"lat": 1, "lon": 1, "t": t - 1000}, headers={"X-Jeton-Position": jeton}).json()["posees"] == 0
+    # Un nouveau jeton remplace l'ancien.
+    client.post("/buddies/jeton-position", json={"jusqu": t + 3600_000}, headers=entete(sub="seb"))
+    assert client.post("/buddies/position-directe", json={"lat": 43.5, "lon": 5.9, "t": t + 1000}, headers={"X-Jeton-Position": jeton}).status_code == 401
+    # Épingle relevée : la position est ignorée, personne n'est localisé sans l'avoir voulu.
+    jeton = client.post("/buddies/jeton-position", json={"jusqu": t + 3600_000}, headers=entete(sub="seb")).json()["jeton"]
+    sync(client, ops=[op("epingle", groupe=gid, enfoncee=False, quand=t + 2000)])
+    assert client.post("/buddies/position-directe", json={"lat": 43.6, "lon": 6, "t": t + 3 * 60_000}, headers={"X-Jeton-Position": jeton}).json()["posees"] == 0

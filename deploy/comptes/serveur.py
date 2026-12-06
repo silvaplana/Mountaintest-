@@ -169,6 +169,8 @@ COLONNES_AJOUTEES = [
     ("voitures", "groupe_id", "UUID REFERENCES groupes(id) ON DELETE CASCADE"),
     ("voitures", "sortie_id", "UUID REFERENCES sorties(id) ON DELETE CASCADE"),
     ("voitures", "texte", "VARCHAR(80)"),
+    ("utilisateurs", "jeton_position", "VARCHAR(64)"),
+    ("utilisateurs", "jeton_position_jusqu", "BIGINT"),
 ]
 
 
@@ -672,6 +674,46 @@ def buddies_sync(corps: Synchro, j: dict = Depends(jeton_requis), s: Session = D
     if mails_ := s.info.pop("mails", []):
         mails.en_arriere_plan(lambda: buddies.envoyer_mails(Sessions, mails_))
     return r
+
+
+class JetonPosition(BaseModel):
+    jusqu: int
+
+
+@app.post("/buddies/jeton-position")
+def jeton_position(corps: JetonPosition, j: dict = Depends(jeton_requis), s: Session = Depends(db)):
+    """📍 Un jeton pour que le service Android envoie lui-même mes positions jusqu'à la fin de l'épingle, sans la
+    WebView (Seb, 6/12 : sur Samsung, écran verrouillé, la position de Benoît ne partait pas). Un seul à la fois."""
+    u = utilisateur(s, j)
+    jeton = secrets.token_urlsafe(32)
+    u.jeton_position = buddies.empreinte(jeton)
+    u.jeton_position_jusqu = min(corps.jusqu, int(time.time() * 1000) + buddies.JOUR_MS)
+    s.commit()
+    return {"jeton": jeton}
+
+
+class PositionDirecte(BaseModel):
+    lat: float
+    lon: float
+    alt: float | None = None
+    t: int
+    en_voiture: bool = False
+
+
+@app.post("/buddies/position-directe")
+def position_directe(corps: PositionDirecte, x_jeton_position: str = Header(""), s: Session = Depends(db)):
+    """📍 Une position du service Android (EpingleService.java), avec le jeton de /buddies/jeton-position."""
+    u = s.scalar(select(Utilisateur).where(Utilisateur.jeton_position == buddies.empreinte(x_jeton_position))) if x_jeton_position else None
+    if u is None or (u.jeton_position_jusqu or 0) + buddies.MARGE_MS < int(time.time() * 1000):
+        raise HTTPException(401, "Jeton de position refusé")
+    try:
+        posees = buddies.positions_directes(s, u, corps.model_dump())
+    except ValueError as e:
+        raise HTTPException(422, "Position impossible") from e
+    s.commit()
+    if posees:
+        secouer(s, u)
+    return {"ok": True, "posees": posees}
 
 
 class Ecrit(BaseModel):
