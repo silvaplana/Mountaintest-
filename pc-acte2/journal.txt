@@ -1,4 +1,10 @@
+== voiture ==
+1992 images
+== acte 2 (32 premières secondes coupées) ==
 trace GPX du topo : 80 points, montée 50, 19 dessinés
 acte 2 : itinéraire 19 points écran, trace GPX 80 points
 acte 2 : début du film à 32 s
-2411 images
+2579 images
+== sommets ==
+première lecture du relief : 6.807 s
+deuxième ouverture : noms en 1.201 s
