@@ -9,6 +9,7 @@ l'oublie, pour que sa file d'attente ne reste jamais bloquée.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import os
@@ -1151,9 +1152,27 @@ def position(s: Session, u: Utilisateur, op: dict) -> None:
     """Une position envoyée pendant que l'épingle est enfoncée ; hors de ce temps-là elle est ignorée sans bruit
     (personne n'est localisé sans l'avoir voulu). Seule la plus récente est gardée."""
     p, _ = ma_position(s, u, op)
+    poser(p, op)
+
+
+def empreinte(jeton: str) -> str:
+    return hashlib.sha256(jeton.encode()).hexdigest()
+
+
+def positions_directes(s: Session, u: Utilisateur, fix: dict) -> int:
+    """📍 Une position du service Android (Seb, 6/12) : posée sur chacune de mes épingles enfoncées à cette heure-là,
+    avec les mêmes règles qu'une opération `position`. Rend le nombre d'épingles mises à jour."""
+    op = {"lat": fix["lat"], "lon": fix["lon"], "alt": fix.get("alt"), "prise_le": fix["t"], "en_voiture": fix.get("en_voiture") is True}
+    t = ms(op["prise_le"])
+    lignes = [*s.scalars(select(Position).where(Position.utilisateur_id == u.id)),
+              *s.scalars(select(PositionGroupe).where(PositionGroupe.utilisateur_id == u.id))]
+    return sum(poser(p, op) for p in lignes if p.depuis - MARGE_MS <= t <= p.jusqu + MARGE_MS)
+
+
+def poser(p: Position | PositionGroupe | None, op: dict) -> bool:
     t = ms(op["prise_le"])
     if p is None or not p.depuis - MARGE_MS <= t <= p.jusqu + MARGE_MS or (p.prise_le or 0) >= t:
-        return
+        return False
     lat, lon = float(op["lat"]), float(op["lon"])
     if not (-90 <= lat <= 90 and -180 <= lon <= 180):
         raise ValueError("position")
@@ -1161,6 +1180,7 @@ def position(s: Session, u: Utilisateur, op: dict) -> None:
     p.lat, p.lon, p.alt = round(lat, 6), round(lon, 6), round(float(alt)) if alt is not None else None
     p.prise_le, p.modifie_le = t, maintenant()
     p.en_voiture = op.get("en_voiture") is True
+    return True
 
 
 # 🚗 Ma voiture (Seb, 27/11) : les silhouettes dessinées dans l'appli (buddies/voitureDessin.ts) et ses couleurs.

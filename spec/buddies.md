@@ -1228,6 +1228,12 @@ voiture garée n'est plus montrée (elle n'est plus là où il l'avait laissée)
 voiture ». Chaque point GPS reçu, envoyé ou resté en attente s'écrit dans le journal de diagnostic (« 📍 »).
 Deux signes (Seb, 6 décembre 2026) : voiture garée = petit panneau P bleu ; voiture qui roule = trois traits de
 vitesse derrière. Tout le monde voit la même chose : je vois aussi ma voiture quand je roule (« Moi · en voiture »).
+Envoi direct (Seb, 6 décembre 2026 : sur le Samsung de Benoît, écran verrouillé, sa position ne partait plus) : en
+enfonçant l'épingle, l'appli demande un jeton de partage (`POST /buddies/jeton-position`, valable jusqu'à la fin de
+l'épingle, un seul à la fois, seule son empreinte est gardée) et le passe au service Android, qui envoie lui-même chaque
+position (`POST /buddies/position-directe`, en-tête `X-Jeton-Position`) sans attendre la WebView. Mêmes règles qu'une
+opération `position` (épingle enfoncée, seule la plus récente) ; le service décide « en voiture » avec la même règle.
+L'appli envoie toujours aussi, comme avant (sans réseau au moment d'enfoncer l'épingle : seulement elle).
 
 ### 7.15 👥 Associer une trace à une sortie (Seb, 25 novembre 2026)
 

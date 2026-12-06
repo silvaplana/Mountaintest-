@@ -189,7 +189,7 @@ public class BuddiesPlugin extends Plugin {
 
     @PluginMethod
     public void epingler(PluginCall call) {
-        EpingleService.demarrer(getContext(), call.getData().optLong("jusqu", 0L));
+        EpingleService.demarrer(getContext(), call.getData().optLong("jusqu", 0L), call.getString("jeton"), call.getString("url"));
         call.resolve();
     }
 
