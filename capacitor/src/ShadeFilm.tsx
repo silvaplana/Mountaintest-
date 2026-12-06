@@ -7,6 +7,7 @@ import { computeFrame, filmTimes, framePixels, hhmm, startIndex, todayIso } from
 import { sunAtPoint, sunText } from './shade/horizon';
 import { NIGHT } from './shade/shadow';
 import type { SunPos } from './shade/sun';
+import { useDeplacer } from './deplacer';
 
 /** Une image du film prête à l'affichage. */
 interface Frame { time: Date; sun: SunPos; ratio: number; url: string }
@@ -69,6 +70,8 @@ export const CroixIcone = () => <svg viewBox="0 0 24 24" width="24" height="24" 
 export function ShadeFilm({ map, hidden, onClose }: { map: MlMap; hidden?: boolean; onClose: () => void }) {
   const [day, setDayBrut] = useState(jourGarde);
   const setDay = (d: string) => { setDayBrut(d); try { localStorage.setItem(JOUR_CLE, d); } catch { /* ignoré */ } };
+  // Le panneau se glisse du doigt, comme les légendes (Seb, 6/12).
+  const deplace = useDeplacer();
   // Calcul en cours (relief qui arrive, puis images) : un cercle tourne autour de ▶ et la piste se remplit.
   const [relief, setRelief] = useState(true);
   const [frames, setFrames] = useState<Frame[]>([]);
@@ -198,7 +201,7 @@ export function ShadeFilm({ map, hidden, onClose }: { map: MlMap; hidden?: boole
   const f = frames[cur];
   // Une seule ligne en bas (Seb, 1/12, maquettes/panneaux-discrets) : ▶, curseur avec l'heure au-dessus, date courte, ✕.
   return (
-    <div className="shade-bar" hidden={hidden}>
+    <div className="shade-bar" hidden={hidden} {...deplace.props} style={deplace.style}>
       {msg && <p className="hint">{msg}</p>}
       <div className="barre-ligne">
         <button className={`rond-barre plein${calcul ? ' calcul' : ''}`} disabled={n < 2} onClick={() => setPlaying(!playing)}

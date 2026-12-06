@@ -1154,6 +1154,10 @@ Pas de message vocal : la messagerie d'AppBase n'en a pas.
   « Rechercher des itinéraires » descendent sous lui. La barre de la météo reste en bas.
 - **Carte simple éteinte par défaut (Seb, 6/12)** : le voile clair de la météo (« Carte simple », appui long sur
   Temps/Vent) est éteint par défaut ; la carte actuelle est assez contrastée sous les icônes. Qui l'a allumé le garde.
+- **Météo collée en bas à gauche, panneaux glissés (Seb, 6/12)** : la barre de la météo est à 4 px du bord bas et du bord
+  gauche (au lieu de 10-14 px). Les panneaux sombres de la météo et des ombres se déplacent en les glissant du doigt,
+  même en partant d'un bouton (un simple toucher reste un toucher) ; pas depuis un curseur ou un champ. Place oubliée
+  à la fermeture. Pas de sélection de texte (« Copier / Traduire ») sur ces panneaux.
 - **Soleil en un point (Seb, 5/12)** : Ombres allumées, toucher la carte pose un rond blanc cerclé de rouge et
   écrit sous la barre des ombres « Ici le 15/2 : soleil de 14 h 00 à 15 h 04 / 1 h 04 de soleil, vaut 14 min de
   plein soleil » pour le jour du film (ou « pas de soleil direct ce jour-là »). Calcul sur le téléphone : horizon du

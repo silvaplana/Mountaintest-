@@ -27,13 +27,13 @@ export function BarresBas({ children }: { children: ReactNode }) {
         if (r.height > 0) pris = Math.max(pris, fond - r.top);
       });
       setBas(pris);
-      // Haut de la barre (posée à 12 px du panneau) contre le bas des icônes de la colonne.
+      // Haut de la barre (posée à 4 px du panneau) contre le bas des icônes de la colonne.
       let colonne = 0;
       app.querySelectorAll<HTMLElement>('.quick button').forEach((b) => {
         const r = b.getBoundingClientRect();
         if (r.height > 0) colonne = Math.max(colonne, r.bottom);
       });
-      setACote(fond - pris - 12 - el.offsetHeight < colonne + 8);
+      setACote(fond - pris - 4 - el.offsetHeight < colonne + 8);
     };
     const plusTard = () => { if (!image) image = requestAnimationFrame(mesurer); };
     // Les marqueurs de la carte bougent sans cesse : on ne regarde que ce qui change hors de la carte.
@@ -52,5 +52,5 @@ export function BarresBas({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  return <div ref={moi} className={`barres-bas${aCote ? ' a-cote' : ''}`} style={bas ? { bottom: `${bas + 12}px` } : undefined}>{children}</div>;
+  return <div ref={moi} className={`barres-bas${aCote ? ' a-cote' : ''}`} style={bas ? { bottom: `${bas + 4}px` } : undefined}>{children}</div>;
 }
