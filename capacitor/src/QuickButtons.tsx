@@ -1,7 +1,7 @@
 import { doubleTapEnabled, setDoubleTapEnabled } from './trails/traceWake';
 import { ACTIVITY_ICON, type Activity } from './activity';
 import type { BaseMode } from './config';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { GeolocateControl } from 'maplibre-gl';
 import { App as CapApp } from '@capacitor/app';
 import { Capacitor, registerPlugin } from '@capacitor/core';
@@ -109,41 +109,35 @@ const activiteIcone = (a: Activity) => VELO_MOT[a]
   ? <><span className="velo-ico">{ACTIVITY_ICON[a]}</span><span className="velo-mot">{VELO_MOT[a]}</span></>
   : ACTIVITY_ICON[a];
 
-/** Icône « double tap pour allumer l'écran » (maquette B) : un doigt qui tape, deux ondes, « ×2 » en rouge. Même dessin côté Kotlin : ic_double_tap.xml. */
-export const DoubleTapIcon = ({ size = 34 }: { size?: number }) => (
-  <svg viewBox="0 0 56 56" width={size} height={size} aria-hidden="true">
-    <circle cx="24" cy="15" r="5" fill="none" stroke="#1d6fe0" strokeWidth="2.4" />
-    <circle cx="24" cy="15" r="10" fill="none" stroke="#1d6fe0" strokeWidth="2" />
-    <path d="M20 52V26a4 4 0 0 1 8 0V37l9 2a4 4 0 0 1 3 5l-3 8" fill="#ffd2a8" stroke="#8a5a2b" strokeWidth="2" strokeLinejoin="round" />
-    <path d="M38 6l5 5M43 6l-5 5M46 7.5a2.6 2.6 0 0 1 5 1c0 1.5-1 2.5-5 6.5h5.5" stroke="#e53935" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-  </svg>
+/**
+ * Icônes des modes de Batterie au trait, d'une seule couleur (Benoît et Seb, 6/12 : « on ne sait pas ce qui est noir ou
+ * bleu ») : la couleur ne dit plus que l'état, vert plein allumé, gris éteint (classe .etat). Le dessin Kotlin
+ * (ic_double_tap, ic_carrefour, ic_vibre_hors_trace) garde l'ancien style.
+ */
+const Trait = ({ size, children }: { size: number; children: ReactNode }) => (
+  <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.9"
+    strokeLinecap="round" strokeLinejoin="round">{children}</svg>
 );
-
-/** Icône ⑂ « écran aux carrefours » (maquette A choisie par Seb) : téléphone allumé avec une fourche, rayons. Même dessin côté Kotlin : ic_carrefour.xml. */
-export const JunctionWakeIcon = ({ size = 34 }: { size?: number }) => (
-  <svg viewBox="0 0 56 56" width={size} height={size} aria-hidden="true">
-    <rect x="14" y="4" width="28" height="48" rx="5" fill="#263238" />
-    <rect x="17" y="9" width="22" height="37" rx="2" fill="#ffe27a" />
-    <path d="M28 43V30M28 30L21 17M28 30L35 17" stroke="#7b3fe4" strokeWidth="3.2" strokeLinecap="round" fill="none" />
-    <g stroke="#f5a400" strokeWidth="2.6" strokeLinecap="round">
-      <path d="M6 14l4 3M4 28h5M6 42l4-3M50 14l-4 3M52 28h-5M50 42l-4-3" />
-    </g>
-  </svg>
+/** Double tap : un doigt qui tape, deux ondes. */
+export const DoubleTapIcon = ({ size = 26 }: { size?: number }) => (
+  <Trait size={size}><circle cx="10" cy="6" r="2.2" /><circle cx="10" cy="6" r="4.6" strokeDasharray="2.2 2" />
+    <path d="M8.5 21.5V12a1.5 1.5 0 0 1 3 0v4.2l4 .9a1.6 1.6 0 0 1 1.2 2l-.9 2.4" /></Trait>
 );
-
-/** Icône « vibration hors trace » (maquette C) : téléphone penché qui vibre, la trace et moi (point rouge) en dehors. Même dessin côté Kotlin : ic_vibre_hors_trace.xml. */
-export const OffTrackVibrateIcon = ({ size = 34 }: { size?: number }) => (
-  <svg viewBox="0 0 56 56" width={size} height={size} aria-hidden="true">
-    <g transform="rotate(-12 28 28)">
-      <rect x="16" y="8" width="24" height="40" rx="5" fill="#263238" />
-      <rect x="19" y="13" width="18" height="29" rx="2" fill="#e3f2fd" />
-      <path d="M24 34V26M24 26L20 19" stroke="#7b3fe4" strokeWidth="2.6" strokeLinecap="round" fill="none" />
-      <circle cx="34" cy="22" r="3.2" fill="#e53935" />
-    </g>
-    <g stroke="#e53935" strokeWidth="2.6" strokeLinecap="round" fill="none">
-      <path d="M8 20a14 14 0 0 0 0 16M4 16a20 20 0 0 0 0 24M48 20a14 14 0 0 1 0 16M52 16a20 20 0 0 1 0 24" />
-    </g>
-  </svg>
+/** Écran aux carrefours : un téléphone avec une fourche. */
+export const JunctionWakeIcon = ({ size = 26 }: { size?: number }) => (
+  <Trait size={size}><rect x="6" y="2" width="12" height="20" rx="2.5" /><path d="M12 18v-5M12 13l-3-5M12 13l3-5" /></Trait>
+);
+/** Vibration hors trace : un téléphone qui vibre. */
+export const OffTrackVibrateIcon = ({ size = 26 }: { size?: number }) => (
+  <Trait size={size}><rect x="8" y="4" width="8" height="16" rx="2" /><path d="M4.5 9v6M19.5 9v6M2 11v2M22 11v2" /></Trait>
+);
+/** Mode avion. */
+const AvionIcon = ({ size = 26 }: { size?: number }) => (
+  <Trait size={size}><path d="M10.5 3.5c0-1 .7-1.5 1.5-1.5s1.5.5 1.5 1.5V9l7 4v2l-7-2v4.5l2 1.5v1.5l-3.5-1-3.5 1V19l2-1.5V13l-7 2v-2l7-4z" /></Trait>
+);
+/** Mode poche : un pantalon. */
+const PocheIcon = ({ size = 26 }: { size?: number }) => (
+  <Trait size={size}><path d="M7 3h10l1 18h-4.5L12 10l-1.5 11H6z" /><path d="M7 7h10" /></Trait>
 );
 
 /** Icône drone au trait, vu de face : hélices, bras, corps, caméra et pieds (maquette « Drone B », Seb 26/11). */
@@ -719,14 +713,14 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
           if (!native) { onToast('Mode avion : seulement dans l’appli'); return; }
           onToast(airplane ? 'Désactive le mode avion' : 'Active le mode avion : ni réseau, ni Wi-Fi, ni Bluetooth. Le GPS continue.');
           void BatterySettings.open({ what: 'avion' });
-        }}>✈<span className="mot">Avion</span></button>
+        }}><AvionIcon /><span className="mot">Avion</span></button>
       <button className={`etat ${pocket ? 'on' : 'off'}`} aria-pressed={pocket} disabled={!native} aria-label="Mode poche (écran noir quand le téléphone est vertical)" data-help="Mode poche (écran noir)" {...lp('poche')}
           onClick={() => {
             const on = !pocket;
             setPocket(on);
             void PocketMode.set({ on });
             onToast(on ? 'Mode poche activé : téléphone vertical 3 s = écran noir ; à plat ou 2 secousses pour rallumer' : 'Mode poche désactivé');
-          }}>👖<span className="mot">Poche</span></button>
+          }}><PocheIcon /><span className="mot">Poche</span></button>
         {/* Pas d'aide pour les 4 réglages du suivi (Seb, 26/11) : cachés pendant l'aide. */}
         {!help && <>
         {/* Seb, 5/12 : plus d'entrée « Réglages du suivi », ses 3 réglages sortent tout de suite avec Avion et Poche ;

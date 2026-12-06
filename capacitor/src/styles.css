@@ -2898,9 +2898,9 @@ button.croix-fermer.croix-fermer.en-ligne { position: static; }
    grise et barrée. Avec les mots, « allumé » ou « éteint » s'écrit sous le nom. */
 .quick button.etat.on, .quick button.ring.etat.on { background: #1e8a4a; border: 2px solid #1e8a4a; color: #fff;
   box-shadow: 0 0 0 3px #1e8a4a55, 0 1px 6px #0004; }
-.quick button.etat.on svg { opacity: 1; filter: brightness(0) invert(1); }
+.quick button.etat.on svg { opacity: 1; filter: none; }
 .quick button.etat.off { background: var(--card); border: 2px dashed #8c98a4; color: #8c98a4; box-shadow: 0 1px 6px #0003; }
-.quick button.etat.off svg { opacity: .5; filter: grayscale(1); }
+.quick button.etat.off svg { opacity: 1; filter: none; }
 .quick:not(.help) button.etat::before { content: ''; position: absolute; top: -5px; right: -5px; width: 20px; height: 20px; border-radius: 50%;
   box-sizing: border-box; display: grid; place-items: center; font-size: 13px; font-weight: 900; line-height: 1; pointer-events: none; }
 .quick:not(.help) button.etat.on::before { content: '✓'; background: #fff; color: #1e8a4a; border: 2px solid #1e8a4a; }
