@@ -714,13 +714,13 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
         onClick={() => { if (!help) setPairOpen(pair ? null : 'avion'); }}><BatterieIcon /><span className="mot">Batterie</span></button>
       {/* Seb, 3/12 : les sous-menus commencent à côté du bouton puis descendent en colonne, avec leurs noms complets. */}
       {(pair || help) && <div className="sous">
-      <button className={airplane ? 'on' : ''} aria-label="Mode avion (sans réseau, Wi-Fi ni Bluetooth)" data-help="Mode avion" {...lp('avion')}
+      <button className={`etat ${airplane ? 'on' : 'off'}`} aria-pressed={airplane} aria-label="Mode avion (sans réseau, Wi-Fi ni Bluetooth)" data-help="Mode avion" {...lp('avion')}
         onClick={() => {
           if (!native) { onToast('Mode avion : seulement dans l’appli'); return; }
           onToast(airplane ? 'Désactive le mode avion' : 'Active le mode avion : ni réseau, ni Wi-Fi, ni Bluetooth. Le GPS continue.');
           void BatterySettings.open({ what: 'avion' });
         }}>✈<span className="mot">Avion</span></button>
-      <button className={pocket ? 'on' : ''} disabled={!native} aria-label="Mode poche (écran noir quand le téléphone est vertical)" data-help="Mode poche (écran noir)" {...lp('poche')}
+      <button className={`etat ${pocket ? 'on' : 'off'}`} aria-pressed={pocket} disabled={!native} aria-label="Mode poche (écran noir quand le téléphone est vertical)" data-help="Mode poche (écran noir)" {...lp('poche')}
           onClick={() => {
             const on = !pocket;
             setPocket(on);
@@ -732,21 +732,21 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
         {/* Seb, 5/12 : plus d'entrée « Réglages du suivi », ses 3 réglages sortent tout de suite avec Avion et Poche ;
             en ski, pas d'« Écran aux carrefours » (ça n'y sert à rien). */}
         <>
-          {activity !== 'ski' && <button className={`ring ${junctionWake ? 'on' : 'off'}`} aria-label="Écran rallumé avant les carrefours pendant le suivi de trace" data-help="Écran aux carrefours" {...lp('carrefours')}
+          {activity !== 'ski' && <button className={`ring etat ${junctionWake ? 'on' : 'off'}`} aria-pressed={junctionWake} aria-label="Écran rallumé avant les carrefours pendant le suivi de trace" data-help="Écran aux carrefours" {...lp('carrefours')}
             onClick={() => {
               const on = !junctionWake;
               onJunctionWake(on);
               onToast(on ? 'Écran aux carrefours activé : pendant ▶ Commencer la trace, l’écran se rallume avant chaque carrefour et si tu quittes la trace'
                 : 'Écran aux carrefours désactivé');
             }}><JunctionWakeIcon /><span className="mot">Écran aux carrefours</span></button>}
-          <button className={`ring ${offVibrate ? 'on' : 'off'}`} aria-label="Vibration quand je quitte la trace suivie" data-help="Vibration hors trace" {...lp('vibre')}
+          <button className={`ring etat ${offVibrate ? 'on' : 'off'}`} aria-pressed={offVibrate} aria-label="Vibration quand je quitte la trace suivie" data-help="Vibration hors trace" {...lp('vibre')}
             onClick={() => {
               const on = !offVibrate;
               onOffVibrate(on);
               onToast(on ? 'Vibration hors trace activée : pendant ▶ Commencer la trace, le téléphone vibre si tu t’éloignes de plus de 50 m'
                 : 'Vibration hors trace désactivée');
             }}><OffTrackVibrateIcon /><span className="mot">Vibration hors trace</span></button>
-          <button className={`ring ${dtOn ? 'on' : 'off'}`} aria-label="Double tap : éteindre et rallumer l'écran pendant une trace" data-help="Double tap" {...lp('doubletap')}
+          <button className={`ring etat ${dtOn ? 'on' : 'off'}`} aria-pressed={dtOn} aria-label="Double tap : éteindre et rallumer l'écran pendant une trace" data-help="Double tap" {...lp('doubletap')}
             onClick={() => {
               const on = !dtOn;
               setDtOn(on); setDoubleTapEnabled(on);

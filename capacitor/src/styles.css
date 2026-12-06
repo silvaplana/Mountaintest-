@@ -2889,3 +2889,20 @@ button.croix-fermer.croix-fermer.en-ligne { position: static; }
 .np-ligne p { margin: 3px 0 0; font-size: 17px; }
 .np-noter { width: 100%; margin-top: 8px; min-height: 48px; border-radius: 24px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 17px; }
 .np-mot-liste { display: block; font-style: italic; }
+
+/* Modes de Batterie (Benoît et Seb, 6/12 : « on ne sait pas si c'est activé ») : état franc, pareil en clair et en sombre.
+   Allumé = rond vert plein, icône blanche, coche verte dans un coin. Éteint = fond normal, bord gris en pointillés, icône
+   grise et barrée. Avec les mots, « allumé » ou « éteint » s'écrit sous le nom. */
+.quick button.etat.on, .quick button.ring.etat.on { background: #1e8a4a; border: 2px solid #1e8a4a; color: #fff;
+  box-shadow: 0 0 0 3px #1e8a4a55, 0 1px 6px #0004; }
+.quick button.etat.on svg { opacity: 1; filter: brightness(0) invert(1); }
+.quick button.etat.off { background: var(--card); border: 2px dashed #8c98a4; color: #8c98a4; box-shadow: 0 1px 6px #0003; }
+.quick button.etat.off svg { opacity: .5; filter: grayscale(1); }
+.quick:not(.help) button.etat::before { content: ''; position: absolute; top: -5px; right: -5px; width: 20px; height: 20px; border-radius: 50%;
+  box-sizing: border-box; display: grid; place-items: center; font-size: 13px; font-weight: 900; line-height: 1; pointer-events: none; }
+.quick:not(.help) button.etat.on::before { content: '✓'; background: #fff; color: #1e8a4a; border: 2px solid #1e8a4a; }
+.quick:not(.help) button.etat.off::before { content: '–'; background: #8c98a4; color: #fff; }
+.quick button.etat .mot::after { display: block; font-size: 13px; font-weight: 800; letter-spacing: .02em; text-transform: uppercase; }
+.quick button.etat.on .mot::after { content: 'allumé'; color: #fff; }
+.quick button.etat.off .mot::after { content: 'éteint'; color: #8c98a4; }
+.apprentissage .quick:not(.help) .sous button.etat:has(> .mot) { height: auto; min-height: 48px; padding-top: 5px; padding-bottom: 5px; }
