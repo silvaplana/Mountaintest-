@@ -1974,6 +1974,9 @@ body:has(.accueil-voile) .quick .arrow { outline: 3px solid var(--accent); outli
   background: var(--bg, #fff); border-radius: 14px; box-shadow: 0 2px 12px rgba(0,0,0,.25); padding: 4px 12px; display: flex; flex-direction: column; }
 .icones-gauche .sel-panneau.sel-haut { left: 72px; right: 8px; }
 .sel-barre.sel-haut { top: calc(env(safe-area-inset-top) + 8px); bottom: auto; }
+/* Bandeau de sélection tout en haut (Seb, 6/12) : l'échelle et « Rechercher des itinéraires » passent dessous. */
+.app:has(.sel-barre.sel-haut) .scale-bar { top: calc(env(safe-area-inset-top) + 82px) !important; }
+.app:has(.sel-barre.sel-haut) .c2c-haut, .app:has(.sel-barre.sel-haut) .search-here.alone { top: calc(env(safe-area-inset-top) + 110px); }
 .bd-etat.bd-erreur { color: var(--danger); display: flex; align-items: center; }
 .bd-etat.bd-erreur .bd-lien { color: var(--danger); font-size: 15px; }
 
