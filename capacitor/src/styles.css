@@ -1494,8 +1494,9 @@ div.bd-rembourser { background: var(--card); border-radius: 16px; padding: 10px 
    Mêmes boutons que la barre (taille, fond), sans bandeau derrière (Seb, 24/11). */
 .variants {
   position: fixed; transform: translateY(-22px); display: flex; gap: 8px; pointer-events: auto;
-  /* Trop d'activités pour la largeur : la suite passe à la ligne en dessous (Seb, 3/12). */
-  flex-wrap: wrap; justify-content: flex-end;
+  /* Toujours une seule ligne (Seb, 6/12 ; avant, la suite passait dessous et touchait la colonne) : QuickButtons la pose
+     à côté du bouton d'activité, ou sur lui quand la place manque. */
+  flex-wrap: nowrap; justify-content: flex-end;
 }
 .icones-gauche .variants { justify-content: flex-start; }
 .variants button {

@@ -465,7 +465,7 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
   // L'activité est exclusive, c'est le seul bouton qui marche autrement (Seb, 5/12 après-midi) : un appui ouvre le menu
   // de l'activité ; glisser dessus (à la place de l'ancien appui long) sort toutes les activités à côté, on en touche une,
   // toucher ailleurs ferme. Son appui long affiche sa documentation, comme pour toutes les icônes.
-  const [pick, setPick] = useState<{ top: number; right?: number; left?: number } | null>(null);
+  const [pick, setPick] = useState<{ top: number; right?: number; left?: number; sur?: boolean } | null>(null);
   const glisse = useRef<{ id: number; x: number; y: number; fait: boolean; activite: HTMLElement | null } | null>(null);
   // Sans bouton (Seb, 5/12, façons « pastille » et « rose ») : le glissé fait aussi la croix (vers le haut) et Buddies
   // (vers le bas), sur n'importe quelle icône. `geste` dit ce que le doigt est en train de demander : la pastille du
@@ -524,7 +524,13 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
       const r = g.activite.getBoundingClientRect();
       try { navigator.vibrate?.(10); } catch { /* ignoré */ }
       setPairOpen(null);
-      setPick({ top: r.top + r.height / 2, ...(iconesAGauche() ? { left: r.right + 6 } : { right: window.innerWidth - r.left + 6 }) });
+      // Seb, 6/12 : toutes les activités sur une seule ligne, jamais sur un autre bouton. À côté du bouton s'il y a la
+      // place ; sinon (avec les mots, le bouton est large) la ligne se pose sur le bouton lui-même, qu'elle remplace le
+      // temps du choix : sur sa ligne il n'y a rien d'autre.
+      const large = ACTIVITIES.length * 44 + (ACTIVITIES.length - 1) * 8;
+      const place = (iconesAGauche() ? window.innerWidth - r.right : r.left) - 6 - 8;
+      const bord = place >= large ? 6 : -r.width;
+      setPick({ top: r.top + r.height / 2, sur: bord < 0, ...(iconesAGauche() ? { left: r.right + bord } : { right: window.innerWidth - r.left + bord }) });
       return;
     }
     const vers = (dx < 0) !== iconesAGauche() ? 1 : -1;
@@ -607,7 +613,7 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
       </div>
     </div>}
     {pick && <div className="tip-close" onPointerDown={(e) => { if (e.target === e.currentTarget) setPick(null); }} onContextMenu={(e) => e.preventDefault()}>
-      <div className="variants" style={{ top: pick.top, right: pick.right, left: pick.left, maxWidth: `calc(100vw - ${(pick.right ?? pick.left ?? 0) + 8}px)` }}>
+      <div className="variants" style={{ top: pick.top, right: pick.right, left: pick.left }}>
         {ACTIVITIES.map((a) => <button key={a} className={`${a === activity ? 'sel' : ''}${VELO_MOT[a] ? ' velo' : ''}`} aria-label={ACTIVITY_LABEL[a]}
               onClick={() => { setPick(null); if (a !== activity) onActivity(a); }}>{activiteIcone(a)}</button>)}
       </div>
@@ -792,12 +798,14 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
       <div className="ligne">
         {/* Activité : toucher ouvre les sorties ⛷ ou les itinéraires ; glisser dessus : ⛷ 🚵 🚴 🚲 🥾 au choix (Seb, 5/12). */}
         <button aria-label={`${ACTIVITY_LABEL[activity]} (glisser : changer d'activité)`}
-          className={`aide-long qb-activite${VELO_MOT[activity] ? ' velo-col' : ''}`} data-help="Choix de l'activité (ski, VTT, randonnée, vélo de route, gravel) : recherche collaborative de sorties (traces, topos)" {...lp('activite')}
+          className={`aide-long qb-activite${VELO_MOT[activity] ? ' velo-col' : ''}`} style={pick?.sur ? { visibility: 'hidden' } : undefined} data-help="Choix de l'activité (ski, VTT, randonnée, vélo de route, gravel) : recherche collaborative de sorties (traces, topos)" {...lp('activite')}
           onClick={() => { setPairOpen(null); if (activity === 'ski') onSkiText(); else onTopos(); }}>{activiteIcone(activity)}<span className="mot">{ACTIVITY_MOT[activity]}</span></button>
         {/* Seb, 3/12 : Météo sous l'activité, seulement la colonne totalement dépliée (ou la météo allumée) ;
             elle laisse sa place aux activités pendant leur choix. */}
         {/* Seb, 4/12 : Météo toujours visible sous l'activité. */}
-        {!pick && <>
+        {/* Seb, 6/12 : la météo reste pendant le choix d'activité (sur une seule ligne, il ne passe plus dessous) : sinon la
+            colonne, centrée, bougeait sous le choix et il recouvrait Calques. */}
+        <>
           <div className="pair qb-apparait" ref={meteoRef}>
           <button className={weather ? 'on' : ''} aria-label={meteo ? 'Météo sur la carte' : 'Météo et météo montagne'} data-help="Météo · appui long : Météo-France"
             onPointerDown={() => { wx.current.long = false; wx.current.timer = setTimeout(() => { wx.current.long = true; openWeather(false); }, 550); }}
@@ -812,7 +820,7 @@ export function QuickButtons({ onFermer, geo, onToast, onDraw, onSearch, onCarte
             }}>🌦<span className="mot">Météo</span></button>
           {(meteo || help) && <button aria-label="Météo montagne" data-help="Météo montagne" {...lp('weatherMountain')} onClick={() => openWeather(true)}>🏔</button>}
           </div>
-        </>}
+        </>
       </div>
       {/* Buddies tout en bas de la colonne, après la météo : c'est le bouton important (Seb, 26/11). */}
       {/* Avec le joystick, Buddies est en bas du joystick (Seb, 30/11) : un déplacement, pas une copie. */}
